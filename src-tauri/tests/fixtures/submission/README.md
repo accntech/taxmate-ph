@@ -34,14 +34,10 @@ records use original control IDs and raw values; escaped logical-field savefiles
 remain separate. Windows ANSI encoding is not established; UTF-8 is retained and
 non-ASCII BIR acceptance remains unverified.
 
-The ordinary Rust suite runs offline helper/compatibility tests. The five
-loopback tests are explicitly invoked with the interpreter and command described
-in [sftp-tests.md](sftp-tests.md). They include a full submission-engine test with
-manual synthetic dispatcher settings, so no dispatcher request is made.
+The Rust suite checks compatibility offline. A live eBIRForms submission
+requires BIR acknowledgment to confirm receipt.
 
-Production trust uses OpenSSH known-host entries in app data at
-`settings/bir-known-hosts`. Provision the dispatcher's upload-host public key from
-a trusted source. For nondefault ports OpenSSH entries use `[hostname]:port`.
-No production server key or acknowledgment endpoint is inferred from the
-installer's accept-any-key uploader. TCP and I/O operations have timeouts; DNS
-resolution follows the operating system resolver.
+Production transport follows the pre-c4825c5 SFTP uploader. It authenticates with
+a password after the SSH handshake, accepts the presented host key, and reports
+success after copying the file bytes. The uploader closes the remote file on
+drop and does not report close errors. Dispatcher configuration remains supported.

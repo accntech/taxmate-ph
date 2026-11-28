@@ -703,12 +703,7 @@ fn run_native_sftp(
         plan.host, plan.port, plan.remote_path
     ));
 
-    let root = logger
-        .path
-        .parent()
-        .and_then(Path::parent)
-        .unwrap_or_else(|| Path::new("."));
-    match transport::upload(plan, &root.join("settings/bir-known-hosts")) {
+    match transport::upload(plan) {
         Ok(()) => {
             logger.log("native_sftp_complete");
             Ok(())
