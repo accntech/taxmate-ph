@@ -4,7 +4,7 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import type { TaxpayerProfile } from '$lib/profiles/profile';
-	import { formatTinInput, isValidPsocCode, joinRegisteredLines, registeredAddressLines, registeredNameLines } from '$lib/profiles/profile';
+	import { formatFiveDigitBranchCode, formatTinInput, isValidPsocCode, joinRegisteredLines, registeredAddressLines, registeredNameLines } from '$lib/profiles/profile';
 	import { getIndividualIncomeForm, incomeRegisteredNameContinuation } from './individual-income';
 	import { isLegacy1700ContactValid } from './individual-income/compensation';
 	import { getWithholdingDefinition } from './withholding-definitions';
@@ -45,7 +45,10 @@
 	const paper = $derived(formCode === '1601EQ' || payment || remittance || !!itemNumbers);
 	const classification = $derived(value('taxpayerClassification'));
 	const category = $derived(value('category'));
-	const tin = $derived(formatTinInput({ tin1: value('tin1'), tin2: value('tin2'), tin3: value('tin3'), branchCode: value('branchCode') }));
+	const tin = $derived(formatTinInput({
+		tin1: value('tin1'), tin2: value('tin2'), tin3: value('tin3'),
+		branchCode: formatFiveDigitBranchCode(value('branchCode'))
+	}));
 	const address = $derived(profileFields.address2
 		? joinRegisteredLines([value('address'), value('address2'), legacy1700 ? values['frm1700:txtPg1Pt1I9Address3'] : undefined])
 		: profileFields.address && values[profileFields.address] !== undefined

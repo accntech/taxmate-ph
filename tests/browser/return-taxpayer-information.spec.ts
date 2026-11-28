@@ -57,7 +57,7 @@ test('all supported returns show their taxpayer information', async ({ page }) =
 			await expect(information.getByRole('link', { name: 'Edit taxpayer information' })).toHaveAttribute('href', `/ebirforms/taxpayers/${taxpayerId}/edit`);
 			if (form.corporate) {
 				for (const [label, value] of [
-					['TIN and branch code', '001-234-567-0008'],
+					['TIN and branch code', '001-234-567-00008'],
 					['RDO code', '040'],
 					['Registered name', registeredName],
 					['Registered address', registeredAddress]
@@ -69,7 +69,7 @@ test('all supported returns show their taxpayer information', async ({ page }) =
 			const contact = form.code === '1701MS'
 				? ['example@example.com', '09171234567']
 				: [registeredAddress];
-			for (const value of [registeredName, '001-234-567-0008', '040', ...contact]) {
+			for (const value of [registeredName, '001-234-567-00008', '040', ...contact]) {
 				await expect(information).toContainText(value);
 			}
 			const labels = taxpayerLabels[form.code];
@@ -83,6 +83,16 @@ test('all supported returns show their taxpayer information', async ({ page }) =
 			}
 		});
 	}
+});
+
+test('1601-EQ displays five branch digits on a reopened submitted return', async ({ page }) => {
+	await seedWorkspace(page, 'dark', 'loaded', {}, [{
+		...draft, id: 'info-1601EQ', formCode: '1601EQ', status: 'Submitted', finalFlag: '1',
+		values: { 'frm1601EQ:txtBranchCode': '0123' }
+	}]);
+	await page.goto(returnPath('1601EQ'));
+	await expect(page.getByRole('region', { name: 'Taxpayer information', exact: true }))
+		.toContainText('001-234-567-00123', { timeout: 15_000 });
 });
 
 test('taxpayer information fits narrow light and dark return editors', async ({ page }) => {
@@ -108,13 +118,15 @@ test('final returns show their saved identity and preserve blank saved fields', 
 		...draft, id: 'final-info', formCode: '0605', status: 'Final', finalFlag: '1',
 		values: {
 			'frm0605:txtTaxpayerName': 'Original Filed Name',
+			'frm0605:txtBranchCode': '0123',
 			'frm0605:txtAddress': '',
 			'frm0605:txtClassification': 'I'
 		}
 	}]);
 	await page.goto(returnPath('0605', 'final-info'));
 	const information = page.getByRole('region', { name: 'Taxpayer information', exact: true });
-	await expect(information).toContainText('Original Filed Name');
+	await expect(information).toContainText('Original Filed Name', { timeout: 15_000 });
+	await expect(information).toContainText('001-234-567-00123');
 	await expect(information).not.toContainText('Example Services Corporation');
 	await expect(information.locator('div').filter({ has: page.locator('dt', { hasText: /^15 Registered address$/ }) }).locator('dd')).toHaveText('Example City');
 	await expect(information.locator('div').filter({ has: page.locator('dt', { hasText: /^11 Taxpayer classification$/ }) }).locator('dd')).toHaveText('Individual');

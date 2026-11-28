@@ -206,6 +206,8 @@
 														/>
 														<input
 															class="legacy-input legacy-branch"
+												data-field-id="frm1601EQ:txtBranchCode"
+												maxlength="5"
 															readonly
 															value={fieldValue('frm1601EQ:txtBranchCode')}
 														/>

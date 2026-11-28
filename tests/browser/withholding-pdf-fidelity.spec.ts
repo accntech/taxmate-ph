@@ -76,6 +76,13 @@ for (const code of codes) {
    await printPage.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__','Local layout verification'));
    await printPage.emulateMedia({media:'print'});
    await printPage.evaluate(() => document.fonts.ready);
+   if (code === '1601EQ') {
+    await expect(printPage.locator('input.legacy-branch')).toHaveValue('00008');
+   }
+   if (code === '1601Cv2018') {
+    await expect(printPage.locator('input[data-field-id="frm1601c:txtBranchCode"]')).toHaveValue('008');
+    await expect(printPage.locator('input[data-field-id="frm1601c:txtPg2BranchCode"]')).toHaveValue('00008');
+   }
    if (code !== '1601EQ') {
     const count = result.diagnostics!.pages;
     const frames = printPage.locator('.withholding-print-page');

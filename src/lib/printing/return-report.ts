@@ -7,6 +7,7 @@ import { expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncom
 import { renderLegacy1700Print } from '$lib/forms/individual-income/legacy-1700-print';
 import { renderLegacy1701Print } from '$lib/forms/individual-income/legacy-1701-print';
 import { calculateReturn } from '$lib/forms/form-runtime';
+import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
 import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
@@ -35,6 +36,16 @@ async function waitForLayout(surface: HTMLElement): Promise<void> {
 		}
 	}));
 	await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+}
+
+function fitPrintedBranchCodes(surface: HTMLElement): void {
+	for (const input of surface.querySelectorAll<HTMLInputElement>('input[maxlength], input[size]')) {
+		const field = input.dataset.fieldId ?? input.dataset.incomeField ?? input.id;
+		if (!/(?:branchcode(?:spouse|type|s)?|bran?chmask\d*|tinc?4(?:type)?)$/i.test(field)) continue;
+		const width = input.hasAttribute('maxlength') ? input.maxLength : input.size;
+		const branch = formatFiveDigitBranchCode(input.value);
+		if (width >= 3 && width <= 5 && /^\d{5}$/.test(branch)) input.value = branch.slice(-width);
+	}
 }
 
 function snapshotControls(surface: HTMLElement): void {
@@ -445,6 +456,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			component = mount(PrintComponent, { target: surface, props: { values: calculated } });
 		}
 		await tick();
+		fitPrintedBranchCodes(surface);
 		const embedded = await embedAssets(surface, styles);
 		onProgress?.(2, 'Laying out pages');
 		sheetStyle.textContent = `.print-measure-surface { all: initial; display: block; font: 12px Arial, Helvetica, sans-serif; line-height: normal; letter-spacing: normal; }\n${arimoFontFaceCss}\n${embedded.styles}`;

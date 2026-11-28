@@ -13,6 +13,7 @@
 	import { Button, ButtonLink, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import { splitTinSegments } from '$lib/components/ui/tin-input/tin';
+	import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 	import { psicClassCode, psicOptionsForCode } from '$lib/profiles/psic';
 	import { formatCurrencyInput } from '$lib/components/ui/currency-input/currency';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -791,10 +792,14 @@
 									<AccreditationNumberInput fields={accreditation} values={calculated} {errors} {onvaluechange} />
 								{:else if tin.length}
 									{@const label = tin[0].profileKey ? 'TIN and branch code' : (row.label || 'TIN and branch code')}
-									{@const tinValue = tin.map(field => calculated[field.id] ?? '').join('-').replace(/-+$/, '')}
+									{@const managedTin = tin.every(field => field.profileKey || field.readonly)}
+									{@const tinValue = tin.map(field => {
+										const value = calculated[field.id] ?? '';
+										return managedTin && field.profileKey === 'branchCode' ? formatFiveDigitBranchCode(value) : value;
+									}).join('-').replace(/-+$/, '')}
 									{@const tinError = tin.map(field => errors[field.id]).find(Boolean)}
 									<div class="profile-row">
-										{#if tin.every(field => field.profileKey || field.readonly)}
+										{#if managedTin}
 											{@render managedValue(tin[0].id, label, tinValue, tinError, true)}
 										{:else}
 											<TinInput id={tin[0].id} {label} value={tinValue} error={tinError} preserveSegments

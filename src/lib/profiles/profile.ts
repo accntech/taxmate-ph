@@ -195,6 +195,11 @@ function padPart(value: string, length: number): string {
 	return digitsOnly(value).padStart(length, '0').slice(-length);
 }
 
+export function formatFiveDigitBranchCode(value: string): string {
+	const branch = value.trim();
+	return /^\d{3,5}$/.test(branch) ? branch.padStart(5, '0') : value;
+}
+
 export function normalizeTinParts(parts: TinParts): string {
 	return [
 		padPart(parts.tin1, 3),

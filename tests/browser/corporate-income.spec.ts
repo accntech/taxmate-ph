@@ -703,7 +703,7 @@ for (const width of [1280, 390]) {
 		const identity = page.getByRole('region', { name: 'Return identification', exact: true });
 		const tin = identity.locator('output[id="frm1702EX:txtPg2TinC1"]');
 		const name = identity.locator('output[id="frm1702EX:txtPg2RegisteredName"]');
-		await expect(tin).toHaveText('001-234-567-0008');
+		await expect(tin).toHaveText('001-234-567-00008');
 		await expect(name).toHaveText('Example Services Corporation');
 		for (const value of [tin, name]) {
 			const label = await value.getAttribute('aria-labelledby');

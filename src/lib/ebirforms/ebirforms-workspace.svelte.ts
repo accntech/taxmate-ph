@@ -5,7 +5,7 @@ import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annua
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
-import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues } from '$lib/forms/form-runtime';
+import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { philippineCalendarDate } from '$lib/forms/filing-calendar';
 import { createWithholdingValues } from '$lib/forms/withholding-rules';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
@@ -204,13 +204,15 @@ class EbirformsWorkspace {
 	returnFilename = $derived(buildReturnFilename({ ...this.returnTin, formCode: this.selectedForm?.code ?? '1601EQ', returnPeriod: this.returnPeriod }));
 	activeTin = $derived(normalizeTinParts(this.returnTin));
 	dispatcherTin = $derived(normalizeTinNumber(this.returnTin));
-	generatedXml = $derived(
-		serializeLegacyXml({
-			...getReturnExportValues(this.selectedForm?.code ?? '1601EQ', this.formValues),
-			txtEmail: getReturnEmail(this.selectedForm?.code ?? '1601EQ', this.formValues, this.profile),
+	generatedXml = $derived.by(() => {
+		const code = this.selectedForm?.code ?? '1601EQ';
+		const values = withSubmissionBranchCodes(code, this.formValues);
+		return serializeLegacyXml({
+			...getReturnExportValues(code, values),
+			txtEmail: getReturnEmail(code, values, this.profile),
 			txtFinalFlag: this.finalFlag
-		})
-	);
+		});
+	});
 
 	async ensureReturnEditorData(): Promise<void> {
 		await Promise.all([
@@ -577,7 +579,7 @@ class EbirformsWorkspace {
 			const submitReturn = createSubmissionClient();
 			const receipt = await submitReturn({
 				xml: serializeLegacyXml({
-					...this.formValues,
+					...withSubmissionBranchCodes(code, draftValues),
 					txtEmail: email,
 					txtFinalFlag: '2'
 				}),
@@ -659,7 +661,10 @@ class EbirformsWorkspace {
 		// Navigation and edits while the upload runs must not alter its saved identity.
 		const returnId = this.activeReturnId;
 		const taxpayerId = this.selectedProfileId;
-		const submittedValues = { ...this.formValues };
+		const workingValues = { ...this.formValues };
+		const code = this.selectedForm?.code ?? '1601EQ';
+		const submittedValues = withSubmissionBranchCodes(code, workingValues);
+		const email = getReturnEmail(code, submittedValues, this.profile);
 		const submittedPeriod = this.returnPeriod;
 		this.isSubmitting = true;
 		this.submissionReceipt = null;
@@ -670,20 +675,19 @@ class EbirformsWorkspace {
 			const receipt = await submitReturn({
 				xml: this.generatedXml,
 				rdoXml: live
-					? serialize1601EQSubmissionXml({ ...submittedValues,
-						txtEmail: getReturnEmail('1601EQ', submittedValues, this.profile), txtFinalFlag: '2' })
+					? serialize1601EQSubmissionXml({ ...submittedValues, txtEmail: email, txtFinalFlag: '2' })
 					: undefined,
 				returnFilename: this.returnFilename,
-				formCode: this.selectedForm?.code ?? '1601EQ',
+				formCode: code,
 				tin: this.dispatcherTin,
-				email: getReturnEmail(this.selectedForm?.code ?? '1601EQ', this.formValues, this.profile),
+				email,
 				mode: submissionMode,
 				dispatcher: undefined,
 				dispatcherConfig: live ? { ...birDispatcher } : undefined,
 				fetchDispatcher: live
 			});
 			const current = this.activeReturnId === returnId && this.selectedProfileId === taxpayerId;
-			const unchanged = current && JSON.stringify(this.formValues) === JSON.stringify(submittedValues);
+			const unchanged = current && JSON.stringify(this.formValues) === JSON.stringify(workingValues);
 			if (current) {
 				this.submissionReceipt = unchanged ? receipt : null;
 				this.finalFlag = unchanged ? receipt.finalFlag : '0';
@@ -694,10 +698,13 @@ class EbirformsWorkspace {
 				const active = this.createdReturns.find(item => item.id === returnId && item.taxpayerId === taxpayerId);
 				if (active) {
 					const status: CreatedReturnStatus = receipt.status === 'submitted' ? 'Submitted' : receipt.finalFlag === '1' ? 'Final' : 'Draft';
-					const record: CreatedReturn = { ...active, values: submittedValues, returnPeriod: submittedPeriod,
+					const record: CreatedReturn = { ...active, values: live ? submittedValues : workingValues, returnPeriod: submittedPeriod,
 						status, finalFlag: receipt.finalFlag, updatedAt: Date.now() };
 					if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === returnId ? record : item))) {
 						this.statusMessage = `${receipt.message} The working copy could not be updated on this device.`;
+					} else if (live && unchanged && this.activeReturnId === returnId && this.selectedProfileId === taxpayerId
+						&& JSON.stringify(this.formValues) === JSON.stringify(workingValues)) {
+						this.formValues = submittedValues;
 					}
 				}
 			}

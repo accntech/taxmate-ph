@@ -5,6 +5,7 @@ import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/
 import { settings } from '$lib/settings.svelte';
 import { getFormDefinition } from '$lib/forms';
 import { getManagedTaxpayerValues, getReturnEmail } from '$lib/forms/form-runtime';
+import { parseLegacyXml } from '$lib/legacy/xml';
 
 beforeEach(async () => {
  const data = new Map<string, string>();
@@ -157,6 +158,43 @@ it('keeps escaped saved XML and sends a separate installer-compatible 1601EQ RDO
  expect(request.rdoXml).toContain('<div>frm1601EQ:optWithheld:N=truefrm1601EQ:optWithheld:N=</div>');
  expect(request.rdoXml).toContain('<div>frm1601EQ:optQuarter:2=truefrm1601EQ:optQuarter:2=</div>');
  expect(request.rdoXml).not.toContain('frm1601EQ:optTaxesWithheld=');
+});
+
+it('uses five branch digits in both live 1601EQ submission copies', async () => {
+ const branch = 'frm1601EQ:txtBranchCode';
+ const id = workspace.createReturn(initialProfile.id, '1601EQ');
+ await workspace.saveActiveReturn();
+ workspace.updateFormValues({ [branch]: '0123', 'frm1601EQ:txtYear': '2025', 'frm1601EQ:optQuarter': 'Q2', 'frm1601EQ:optTaxesWithheld': 'N' });
+ submit.mockResolvedValue({ status: 'submitted', finalFlag: '1', message: 'Uploaded' });
+
+ await workspace.submitCurrentReturn();
+
+ expect(submit).toHaveBeenCalledOnce();
+ const [request] = submit.mock.calls[0];
+ expect(parseLegacyXml(request.xml)[branch]).toBe('00123');
+ expect(parseLegacyXml(request.rdoXml)[branch]).toBe('00123');
+ expect(request.returnFilename).toContain('12345678900123-');
+ expect(request.tin).toBe('123456789');
+ expect(workspace.createdReturns.find(record => record.id === id)?.values[branch]).toBe('00123');
+ expect(workspace.currentReturnStatus).toBe('Submitted');
+ expect(workspace.formValues[branch]).toBe('00123');
+});
+
+it('uses five branch digits in local packages for other forms', async () => {
+ const branch = 'frm0619E:txtBranchCode';
+ workspace.createReturn(initialProfile.id, '0619E');
+ workspace.updateFormValues({
+  [branch]: '007', 'frm0619E:txtYear': '2025', 'frm0619E:txtMonth': '01',
+  'frm0619E:txtTaxTypeCode': 'WE', 'frm0619E:optWithheld': 'N'
+ });
+ settings.updatePrefs({ submissionMode: 'dry_run' });
+ submit.mockResolvedValue({ status: 'drafted', finalFlag: '2', message: 'Prepared' });
+
+ await workspace.submitCurrentReturn();
+
+ expect(workspace.validationErrors).toEqual({});
+ expect(submit).toHaveBeenCalledOnce();
+ expect(parseLegacyXml(submit.mock.calls[0][0].xml)[branch]).toBe('00007');
 });
 
 it('does not replace saved draft or local preparation XML with the RDO wire format', async () => {

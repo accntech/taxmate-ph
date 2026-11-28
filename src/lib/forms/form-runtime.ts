@@ -1,8 +1,8 @@
-import { calculateCorporateIncome, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
+import { calculateCorporateIncome, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
 import { calculateIndividualIncome, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
 import { exportRevisedActivityFields } from './individual-income/annual-2018-activities';
 import { incomeIncludesSpouse } from './individual-income/profile-fields';
-import { buildTaxpayerProfileFormValues, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
+import { buildTaxpayerProfileFormValues, formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
 import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
 import { calculate1601EQ, validate1601EQ } from './form-1601-eq/form-1601-eq-rules';
 import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding-definitions';
@@ -46,6 +46,21 @@ export function validateReturnValues(code: string, values: Record<string, string
  const emailId = getReturnEmailFieldId(code);
  if (!values[emailId]?.trim()) errors[emailId] = taxpayerEmailError('', true);
  return errors;
+}
+
+export function withSubmissionBranchCodes(code: string, values: Record<string, string>): Record<string, string> {
+ const income = getIndividualIncomeForm(code);
+ const corporate = getCorporateIncomeForm(code);
+ const withholding = getWithholdingDefinition(code);
+ const ids = code === '1601EQ' ? ['frm1601EQ:txtBranchCode']
+  : income ? income.fields.filter(field => /(?:BranchCode(?:Spouse|TYPE)?|TIN4(?:TYPE)?)$/i.test(field.id)).map(field => field.id)
+  : corporate ? corporateFields(corporate).filter(field => field.profileKey === 'branchCode').map(field => field.id)
+  : withholding?.sections.flatMap(section => section.fields).filter(field => field.profileKey === 'branchCode').map(field => field.id) ?? [];
+ const submission = { ...values };
+ for (const id of ids) {
+  if (id in submission) submission[id] = formatFiveDigitBranchCode(submission[id]);
+ }
+ return submission;
 }
 export function getReturnPeriod(code: string, values: Record<string, string>): string {
  const income = getIndividualIncomeForm(code);
