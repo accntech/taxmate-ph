@@ -1,5 +1,6 @@
 use ebirforms_tauri_lib::working_returns::{delete_drafts_from_root, load_from_root, save_to_root};
-use serde_json::json;
+use serde_json::{json, Value};
+use std::{fs, path::Path};
 
 fn data() -> serde_json::Value {
     json!({"version":1,"returns":[{"id":"return-1","taxpayerId":"1234567890000","formCode":"0619E","returnPeriod":"202601","status":"Draft","updatedAt":1,"values":{"amount":"unfinished.","name":"A & B"},"finalFlag":"0"}],"archivedTaxpayerIds":["archived-profile"]})
@@ -46,7 +47,7 @@ fn bulk_deletion_rechecks_current_owner_status_and_archive_state() {
     let draft = snapshot["returns"][0].clone();
     let taxpayer = draft["taxpayerId"].as_str().unwrap();
     let mut confirmed_ids = vec!["return-1".to_owned()];
-    for id in ["second", "moved", "finalized", "archived", "submitted"] {
+    for id in ["second", "moved", "finalized", "archived", "submitted", "prior-upload"] {
         let mut row = draft.clone();
         row["id"] = json!(id);
         snapshot["returns"].as_array_mut().unwrap().push(row);
@@ -59,6 +60,7 @@ fn bulk_deletion_rechecks_current_owner_status_and_archive_state() {
     returns[3]["status"] = json!("Final");
     returns[4]["archived"] = json!(true);
     returns[5]["status"] = json!("Submitted");
+    returns[6]["submittedAt"] = json!(1794441600000_u64);
     let mut new_draft = draft.clone();
     new_draft["id"] = json!("new-draft");
     new_draft["unknownLegacyField"] = json!("kept");
@@ -91,4 +93,169 @@ fn bulk_deletion_leaves_the_snapshot_intact_if_the_write_fails() {
     let result = delete_drafts_from_root(root.path(), "1234567890000", &["return-1".to_owned()]);
     assert!(result.unwrap_err().contains("simulated write failure"));
     assert_eq!(load_from_root(root.path()).unwrap(), Some(data()));
+}
+
+const UPLOADED_AT: u64 = 1_795_870_479_330;
+
+fn submitted_copy() -> Value {
+    json!({
+        "id": "submitted-copy", "taxpayerId": "1234567890012", "formCode": "1601EQ",
+        "returnPeriod": "2026Q3", "status": "Submitted", "finalFlag": "1",
+        "updatedAt": UPLOADED_AT + 12,
+        "values": {
+            "frm1601EQ:txtTIN1": "123", "frm1601EQ:txtTIN2": "456",
+            "frm1601EQ:txtTIN3": "789", "frm1601EQ:txtBranchCode": "0012",
+            "frm1601EQ:optAmendedReturn": "N", "frm1601EQ:txtTotalAmountDue": "1,234.50"
+        }
+    })
+}
+
+fn upload(id: &str, timestamp: u64, branch: &str) -> Value {
+    json!({
+        "id": id, "submittedAt": timestamp, "formCode": "1601EQ",
+        "returnPeriod": "2026Q3", "taxpayerName": "Example Taxpayer", "tin": "123456789",
+        "amountDue": "1234.50", "amended": false,
+        "savePath": format!(r"C:\TaxMate\savefile\123456789{branch}-1601EQ-2026Q3.xml")
+    })
+}
+
+fn save_history(root: &Path, rows: &[Value]) {
+    let dir = root.join("submitted-returns");
+    fs::create_dir_all(&dir).unwrap();
+    for (index, row) in rows.iter().enumerate() {
+        fs::write(dir.join(format!("{index}.json")), row.to_string()).unwrap();
+    }
+}
+
+#[test]
+fn backfills_and_persists_the_upload_that_preceded_the_saved_copy() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    snapshot["returns"]
+        .as_array_mut()
+        .unwrap()
+        .push(submitted_copy());
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    save_history(
+        root.path(),
+        &[
+            upload("older-upload", UPLOADED_AT - 86_400_000, "00012"),
+            upload("matching-upload", UPLOADED_AT, "00012"),
+        ],
+    );
+    snapshot["returns"][1]["submittedAt"] = json!(UPLOADED_AT);
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot.clone()));
+
+    fs::remove_dir_all(root.path().join("submitted-returns")).unwrap();
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
+}
+
+#[test]
+fn corrects_a_submission_date_copied_from_the_local_save_time() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    let mut row = submitted_copy();
+    row["submittedAt"] = row["updatedAt"].clone();
+    snapshot["returns"].as_array_mut().unwrap().push(row);
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    save_history(
+        root.path(),
+        &[upload("matching-upload", UPLOADED_AT, "00012")],
+    );
+
+    snapshot["returns"][1]["submittedAt"] = json!(UPLOADED_AT);
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot.clone()));
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
+}
+
+#[test]
+fn skips_history_that_does_not_identify_one_uploaded_working_copy() {
+    let mut amended = upload("amendment", UPLOADED_AT, "00012");
+    amended["amended"] = json!(true);
+    let mut different_amount = upload("different-amount", UPLOADED_AT, "00012");
+    different_amount["amountDue"] = json!("1234.51");
+    let matching = upload("matching-upload", UPLOADED_AT, "00012");
+    for (label, history, duplicate) in [
+        (
+            "different branch",
+            vec![upload("wrong-branch", UPLOADED_AT, "00013")],
+            false,
+        ),
+        (
+            "later upload",
+            vec![upload("later-upload", UPLOADED_AT + 13, "00012")],
+            false,
+        ),
+        (
+            "legacy file date",
+            vec![upload("legacy-import", UPLOADED_AT, "00012")],
+            false,
+        ),
+        ("amendment", vec![amended], false),
+        ("different amount", vec![different_amount], false),
+        (
+            "two uploads",
+            vec![
+                matching.clone(),
+                upload("second-upload", UPLOADED_AT + 1, "00012"),
+            ],
+            false,
+        ),
+        ("two working copies", vec![matching], true),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let mut snapshot = data();
+        let rows = snapshot["returns"].as_array_mut().unwrap();
+        rows.push(submitted_copy());
+        if duplicate {
+            let mut second = submitted_copy();
+            second["id"] = json!("another-copy");
+            rows.push(second);
+        }
+        save_to_root(root.path(), snapshot.clone()).unwrap();
+        save_history(root.path(), &history);
+        assert_eq!(
+            load_from_root(root.path()).unwrap(),
+            Some(snapshot),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn corrupt_history_leaves_the_working_snapshot_available() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    snapshot["returns"]
+        .as_array_mut()
+        .unwrap()
+        .push(submitted_copy());
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    save_history(
+        root.path(),
+        &[upload("matching-upload", UPLOADED_AT, "00012")],
+    );
+    fs::write(root.path().join("submitted-returns/broken.json"), "{").unwrap();
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
+}
+
+#[test]
+fn existing_submission_date_takes_priority_and_prevents_another_copy_claiming_it() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    let mut dated = submitted_copy();
+    dated["submittedAt"] = json!(UPLOADED_AT + 12);
+    dated["updatedAt"] = json!(UPLOADED_AT + 10_000);
+    let mut undated = submitted_copy();
+    undated["id"] = json!("another-copy");
+    snapshot["returns"]
+        .as_array_mut()
+        .unwrap()
+        .extend([dated, undated]);
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    save_history(
+        root.path(),
+        &[upload("matching-upload", UPLOADED_AT, "00012")],
+    );
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
 }

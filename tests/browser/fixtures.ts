@@ -64,6 +64,7 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 		}));
 		let profileLoadAttempts = 0;
 		let agentListener: ((event: unknown) => unknown) | undefined;
+		let closeListener: ((event: unknown) => unknown) | undefined;
 		const callbacks: Array<(event: unknown) => unknown> = [];
 		let agentReply: ((response: unknown) => void) | undefined;
 		if (uiAgent) {
@@ -73,6 +74,12 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 					agentReply = resolve;
 					agentListener?.({ payload: { id: 'test-request', request } });
 				})
+			});
+			Object.assign(window, {
+				requestTestWindowClose: () => closeListener?.({ id: 2, event: 'tauri://close-requested' }),
+				__TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (event: string) => {
+					if (event === 'tauri://close-requested') closeListener = undefined;
+				} }
 			});
 			Object.defineProperty(window, 'uiAgentReady', { get: () => !!agentListener });
 		}
@@ -100,7 +107,13 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 					agentListener = callbacks[args.handler];
 					return 1;
 				}
-				if (uiAgent && command === 'taxmate_ui_agent_reply') { agentReply?.(args?.response); return; }
+				if (uiAgent && command === 'plugin:event|listen' && args?.event === 'tauri://close-requested' && args.handler !== undefined) {
+				closeListener = callbacks[args.handler];
+				return 2;
+			}
+			if (uiAgent && command === 'plugin:event|unlisten') return;
+			if (uiAgent && command === 'plugin:window|destroy') { Reflect.set(window, 'testWindowClosed', true); return; }
+			if (uiAgent && command === 'taxmate_ui_agent_reply') { agentReply?.(args?.response); return; }
 				if (command === 'load_working_returns') return JSON.parse(localStorage.getItem('ebirforms-created-returns-v1') || 'null');
 				if (command === 'save_working_returns') { localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify(args?.data)); return; }
 				if (command === 'delete_draft_working_returns') {

@@ -101,15 +101,15 @@ async function validReturn() {
 }
 
 describe('working copy lifecycle', () => {
- it('persists final and resend statuses in the same record', async () => {
+ it('reopens a final return as a draft in the same record', async () => {
   await workspace.loadCreatedReturns();
   const id = await validReturn();
   await workspace.markFinalCopy();
   expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Final');
-  await workspace.markNeedsResend();
-  expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('For resubmission');
+  expect(await workspace.reopenReturn(id)).toBe(true);
+  expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Draft');
   await workspace.loadCreatedReturns();
-  expect(workspace.createdReturns.find(item => item.id === id)?.finalFlag).toBe('2');
+  expect(workspace.createdReturns.find(item => item.id === id)?.finalFlag).toBe('0');
  });
  it('records a successful upload but never labels a dry run submitted', async () => {
   await workspace.loadCreatedReturns();
@@ -117,9 +117,29 @@ describe('working copy lifecycle', () => {
   submit.mockResolvedValue({ status:'drafted', finalFlag:'0', message:'Local package', savePath:'', sendPath:'' });
   await workspace.submitCurrentReturn();
   expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Draft');
-  submit.mockResolvedValue({ status:'submitted', finalFlag:'1', message:'Uploaded', savePath:'', sendPath:'' });
+  expect(workspace.createdReturns.find(item => item.id === id)?.submittedAt).toBeUndefined();
+  const uploadedAt = Date.now() - 3_000;
+  submit.mockResolvedValue({ status:'submitted', finalFlag:'1', message:'Uploaded', savePath:'', sendPath:'', submittedAt: uploadedAt });
   await workspace.submitCurrentReturn();
   expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Submitted');
+  const submittedAt = workspace.createdReturns.find(item => item.id === id)?.submittedAt;
+  expect(submittedAt).toBe(uploadedAt);
+  expect(workspace.createdReturns.find(item => item.id === id)?.updatedAt).toBeGreaterThan(uploadedAt);
+  const uploaded = workspace.createdReturns.find(item => item.id === id);
+  const before = saved.get('ebirforms-created-returns-v1');
+  expect(workspace.openReturn(id)).toBe(true);
+  workspace.editFormField('frm1601EQ:txtYear', '2026');
+  expect(workspace.formValues['frm1601EQ:txtYear']).toBe('2025');
+  expect(await workspace.saveActiveReturn()).toBe(false);
+  expect(await workspace.markFinalCopy()).toBe(false);
+  expect(await workspace.reopenReturn(id)).toBe(false);
+  expect(await workspace.deleteReturn(id)).toBe(false);
+  submit.mockClear();
+  await workspace.submitCurrentReturn();
+  expect(submit).not.toHaveBeenCalled();
+  expect(saved.get('ebirforms-created-returns-v1')).toBe(before);
+  await workspace.loadCreatedReturns();
+  expect(workspace.createdReturns.find(item => item.id === id)).toEqual(uploaded);
  });
  it('saves incomplete draft edits before attempting legacy file output', async () => {
   await workspace.loadCreatedReturns();
@@ -203,18 +223,23 @@ describe('navigation and in-flight return isolation', () => {
 });
 
 describe('editing saved return state', () => {
- it('invalidates final status and receipt immediately without changing the saved record', async () => {
+ it('requires reopening a final return before edits can change it', async () => {
   await workspace.loadCreatedReturns();
   const id = await validReturn();
   await workspace.markFinalCopy();
   workspace.submissionReceipt = { status: 'submitted', finalFlag: '1', message: 'Uploaded', savePath: '', sendPath: '' };
   expect(typeof workspace.editFormField).toBe('function');
   workspace.editFormField('frm1601EQ:txtAddress', 'Corrected address');
+  expect(workspace.formValues['frm1601EQ:txtAddress']).toBe('Test address');
+  expect(workspace.currentReturnStatus).toBe('Final');
+  expect(await workspace.saveActiveReturn()).toBe(false);
+  expect(await workspace.reopenReturn(id)).toBe(true);
+  workspace.editFormField('frm1601EQ:txtAddress', 'Corrected address');
   expect(workspace.finalFlag).toBe('0');
   expect(workspace.submissionReceipt).toBeNull();
   expect(workspace.hasUnsavedChanges).toBe(true);
   expect(workspace.currentReturnStatus).toBe('Draft');
-  expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Final');
+  expect(workspace.createdReturns.find(item => item.id === id)?.values['frm1601EQ:txtAddress']).toBe('Test address');
  });
  it('leaves a final return unchanged when the same value is entered', async () => {
   await workspace.loadCreatedReturns();

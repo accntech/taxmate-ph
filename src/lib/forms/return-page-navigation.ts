@@ -7,11 +7,18 @@ export function getReturnPage() {
 	return page.url.searchParams.get('page') ?? '1';
 }
 
-export async function selectReturnPage(id: string) {
+export const returnReadOnlyContext = Symbol('return read-only');
+
+export function returnPageUrl(id: string) {
 	const url = new URL(page.url.href);
 	if (id === '1') url.searchParams.delete('page');
 	else url.searchParams.set('page', id);
 
+	return url;
+}
+
+export async function selectReturnPage(id: string) {
+	const url = returnPageUrl(id);
 	if (url.href !== page.url.href) {
 		await goto(url, { noScroll: true, keepFocus: true });
 	}

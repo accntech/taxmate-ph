@@ -4,7 +4,7 @@ use std::{
     io,
     io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use aes::{
@@ -211,6 +211,8 @@ pub enum SubmissionStatus {
 #[serde(rename_all = "camelCase")]
 pub struct SubmissionReceipt {
     pub status: SubmissionStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub submitted_at: Option<u64>,
     pub final_flag: String,
     pub save_path: String,
     pub send_path: String,
@@ -265,7 +267,12 @@ pub fn run_submission(
     root: &Path,
     request: SubmissionRequest,
 ) -> Result<SubmissionReceipt, SubmissionError> {
-    run_submission_with_password_source(root, request, submission_passwords::load_for_submission)
+    run_submission_with(
+        root,
+        request,
+        submission_passwords::load_for_submission,
+        transport::upload,
+    )
 }
 
 /// Run the submission engine with caller-supplied passwords for isolated integration testing.
@@ -277,18 +284,24 @@ pub fn run_submission_with_passwords(
     dispatcher_secret_password: &str,
     return_copy_password: &str,
 ) -> Result<SubmissionReceipt, SubmissionError> {
-    run_submission_with_password_source(root, request, || {
-        Ok(SubmissionPasswords {
-            dispatcher_secret_password: Some(dispatcher_secret_password.into()),
-            return_copy_password: Some(return_copy_password.into()),
-        })
-    })
+    run_submission_with(
+        root,
+        request,
+        || {
+            Ok(SubmissionPasswords {
+                dispatcher_secret_password: Some(dispatcher_secret_password.into()),
+                return_copy_password: Some(return_copy_password.into()),
+            })
+        },
+        transport::upload,
+    )
 }
 
-fn run_submission_with_password_source(
+fn run_submission_with(
     root: &Path,
     request: SubmissionRequest,
     load_passwords: impl FnOnce() -> Result<SubmissionPasswords, String>,
+    upload: impl FnOnce(&SftpUploadPlan) -> Result<(), SubmissionError>,
 ) -> Result<SubmissionReceipt, SubmissionError> {
     if request.mode == SubmissionMode::LegacySftp && request.form_code != "1601EQ" {
         return Err(SubmissionError::new(
@@ -355,6 +368,7 @@ fn run_submission_with_password_source(
         logger.log("dry_run_complete");
         return Ok(SubmissionReceipt {
             status: SubmissionStatus::Drafted,
+            submitted_at: None,
             final_flag: "2".into(),
             save_path: path_to_string(&save_path),
             send_path: path_to_string(&send_path),
@@ -391,21 +405,23 @@ fn run_submission_with_password_source(
         logger.log(format!("native_sftp_plan_error {}", error.message));
         SubmissionError::with_log_path(error.message, &logger)
     })?;
-    let upload = run_native_sftp(&plan, &logger);
-    let submitted = upload.is_ok();
+    let upload = run_native_sftp(&plan, &logger, upload);
+    let submitted_at = upload.as_ref().ok().copied();
+    let submitted = submitted_at.is_some();
     let exit_code = if submitted { 0 } else { 1 };
     let upload_error = upload.err().map(|error| error.message);
     let final_flag = if submitted { "1" } else { "2" };
     let final_xml = update_final_flag(&prepared_xml, final_flag);
 
     // The remote upload has already succeeded: local history errors must not invite a resend.
-    let mut history_warning = if submitted {
-        crate::return_history::record_submission(
+    let mut history_warning = if let Some(upload_time) = submitted_at {
+        crate::return_history::record_submission_at(
             root,
             &save_path,
             &final_xml,
             &request.form_code,
             &request.tin,
+            upload_time,
         )
         .err()
         .map(|error| format!(" Upload completed, but history could not be saved: {error}"))
@@ -437,6 +453,7 @@ fn run_submission_with_password_source(
         } else {
             SubmissionStatus::Failed
         },
+        submitted_at,
         final_flag: final_flag.into(),
         save_path: path_to_string(&save_path),
         send_path: path_to_string(&send_path),
@@ -762,16 +779,18 @@ pub fn build_sftp_upload_plan(
 fn run_native_sftp(
     plan: &SftpUploadPlan,
     logger: &SubmissionLogger,
-) -> Result<(), SubmissionError> {
+    upload: impl FnOnce(&SftpUploadPlan) -> Result<(), SubmissionError>,
+) -> Result<u64, SubmissionError> {
     logger.log(format!(
         "native_sftp_start host={} port={} remote_path={}",
         plan.host, plan.port, plan.remote_path
     ));
 
-    match transport::upload(plan) {
+    match upload(plan) {
         Ok(()) => {
+            let submitted_at = crate::return_history::milliseconds(SystemTime::now());
             logger.log("native_sftp_complete");
-            Ok(())
+            Ok(submitted_at)
         }
         Err(error) => {
             logger.log(format!("native_sftp_error {}", error.message));
@@ -1051,6 +1070,53 @@ mod compatibility_tests {
     }
 
     #[test]
+    fn receipt_and_history_record_the_successful_upload_time() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        // Synthetic encrypted dispatcher fields for the in-process transport stub.
+        const FIELD: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEmCXtW80jwF3G1BcsvLsw==";
+        let root = tempfile::tempdir().unwrap();
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
+            "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false,
+            "dispatcher": { "mode": "2", "server": FIELD, "port": "22", "sslPort": "",
+                "username": FIELD, "password": FIELD }
+        }))
+        .unwrap();
+        let passwords = SubmissionPasswords {
+            dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
+            return_copy_password: Some(FIXTURE_PASSWORD.into()),
+        };
+        let mut completed = None;
+        let receipt = run_submission_with(
+            root.path(),
+            request,
+            || Ok(passwords),
+            |_| {
+                completed = Some(SystemTime::now());
+                Ok(())
+            },
+        )
+        .unwrap();
+        let completed_ms = completed
+            .unwrap()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        let receipt = serde_json::to_value(receipt).unwrap();
+        let submitted_at = receipt["submittedAt"]
+            .as_u64()
+            .expect("upload timestamp on the receipt");
+        assert!(submitted_at >= completed_ms);
+        let rows = crate::return_history::load_history(root.path()).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].submitted_at, submitted_at);
+    }
+
+    #[test]
     fn live_submission_requires_both_saved_passwords_before_preparing_files() {
         for (dispatcher, return_copy, missing) in [
             (
@@ -1084,8 +1150,12 @@ mod compatibility_tests {
                 dispatcher_secret_password: dispatcher.map(str::to_owned),
                 return_copy_password: return_copy.map(str::to_owned),
             };
-            let result =
-                run_submission_with_password_source(root.path(), request, || Ok(passwords));
+            let result = run_submission_with(
+                root.path(),
+                request,
+                || Ok(passwords),
+                |_| panic!("unexpected upload"),
+            );
             let error = result.unwrap_err();
             assert_eq!(
                 error.message,

@@ -7,6 +7,8 @@ export type CreatedReturn = {
  returnPeriod: string;
  status: CreatedReturnStatus;
  updatedAt: number;
+ /** Latest successful upload for this working copy and return period, in Unix milliseconds. */
+ submittedAt?: number;
  values: Record<string, string>;
  finalFlag: string;
  archived?: boolean;
@@ -14,8 +16,18 @@ export type CreatedReturn = {
 export type CreatedReturnsData = { version: 1; returns: CreatedReturn[]; archivedTaxpayerIds: string[] };
 export type DraftDeletion = { data: CreatedReturnsData; deletedIds: string[] };
 
+export function hasReturnUpload(record: CreatedReturn): boolean {
+ return record.submittedAt !== undefined || record.status === 'Submitted' || record.status === 'For resubmission';
+}
+
+export function getReturnAccess(record: CreatedReturn): 'editable' | 'final' | 'uploaded' | 'archived' {
+ if (record.archived) return 'archived';
+ if (hasReturnUpload(record)) return 'uploaded';
+ return record.status === 'Final' ? 'final' : 'editable';
+}
+
 export function isTaxpayerDraft(record: CreatedReturn, taxpayerId: string): boolean {
- return record.taxpayerId === taxpayerId && record.status === 'Draft' && !record.archived;
+ return record.taxpayerId === taxpayerId && record.status === 'Draft' && getReturnAccess(record) === 'editable';
 }
 
 export function deleteStoredDrafts(taxpayerId: string, confirmedIds: string[]): DraftDeletion {
@@ -43,6 +55,7 @@ function isCreatedReturn(value: unknown): value is CreatedReturn {
   && statuses.includes(value.status as CreatedReturnStatus)
   && (!('archived' in value) || typeof value.archived === 'boolean')
   && typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)
+  && (!('submittedAt' in value) || (typeof value.submittedAt === 'number' && Number.isFinite(new Date(value.submittedAt).getTime())))
   && isObject(value.values) && Object.values(value.values).every(item => typeof item === 'string');
 }
 export function loadCreatedReturnsData(): CreatedReturnsData {

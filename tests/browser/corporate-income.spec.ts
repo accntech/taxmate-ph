@@ -316,7 +316,7 @@ for (const code of ['1702Q', '1702Qv2008C']) {
 		await page.getByRole('link', { name: 'Back to forms', exact: false }).click();
 		const printed = await printSavedReturn(page, code, info.outputPath(`${code}-penalties.pdf`), async () => {
 			await page.getByRole('button', { name: /^More actions for BIR Form/ }).click();
-			await page.getByRole('menuitem', { name: 'Generate PDF', exact: true }).click();
+			await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 		});
 		await expect(printed.locator('.withholding-print-page')).toHaveCount(2);
 		for (const [item, value] of [['33A', 100.25], ['33B', 200.50], ['33C', 1000], ['33D', 1300.75], ['34', 1300.75]] as const) {
@@ -442,7 +442,7 @@ test('the UI agent creates, saves, reopens and exports a corporate return', asyn
 		const label = await actions.getAttribute('aria-label');
 		if (!label) throw new Error('Missing return actions label');
 		await press(label);
-		await press('Generate PDF');
+		await press('Print PDF');
 	});
 	await expect(printed.locator('[data-field-id="frm1702EX:txtPg1Pt2I22TotalAmtPayable"]')).toHaveValue('250');
 	const text = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', pdf, '-'], { encoding: 'utf8' });

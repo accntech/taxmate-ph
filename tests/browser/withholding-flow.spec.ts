@@ -488,7 +488,7 @@ test('annual withholding exports its original layout with all monthly rows', asy
 	});
 	const row = page.getByRole('row').filter({ hasText: '1604C' });
 	await row.getByRole('button', { name: /^More actions/ }).click();
-	await page.getByRole('menuitem', { name: 'Generate PDF', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 	await expect.poll(() => page.evaluate(() => (window as any).withholdingPdf?.html ?? '')).toContain('data-form-code="1604C"');
 	const html = await page.evaluate(() => (window as any).withholdingPdf.html as string);
 	expect(html).toContain('DRAFT');

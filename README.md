@@ -255,7 +255,7 @@ Use `bun run dev` for a browser preview of the interface. PDF export
 requires the desktop app and a Chromium-compatible browser.
 See the [PDF renderer setup](src-tauri/binaries/README.md).
 
-**Generate PDF** uses the bundled artwork in [`static/forms`](static/forms)
+**Print PDF** uses the bundled artwork in [`static/forms`](static/forms)
 and asks where to save the PDF.
 
 ```sh

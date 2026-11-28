@@ -9,7 +9,7 @@ test('Sending settings omit the workpaper email form', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'Workpaper email' })).toHaveCount(0, { timeout: 1500 });
 });
 
-test('Generate PDF uses bundled legacy artwork and asks only where to save', async ({ page }) => {
+test('Print PDF uses bundled legacy artwork and asks only where to save', async ({ page }) => {
 	await seedWorkspace(page);
 	const loadedArtwork = new Set<string>();
 	page.on('response', response => {
@@ -43,7 +43,7 @@ test('Generate PDF uses bundled legacy artwork and asks only where to save', asy
 		};
 	});
 	await actions.click();
-	await page.getByRole('menuitem', { name: 'Generate PDF' }).click();
+	await page.getByRole('menuitem', { name: 'Print PDF' }).click();
 	await expect.poll(() => page.evaluate(() => (window as any).pdfDialogs), { timeout: 1500 })
 		.toEqual(['plugin:dialog|save']);
 	const dialog = page.getByRole('dialog', { name: 'Open generated PDF?' });

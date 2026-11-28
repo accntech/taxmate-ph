@@ -27,6 +27,8 @@ export type SubmissionRequest = {
 
 export type SubmissionReceipt = {
 	status: 'drafted' | 'submitted' | 'failed'
+	/** Upload completion time in Unix milliseconds, available on successful uploads. */
+	submittedAt?: number
 	finalFlag: string
 	savePath: string
 	sendPath: string

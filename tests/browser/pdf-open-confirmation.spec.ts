@@ -44,7 +44,7 @@ async function preparePdf(page: Page, outcome: 'success' | 'cancel' | 'export-er
 	}, outcome);
 	const before = await savedReturns(page);
 	await page.getByRole('button', { name: /^More actions for BIR Form/ }).click();
-	await page.getByRole('menuitem', { name: 'Generate PDF', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 	return before;
 }
 

@@ -122,6 +122,7 @@ test('canceling edits preserves the saved BIR form', async ({ page }) => {
  const before = await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
  await page.getByRole('textbox', { name: 'Year', exact: true }).fill('2025');
  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+ await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
  await expect(page).toHaveURL(formsPath);
  expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);
 });

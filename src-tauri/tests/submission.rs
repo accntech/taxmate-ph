@@ -399,6 +399,10 @@ fn dry_run_writes_savefile_and_email_copy_without_uploading() {
     let result = run_submission(root.path(), request).expect("dry run submission");
 
     assert_eq!(result.status, SubmissionStatus::Drafted);
+    assert!(serde_json::to_value(&result)
+        .unwrap()
+        .get("submittedAt")
+        .is_none());
     assert_eq!(result.exit_code, None);
     assert!(result
         .save_path

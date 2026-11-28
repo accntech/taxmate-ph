@@ -108,6 +108,7 @@ export const styles = stylex.create({
     "color": "var(--danger)"
   },
   "formCode": {
+    "whiteSpace": "nowrap",
     "fontFamily": "var(--font-mono)",
     "fontWeight": 500,
     "color": "var(--accent)"
@@ -121,30 +122,5 @@ export const styles = stylex.create({
   "menuContent": {
     "display": "flex",
     "flexDirection": "column"
-  },
-  "pdfProgress": {
-    "marginTop": "calc(var(--spacing) * 1)",
-    "height": "calc(var(--spacing) * 1.5)",
-    "overflow": "hidden",
-    "borderRadius": "calc(infinity * 1px)",
-    "backgroundColor": "var(--bg-hover)"
-  },
-  "pdfProgressIndicator": {
-    "display": "block",
-    "height": "100%",
-    "borderRadius": "calc(infinity * 1px)",
-    "backgroundColor": "var(--accent)"
-  },
-  "pdfStatus": {
-    "marginTop": "calc(var(--spacing) * 3)",
-    "fontSize": "0.875rem",
-    "lineHeight": "calc(1.25 / 0.875)",
-    "color": "var(--fg-muted)"
-  },
-  "pdfPath": {
-    "wordBreak": "break-all",
-    "fontSize": "0.875rem",
-    "lineHeight": "calc(1.25 / 0.875)",
-    "color": "var(--fg-muted)"
   }
 });

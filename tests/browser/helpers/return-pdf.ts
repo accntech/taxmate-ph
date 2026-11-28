@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { PdfExportRequest } from '../../../src/lib/tauri/pdf-export';
 import { writeFile } from 'node:fs/promises';
 
-/** Capture the exact report sent by Generate PDF, then render it in Chromium. */
+/** Capture the exact report sent by Print PDF, then render it in Chromium. */
 export async function printSavedReturn(page: Page, formCode: string, path: string, generate?: () => Promise<void>): Promise<Page> {
 	await page.evaluate(() => {
 		type Native = {
@@ -28,11 +28,11 @@ export async function printSavedReturn(page: Page, formCode: string, path: strin
 	else {
 		const row = page.getByRole('row').filter({ hasText: formCode });
 		await row.getByRole('button', { name: /^More actions for BIR Form/ }).click();
-		await page.getByRole('menuitem', { name: 'Generate PDF', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 	}
 	await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible({ timeout: 15_000 });
 	const html = await page.evaluate(() => (window as Window & { returnPdfReport?: string }).returnPdfReport);
-	if (!html) throw new Error(`Generate PDF returned no print report for ${formCode}`);
+	if (!html) throw new Error(`Print PDF returned no print report for ${formCode}`);
 	if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') await writeFile(`${path}.html`, html);
 	const printed = await page.context().newPage();
 	await printed.setContent(html);

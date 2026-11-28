@@ -38,7 +38,7 @@ pub async fn list_submitted_returns(app: tauri::AppHandle) -> Result<Vec<Submitt
     .map_err(|error| error.to_string())?
 }
 
-fn milliseconds(time: SystemTime) -> u64 {
+pub(crate) fn milliseconds(time: SystemTime) -> u64 {
     time.duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
@@ -176,27 +176,47 @@ pub fn record_submission(
     form_code: &str,
     tin: &str,
 ) -> io::Result<()> {
-    let row = metadata(
+    record_submission_at(
+        root,
         path,
         xml,
         form_code,
         tin,
-        unique_id(),
         milliseconds(SystemTime::now()),
-    )?;
+    )
+}
+
+pub(crate) fn record_submission_at(
+    root: &Path,
+    path: &Path,
+    xml: &str,
+    form_code: &str,
+    tin: &str,
+    submitted_at: u64,
+) -> io::Result<()> {
+    let row = metadata(path, xml, form_code, tin, unique_id(), submitted_at)?;
     persist(root, &row)
 }
 
-pub fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    let dir = root.join("submitted-returns");
-    fs::create_dir_all(&dir)?;
+pub(crate) fn load_recorded_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
+    let entries = match fs::read_dir(root.join("submitted-returns")) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
     let mut rows = Vec::<SubmittedReturn>::new();
-    for entry in fs::read_dir(&dir)? {
+    for entry in entries {
         let path = entry?.path();
         if path.extension().and_then(|s| s.to_str()) == Some("json") {
             rows.push(serde_json::from_slice(&fs::read(path)?)?);
         }
     }
+    Ok(rows)
+}
+
+pub fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
+    fs::create_dir_all(root.join("submitted-returns"))?;
+    let mut rows = load_recorded_history(root)?;
     let saved = root.join("savefile");
     if saved.is_dir() {
         for entry in fs::read_dir(saved)? {

@@ -3,7 +3,7 @@ import { createIndividualIncomeValues, getIndividualIncomeForm } from '$lib/form
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annual-activity-calculations';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
-import { deleteStoredDrafts, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
+import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { philippineCalendarDate } from '$lib/forms/filing-calendar';
@@ -90,6 +90,7 @@ type ProfileCorrection = {
 
 class EbirformsWorkspace {
 	#pendingReturn = $state<CreatedReturn | null>(null);
+	#openedValues = '';
 	#profileCorrection: ProfileCorrection | null = null;
 	#profileLoad: Promise<void> | null = null;
 	#workingCopiesLoaded = false;
@@ -112,6 +113,7 @@ class EbirformsWorkspace {
 	profileLoadError = $state('');
 	profileLoadErrorDetails = $state('');
 	hasLoadedProfiles = $state(false);
+	savedReturnNotice: string | null = null;
 	statusMessage = $state('Choose a taxpayer to begin a return.');
 	submissionReceipt = $state<SubmissionReceipt | null>(null);
 	selectedProfileId = $state(initialProfile.id);
@@ -119,14 +121,27 @@ class EbirformsWorkspace {
 	profiles = $state<TaxpayerProfile[]>([{ ...initialProfile }]);
 	formValues = $state<Record<string, string>>(createInitialFormValues(initialProfile));
 
+	get #activeSavedReturn(): CreatedReturn | undefined {
+		return this.createdReturns.find(item => item.id === this.activeReturnId);
+	}
+
+	get activeReturnAccess() {
+		const active = this.#activeSavedReturn;
+		return active ? getReturnAccess(active) : 'editable';
+	}
+
+	get hasReturnEdits(): boolean {
+		return this.activeReturnId !== null && this.activeReturnAccess === 'editable'
+			&& this.#openedValues !== JSON.stringify(this.formValues);
+	}
+
 	get hasUnsavedChanges(): boolean {
-		const active = this.createdReturns.find(item => item.id === this.activeReturnId);
-		return this.#pendingReturn?.id === this.activeReturnId || !!active && JSON.stringify(active.values) !== JSON.stringify(this.formValues);
+		return this.#pendingReturn?.id === this.activeReturnId || this.hasReturnEdits;
 	}
 
 	get currentReturnStatus(): CreatedReturnStatus {
 		if (this.hasUnsavedChanges) return 'Draft';
-		return this.createdReturns.find(item => item.id === this.activeReturnId)?.status ?? 'Draft';
+		return this.#activeSavedReturn?.status ?? 'Draft';
 	}
 
 	editFormField(id: string, value: string): void {
@@ -134,7 +149,7 @@ class EbirformsWorkspace {
 	}
 
 	updateFormValues(patch: Record<string, string>): void {
-		if (this.isPersisting) return;
+		if (this.isPersisting || this.activeReturnAccess !== 'editable') return;
 		if (!Object.entries(patch).some(([id, value]) => this.formValues[id] !== value)) return;
 		Object.assign(this.formValues, patch);
 		const income = this.selectedForm && getIndividualIncomeForm(this.selectedForm.code);
@@ -299,7 +314,10 @@ class EbirformsWorkspace {
 		this.selectTaxpayerProfile(record.taxpayerId);
 		this.activeReturnId = id;
 		this.selectedForm = form;
-		this.formValues = { ...record.values, ...getManagedTaxpayerValues(form.code, this.profile, record.status, record.values) };
+		this.formValues = getReturnAccess(record) === 'editable'
+			? { ...record.values, ...getManagedTaxpayerValues(form.code, this.profile, record.status, record.values) }
+			: { ...record.values };
+		this.#openedValues = JSON.stringify(this.formValues);
 		this.finalFlag = record.finalFlag;
 		this.validationErrors = {};
 		this.submissionReceipt = null;
@@ -336,6 +354,10 @@ class EbirformsWorkspace {
 			this.statusMessage = 'Open or create a saved form before saving changes.';
 			return false;
 		}
+		if (getReturnAccess(active) !== 'editable') {
+			this.statusMessage = 'This return is read-only.';
+			return false;
+		}
 		const nextStatus = status ?? (this.hasUnsavedChanges ? 'Draft' : active.status);
 		const calculated = this.#calculateWorkingReturn(active.formCode);
 		const values = getCorporateIncomeForm(active.formCode) ? calculated : { ...this.formValues };
@@ -349,12 +371,14 @@ class EbirformsWorkspace {
 		} else Object.assign(values, calculated);
 		const record: CreatedReturn = { ...active, values, returnPeriod: this.returnPeriod,
 			status: nextStatus, finalFlag: nextStatus === 'Draft' ? '0' : this.finalFlag, updatedAt: Date.now() };
+		if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
 		const returns = this.createdReturns.some(item => item.id === active.id)
 			? this.createdReturns.map(item => item.id === active.id ? record : item)
 			: [...this.createdReturns, record];
 		if (!await this.#persistWorkingCopies(returns)) return false;
 		this.#pendingReturn = null;
 		this.formValues = { ...values };
+		this.#openedValues = JSON.stringify(values);
 		this.finalFlag = record.finalFlag;
 		this.statusMessage = 'Form changes saved on this device.';
 		return true;
@@ -389,8 +413,27 @@ class EbirformsWorkspace {
 		return true;
 	}
 
+	async reopenReturn(id: string): Promise<boolean> {
+		const record = this.#returnForLifecycleChange(id);
+		if (!record) return false;
+		if (getReturnAccess(record) !== 'final') {
+			this.statusMessage = 'Only active final returns can be reopened as drafts.';
+			return false;
+		}
+		const draft: CreatedReturn = { ...record, status: 'Draft', finalFlag: '0', updatedAt: Date.now() };
+		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? draft : item))) return false;
+		if (this.activeReturnId === id) this.openReturn(id);
+		this.statusMessage = 'Return reopened as a draft.';
+		return true;
+	}
+
 	async deleteReturn(id: string): Promise<boolean> {
-		if (!this.#returnForLifecycleChange(id)) return false;
+		const record = this.#returnForLifecycleChange(id);
+		if (!record) return false;
+		if (hasReturnUpload(record)) {
+			this.statusMessage = 'Uploaded returns can be archived.';
+			return false;
+		}
 		if (!await this.#persistWorkingCopies(this.createdReturns.filter(item => item.id !== id))) return false;
 		if (this.activeReturnId === id) this.#resetDeletedReturnEditor();
 		this.statusMessage = 'Saved form deleted. Submission history has been kept.';
@@ -618,24 +661,25 @@ class EbirformsWorkspace {
 		return true;
 	}
 
-	async markFinalCopy() {
-		if (this.isPersisting || this.isSubmitting || this.isSavingDraft) return;
-		if (!this.validateReturn()) return;
+	async markFinalCopy(): Promise<boolean> {
+		if (this.isPersisting || this.isSubmitting || this.isSavingDraft) return false;
+		if (this.activeReturnAccess !== 'editable') {
+			this.statusMessage = 'Only editable returns can be marked as final.';
+			return false;
+		}
+		if (!this.validateReturn()) return false;
 		const previousFlag = this.finalFlag;
 		this.finalFlag = '1';
-		if (this.activeReturnId && !await this.saveActiveReturn('Final')) { this.finalFlag = previousFlag; return; }
+		if (this.activeReturnId && !await this.saveActiveReturn('Final')) {
+			this.finalFlag = previousFlag;
+			return false;
+		}
 		this.statusMessage = 'Return validated and marked final locally.';
-	}
-
-	async markNeedsResend() {
-		if (this.isPersisting || this.isSubmitting || this.isSavingDraft) return;
-		const previousFlag = this.finalFlag;
-		this.finalFlag = '2';
-		if (this.activeReturnId && !await this.saveActiveReturn('For resubmission')) { this.finalFlag = previousFlag; return; }
-		this.statusMessage = 'Return marked for resend, matching the legacy txtFinalFlag=2 state.';
+		return true;
 	}
 
 	importLegacyXml() {
+		if (this.activeReturnAccess !== 'editable') return;
 		let parsed = parseLegacyXml(this.importBuffer);
 		if (this.selectedForm?.code === '1701v2018') {
 			parsed = importRevisedActivityFields(parsed);
@@ -650,6 +694,11 @@ class EbirformsWorkspace {
 
 	async submitCurrentReturn() {
 		if (this.isSubmitting || this.isSavingDraft || this.isPersisting) return;
+		const access = this.activeReturnAccess;
+		if (access === 'uploaded' || access === 'archived') {
+			this.statusMessage = 'This return is read-only and cannot be sent from the working copy.';
+			return;
+		}
 		const { submissionMode, birDispatcher } = settings.prefs;
 		const live = submissionMode === 'legacy_sftp';
 		if (live && this.selectedForm?.code !== '1601EQ') {
@@ -697,9 +746,13 @@ class EbirformsWorkspace {
 			if (returnId && receipt.status !== 'failed') {
 				const active = this.createdReturns.find(item => item.id === returnId && item.taxpayerId === taxpayerId);
 				if (active) {
-					const status: CreatedReturnStatus = receipt.status === 'submitted' ? 'Submitted' : receipt.finalFlag === '1' ? 'Final' : 'Draft';
+					const status: CreatedReturnStatus = receipt.status === 'submitted' ? 'Submitted' : active.status === 'Final' || receipt.finalFlag === '1' ? 'Final' : 'Draft';
+					const updatedAt = Date.now();
 					const record: CreatedReturn = { ...active, values: live ? submittedValues : workingValues, returnPeriod: submittedPeriod,
-						status, finalFlag: receipt.finalFlag, updatedAt: Date.now() };
+						status, finalFlag: status === 'Final' ? '1' : receipt.finalFlag, updatedAt };
+					if (receipt.status === 'submitted' && receipt.submittedAt !== undefined) {
+						record.submittedAt = receipt.submittedAt;
+					} else if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
 					if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === returnId ? record : item))) {
 						this.statusMessage = `${receipt.message} The working copy could not be updated on this device.`;
 					} else if (live && unchanged && this.activeReturnId === returnId && this.selectedProfileId === taxpayerId

@@ -66,3 +66,21 @@ test('January 1701 stores the conditional attachment page ID in the URL', async 
 	await expect(page.getByRole('navigation', { name: 'Return pages' }).locator('[aria-current="page"]'))
 		.toHaveText('1', { timeout: 15_000 });
 });
+
+test('a protected return can be reviewed across pages', async ({ page }) => {
+	const href = `${formsPath}/1701A?return=uploaded-return`;
+	await seedWorkspace(page, 'dark', 'loaded', {}, [{
+		id: 'uploaded-return', taxpayerId, formCode: '1701A', returnPeriod: '2025',
+		status: 'Submitted', finalFlag: '1', updatedAt: 1794441600000,
+		values: { 'frm1701A:txtYear': '2025' }
+	}]);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(href);
+	const pager = page.getByRole('navigation', { name: 'Return pages' });
+	await pager.getByRole('link', { name: 'Next page' }).click();
+	await expect(page).toHaveURL(`${href}&page=2`);
+	await expect(pager).toContainText(/Page 2 of/);
+	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
+	await pager.getByRole('link', { name: 'Previous page' }).click();
+	await expect(page).toHaveURL(href);
+});

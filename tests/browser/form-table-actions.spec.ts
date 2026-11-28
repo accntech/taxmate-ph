@@ -10,7 +10,7 @@ test('table owns all six actions and editor saves back to the table', async ({ p
 	await page.goto(tablePath);
 	await expect(page.getByRole('link', { name: /^Edit BIR Form / })).toBeVisible();
 	await menu(page);
-	for (const name of ['Archive', 'Delete…', 'Mark as final', 'Submit to BIR', 'Generate PDF']) {
+	for (const name of ['Archive', 'Delete…', 'Mark as final', 'Submit to BIR', 'Print PDF']) {
 		await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
 	}
 	await page.keyboard.press('Escape');
@@ -26,11 +26,13 @@ test('table owns all six actions and editor saves back to the table', async ({ p
 	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
 	await page.getByRole('textbox', { name: 'Year', exact: true }).fill('2024');
 	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
 	await expect(page).toHaveURL(tablePath);
 	await expect(page.getByRole('cell', { name: '2025Q2', exact: true })).toBeVisible();
 	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
 	await page.getByRole('textbox', { name: 'Year', exact: true }).fill('2023');
 	await page.getByRole('link', { name: '← Back to forms', exact: true }).click();
+	await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
 	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
 	await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toHaveValue('2025');
 });
@@ -56,14 +58,22 @@ test('archive is reversible and delete requires confirmation from the table', as
 
 test('mark final and submit update the selected table row without entering the editor', async ({ page }) => {
 	await seedWorkspace(page);
+	await page.clock.setFixedTime(new Date('2026-11-28T17:30:42Z'));
 	await page.goto(tablePath);
+	await expect(page.getByRole('columnheader', { name: /Date submitted/i })).toBeVisible();
+	const row = page.getByRole('row', { name: /BIR Form 1601EQ/ });
+	const submittedCell = row.getByRole('cell').nth(3);
+	await expect(submittedCell).toHaveText('—');
 	await page.evaluate(() => {
 		const native = (window as any).__TAURI_INTERNALS__;
 		const previous = native.invoke;
 		native.invoke = async (command: string, args: any) => {
 			if (command === 'submit_return') {
 				(window as any).submittedRequest = args.request;
-				return { status: 'submitted', finalFlag: '1', savePath: '', sendPath: '', message: 'Return uploaded.' };
+				return {
+					status: 'submitted', finalFlag: '1', savePath: '', sendPath: '', message: 'Return uploaded.',
+					submittedAt: new Date('2026-11-28T17:30:39Z').getTime()
+				};
 			}
 			return previous(command, args);
 		};
@@ -75,6 +85,8 @@ test('mark final and submit update the selected table row without entering the e
 	await menu(page);
 	await page.getByRole('menuitem', { name: 'Submit to BIR', exact: true }).click();
 	await expect(page.getByRole('cell', { name: 'Submitted', exact: true })).toBeVisible();
+	await expect(submittedCell).toHaveText(/^Nov 29, 2026(?:,| at) 1:30:39 AM$/);
+	await expect(row.getByRole('cell').nth(4)).toHaveText(/^Nov 29, 2026(?:,| at) 1:30:42 AM$/);
 	await expect(page).toHaveURL(tablePath);
 	expect(await page.evaluate(() => (window as any).submittedRequest.mode)).toBe('legacy_sftp');
 });
@@ -104,11 +116,12 @@ for (const theme of ['light', 'dark']) {
 			await page.setViewportSize({ width, height: 960 });
 			await seedWorkspace(page, theme);
 			await page.goto(tablePath);
+			await expect(page.getByText('BIR Form 1601EQ', { exact: true })).toHaveCSS('white-space', 'nowrap', { timeout: 2_000 });
 			const trigger = page.getByRole('button', { name: /^More actions for BIR Form/ });
 			await trigger.focus();
 			await trigger.press('ArrowDown');
 			await expect(page.getByRole('menuitem', { name: 'Archive', exact: true })).toBeFocused();
-			for (const name of ['Mark as final', 'Submit to BIR', 'Generate PDF', 'Delete…']) {
+			for (const name of ['Mark as final', 'Submit to BIR', 'Print PDF', 'Delete…']) {
 				await expect(page.getByRole('menuitem', { name, exact: true })).toBeInViewport();
 			}
 			await page.screenshot({ path: testInfo.outputPath(`form-menu-${theme}-${width}.png`), fullPage: true, animations: 'disabled' });

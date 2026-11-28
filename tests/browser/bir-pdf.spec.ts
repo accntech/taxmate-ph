@@ -24,8 +24,9 @@ for (const { status, paperSize } of cases) {
 			localStorage.setItem('taxmate-ph-prefs', JSON.stringify({ paperSize }));
 		}, { status, paperSize });
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+		const actions = page.getByRole('button', { name: /^More actions for BIR Form/ });
 		// A cold Vite server compiles the UI modules before the page can hydrate.
-		await expect(page.getByRole('link', { name: /^Edit BIR Form / })).toBeVisible({ timeout: 15_000 });
+		await expect(actions).toBeEnabled({ timeout: 15_000 });
 		await page.evaluate(() => {
 			const native = (window as any).__TAURI_INTERNALS__;
 			native.transformCallback = () => 1;
@@ -40,8 +41,8 @@ for (const { status, paperSize } of cases) {
 				return previous(command, args);
 			};
 		});
-		await page.getByRole('button', { name: /^More actions for BIR Form/ }).click();
-		await page.getByRole('menuitem', { name: 'Generate PDF', exact: true }).click();
+		await actions.click();
+		await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 		await expect.poll(() => page.evaluate(() => (window as any).pdfRequest?.html || '')).toContain('Quarterly Remittance Return');
 		const request = await page.evaluate(() => (window as any).pdfRequest);
 		expect(request.html).toContain('1601-EQ');
