@@ -187,7 +187,7 @@ test('tests the displayed dispatcher addresses without saving edits', async ({ p
  await expect(backup).toHaveValue('http://ws1.birgovph.com/');
 });
 
-test('saves masked submission passwords through the desktop credential command', async ({ page }, testInfo) => {
+test('accesses saved submission passwords only on explicit actions', async ({ page }, testInfo) => {
  await seedWorkspace(page, 'dark', 'loaded', {}, undefined, { uiAgent: true });
  await page.addInitScript(() => {
   const wrap = (native: { invoke: (command: string, args: unknown) => Promise<unknown> } | undefined) => {
@@ -198,7 +198,11 @@ test('saves masked submission passwords through the desktop credential command',
     returnCopyPasswordSaved: true
    });
    native.invoke = (command, args) => {
-    if (command === 'get_submission_password_status') return Promise.resolve(status());
+    if (command === 'get_submission_password_status') {
+     const reads = Number(sessionStorage.getItem('test-password-status-reads'));
+     sessionStorage.setItem('test-password-status-reads', String(reads + 1));
+     return Promise.resolve(status());
+    }
     if (command === 'save_submission_passwords') {
      const payload = args as { passwords: Record<string, string> };
      if (Object.keys(payload.passwords).length !== 1 || payload.passwords.dispatcherSecretPassword !== 'test-dispatcher-secret') {
@@ -228,8 +232,9 @@ test('saves masked submission passwords through the desktop credential command',
  await expect(dispatcher).toHaveAttribute('type', 'password');
  await expect(returnCopy).toHaveAttribute('type', 'password');
  await expect(returnCopy).toHaveValue('');
- await expect(returnCopy).toHaveAccessibleDescription('Saved on this device.');
- await expect(dispatcher).toHaveAccessibleDescription('No password saved on this device.');
+ const statusReads = () => page.evaluate(() => Number(sessionStorage.getItem('test-password-status-reads')));
+ expect(await statusReads()).toBe(0);
+ await expect(returnCopy).not.toHaveAccessibleDescription(/saved on this device/i);
  await expect(save).toBeDisabled();
 
  await dispatcher.fill('test-dispatcher-secret');
@@ -241,8 +246,12 @@ test('saves masked submission passwords through the desktop credential command',
 
  await page.reload();
  await expect(dispatcher).toHaveValue('');
- await expect(dispatcher).toHaveAccessibleDescription('Saved on this device.');
  await expect(returnCopy).toHaveValue('');
+ expect(await statusReads()).toBe(0);
+ await form.getByRole('button', { name: 'Check saved passwords' }).click();
+ await expect(dispatcher).toHaveAccessibleDescription('Saved on this device.');
+ await expect(returnCopy).toHaveAccessibleDescription('Saved on this device.');
+ expect(await statusReads()).toBe(1);
  await form.screenshot({ path: testInfo.outputPath('submission-passwords-narrow.png') });
  await page.setViewportSize({ width: 1440, height: 960 });
  await form.screenshot({ path: testInfo.outputPath('submission-passwords-desktop.png') });

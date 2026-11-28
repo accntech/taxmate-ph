@@ -67,7 +67,6 @@
 		dispatcherTestAvailable = isTauri();
 		if (dispatcherTestAvailable) {
 			void getAgentBridgeStatus().then(status => { agentBridge = status; }).catch(() => {});
-			void loadSubmissionPasswordStatus();
 		}
 	});
 
@@ -173,13 +172,17 @@
 	let dispatcherSecretPassword = $state('');
 	let returnCopyPassword = $state('');
 	let passwordStatus = $state<SubmissionPasswordStatus | null>(null);
-	let passwordsLoading = $state(true);
+	let passwordsLoading = $state(false);
 	let passwordsSaving = $state(false);
 	let passwordsSaved = $state(false);
 	let passwordsError = $state('');
 	const canSavePasswords = $derived(Boolean(dispatcherSecretPassword.trim() || returnCopyPassword.trim()));
 
 	async function loadSubmissionPasswordStatus() {
+		if (passwordsLoading || passwordsSaving) return;
+		passwordsLoading = true;
+		passwordsSaved = false;
+		passwordsError = '';
 		try {
 			passwordStatus = await getSubmissionPasswordStatus();
 		} catch {
@@ -662,6 +665,14 @@
 							disabled={passwordsLoading || passwordsSaving || !canSavePasswords}
 						>
 							{passwordsSaving ? 'Saving…' : 'Save submission passwords'}
+						</Button>
+						<Button
+							type="button"
+							variant="secondary"
+							disabled={passwordsLoading || passwordsSaving}
+							onclick={loadSubmissionPasswordStatus}
+						>
+							{passwordsLoading ? 'Checking…' : 'Check saved passwords'}
 						</Button>
 					</div>
 					{#if passwordsError}
