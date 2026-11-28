@@ -89,6 +89,7 @@ pub fn run() {
             submission_passwords::get_submission_password_status,
             submission_passwords::save_submission_passwords,
             submission::read_submission_log,
+            submission::clear_submission_log,
             working_returns::load_working_returns,
             working_returns::save_working_returns,
             working_returns::delete_draft_working_returns,

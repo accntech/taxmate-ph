@@ -86,6 +86,10 @@ export function createSubmissionLogClient(
 	return () => call('read_submission_log')
 }
 
+export function clearSubmissionLog() {
+	return invoke<void>('clear_submission_log')
+}
+
 export function formatSubmissionLog(content: string, timeZone?: string): string {
 	const formatter = new Intl.DateTimeFormat('en-GB', {
 		timeZone,

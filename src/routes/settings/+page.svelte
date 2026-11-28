@@ -6,7 +6,7 @@
 	import { settings, type ColorTheme, type PaperSize } from '$lib/settings.svelte';
 	import { isBirClientVersion, isDispatcherAddress } from '$lib/ebirforms/bir-dispatcher-config';
 	import {
-		createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, getSubmissionPasswordStatus,
+		clearSubmissionLog, createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, getSubmissionPasswordStatus,
 		saveSubmissionPasswords, testDispatcherConnection, type DispatcherConnection, type DispatcherConnectionTest,
 		type SubmissionLog, type SubmissionPasswordStatus
 	} from '$lib/tauri/submission';
@@ -25,7 +25,9 @@
 	import Monitor from '@solar-icons/svelte/category/devices/Linear/Monitor.svelte';
 	import Send from '@solar-icons/svelte/category/messages/Linear/Plain.svelte';
 	import Folder from '@solar-icons/svelte/category/folders/Linear/Folder.svelte';
-	import { onMount, type Snippet, type Component } from 'svelte';
+	import ChevronDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
+	import ChevronUp from '@solar-icons/svelte/category/arrows/Linear/AltArrowUp.svelte';
+	import { onMount, tick, type Snippet, type Component } from 'svelte';
 
 	const appVersion = '0.1.0';
 
@@ -215,6 +217,11 @@
 	let logCopied = $state(false);
 	let logCopying = $state(false);
 	let logCopyError = $state('');
+	let clearLogOpen = $state(false);
+	let logClearing = $state(false);
+	let logCleared = $state(false);
+	let clearLogError = $state('');
+	const canClearLog = $derived(Boolean(submissionLog?.content || submissionLog?.truncated));
 	const logContent = $derived(formatSubmissionLog(submissionLog?.content ?? ''));
 
 	async function copySubmissionLog() {
@@ -232,7 +239,8 @@
 	}
 
 	async function loadSubmissionLog() {
-		if (logLoading) return;
+		if (logLoading || logClearing) return;
+		logCleared = false;
 		logError = '';
 		logCopied = false;
 		logCopyError = '';
@@ -248,6 +256,33 @@
 			logError = `Could not read the submission log: ${formatSubmissionError(error)}`;
 		} finally {
 			logLoading = false;
+		}
+	}
+
+	function showNewestLogEntries(entries: HTMLTextAreaElement) {
+		entries.scrollTop = entries.scrollHeight;
+	}
+
+	async function confirmClearLog() {
+		const log = submissionLog;
+		if (!log || !canClearLog || logLoading || logClearing || logCopying) return;
+		logClearing = true;
+		clearLogError = '';
+		try {
+			await clearSubmissionLog();
+			submissionLog = { ...log, content: '', truncated: false };
+			logCopied = false;
+			logCopyError = '';
+			logCleared = true;
+			clearLogOpen = false;
+		} catch (error) {
+			clearLogError = `Could not clear the submission log: ${formatSubmissionError(error)}`;
+		} finally {
+			logClearing = false;
+		}
+		if (logCleared) {
+			await tick();
+			document.getElementById('submission-log-refresh')?.focus({ preventScroll: true });
 		}
 	}
 
@@ -403,12 +438,6 @@
 
 {#snippet storageControl()}
 	<Badge tone="success"><InfoCircle size={13} color="currentColor" />On this device only</Badge>
-{/snippet}
-
-{#snippet submissionLogControl()}
-	<Button variant="secondary" size="sm" aria-expanded={logOpen} aria-controls="submission-log" onclick={toggleSubmissionLog}>
-		{logOpen ? 'Hide submission log' : 'View submission log'}
-	</Button>
 {/snippet}
 
 {#snippet agentBridgeControl()}
@@ -643,45 +672,106 @@
 				</div>
 			</form>
 		{/if}
-		{@render row('Submission log', 'Preparation, connection, and upload history on this device.', submissionLogControl, true)}
-		{#if logOpen}
-			<section id="submission-log" aria-labelledby="submission-log-title" class={stylex.attrs(styles.submissionLog).class}>
-				<div class={stylex.attrs(styles.logHeading).class}>
+		<div class="submission-history">
+			<div class="submission-history-heading">
+				<div class="submission-heading">
 					<h3 id="submission-log-title" class={stylex.attrs(styles.subsectionTitle).class}>Submission log</h3>
-					<Button variant="secondary" size="sm" disabled={logLoading} onclick={() => void loadSubmissionLog()}>Refresh log</Button>
+					<p class="submission-note">Preparation, connection, and upload history on this device.</p>
 				</div>
-				<p class={stylex.attrs(styles.logDescription).class}>Upload success does not confirm BIR receipt or acceptance.</p>
-				{#if logLoading}
-					<p role="status" class={stylex.attrs(styles.logStatus).class}>Loading submission log…</p>
-				{:else if logError}
-					<p role="alert" class={stylex.attrs(styles.logError).class}>{logError}</p>
-				{:else if submissionLog}
-					<p class={stylex.attrs(styles.logPath).class}>{submissionLog.path}</p>
-					{#if submissionLog.truncated}
-						<p class={stylex.attrs(styles.logTruncatedNote).class}>Showing the latest 128 KiB. Earlier entries remain in the log file.</p>
+				<Button
+					variant="secondary"
+					size="sm"
+					aria-expanded={logOpen}
+					aria-controls="submission-log"
+					onclick={toggleSubmissionLog}
+				>
+					{logOpen ? 'Hide submission log' : 'Show submission log'}
+					{#if logOpen}
+						<ChevronUp size={15} color="currentColor" aria-hidden="true" />
+					{:else}
+						<ChevronDown size={15} color="currentColor" aria-hidden="true" />
 					{/if}
-					{#if submissionLog.content}
-						<div class={stylex.attrs(styles.logField).class}>
-							<div class={stylex.attrs(styles.logActions).class}>
-								<Button variant="secondary" size="sm" aria-label="Copy log" disabled={logCopying} onclick={() => void copySubmissionLog()}>
+				</Button>
+			</div>
+			<section
+				id="submission-log"
+				aria-labelledby="submission-log-title"
+				hidden={!logOpen}
+				class="submission-log"
+			>
+				{#if logOpen}
+					<div class="submission-log-toolbar">
+						<p class={stylex.attrs(styles.settingDescription).class}>
+							Upload success does not confirm BIR receipt or acceptance.
+						</p>
+						<div class={stylex.attrs(styles.settingsActions).class}>
+							<Button
+								id="submission-log-refresh"
+								variant="secondary"
+								size="sm"
+								disabled={logLoading || logClearing}
+								onclick={() => void loadSubmissionLog()}
+							>
+								Refresh log
+							</Button>
+							{#if !logLoading && !logError && submissionLog?.content}
+								<Button variant="secondary" size="sm" aria-label="Copy log" disabled={logCopying || logClearing} onclick={() => void copySubmissionLog()}>
 									<Copy size={14} color="currentColor" aria-hidden="true" />
 									{logCopying ? 'Copying…' : logCopied ? 'Copied' : 'Copy log'}
 								</Button>
-							</div>
-							<textarea readonly rows="12" aria-label="Log entries" value={logContent} class={stylex.attrs(styles.logEntries).class}></textarea>
+							{/if}
+							{#if submissionLog}
+								<Button
+									variant="secondary"
+									size="sm"
+									disabled={!canClearLog || logClearing || logCopying}
+									onclick={(event) => {
+										event.currentTarget.focus({ preventScroll: true });
+										clearLogError = '';
+										clearLogOpen = true;
+									}}
+								>
+									<TrashBin size={14} color="currentColor" aria-hidden="true" />
+									Clear submission log
+								</Button>
+							{/if}
 						</div>
-						{#if logCopied}
-							<p role="status" class={stylex.attrs(styles.visuallyHidden).class}>Log copied to clipboard.</p>
+					</div>
+					{#if logLoading}
+						<p role="status" class={stylex.attrs(styles.logStatus).class}>Loading submission log…</p>
+					{:else if logError}
+						<p role="alert" class={stylex.attrs(styles.logError).class}>{logError}</p>
+					{:else if submissionLog}
+						<p class={stylex.attrs(styles.logPath).class}>{submissionLog.path}</p>
+						{#if submissionLog.truncated}
+							<p class={stylex.attrs(styles.logTruncatedNote).class}>Showing the latest 128 KiB. Earlier entries remain in the log file.</p>
 						{/if}
-						{#if logCopyError}
-							<p role="alert" class={stylex.attrs(styles.copyError).class}>{logCopyError}</p>
+						{#if submissionLog.content}
+							<textarea
+								readonly
+								rows="12"
+								aria-label="Log entries"
+								{@attach showNewestLogEntries}
+								value={logContent}
+								class={stylex.attrs(styles.logEntries).class}
+							></textarea>
+							{#if logCopied}
+								<p role="status" class={stylex.attrs(styles.visuallyHidden).class}>Log copied to clipboard.</p>
+							{/if}
+							{#if logCopyError}
+								<p role="alert" class={stylex.attrs(styles.copyError).class}>{logCopyError}</p>
+							{/if}
+						{:else}
+							<p role="status" class={stylex.attrs(styles.logStatus).class}>
+								{logCleared
+									? 'Submission log cleared.'
+									: 'No submission log entries yet. Prepare or submit a return to create an entry.'}
+							</p>
 						{/if}
-					{:else}
-						<p role="status" class={stylex.attrs(styles.logStatus).class}>No submission log entries yet. Prepare or submit a return to create an entry.</p>
 					{/if}
 				{/if}
 			</section>
-		{/if}
+		</div>
 	</Card>
 
 	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
@@ -798,6 +888,25 @@
 	{/snippet}
 </Dialog>
 
+<Dialog
+	bind:open={clearLogOpen}
+	size="sm"
+	title="Clear submission log?"
+	description="Permanently delete all submission log entries on this device. Your saved returns and filing records will be kept."
+	closedByBackdrop={!logClearing}
+	closedByEscape={!logClearing}
+>
+	{#if clearLogError}
+		<p role="alert" class={stylex.attrs(styles.logError).class}>{clearLogError}</p>
+	{/if}
+	{#snippet footer()}
+		<Button variant="secondary" disabled={logClearing} onclick={() => (clearLogOpen = false)}>Cancel</Button>
+		<Button variant="danger" data-agent-confirm="delete" disabled={logClearing} onclick={confirmClearLog}>
+			{logClearing ? 'Clearing…' : 'Clear log'}
+		</Button>
+	{/snippet}
+</Dialog>
+
 <style>
 	:global(.submission-settings) {
 		container: submission-settings / inline-size;
@@ -905,6 +1014,28 @@
 		font-size: .8125rem;
 		line-height: 1.125rem;
 		color: var(--fg-muted);
+	}
+
+	.submission-history {
+		padding-top: 1.125rem;
+	}
+
+	.submission-history-heading,
+	.submission-log-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: .625rem 1rem;
+	}
+
+	.submission-log {
+		min-width: 0;
+		margin-top: .875rem;
+		padding: .875rem;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-md);
+		background: var(--bg-input);
 	}
 
 	@container submission-settings (width >= 32rem) {

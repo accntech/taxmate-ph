@@ -48,8 +48,38 @@ pub async fn read_submission_log(app: tauri::AppHandle) -> Result<SubmissionLog,
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+pub async fn clear_submission_log(app: tauri::AppHandle) -> Result<(), String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || clear_submission_log_at(&root))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+
+fn submission_log_path(root: &Path) -> PathBuf {
+    root.join("logfile").join("submission.log")
+}
+
+pub fn clear_submission_log_at(root: &Path) -> io::Result<()> {
+    let file = match OpenOptions::new()
+        .write(true)
+        .open(submission_log_path(root))
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    // Open without truncating so a concurrent writer can finish its entry.
+    file.lock()?;
+    file.set_len(0)
+}
+
 pub fn read_submission_log_at(root: &Path) -> io::Result<SubmissionLog> {
-    let path = root.join("logfile").join("submission.log");
+    let path = submission_log_path(root);
     let mut log = SubmissionLog {
         path: path_to_string(&path),
         content: String::new(),
@@ -60,13 +90,13 @@ pub fn read_submission_log_at(root: &Path) -> io::Result<SubmissionLog> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(log),
         Err(error) => return Err(error),
     };
+    file.lock_shared()?;
     let length = file.metadata()?.len();
     log.truncated = length > SUBMISSION_LOG_TAIL_BYTES;
     file.seek(SeekFrom::Start(
         length.saturating_sub(SUBMISSION_LOG_TAIL_BYTES),
     ))?;
     let mut bytes = Vec::new();
-    // A concurrent submission can append while this snapshot is being read.
     file.take(SUBMISSION_LOG_TAIL_BYTES)
         .read_to_end(&mut bytes)?;
     let start = if log.truncated {
@@ -78,7 +108,7 @@ pub fn read_submission_log_at(root: &Path) -> io::Result<SubmissionLog> {
         0
     };
     let bytes = &bytes[start..];
-    // Avoid showing a broken character if an append is observed mid-codepoint.
+    // A log left by an interrupted write may end partway through a character.
     let end = match std::str::from_utf8(bytes) {
         Err(error) if error.error_len().is_none() => error.valid_up_to(),
         _ => bytes.len(),
@@ -888,11 +918,9 @@ struct SubmissionLogger {
 
 impl SubmissionLogger {
     fn new(root: &Path) -> Result<Self, SubmissionError> {
-        let log_dir = root.join("logfile");
-        fs::create_dir_all(&log_dir)?;
-        let logger = Self {
-            path: log_dir.join("submission.log"),
-        };
+        let path = submission_log_path(root);
+        fs::create_dir_all(root.join("logfile"))?;
+        let logger = Self { path };
         logger.log("logger_ready");
 
         Ok(logger)
@@ -902,9 +930,13 @@ impl SubmissionLogger {
         if let Ok(mut file) = OpenOptions::new()
             .create(true)
             .append(true)
+            // Windows requires read or write access beyond append to lock the file.
+            .read(true)
             .open(&self.path)
         {
-            let _ = writeln!(file, "{} {}", log_timestamp(), message.as_ref());
+            if file.lock().is_ok() {
+                let _ = writeln!(file, "{} {}", log_timestamp(), message.as_ref());
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 use chrono::{DateTime, Local};
 use ebirforms_tauri_lib::submission::{
-    read_submission_log_at, run_submission, SubmissionMode, SubmissionRequest,
+    clear_submission_log_at, read_submission_log_at, run_submission, SubmissionMode,
+    SubmissionRequest,
 };
 use std::fs;
 
@@ -114,4 +115,35 @@ fn incomplete_trailing_utf8_character_is_omitted() {
     .unwrap();
     let log = read_submission_log_at(root.path()).unwrap();
     assert_eq!(log.content, "stage\n");
+}
+
+#[test]
+fn clearing_truncates_the_entire_log_and_preserves_other_files() {
+    let root = tempfile::tempdir().unwrap();
+    let log_dir = root.path().join("logfile");
+    fs::create_dir(&log_dir).unwrap();
+    let path = log_dir.join("submission.log");
+    fs::write(&path, "old entries\n".repeat(16 * 1024)).unwrap();
+    let other = log_dir.join("other.log");
+    fs::write(&other, "keep this").unwrap();
+
+    assert!(read_submission_log_at(root.path()).unwrap().truncated);
+    clear_submission_log_at(root.path()).unwrap();
+    clear_submission_log_at(root.path()).unwrap();
+    let log = read_submission_log_at(root.path()).unwrap();
+    assert_eq!(log.path, path.to_string_lossy());
+    assert!(log.content.is_empty());
+    assert!(!log.truncated);
+    assert_eq!(fs::metadata(path).unwrap().len(), 0);
+    assert_eq!(fs::read_to_string(other).unwrap(), "keep this");
+}
+
+#[test]
+fn clearing_a_missing_log_is_a_no_op_and_filesystem_errors_are_reported() {
+    let root = tempfile::tempdir().unwrap();
+    clear_submission_log_at(root.path()).unwrap();
+    let log_dir = root.path().join("logfile");
+    assert!(!log_dir.exists());
+    fs::create_dir_all(log_dir.join("submission.log")).unwrap();
+    assert!(clear_submission_log_at(root.path()).is_err());
 }

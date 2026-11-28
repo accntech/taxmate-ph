@@ -146,31 +146,11 @@ export const styles = stylex.create({
   "dispatcherError": {
     "color": "var(--danger)"
   },
-  "submissionLog": {
-    "minWidth": "0px",
-    "borderTopStyle": "solid",
-    "borderTopWidth": "1px",
-    "borderColor": "var(--border-soft)",
-    "paddingBlock": "calc(var(--spacing) * 4)"
-  },
-  "logHeading": {
-    "display": "flex",
-    "flexWrap": "wrap",
-    "alignItems": "center",
-    "justifyContent": "space-between",
-    "gap": "calc(var(--spacing) * 3)"
-  },
   "subsectionTitle": {
     "fontSize": "0.875rem",
     "lineHeight": "calc(1.25 / 0.875)",
     "fontWeight": 600,
     "color": "var(--fg)"
-  },
-  "logDescription": {
-    "marginTop": "calc(var(--spacing) * 2)",
-    "fontSize": "13px",
-    "lineHeight": "calc(var(--spacing) * 5)",
-    "color": "var(--fg-muted)"
   },
   "logStatus": {
     "marginTop": "calc(var(--spacing) * 3)",
@@ -197,15 +177,6 @@ export const styles = stylex.create({
     "lineHeight": "calc(1 / 0.75)",
     "color": "var(--fg-muted)"
   },
-  "logField": {
-    "position": "relative",
-    "marginTop": "calc(var(--spacing) * 3)"
-  },
-  "logActions": {
-    "position": "absolute",
-    "right": "calc(var(--spacing) * 2)",
-    "top": "calc(var(--spacing) * 2)"
-  },
   "logEntries": {
     "display": "block",
     "width": "100%",
@@ -216,7 +187,7 @@ export const styles = stylex.create({
     "borderColor": "var(--border)",
     "backgroundColor": "var(--bg-elev-2)",
     "padding": "calc(var(--spacing) * 3)",
-    "paddingTop": "calc(var(--spacing) * 14)",
+    "marginTop": "calc(var(--spacing) * 3)",
     "fontFamily": "var(--font-mono)",
     "fontSize": "0.75rem",
     "lineHeight": "calc(var(--spacing) * 5)",
