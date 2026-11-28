@@ -62,6 +62,24 @@ export function testDispatcherConnection(addresses: Pick<BirDispatcherConfig, 'p
 	return invoke<DispatcherConnectionTest>('test_dispatcher_connection', addresses)
 }
 
+export type SubmissionPasswordStatus = {
+	dispatcherSecretPasswordSaved: boolean
+	returnCopyPasswordSaved: boolean
+}
+
+type SubmissionPasswordUpdate = {
+	dispatcherSecretPassword?: string
+	returnCopyPassword?: string
+}
+
+export function getSubmissionPasswordStatus() {
+	return invoke<SubmissionPasswordStatus>('get_submission_password_status')
+}
+
+export function saveSubmissionPasswords(passwords: SubmissionPasswordUpdate) {
+	return invoke<SubmissionPasswordStatus>('save_submission_passwords', { passwords })
+}
+
 export function createSubmissionLogClient(
 	call: typeof invoke<SubmissionLog> = invoke<SubmissionLog>
 ): () => Promise<SubmissionLog> {

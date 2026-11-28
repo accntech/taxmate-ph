@@ -5,7 +5,7 @@ test('Sending settings omit the workpaper email form', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
 	await page.getByRole('link', { name: 'Settings', exact: true }).click();
-	await expect(page.getByText('Sending mode', { exact: true })).toBeVisible();
+	await expect(page.getByText('Submission method', { exact: true })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Workpaper email' })).toHaveCount(0, { timeout: 1500 });
 });
 

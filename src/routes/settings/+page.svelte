@@ -6,8 +6,9 @@
 	import { settings, type ColorTheme, type PaperSize } from '$lib/settings.svelte';
 	import { isBirClientVersion, isDispatcherAddress } from '$lib/ebirforms/bir-dispatcher-config';
 	import {
-		createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, testDispatcherConnection,
-		type DispatcherConnection, type DispatcherConnectionTest, type SubmissionLog
+		createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, getSubmissionPasswordStatus,
+		saveSubmissionPasswords, testDispatcherConnection, type DispatcherConnection, type DispatcherConnectionTest,
+		type SubmissionLog, type SubmissionPasswordStatus
 	} from '$lib/tauri/submission';
 	import { copyAgentAccessToken, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus } from '$lib/tauri/agent-bridge';
 	import { isTauri } from '@tauri-apps/api/core';
@@ -22,6 +23,8 @@
 	import Sun from '@solar-icons/svelte/category/weather/Linear/Sun.svelte';
 	import Moon from '@solar-icons/svelte/category/weather/Linear/Moon.svelte';
 	import Monitor from '@solar-icons/svelte/category/devices/Linear/Monitor.svelte';
+	import Send from '@solar-icons/svelte/category/messages/Linear/Plain.svelte';
+	import Folder from '@solar-icons/svelte/category/folders/Linear/Folder.svelte';
 	import { onMount, type Snippet, type Component } from 'svelte';
 
 	const appVersion = '0.1.0';
@@ -60,7 +63,10 @@
 
 	onMount(() => {
 		dispatcherTestAvailable = isTauri();
-		if (dispatcherTestAvailable) void getAgentBridgeStatus().then(status => { agentBridge = status; }).catch(() => {});
+		if (dispatcherTestAvailable) {
+			void getAgentBridgeStatus().then(status => { agentBridge = status; }).catch(() => {});
+			void loadSubmissionPasswordStatus();
+		}
 	});
 
 	async function toggleAgentBridge() {
@@ -162,6 +168,46 @@
 			: `${role} dispatcher could not be reached (${result.message}).`;
 	}
 
+	let dispatcherSecretPassword = $state('');
+	let returnCopyPassword = $state('');
+	let passwordStatus = $state<SubmissionPasswordStatus | null>(null);
+	let passwordsLoading = $state(true);
+	let passwordsSaving = $state(false);
+	let passwordsSaved = $state(false);
+	let passwordsError = $state('');
+	const canSavePasswords = $derived(Boolean(dispatcherSecretPassword.trim() || returnCopyPassword.trim()));
+
+	async function loadSubmissionPasswordStatus() {
+		try {
+			passwordStatus = await getSubmissionPasswordStatus();
+		} catch {
+			passwordsError = 'Could not read the status of saved passwords.';
+		} finally {
+			passwordsLoading = false;
+		}
+	}
+
+	async function savePasswords(event: SubmitEvent) {
+		event.preventDefault();
+		if (passwordsLoading || passwordsSaving || !canSavePasswords) return;
+		passwordsSaving = true;
+		passwordsSaved = false;
+		passwordsError = '';
+		try {
+			passwordStatus = await saveSubmissionPasswords({
+				...(dispatcherSecretPassword.trim() && { dispatcherSecretPassword }),
+				...(returnCopyPassword.trim() && { returnCopyPassword })
+			});
+			dispatcherSecretPassword = '';
+			returnCopyPassword = '';
+			passwordsSaved = true;
+		} catch {
+			passwordsError = 'Could not save submission passwords to the device credential store.';
+		} finally {
+			passwordsSaving = false;
+		}
+	}
+
 	let logOpen = $state(false);
 	let logLoading = $state(false);
 	let submissionLog = $state<SubmissionLog | null>(null);
@@ -254,12 +300,28 @@
 	</div>
 {/snippet}
 
-{#snippet sendingOption(value: 'legacy_sftp' | 'dry_run', label: string)}
-	{@const active = settings.prefs.submissionMode === value}
-	<label class={['sending-segment', stylex.attrs(styles.segment, styles.segmentInteraction, active ? styles.selectedSegment : styles.unselectedSegment).class]}>
-		<input type="radio" name="sending-mode" {value} checked={active}
-			onchange={() => settings.updatePrefs({ submissionMode: value })} />
-		{label}
+{#snippet sendingOption(
+	value: 'legacy_sftp' | 'dry_run',
+	label: string,
+	description: string,
+	Icon: Component<{ size?: number; color?: string }>
+)}
+	<label class="sending-option">
+		<span class="sending-icon" aria-hidden="true"><Icon size={19} color="currentColor" /></span>
+		<span class="sending-copy">
+			<span class="sending-name">{label}</span>
+			<span id="sending-{value}-description" class="sending-description">{description}</span>
+		</span>
+		<input
+			class="appearance-radio"
+			type="radio"
+			name="sending-mode"
+			{value}
+			checked={settings.prefs.submissionMode === value}
+			aria-label={label}
+			aria-describedby="sending-{value}-description"
+			onchange={() => settings.updatePrefs({ submissionMode: value })}
+		/>
 	</label>
 {/snippet}
 
@@ -337,13 +399,6 @@
 		onchange={(value) => settings.updatePrefs({ paperSize: value })}
 		class={stylex.attrs(styles.select).class}
 	/>
-{/snippet}
-
-{#snippet sendingControl()}
-	<div role="radiogroup" aria-label="Sending mode" class={stylex.attrs(styles.segmentGroup).class}>
-		{@render sendingOption('legacy_sftp', 'Send to BIR')}
-		{@render sendingOption('dry_run', 'Prepare locally')}
-	</div>
 {/snippet}
 
 {#snippet storageControl()}
@@ -443,12 +498,29 @@
 		{@render row('Paper size', 'Default page size for printouts and PDF exports.', paperControl, true)}
 	</Card>
 
-	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
-		{@render sectionTitle('eBIRForm Submission', '', Settings)}
-		{@render row('Sending mode', 'Send to BIR uploads the return. Prepare locally saves a package on this device without sending it.', sendingControl, true)}
+	<Card variant="panel" padding="lg" class="submission-settings">
+		{@render sectionTitle('eBIRForms submission', '', Send)}
+		<div class="submission-group">
+			<div class="submission-heading">
+				<h3 id="submission-method-title" class={stylex.attrs(styles.subsectionTitle).class}>Submission method</h3>
+				<p id="sending-mode-note" class="submission-note">
+					Saved automatically. Applies the next time you send or prepare a return.
+				</p>
+			</div>
+			<div
+				role="radiogroup"
+				aria-labelledby="submission-method-title"
+				aria-describedby="sending-mode-note"
+				class="submission-fields"
+			>
+				{@render sendingOption('legacy_sftp', 'Send to BIR', 'Upload the return when you submit.', Send)}
+				{@render sendingOption('dry_run', 'Prepare locally', 'Save a package on this device without uploading it.', Folder)}
+			</div>
+		</div>
 		<form
 			aria-labelledby="dispatcher-settings-title"
-			class={stylex.attrs(styles.dispatcherForm).class}
+			aria-describedby="dispatcher-address-note"
+			class="submission-group"
 			onsubmit={saveDispatcher}
 			oninput={() => {
 				dispatcherSaved = false;
@@ -456,53 +528,121 @@
 				dispatcherTestResult = null;
 			}}
 		>
-			<div>
+			<div class="submission-heading">
 				<h3 id="dispatcher-settings-title" class={stylex.attrs(styles.subsectionTitle).class}>Dispatcher settings</h3>
-				<p class={stylex.attrs(styles.settingDescription).class}>
+				<p id="dispatcher-address-note" class="submission-note">
 					Use trusted addresses. Filing sends the taxpayer’s TIN to the dispatcher.
 				</p>
 			</div>
-			<div class="dispatcher-addresses">
-				<Input label="Primary dispatcher address" type="url" required spellcheck={false} bind:value={primaryAddress} />
-				<Input
-					label="Backup dispatcher address"
-					type="url"
-					help="Leave blank to use only the primary dispatcher."
-					spellcheck={false}
-					bind:value={backupAddress}
-				/>
-			</div>
-			<div class={stylex.attrs(styles.dispatcherFooter).class}>
-				<div class={stylex.attrs(styles.dispatcherVersion).class}>
-					<Input label="eBIRForms client version" required spellcheck={false} bind:value={clientVersion} />
+			<div class="submission-form-body">
+				<div class="submission-fields dispatcher-fields">
+					<Input label="Primary dispatcher address" type="url" required spellcheck={false} bind:value={primaryAddress} />
+					<Input
+						label="Backup dispatcher address"
+						type="url"
+						help="Leave blank to use only the primary dispatcher."
+						spellcheck={false}
+						bind:value={backupAddress}
+					/>
+					<div class="dispatcher-version">
+						<Input label="eBIRForms client version" required spellcheck={false} bind:value={clientVersion} />
+					</div>
 				</div>
 				<div class={stylex.attrs(styles.settingsActions).class}>
 					<Button type="submit" variant="primary">Save dispatcher settings</Button>
 					{#if dispatcherTestAvailable}
-						<Button type="button" variant="secondary" disabled={dispatcherTesting} onclick={checkDispatcherConnection}>
+						<Button
+							type="button"
+							variant="secondary"
+							aria-describedby="dispatcher-test-note"
+							disabled={dispatcherTesting}
+							onclick={checkDispatcherConnection}
+						>
 							Test dispatcher connection
 						</Button>
 					{/if}
 				</div>
+				{#if dispatcherTestAvailable}
+					<p id="dispatcher-test-note" class="submission-note">
+						Checks HTTP reachability for the addresses shown without saving changes.
+					</p>
+				{/if}
+				{#if dispatcherError}
+					<p role="alert" class={stylex.attrs(styles.settingDescription, styles.dispatcherError).class}>{dispatcherError}</p>
+				{/if}
+				{#if dispatcherSaved}
+					<p role="status" class={stylex.attrs(styles.settingDescription).class}>Dispatcher settings saved.</p>
+				{/if}
+				{#if dispatcherTesting}
+					<p role="status" class={stylex.attrs(styles.dispatcherFeedback).class}>Testing dispatcher connection…</p>
+				{:else if dispatcherTestResult}
+					<div role="status" class={stylex.attrs(styles.dispatcherFeedback).class}>
+						<div>{describeDispatcherConnection('Primary', dispatcherTestResult.primary)}</div>
+						{#if dispatcherTestResult.backup}
+							<div>{describeDispatcherConnection('Backup', dispatcherTestResult.backup)}</div>
+						{/if}
+					</div>
+				{/if}
 			</div>
-			{#if dispatcherError}
-				<p role="alert" class={stylex.attrs(styles.settingDescription, styles.dispatcherError).class}>{dispatcherError}</p>
-			{/if}
-			{#if dispatcherSaved}
-				<p role="status" class={stylex.attrs(styles.settingDescription).class}>Dispatcher settings saved.</p>
-			{/if}
-			{#if dispatcherTesting}
-				<p role="status" class={stylex.attrs(styles.dispatcherFeedback).class}>Testing dispatcher connection…</p>
-			{:else if dispatcherTestResult}
-				<div role="status" class={stylex.attrs(styles.dispatcherFeedback).class}>
-					<div>{describeDispatcherConnection('Primary', dispatcherTestResult.primary)}</div>
-					{#if dispatcherTestResult.backup}
-						<div>{describeDispatcherConnection('Backup', dispatcherTestResult.backup)}</div>
-					{/if}
-					<p class={stylex.attrs(styles.settingDescription).class}>This check only tests HTTP reachability.</p>
-				</div>
-			{/if}
 		</form>
+		{#if dispatcherTestAvailable}
+			<form
+				aria-labelledby="submission-passwords-title"
+				aria-describedby="submission-passwords-note submission-passwords-required"
+				class="submission-group"
+				onsubmit={savePasswords}
+				oninput={() => {
+					passwordsSaved = false;
+					passwordsError = '';
+				}}
+			>
+				<div class="submission-heading">
+					<h3 id="submission-passwords-title" class={stylex.attrs(styles.subsectionTitle).class}>Submission passwords</h3>
+					<p id="submission-passwords-note" class="submission-note">Leave a field blank to keep its saved password.</p>
+				</div>
+				<div class="submission-form-body">
+					<div class="submission-fields">
+						<Input
+							label="Dispatcher secret password"
+							type="password"
+							autocomplete="new-password"
+							disabled={passwordsLoading || passwordsSaving}
+							help={passwordStatus
+								? passwordStatus.dispatcherSecretPasswordSaved ? 'Saved on this device.' : 'No password saved on this device.'
+								: ''}
+							bind:value={dispatcherSecretPassword}
+						/>
+						<Input
+							label="Return copy password"
+							type="password"
+							autocomplete="new-password"
+							disabled={passwordsLoading || passwordsSaving}
+							help={passwordStatus
+								? passwordStatus.returnCopyPasswordSaved ? 'Saved on this device.' : 'No password saved on this device.'
+								: ''}
+							bind:value={returnCopyPassword}
+						/>
+					</div>
+					<p id="submission-passwords-required" class="submission-note">
+						Save both passwords before sending a return to BIR.
+					</p>
+					<div class={stylex.attrs(styles.settingsActions).class}>
+						<Button
+							type="submit"
+							variant={canSavePasswords ? 'primary' : 'secondary'}
+							disabled={passwordsLoading || passwordsSaving || !canSavePasswords}
+						>
+							{passwordsSaving ? 'Saving…' : 'Save submission passwords'}
+						</Button>
+					</div>
+					{#if passwordsError}
+						<p role="alert" class={stylex.attrs(styles.settingDescription, styles.dispatcherError).class}>{passwordsError}</p>
+					{:else if passwordsSaved}
+						<p role="status" class={stylex.attrs(styles.settingDescription).class}>Submission passwords saved.</p>
+					{/if}
+				</div>
+			</form>
+		{/if}
 		{@render row('Submission log', 'Preparation, connection, and upload history on this device.', submissionLogControl, true)}
 		{#if logOpen}
 			<section id="submission-log" aria-labelledby="submission-log-title" class={stylex.attrs(styles.submissionLog).class}>
@@ -659,16 +799,123 @@
 </Dialog>
 
 <style>
-	.dispatcher-addresses {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-		gap: calc(var(--spacing) * 4);
+	:global(.submission-settings) {
+		container: submission-settings / inline-size;
+		min-width: 0;
 	}
 
-	@container dispatcher-settings (width >= 36rem) {
-		.dispatcher-addresses {
+	.submission-group {
+		display: grid;
+		gap: .75rem;
+		padding-block: 1.125rem;
+		border-bottom: 1px solid var(--border-soft);
+	}
+
+	.submission-heading {
+		display: grid;
+		gap: .25rem;
+	}
+
+	.submission-form-body,
+	.submission-fields {
+		display: grid;
+		min-width: 0;
+		gap: .875rem;
+	}
+
+	.submission-fields {
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.submission-note {
+		font-size: .8125rem;
+		line-height: 1.25rem;
+		color: var(--fg-muted);
+	}
+
+	.dispatcher-version {
+		min-inline-size: 0;
+		max-inline-size: 13rem;
+	}
+
+	.dispatcher-version :global([data-slot='form-item']) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sending-option {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: start;
+		align-self: stretch;
+		gap: .625rem;
+		padding: .75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--bg-input);
+		cursor: pointer;
+	}
+
+	.sending-option:hover {
+		border-color: var(--fg-muted);
+	}
+
+	.sending-option:has(input:checked) {
+		border-color: var(--accent);
+		background: var(--accent-soft);
+	}
+
+	.sending-option:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+
+	.sending-option input {
+		margin-block-start: .125rem;
+	}
+
+	.sending-icon {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: var(--radius-sm);
+		background: var(--bg-elev-2);
+		color: var(--fg-muted);
+	}
+
+	.sending-option:has(input:checked) .sending-icon {
+		background: var(--bg-elev);
+		color: var(--accent);
+	}
+
+	.sending-copy {
+		display: grid;
+		gap: .125rem;
+	}
+
+	.sending-name {
+		font-size: .875rem;
+		font-weight: 600;
+		line-height: 1.25rem;
+		color: var(--fg);
+	}
+
+	.sending-description {
+		font-size: .8125rem;
+		line-height: 1.125rem;
+		color: var(--fg-muted);
+	}
+
+	@container submission-settings (width >= 32rem) {
+		.submission-fields {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@container submission-settings (width >= 43rem) {
+		.dispatcher-fields {
+			grid-template-columns: repeat(2, minmax(0, 1fr)) 11rem;
 		}
 	}
 
@@ -783,9 +1030,6 @@
 		accent-color: var(--accent);
 		cursor: pointer;
 	}
-	.sending-segment { position: relative; display: flex; align-items: center; justify-content: center; }
-	.sending-segment input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-	.sending-segment:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.palette-option { display: grid; padding: .5rem .5rem 0; }
 	.palette-radio { position: absolute; right: 1rem; bottom: 1.5rem; }
 	.palette-details { display: grid; gap: .25rem; padding: .875rem 2rem 1rem .5rem; }

@@ -2,7 +2,7 @@ use std::{
     fs,
     io::{BufRead, BufReader, Write},
     net::TcpListener,
-    sync::{mpsc, Mutex, OnceLock},
+    sync::mpsc,
     time::Duration,
 };
 
@@ -14,11 +14,15 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use ebirforms_tauri_lib::submission::{
     build_dispatcher_url, build_sftp_upload_plan, decrypt_dispatcher_secret,
     decrypt_native_return_copy, email_file_name, encrypt_native_return_copy,
-    parse_dispatcher_response, run_submission, test_dispatcher_connection, update_final_flag,
-    DispatcherConnection, DispatcherSettings, SubmissionMode, SubmissionRequest, SubmissionStatus,
+    parse_dispatcher_response, run_submission, run_submission_with_passwords,
+    test_dispatcher_connection, update_final_flag, DispatcherConnection, DispatcherSettings,
+    SubmissionMode, SubmissionRequest, SubmissionStatus,
 };
 use pbkdf2::pbkdf2_hmac;
 use sha1::Sha1;
+
+const FIXTURE_DISPATCHER_PASSWORD: &str = "test-dispatcher-password";
+const FIXTURE_RETURN_COPY_PASSWORD: &str = "test-return-copy-password";
 
 #[test]
 fn email_file_name_matches_legacy_hash_format() {
@@ -149,7 +153,7 @@ fn direct_sender_with_blank_backup_reports_primary_connection_failure() {
     }))
     .unwrap();
 
-    let error = run_submission(root.path(), request)
+    let error = run_with_fixture_passwords(root.path(), request)
         .expect_err("loopback port zero cannot accept requests");
     assert!(
         error.message.starts_with("Dispatcher request failed:"),
@@ -212,7 +216,8 @@ fn direct_sender_uses_configured_addresses_and_client_version_for_failover() {
     }))
     .unwrap();
 
-    let error = run_submission(root.path(), request).expect_err("both dispatchers are closed");
+    let error =
+        run_with_fixture_passwords(root.path(), request).expect_err("both dispatchers are closed");
     assert_eq!(
         error.message,
         "BIR online filing is currently closed or unavailable."
@@ -269,87 +274,62 @@ fn parse_dispatcher_response_accepts_legacy_single_quoted_object() {
 }
 
 #[test]
-fn decrypt_dispatcher_secret_requires_env_password() {
-    with_submission_env(None, None, || {
-        let cipher_text = dispatcher_cipher_text("sftp.example.test");
+fn decrypt_dispatcher_secret_uses_supplied_password() {
+    let cipher_text = dispatcher_cipher_text("sftp.example.test");
 
-        let error = decrypt_dispatcher_secret(&cipher_text).expect_err("missing env password");
-
-        assert!(error
-            .message
-            .contains("EBIRFORMS_DISPATCHER_SECRET_PASSWORD"));
-    });
-}
-
-#[test]
-fn decrypt_dispatcher_secret_uses_env_password() {
-    with_submission_env(Some("test-dispatcher-password"), None, || {
-        let cipher_text = dispatcher_cipher_text("sftp.example.test");
-
-        assert_eq!(
-            decrypt_dispatcher_secret(&cipher_text).expect("decrypted dispatcher value"),
-            "sftp.example.test"
-        );
-    });
+    assert_eq!(
+        decrypt_dispatcher_secret(&cipher_text, FIXTURE_DISPATCHER_PASSWORD)
+            .expect("decrypted dispatcher value"),
+        "sftp.example.test"
+    );
 }
 
 #[test]
 fn native_return_copy_encryption_round_trips_compressed_xml() {
-    with_submission_env(None, Some("test-return-copy-password"), || {
-        let root = tempfile::tempdir().expect("root temp dir");
-        let file = root.path().join("return.xml");
-        let xml = "<?xml version='1.0'?><div>txtFinalFlag=2txtFinalFlag=</div>";
-        fs::write(&file, xml).unwrap();
+    let root = tempfile::tempdir().expect("root temp dir");
+    let file = root.path().join("return.xml");
+    let xml = "<?xml version='1.0'?><div>txtFinalFlag=2txtFinalFlag=</div>";
+    fs::write(&file, xml).unwrap();
 
-        encrypt_native_return_copy(&file).expect("encrypt return copy");
-        let encrypted = fs::read(&file).expect("encrypted file");
+    encrypt_native_return_copy(&file, FIXTURE_RETURN_COPY_PASSWORD).expect("encrypt return copy");
+    let encrypted = fs::read(&file).expect("encrypted file");
 
-        assert_ne!(encrypted, xml.as_bytes());
-        assert_eq!(
-            decrypt_native_return_copy(&encrypted).expect("decrypt return copy"),
-            xml.as_bytes()
-        );
-    });
-}
-
-#[test]
-fn native_return_copy_encryption_requires_env_password() {
-    with_submission_env(None, None, || {
-        let root = tempfile::tempdir().expect("root temp dir");
-        let file = root.path().join("return.xml");
-        fs::write(&file, "<?xml version='1.0'?>").unwrap();
-
-        let error = encrypt_native_return_copy(&file).expect_err("missing env password");
-
-        assert!(error.message.contains("EBIRFORMS_RETURN_COPY_PASSWORD"));
-    });
+    assert_ne!(encrypted, xml.as_bytes());
+    assert_eq!(
+        decrypt_native_return_copy(&encrypted, FIXTURE_RETURN_COPY_PASSWORD)
+            .expect("decrypt return copy"),
+        xml.as_bytes()
+    );
 }
 
 #[test]
 fn sftp_upload_plan_decrypts_dispatcher_and_uses_legacy_remote_folder() {
-    with_submission_env(Some("test-dispatcher-password"), None, || {
-        let local_path = "/tmp/4215391750000-1601EQ-2026Q2#payer@example.com#.xml";
-        let dispatcher = DispatcherSettings {
-            mode: "2".into(),
-            server: dispatcher_cipher_text("sftp.example.test"),
-            ssl_port: "990".into(),
-            port: "23".into(),
-            username: dispatcher_cipher_text("sample-user"),
-            password: dispatcher_cipher_text("sample-password"),
-        };
+    let local_path = "/tmp/4215391750000-1601EQ-2026Q2#payer@example.com#.xml";
+    let dispatcher = DispatcherSettings {
+        mode: "2".into(),
+        server: dispatcher_cipher_text("sftp.example.test"),
+        ssl_port: "990".into(),
+        port: "23".into(),
+        username: dispatcher_cipher_text("sample-user"),
+        password: dispatcher_cipher_text("sample-password"),
+    };
 
-        let plan = build_sftp_upload_plan(&dispatcher, "1601EQ", local_path.into())
-            .expect("sftp upload plan");
+    let plan = build_sftp_upload_plan(
+        &dispatcher,
+        "1601EQ",
+        local_path.into(),
+        FIXTURE_DISPATCHER_PASSWORD,
+    )
+    .expect("sftp upload plan");
 
-        assert_eq!(plan.host, "sftp.example.test");
-        assert_eq!(plan.port, 23);
-        assert_eq!(plan.username, "sample-user");
-        assert_eq!(plan.password, "sample-password");
-        assert_eq!(
-            plan.remote_path,
-            "/1601EQ/4215391750000-1601EQ-2026Q2#payer@example.com#.xml"
-        );
-    });
+    assert_eq!(plan.host, "sftp.example.test");
+    assert_eq!(plan.port, 23);
+    assert_eq!(plan.username, "sample-user");
+    assert_eq!(plan.password, "sample-password");
+    assert_eq!(
+        plan.remote_path,
+        "/1601EQ/4215391750000-1601EQ-2026Q2#payer@example.com#.xml"
+    );
 }
 
 #[test]
@@ -362,7 +342,13 @@ fn manual_upload_settings_cannot_bypass_closed_mode_or_zero_port_checks() {
         username: "invalid".into(),
         password: "invalid".into(),
     };
-    let error = build_sftp_upload_plan(&settings, "1601EQ", "return.xml".into()).unwrap_err();
+    let error = build_sftp_upload_plan(
+        &settings,
+        "1601EQ",
+        "return.xml".into(),
+        FIXTURE_DISPATCHER_PASSWORD,
+    )
+    .unwrap_err();
     assert!(
         error.message.contains("disabled"),
         "empty mode must close filing, got {}",
@@ -380,7 +366,13 @@ fn manual_upload_settings_reject_zero_port_before_secret_decryption() {
         username: "invalid".into(),
         password: "invalid".into(),
     };
-    let error = build_sftp_upload_plan(&settings, "1601EQ", "return.xml".into()).unwrap_err();
+    let error = build_sftp_upload_plan(
+        &settings,
+        "1601EQ",
+        "return.xml".into(),
+        FIXTURE_DISPATCHER_PASSWORD,
+    )
+    .unwrap_err();
     assert!(
         error.message.contains("port"),
         "zero port must fail before decryption, got {}",
@@ -424,83 +416,64 @@ fn dry_run_writes_savefile_and_email_copy_without_uploading() {
 
 #[test]
 fn live_1601eq_prepares_encrypted_copy_and_rejects_invalid_dispatcher() {
-    with_submission_env(
-        Some("test-dispatcher-password"),
-        Some("test-return-copy-password"),
-        || {
-            let root = tempfile::tempdir().expect("root temp dir");
-            let request = SubmissionRequest {
-                xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
-                rdo_xml: Some("<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into()),
-                return_filename: "1234567890000-1601EQ-2026Q1.xml".into(),
-                form_code: "1601EQ".into(),
-                tin: "123456789".into(),
-                email: "payer@example.com".into(),
-                mode: SubmissionMode::LegacySftp,
-                dispatcher: Some(DispatcherSettings {
-                    mode: "2".into(),
-                    server: "encrypted-host".into(),
-                    ssl_port: "".into(),
-                    port: "22".into(),
-                    username: "encrypted-user".into(),
-                    password: "encrypted-pass".into(),
-                }),
-                dispatcher_config: None,
-                fetch_dispatcher: false,
-            };
+    let root = tempfile::tempdir().expect("root temp dir");
+    let request = SubmissionRequest {
+        xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
+        rdo_xml: Some("<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into()),
+        return_filename: "1234567890000-1601EQ-2026Q1.xml".into(),
+        form_code: "1601EQ".into(),
+        tin: "123456789".into(),
+        email: "payer@example.com".into(),
+        mode: SubmissionMode::LegacySftp,
+        dispatcher: Some(DispatcherSettings {
+            mode: "2".into(),
+            server: "encrypted-host".into(),
+            ssl_port: "".into(),
+            port: "22".into(),
+            username: "encrypted-user".into(),
+            password: "encrypted-pass".into(),
+        }),
+        dispatcher_config: None,
+        fetch_dispatcher: false,
+    };
 
-            let error =
-                run_submission(root.path(), request).expect_err("invalid dispatcher should fail");
-            assert!(error.message.contains("Dispatcher secret is not base64"));
-            assert!(root.path().join("savefile").exists());
-            let encrypted = fs::read(
-                root.path()
-                    .join("IAF_RDO_Copy/1234567890000-1601EQ-2026Q1#payer@example.com#.xml"),
-            )
-            .unwrap();
-            assert!(decrypt_native_return_copy(&encrypted).is_ok());
-        },
-    );
+    let error = run_with_fixture_passwords(root.path(), request)
+        .expect_err("invalid dispatcher should fail");
+    assert!(error.message.contains("Dispatcher secret is not base64"));
+    assert!(root.path().join("savefile").exists());
+    let encrypted = fs::read(
+        root.path()
+            .join("IAF_RDO_Copy/1234567890000-1601EQ-2026Q1#payer@example.com#.xml"),
+    )
+    .unwrap();
+    assert!(decrypt_native_return_copy(&encrypted, FIXTURE_RETURN_COPY_PASSWORD).is_ok());
 }
 
-fn with_submission_env<T>(
-    dispatcher_password: Option<&str>,
-    return_copy_password: Option<&str>,
-    action: impl FnOnce() -> T,
-) -> T {
-    static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-    let _guard = ENV_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
-    let previous_dispatcher = std::env::var("EBIRFORMS_DISPATCHER_SECRET_PASSWORD").ok();
-    let previous_return_copy = std::env::var("EBIRFORMS_RETURN_COPY_PASSWORD").ok();
-
-    set_or_remove_env("EBIRFORMS_DISPATCHER_SECRET_PASSWORD", dispatcher_password);
-    set_or_remove_env("EBIRFORMS_RETURN_COPY_PASSWORD", return_copy_password);
-    let result = action();
-    set_or_remove_env(
-        "EBIRFORMS_DISPATCHER_SECRET_PASSWORD",
-        previous_dispatcher.as_deref(),
-    );
-    set_or_remove_env(
-        "EBIRFORMS_RETURN_COPY_PASSWORD",
-        previous_return_copy.as_deref(),
-    );
-
-    result
-}
-
-fn set_or_remove_env(name: &str, value: Option<&str>) {
-    if let Some(value) = value {
-        std::env::set_var(name, value);
-    } else {
-        std::env::remove_var(name);
-    }
+fn run_with_fixture_passwords(
+    root: &std::path::Path,
+    request: SubmissionRequest,
+) -> Result<
+    ebirforms_tauri_lib::submission::SubmissionReceipt,
+    ebirforms_tauri_lib::submission::SubmissionError,
+> {
+    run_submission_with_passwords(
+        root,
+        request,
+        FIXTURE_DISPATCHER_PASSWORD,
+        FIXTURE_RETURN_COPY_PASSWORD,
+    )
 }
 
 fn dispatcher_cipher_text(plain: &str) -> String {
     let salt = [1_u8; 32];
     let iv = [2_u8; 16];
     let mut key = [0_u8; 32];
-    pbkdf2_hmac::<Sha1>(b"test-dispatcher-password", &salt, 100_000, &mut key);
+    pbkdf2_hmac::<Sha1>(
+        FIXTURE_DISPATCHER_PASSWORD.as_bytes(),
+        &salt,
+        100_000,
+        &mut key,
+    );
 
     let mut padded = plain.as_bytes().to_vec();
     let padding_len = 16 - padded.len() % 16;
@@ -573,7 +546,7 @@ fn live_1601eq_requires_sending_settings_when_fetching_is_disabled() {
         "mode":"legacy_sftp", "fetchDispatcher":false
     }))
     .unwrap();
-    let error = run_submission(root.path(), request).unwrap_err();
+    let error = run_with_fixture_passwords(root.path(), request).unwrap_err();
     assert!(error.message.contains("Dispatcher settings are required"));
     assert!(error.log_path.is_some());
 }

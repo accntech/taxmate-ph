@@ -1,5 +1,5 @@
 use std::{
-    env, fs,
+    fs,
     fs::OpenOptions,
     io,
     io::{Read, Seek, SeekFrom, Write},
@@ -19,18 +19,15 @@ use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use tauri::{Manager, Url};
 
+use crate::submission_passwords::{self, SubmissionPasswords};
+
 #[path = "submission-dispatcher.rs"]
 mod dispatcher;
 
 #[path = "submission-transport.rs"]
 mod transport;
 
-const DISPATCHER_SECRET_PASSWORD_ENV: &str = "EBIRFORMS_DISPATCHER_SECRET_PASSWORD";
-const RETURN_COPY_PASSWORD_ENV: &str = "EBIRFORMS_RETURN_COPY_PASSWORD";
 const SUBMISSION_LOG_TAIL_BYTES: u64 = 128 * 1024;
-
-#[cfg(test)]
-static SUBMISSION_TEST_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SubmissionLog {
@@ -229,12 +226,6 @@ pub async fn submit_return(
         .app_data_dir()
         .map_err(|error| SubmissionError::new(format!("Could not resolve app data: {error}")))?;
 
-    if request.mode == SubmissionMode::LegacySftp {
-        // Load deployment secrets at the app boundary; local preparation and
-        // the submission engine never read credentials from a developer's .env.
-        let _ = dotenvy::dotenv();
-    }
-
     tauri::async_runtime::spawn_blocking(move || run_submission(&root, request))
         .await
         .map_err(|error| SubmissionError::new(format!("Submission task failed: {error}")))?
@@ -244,32 +235,64 @@ pub fn run_submission(
     root: &Path,
     request: SubmissionRequest,
 ) -> Result<SubmissionReceipt, SubmissionError> {
+    run_submission_with_password_source(root, request, submission_passwords::load_for_submission)
+}
+
+/// Run the submission engine with caller-supplied passwords for isolated integration testing.
+/// The desktop command uses `run_submission` and loads passwords from the credential store.
+#[doc(hidden)]
+pub fn run_submission_with_passwords(
+    root: &Path,
+    request: SubmissionRequest,
+    dispatcher_secret_password: &str,
+    return_copy_password: &str,
+) -> Result<SubmissionReceipt, SubmissionError> {
+    run_submission_with_password_source(root, request, || {
+        Ok(SubmissionPasswords {
+            dispatcher_secret_password: Some(dispatcher_secret_password.into()),
+            return_copy_password: Some(return_copy_password.into()),
+        })
+    })
+}
+
+fn run_submission_with_password_source(
+    root: &Path,
+    request: SubmissionRequest,
+    load_passwords: impl FnOnce() -> Result<SubmissionPasswords, String>,
+) -> Result<SubmissionReceipt, SubmissionError> {
     if request.mode == SubmissionMode::LegacySftp && request.form_code != "1601EQ" {
         return Err(SubmissionError::new(
             "Live submission is only available for Form 1601EQ.",
         ));
     }
+    validate_request(&request)?;
+    let passwords = match request.mode {
+        SubmissionMode::LegacySftp => Some(
+            load_passwords()
+                .and_then(SubmissionPasswords::into_required)
+                .map_err(SubmissionError::new)?,
+        ),
+        SubmissionMode::DryRun => None,
+    };
     let logger = SubmissionLogger::new(root)?;
     logger.log(format!(
         "submission_start mode={:?} form={} tin={} return_filename={}",
         request.mode, request.form_code, request.tin, request.return_filename
     ));
 
-    validate_request(&request)?;
-    let dispatcher_urls = if request.mode == SubmissionMode::LegacySftp {
+    let live_submission = if let Some(passwords) = passwords {
         let defaults = BirDispatcherConfig::default();
         let config = match (request.fetch_dispatcher, &request.dispatcher_config) {
             (true, Some(config)) => config,
             _ => &defaults,
         };
-        Some(
-            config
-                .urls(&request.tin, &request.form_code)
-                .map_err(|error| {
-                    logger.log(format!("dispatcher_config_error {}", error.message));
-                    SubmissionError::with_log_path(error.message, &logger)
-                })?,
-        )
+        let urls = config
+            .urls(&request.tin, &request.form_code)
+            .map_err(|error| {
+                logger.log(format!("dispatcher_config_error {}", error.message));
+                SubmissionError::with_log_path(error.message, &logger)
+            })?;
+        Some((urls, passwords))
     } else {
         None
     };
@@ -296,7 +319,9 @@ pub fn run_submission(
         path_to_string(&send_path)
     ));
 
-    let Some((primary_url, backup_url)) = dispatcher_urls else {
+    let Some(((primary_url, backup_url), (dispatcher_secret_password, return_copy_password))) =
+        live_submission
+    else {
         logger.log("dry_run_complete");
         return Ok(SubmissionReceipt {
             status: SubmissionStatus::Drafted,
@@ -317,7 +342,7 @@ pub fn run_submission(
         backup_url.as_ref().map(Url::as_str),
         &logger,
     )?;
-    encrypt_native_return_copy(&send_path).map_err(|error| {
+    encrypt_native_return_copy(&send_path, &return_copy_password).map_err(|error| {
         logger.log(format!("native_encrypt_error {}", error.message));
         SubmissionError::with_log_path(error.message, &logger)
     })?;
@@ -326,12 +351,16 @@ pub fn run_submission(
         path_to_string(&send_path)
     ));
 
-    let plan = build_sftp_upload_plan(&dispatcher, &request.form_code, send_path.clone()).map_err(
-        |error| {
-            logger.log(format!("native_sftp_plan_error {}", error.message));
-            SubmissionError::with_log_path(error.message, &logger)
-        },
-    )?;
+    let plan = build_sftp_upload_plan(
+        &dispatcher,
+        &request.form_code,
+        send_path.clone(),
+        &dispatcher_secret_password,
+    )
+    .map_err(|error| {
+        logger.log(format!("native_sftp_plan_error {}", error.message));
+        SubmissionError::with_log_path(error.message, &logger)
+    })?;
     let upload = run_native_sftp(&plan, &logger);
     let submitted = upload.is_ok();
     let exit_code = if submitted { 0 } else { 1 };
@@ -611,7 +640,10 @@ fn read_dispatcher_response(reader: impl Read) -> Result<DispatcherSettings, Sub
     parse_dispatcher_response(&response)
 }
 
-pub fn decrypt_dispatcher_secret(cipher_text: &str) -> Result<String, SubmissionError> {
+pub fn decrypt_dispatcher_secret(
+    cipher_text: &str,
+    password: &str,
+) -> Result<String, SubmissionError> {
     let payload = STANDARD.decode(cipher_text.trim()).map_err(|error| {
         SubmissionError::new(format!("Dispatcher secret is not base64: {error}"))
     })?;
@@ -625,7 +657,6 @@ pub fn decrypt_dispatcher_secret(cipher_text: &str) -> Result<String, Submission
     let salt = &payload[..32];
     let iv = &payload[32..48];
     let cipher_text = &payload[48..];
-    let password = secret_from_env(DISPATCHER_SECRET_PASSWORD_ENV, "Dispatcher secret password")?;
     let mut key = [0_u8; 32];
     pbkdf2_hmac::<Sha1>(password.as_bytes(), salt, 100_000, &mut key);
 
@@ -635,10 +666,10 @@ pub fn decrypt_dispatcher_secret(cipher_text: &str) -> Result<String, Submission
         .map_err(|error| SubmissionError::new(format!("Dispatcher secret is not UTF-8: {error}")))
 }
 
-pub fn encrypt_native_return_copy(path: &Path) -> Result<(), SubmissionError> {
+pub fn encrypt_native_return_copy(path: &Path, password: &str) -> Result<(), SubmissionError> {
     let plain = fs::read(path)?;
     let compressed = zlib_compress(&plain)?;
-    let encrypted = dcpcrypt_encrypt(&compressed)?;
+    let encrypted = dcpcrypt_transform(&compressed, password, true)?;
     let mut staging =
         tempfile::NamedTempFile::new_in(path.parent().unwrap_or_else(|| Path::new(".")))?;
     staging.write_all(&encrypted)?;
@@ -649,8 +680,11 @@ pub fn encrypt_native_return_copy(path: &Path) -> Result<(), SubmissionError> {
     Ok(())
 }
 
-pub fn decrypt_native_return_copy(encrypted: &[u8]) -> Result<Vec<u8>, SubmissionError> {
-    let compressed = dcpcrypt_decrypt(encrypted)?;
+pub fn decrypt_native_return_copy(
+    encrypted: &[u8],
+    password: &str,
+) -> Result<Vec<u8>, SubmissionError> {
+    let compressed = dcpcrypt_transform(encrypted, password, false)?;
     zlib_decompress(&compressed)
 }
 
@@ -658,6 +692,7 @@ pub fn build_sftp_upload_plan(
     dispatcher: &DispatcherSettings,
     form_code: &str,
     local_path: PathBuf,
+    dispatcher_password: &str,
 ) -> Result<SftpUploadPlan, SubmissionError> {
     if matches!(dispatcher.mode.trim(), "" | "0") {
         return Err(SubmissionError::new(
@@ -679,9 +714,9 @@ pub fn build_sftp_upload_plan(
             "Dispatcher port must be greater than zero.",
         ));
     }
-    let host = decrypt_dispatcher_secret(&dispatcher.server)?;
-    let username = decrypt_dispatcher_secret(&dispatcher.username)?;
-    let password = decrypt_dispatcher_secret(&dispatcher.password)?;
+    let host = decrypt_dispatcher_secret(&dispatcher.server, dispatcher_password)?;
+    let username = decrypt_dispatcher_secret(&dispatcher.username, dispatcher_password)?;
+    let password = decrypt_dispatcher_secret(&dispatcher.password, dispatcher_password)?;
     let remote_folder = legacy_remote_folder(form_code);
 
     Ok(SftpUploadPlan {
@@ -738,16 +773,11 @@ fn zlib_decompress(compressed: &[u8]) -> Result<Vec<u8>, SubmissionError> {
     Ok(plain)
 }
 
-fn dcpcrypt_encrypt(plain: &[u8]) -> Result<Vec<u8>, SubmissionError> {
-    dcpcrypt_transform(plain, true)
-}
-
-fn dcpcrypt_decrypt(encrypted: &[u8]) -> Result<Vec<u8>, SubmissionError> {
-    dcpcrypt_transform(encrypted, false)
-}
-
-fn dcpcrypt_transform(input: &[u8], encrypt: bool) -> Result<Vec<u8>, SubmissionError> {
-    let password = secret_from_env(RETURN_COPY_PASSWORD_ENV, "Return copy password")?;
+fn dcpcrypt_transform(
+    input: &[u8],
+    password: &str,
+    encrypt: bool,
+) -> Result<Vec<u8>, SubmissionError> {
     let key = Sha256::digest(password.as_bytes());
     let cipher = Aes256::new_from_slice(&key)
         .map_err(|error| SubmissionError::new(format!("Return copy cipher failed: {error}")))?;
@@ -789,10 +819,6 @@ fn dcpcrypt_transform(input: &[u8], encrypt: bool) -> Result<Vec<u8>, Submission
     }
 
     Ok(output)
-}
-
-fn secret_from_env(name: &str, label: &str) -> Result<String, SubmissionError> {
-    env::var(name).map_err(|_| SubmissionError::new(format!("{label} requires {name} to be set.")))
 }
 
 fn aes_256_cbc_decrypt_pkcs7(
@@ -952,26 +978,7 @@ impl ActiveReturn {
 mod compatibility_tests {
     use super::*;
 
-    fn with_synthetic_password(action: impl FnOnce()) {
-        let _guard = SUBMISSION_TEST_ENV
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        struct Restore(Option<String>);
-        impl Drop for Restore {
-            fn drop(&mut self) {
-                match &self.0 {
-                    Some(value) => env::set_var(RETURN_COPY_PASSWORD_ENV, value),
-                    None => env::remove_var(RETURN_COPY_PASSWORD_ENV),
-                }
-            }
-        }
-        let _restore = Restore(env::var(RETURN_COPY_PASSWORD_ENV).ok());
-        env::set_var(
-            RETURN_COPY_PASSWORD_ENV,
-            "public synthetic compatibility test",
-        );
-        action();
-    }
+    const FIXTURE_PASSWORD: &str = "public synthetic compatibility test";
 
     fn unhex(text: &str) -> Vec<u8> {
         text.as_bytes()
@@ -982,49 +989,99 @@ mod compatibility_tests {
 
     #[test]
     fn cipher_matches_original_installer_machine_code_vectors() {
-        with_synthetic_password(|| {
-            let fixture: serde_json::Value = serde_json::from_str(include_str!(
-                "../tests/fixtures/submission/native-cipher-vectors.json"
-            ))
-            .unwrap();
-            for vector in fixture["vectors"].as_array().unwrap() {
-                let length = vector["length"].as_u64().unwrap() as usize;
-                let plain: Vec<u8> = (0..length).map(|i| ((i * 37 + 11) % 256) as u8).collect();
-                let actual = dcpcrypt_encrypt(&plain).unwrap();
-                let digest = Sha256::digest(&actual)
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect::<String>();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/submission/native-cipher-vectors.json"
+        ))
+        .unwrap();
+        for vector in fixture["vectors"].as_array().unwrap() {
+            let length = vector["length"].as_u64().unwrap() as usize;
+            let plain: Vec<u8> = (0..length).map(|i| ((i * 37 + 11) % 256) as u8).collect();
+            let actual = dcpcrypt_transform(&plain, FIXTURE_PASSWORD, true).unwrap();
+            let digest = Sha256::digest(&actual)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>();
+            assert_eq!(
+                digest,
+                vector["ciphertext_sha256"].as_str().unwrap(),
+                "original x86 ciphertext for length {length}"
+            );
+            if let Some(expected) = vector["ciphertext_hex"].as_str() {
+                let original = unhex(expected);
+                assert_eq!(actual, original, "cipher length {length}");
                 assert_eq!(
-                    digest,
-                    vector["ciphertext_sha256"].as_str().unwrap(),
-                    "original x86 ciphertext for length {length}"
+                    dcpcrypt_transform(&original, FIXTURE_PASSWORD, false).unwrap(),
+                    plain,
+                    "original decrypt length {length}"
                 );
-                if let Some(expected) = vector["ciphertext_hex"].as_str() {
-                    let original = unhex(expected);
-                    assert_eq!(actual, original, "cipher length {length}");
-                    assert_eq!(
-                        dcpcrypt_decrypt(&original).unwrap(),
-                        plain,
-                        "original decrypt length {length}"
-                    );
-                }
             }
-        });
+        }
+    }
+
+    #[test]
+    fn live_submission_requires_both_saved_passwords_before_preparing_files() {
+        for (dispatcher, return_copy, missing) in [
+            (
+                None,
+                None,
+                "Dispatcher secret password, Return copy password",
+            ),
+            (Some("fixture dispatcher"), None, "Return copy password"),
+            (
+                None,
+                Some("fixture return copy"),
+                "Dispatcher secret password",
+            ),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let dispatcher_listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            dispatcher_listener.set_nonblocking(true).unwrap();
+            let dispatcher_address = dispatcher_listener.local_addr().unwrap();
+            let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
+                "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+                "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+                "returnFilename": "return.xml", "formCode": "1601EQ", "tin": "123456789",
+                "email": "payer@example.com", "mode": "legacy_sftp", "fetchDispatcher": true,
+                "dispatcherConfig": {
+                    "primaryAddress": format!("http://{dispatcher_address}/"), "backupAddress": "",
+                    "clientVersion": "7.9.6.0"
+                }
+            }))
+            .unwrap();
+            let passwords = SubmissionPasswords {
+                dispatcher_secret_password: dispatcher.map(str::to_owned),
+                return_copy_password: return_copy.map(str::to_owned),
+            };
+            let result =
+                run_submission_with_password_source(root.path(), request, || Ok(passwords));
+            let error = result.unwrap_err();
+            assert_eq!(
+                error.message,
+                format!("Save the following in Settings → Submission passwords before filing: {missing}.")
+            );
+            assert!(!root.path().join("savefile").exists());
+            assert!(!root.path().join("IAF_RDO_Copy").exists());
+            assert!(!root.path().join("logfile").exists());
+            assert_eq!(
+                dispatcher_listener.accept().unwrap_err().kind(),
+                io::ErrorKind::WouldBlock,
+                "a missing saved password must prevent dispatcher requests"
+            );
+        }
     }
 
     #[test]
     fn reads_independently_compressed_original_cipher_return_copy() {
-        with_synthetic_password(|| {
-            let fixture: serde_json::Value = serde_json::from_str(include_str!(
-                "../tests/fixtures/submission/return-copy-vector.json"
-            ))
-            .unwrap();
-            let actual =
-                decrypt_native_return_copy(&unhex(fixture["ciphertext_hex"].as_str().unwrap()))
-                    .expect("original cipher output must decrypt and inflate");
-            assert_eq!(actual, fixture["plaintext"].as_str().unwrap().as_bytes());
-        });
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/submission/return-copy-vector.json"
+        ))
+        .unwrap();
+        let actual = decrypt_native_return_copy(
+            &unhex(fixture["ciphertext_hex"].as_str().unwrap()),
+            FIXTURE_PASSWORD,
+        )
+        .expect("original cipher output must decrypt and inflate");
+        assert_eq!(actual, fixture["plaintext"].as_str().unwrap().as_bytes());
     }
 
     #[test]
@@ -1042,22 +1099,20 @@ mod compatibility_tests {
 
     #[test]
     fn encrypting_a_return_does_not_overwrite_a_shared_temporary_file() {
-        with_synthetic_password(|| {
-            let root = tempfile::tempdir().unwrap();
-            let sentinel = root.path().join("tmpAES.tmp");
-            fs::write(&sentinel, b"unrelated file").unwrap();
-            let return_path = root.path().join("return.xml");
-            fs::write(&return_path, b"synthetic return").unwrap();
-            encrypt_native_return_copy(&return_path).unwrap();
-            assert_eq!(
-                fs::read(&sentinel).ok().as_deref(),
-                Some(b"unrelated file".as_slice())
-            );
-            assert_eq!(
-                decrypt_native_return_copy(&fs::read(return_path).unwrap()).unwrap(),
-                b"synthetic return"
-            );
-        });
+        let root = tempfile::tempdir().unwrap();
+        let sentinel = root.path().join("tmpAES.tmp");
+        fs::write(&sentinel, b"unrelated file").unwrap();
+        let return_path = root.path().join("return.xml");
+        fs::write(&return_path, b"synthetic return").unwrap();
+        encrypt_native_return_copy(&return_path, FIXTURE_PASSWORD).unwrap();
+        assert_eq!(
+            fs::read(&sentinel).ok().as_deref(),
+            Some(b"unrelated file".as_slice())
+        );
+        assert_eq!(
+            decrypt_native_return_copy(&fs::read(return_path).unwrap(), FIXTURE_PASSWORD).unwrap(),
+            b"synthetic return"
+        );
     }
 
     #[test]

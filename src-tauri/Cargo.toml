@@ -21,7 +21,6 @@ tauri-build = { version = "2", features = [] }
 aes = "0.8"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-dotenvy = "0.15"
 flate2 = "1"
 getrandom = "0.4"
 pbkdf2 = "0.12"
@@ -50,8 +49,15 @@ tokio-util = "0.7"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "crypto-rust"] }
+
 [target.'cfg(target_os = "windows")'.dependencies]
 hmac = "0.12"
+keyring = { version = "3.6.3", features = ["windows-native"] }
 windows = { version = "0.61.3", features = ["Foundation", "Graphics", "UI"] }
 windows-core = "0.61.2"
 windows-future = "0.2.1"

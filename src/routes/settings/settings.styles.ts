@@ -112,38 +112,6 @@ export const styles = stylex.create({
       "@media (width >= 40rem)": "end"
     }
   },
-  "segment": {
-    "minHeight": "calc(var(--spacing) * 8)",
-    "borderRadius": "var(--radius-sm)",
-    "paddingInline": "calc(var(--spacing) * 3)",
-    "fontSize": "0.875rem",
-    "lineHeight": "calc(1.25 / 0.875)",
-    "fontWeight": 500,
-    "outlineStyle": "none"
-  },
-  "segmentInteraction": {
-    "transitionProperty": "color,background-color,box-shadow",
-    "transitionTimingFunction": "var(--default-transition-timing-function, ease)",
-    "transitionDuration": "150ms",
-    "boxShadow": {
-      "default": null,
-      ":focus-visible": "0 0 0 3px var(--ring)"
-    }
-  },
-  "selectedSegment": {
-    "backgroundColor": "var(--bg-elev)",
-    "color": "var(--fg)",
-    "boxShadow": {
-      "default": "var(--shadow-sm)",
-      ":focus-visible": "0 0 0 3px var(--ring)"
-    }
-  },
-  "unselectedSegment": {
-    "color": {
-      "default": "var(--fg-muted)",
-      ":hover": "var(--fg)"
-    }
-  },
   "themeControl": {
     "display": "grid",
     "gap": "calc(var(--spacing) * 1.5)",
@@ -151,15 +119,6 @@ export const styles = stylex.create({
       "default": null,
       "@media (width >= 40rem)": "end"
     }
-  },
-  "segmentGroup": {
-    "display": "inline-flex",
-    "borderRadius": "var(--radius-md)",
-    "borderStyle": "solid",
-    "borderWidth": "1px",
-    "borderColor": "var(--border)",
-    "backgroundColor": "var(--bg-elev-2)",
-    "padding": "calc(var(--spacing) * 0.5)"
   },
   "themeNote": {
     "fontSize": "0.75rem",
@@ -172,26 +131,6 @@ export const styles = stylex.create({
   "card": {
     "display": "grid",
     "gap": "calc(var(--spacing) * 1)"
-  },
-  "dispatcherForm": {
-    "containerType": "inline-size",
-    "containerName": "dispatcher-settings",
-    "display": "grid",
-    "gap": "calc(var(--spacing) * 4)",
-    "paddingBlock": "calc(var(--spacing) * 4)",
-    "borderBlockStyle": "solid",
-    "borderBlockWidth": "1px",
-    "borderColor": "var(--border-soft)"
-  },
-  "dispatcherFooter": {
-    "display": "flex",
-    "flexWrap": "wrap",
-    "alignItems": "flex-end",
-    "justifyContent": "space-between",
-    "gap": "calc(var(--spacing) * 3)"
-  },
-  "dispatcherVersion": {
-    "width": "min(100%, 13rem)"
   },
   "dispatcherFeedback": {
     "display": "grid",

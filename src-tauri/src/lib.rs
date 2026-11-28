@@ -4,6 +4,8 @@ pub mod pdf_export;
 pub mod profile_store;
 pub mod return_history;
 pub mod submission;
+#[path = "submission-passwords.rs"]
+mod submission_passwords;
 mod window_chrome;
 pub mod working_returns;
 
@@ -84,6 +86,8 @@ pub fn run() {
             profile_store::delete_taxpayer_profile,
             submission::submit_return,
             submission::test_dispatcher_connection,
+            submission_passwords::get_submission_password_status,
+            submission_passwords::save_submission_passwords,
             submission::read_submission_log,
             working_returns::load_working_returns,
             working_returns::save_working_returns,
