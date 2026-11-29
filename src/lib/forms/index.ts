@@ -1,3 +1,4 @@
+import { businessTaxFields, businessTaxForms } from './business-tax';
 import { corporateIncomeForms } from './corporate-income';
 import { individualIncomeForms } from './individual-income';
 import { withholdingDefinitions } from './withholding-definitions';
@@ -17,6 +18,7 @@ export type FormSummary = {
 	title: string;
 	category: string;
 	status: FormStatus;
+	submission?: 'local-only';
 };
 
 export type FormDefinition = FormSummary & {
@@ -134,6 +136,17 @@ for (const definition of withholdingDefinitions) {
 }
 
 forms.push(...individualIncomeForms, ...corporateIncomeForms);
+for (const form of businessTaxForms) {
+	forms.push({
+		code: form.code, title: `${form.code === '2551' ? '2551Q · ' : ''}${form.revision} | ${form.title}`, category: form.category, status: 'ready',
+		...(form.submission && { submission: form.submission }),
+		fields: businessTaxFields(form).map(field => ({
+			id: field.id, label: field.label,
+			type: field.options ? 'select' : ['money', 'decimal', 'number'].includes(field.type) ? 'number' : 'text',
+			required: field.required, profileKey: field.profileKey, options: field.options?.map(option => option.value)
+		}))
+	});
+}
 
 export function listForms(): FormSummary[] {
 	return forms.map(({ fields, ...summary }) => summary);

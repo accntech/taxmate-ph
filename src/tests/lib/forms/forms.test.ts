@@ -2,10 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { getFormDefinition, listForms } from '$lib/forms';
 
 describe('form metadata', () => {
-	it('lists all 43 selectable versions and preserves the first migrated form', () => {
-		expect(listForms()).toHaveLength(43);
+	it('lists all 52 selectable versions and preserves the first migrated form', () => {
+		expect(listForms()).toHaveLength(52);
 		expect(listForms()[0].code).toBe('1601EQ');
 		expect(listForms().every(form => form.status === 'ready')).toBe(true);
+	});
+
+	it.each([
+		['2550M', 'Value-Added Tax'], ['2550Q', 'Value-Added Tax'], ['2550Qv2024', 'Value-Added Tax'],
+		['2551', 'Percentage Tax'], ['2551Qv2018', 'Percentage Tax'], ['2551M', 'Percentage Tax'],
+		['2552', 'Percentage Tax'], ['2552v2018', 'Percentage Tax'], ['2553', 'Percentage Tax']
+	])('registers %s with an editable return definition', (code, category) => {
+		const form = getFormDefinition(code);
+		expect(form).toMatchObject({ code, category, status: 'ready' });
+		expect(form?.fields.some(field => field.profileKey === 'tin1')).toBe(true);
 	});
 
 	it('defines the required legacy field ids for the 1601EQ vertical slice', () => {

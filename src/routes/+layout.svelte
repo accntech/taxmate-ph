@@ -10,6 +10,7 @@
 		type SuiteNavItem
 	} from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
+	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 	import { formatTinInput } from '$lib/profiles/profile';
 	import { settings } from '$lib/settings.svelte';
 	import Home2 from '@solar-icons/svelte/category/ui/Linear/Home2.svelte';
@@ -83,8 +84,12 @@
 			if (pathname === `${taxpayerPath}/edit`) return [directory, taxpayer, { label: 'Edit taxpayer' }];
 			if (pathname === `${taxpayerPath}/forms`) return [directory, taxpayer, { label: 'Tax Returns' }];
 			if (page.params.formCode) {
+				const businessTax = getBusinessTaxForm(page.params.formCode);
+				const formLabel = businessTax
+					? `${businessTaxFormNumber(businessTax.code)} · ${businessTax.revision}`
+					: page.params.formCode;
 				return [directory, taxpayer, { label: 'Tax Returns', href: `${taxpayerPath}/forms` },
-					{ label: `BIR Form ${page.params.formCode}`, monospace: true }];
+					{ label: `BIR Form ${formLabel}`, monospace: !businessTax }];
 			}
 			return [directory, { label: taxpayer.label, monospace: taxpayer.monospace }];
 		}

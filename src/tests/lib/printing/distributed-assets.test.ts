@@ -11,7 +11,7 @@ it('ships every print image under its form family or the shared artwork director
 
 	expect(sources.length).toBeGreaterThan(0);
 	for (const source of sources) {
-		expect(source).toMatch(/^\/forms\/(?:shared\/[^/]+|(?:corporate-income|individual-income|payment|withholding)\/[^/]+\/[^/]+)$/);
+		expect(source).toMatch(/^\/forms\/(?:shared\/[^/]+|(?:business-tax|corporate-income|individual-income|payment|withholding)\/[^/]+\/[^/]+)$/);
 		const file = realpathSync(new URL(source.slice(1), staticDirectory));
 		const relativePath = relative(formsDirectory, file);
 		expect(relativePath).not.toMatch(/^\.\.(?:[/\\]|$)/);

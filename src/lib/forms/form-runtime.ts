@@ -1,3 +1,4 @@
+import { businessTaxProfileField, businessTaxProfileValues, createBusinessTaxValues, getBusinessTaxForm, validateBusinessTax } from './business-tax';
 import { calculateCorporateIncome, createCorporateIncomeValues, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
 import { calculateIndividualIncome, createIndividualIncomeValues, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
 import { exportRevisedActivityFields } from './individual-income/annual-2018-activities';
@@ -14,6 +15,8 @@ export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ
 	if (income) return createIndividualIncomeValues(income, profile);
 	const corporate = getCorporateIncomeForm(code);
 	if (corporate) return createCorporateIncomeValues(corporate, profile);
+	const businessTax = getBusinessTaxForm(code);
+	if (businessTax) return createBusinessTaxValues(businessTax, profile);
 	return code === '1601EQ' ? create1601EQValues(profile) : createWithholdingValues(code, profile);
 }
 
@@ -23,6 +26,8 @@ export function calculateReturn(code: string, values: Record<string, string>): R
  if (income) return calculateIndividualIncome(income, normalized);
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return calculateCorporateIncome(corporate, normalized);
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return businessTax.calculate(normalized);
  return code === '1601EQ' ? calculate1601EQ(normalized) : calculateWithholding(code, normalized);
 }
 export function getReturnExportValues(code: string, values: Record<string, string>): Record<string, string> {
@@ -32,6 +37,8 @@ export function getReturnExportValues(code: string, values: Record<string, strin
   const output = incomeOutputValues(income, calculated);
   return code === '1701v2018' ? exportRevisedActivityFields(output, incomeIncludesSpouse(code, calculated)) : output;
  }
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return businessTax.output?.(calculated) ?? calculated;
  const priorCredit = withholdingPriorRemittanceFields[code];
  const withholding = getWithholdingDefinition(code);
  if (priorCredit && withholding && calculated[withholding.prefix + 'optAmend'] !== 'Y') {
@@ -51,6 +58,8 @@ export function validateReturnValues(code: string, values: Record<string, string
  if (income) return validateIndividualIncome(income, values);
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return validateCorporateIncome(corporate, calculateCorporateIncome(corporate, values));
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return validateBusinessTax(businessTax, values);
  const errors = validateWithholding(code, values);
  const emailId = getReturnEmailFieldId(code);
  if (!values[emailId]?.trim()) errors[emailId] = taxpayerEmailError('', true);
@@ -61,7 +70,9 @@ export function withSubmissionBranchCodes(code: string, values: Record<string, s
  const income = getIndividualIncomeForm(code);
  const corporate = getCorporateIncomeForm(code);
  const withholding = getWithholdingDefinition(code);
- const ids = code === '1601EQ' ? ['frm1601EQ:txtBranchCode']
+ const businessTax = getBusinessTaxForm(code);
+ const businessTaxBranch = businessTax && businessTaxProfileField(businessTax, 'branchCode');
+ const ids = businessTaxBranch ? [businessTaxBranch] : code === '1601EQ' ? ['frm1601EQ:txtBranchCode']
   : income ? income.fields.filter(field => /(?:BranchCode(?:Spouse|TYPE)?|TIN4(?:TYPE)?)$/i.test(field.id)).map(field => field.id)
   : corporate ? corporateFields(corporate).filter(field => field.profileKey === 'branchCode').map(field => field.id)
   : withholding?.sections.flatMap(section => section.fields).filter(field => field.profileKey === 'branchCode').map(field => field.id) ?? [];
@@ -76,6 +87,8 @@ export function getReturnPeriod(code: string, values: Record<string, string>): s
  if (income) return individualIncomePeriod(income, values);
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return corporateReturnPeriod(corporate, values);
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return businessTax.period(values);
  return code === '1601EQ' ? `${values['frm1601EQ:txtYear'] || 'YYYY'}${values['frm1601EQ:optQuarter'] || 'Q'}` : withholdingReturnPeriod(code, values);
 }
 export function getReturnAmount(code: string, values: Record<string, string>): string | undefined {
@@ -83,6 +96,8 @@ export function getReturnAmount(code: string, values: Record<string, string>): s
  if (income) return values[income.amount] || '0.00';
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return corporate.amount ? values[corporate.amount] || '0.00' : undefined;
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return values[businessTax.amount] || '0.00';
  if (getWithholdingDefinition(code)?.period === 'year') return undefined;
  const field = code === '1601EQ' ? 'frm1601EQ:txtTotalAmountDue' : getWithholdingDefinition(code)?.totalField;
  return field ? values[field] || '0.00' : '0.00';
@@ -98,13 +113,27 @@ export function getReturnTin(code: string, values: Record<string, string>, profi
   const part = (key: 'tin1' | 'tin2' | 'tin3' | 'branchCode') => values[corporateProfileField(corporate, key) ?? ''] || profile[key];
   return { tin1: part('tin1'), tin2: part('tin2'), tin3: part('tin3'), branchCode: part('branchCode') };
  }
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) {
+  const part = (key: 'tin1' | 'tin2' | 'tin3' | 'branchCode') => values[businessTaxProfileField(businessTax, key) ?? ''] || profile[key];
+  return { tin1: part('tin1'), tin2: part('tin2'), tin3: part('tin3'), branchCode: part('branchCode') };
+ }
  const prefix = code === '1601EQ' ? 'frm1601EQ:' : getWithholdingDefinition(code)?.prefix || '';
  return { tin1: values[`${prefix}txtTIN1`] || profile.tin1, tin2: values[`${prefix}txtTIN2`] || profile.tin2,
   tin3: values[`${prefix}txtTIN3`] || profile.tin3, branchCode: values[`${prefix}txtBranchCode`] || profile.branchCode };
 }
+export function getReturnAmended(code: string, values: Record<string, string>): boolean {
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax?.amended) return businessTax.amended(values);
+ return Object.entries(values).some(([id, choice]) =>
+  /^(Y|Yes)$/i.test(choice) && /:(optAmend(?:edReturn)?|AmendedRtn|rdoPg1I[23](Ammend|Amended)|txtAmended|rbAmendedRtn|optRemenderRtn)$/i.test(id));
+}
+
 export function getReturnEmailFieldId(code: string): string {
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return corporateProfileField(corporate, 'email') ?? 'txtEmail';
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return businessTaxProfileField(businessTax, 'email') ?? 'txtEmail';
  return getIndividualIncomeForm(code)?.identity.email ?? getWithholdingDefinition(code)?.sections.flatMap(section => section.fields)
   .find(field => field.profileKey === 'email')?.id ?? 'txtEmail';
 }
@@ -126,6 +155,8 @@ export function getManagedTaxpayerValues(
  if (income) return incomeProfileValues(income, profile, values, options);
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return corporateProfileValues(corporate, profile, values);
+ const businessTax = getBusinessTaxForm(code);
+ if (businessTax) return businessTaxProfileValues(businessTax, profile);
  if (code === '1601EQ') return form1601EQProfileValues(profile);
  const definition = getWithholdingDefinition(code);
  if (!definition) return {};

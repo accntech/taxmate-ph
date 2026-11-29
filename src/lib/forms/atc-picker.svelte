@@ -7,7 +7,9 @@
 	import { filterATCOptions, getLegacyInterestATCOptions } from './atc-picker';
 	import { getWithholdingAtcs } from './withholding-definitions';
 
-	let { id, label = 'ATC', value, category, year = NaN, month, formCode = '1601EQ', fieldOptions = [], error = '', required = true, allowCustom = true, disabled = false, onchange }: {
+	type FieldOption = { value: string; label: string; code?: string; description?: string };
+
+	let { id, label = 'ATC', value, category, year = NaN, month, formCode = '1601EQ', fieldOptions = [], searchPlaceholder = 'Search code or income', error = '', required = true, allowCustom = true, disabled = false, onchange }: {
 		id: string;
 		label?: string;
 		value: string;
@@ -15,7 +17,8 @@
 		year?: number;
 		month?: number;
 		formCode?: string;
-		fieldOptions?: { value: string; label: string }[];
+		fieldOptions?: FieldOption[];
+		searchPlaceholder?: string;
 		error?: string;
 		required?: boolean;
 		allowCustom?: boolean;
@@ -29,8 +32,11 @@
 		});
 		const records = getWithholdingAtcs(formCode, formCode === '0605' ? undefined : category, { year, month });
 		const result = records.filter((record, index) => records.findIndex(item => item.code === record.code) === index).map(record => ({ value: record.code, label: record.code, secondary: record.description, badge: record.rate ? `${Number(record.rate)}%` : undefined }));
-		for (const option of [...fieldOptions, ...(formCode === '1602' ? getLegacyInterestATCOptions(category) : [])]) {
-			if (!result.some(item => item.value === option.value)) result.push({ value: option.value, label: option.value, secondary: option.label, badge: undefined });
+		const suppliedOptions: FieldOption[] = [...fieldOptions, ...(formCode === '1602' ? getLegacyInterestATCOptions(category) : [])];
+		for (const option of suppliedOptions) {
+			if (!result.some(item => item.value === option.value)) {
+				result.push({ value: option.value, label: option.code ?? option.value, secondary: option.description ?? option.label, badge: undefined });
+			}
 		}
 		if (value && !result.some(option => option.value === value)) result.unshift({ value, label: value, secondary: '', badge: undefined });
 		return result;
@@ -55,7 +61,7 @@
 		value={value || null}
 		{options}
 		placeholder="Choose ATC"
-		searchPlaceholder="Search code or income"
+		{searchPlaceholder}
 		emptyMessage="No matching ATCs."
 		invalid={!!error}
 		aria-required={required || undefined}

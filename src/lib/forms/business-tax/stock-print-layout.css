@@ -1,0 +1,312 @@
+.business-tax-print-form.stock-1999 :is(#modalTaxTransaction, #modalTransactionNoTax) table {
+	width: 100%;
+}
+
+.stock-1999 :is(#tblTaxTrans, #tblTaxTransNoTax) {
+	table-layout: fixed;
+	font-variant-numeric: tabular-nums;
+}
+
+.stock-1999 :is(#tblTaxTrans, #tblTaxTransNoTax) tbody > tr > :is(th, td:nth-child(2), td:nth-child(n+6)) {
+	white-space: nowrap;
+	overflow-wrap: normal;
+}
+
+.stock-1999 :is(#tblTaxTrans, #tblTaxTransNoTax) tbody td:nth-child(n+6),
+.stock-1999 #tblTaxTrans tfoot input {
+	text-align: right;
+}
+
+.stock-1999 td.business-tax-print-field-cell[valign="top"]:has([id*=":txtATC"]) {
+	vertical-align: top;
+}
+
+/* Keep the initial offering subrows on the same taxable-base and tax-due
+   tracks as the first stock transaction row. */
+.stock-1999 .stock-legacy-computation {
+	table-layout: fixed;
+
+	td:last-child {
+		padding-inline-end: 0;
+	}
+}
+
+.stock-1999 .stock-legacy-computation > tbody > tr:first-child > td,
+.stock-1999 .stock-legacy-computation td[colspan="3"]:has(input[id^="frm2552:txtTaxBase"]) td,
+.stock-1999 .stock-legacy-computation td[colspan="3"]:has(input[id^="frm2552:txtTaxBase"]) {
+	padding: 0;
+}
+
+.stock-1999 .stock-legacy-computation td[colspan="3"]:has(input[id^="frm2552:txtTaxBase"]) {
+	table {
+		table-layout: fixed;
+	}
+
+	td:first-child,
+	td:nth-child(3) {
+		width: calc(100% * 25 / 60);
+	}
+
+	td:nth-child(2) {
+		width: calc(100% * 10 / 60);
+	}
+}
+
+.stock-1999 .business-tax-print-cell-line:has(> input[id^="frm2552:txtTaxBase"]) > span {
+	flex: 0 0 28px;
+	min-width: 0;
+}
+
+.stock-1999 .business-tax-print-cell-line:has(> input:is(
+	[id^="frm2552:txtTaxDue"], [id="frm2552:txt15"], [id^="frm2552:txt16"],
+	[id="frm2552:txt17"], [id="frm2552:txt18D"], [id="frm2552:txt19"]
+)) {
+	justify-content: space-between;
+
+	> span {
+		flex: 0 0 27px;
+		min-width: 0;
+	}
+
+	> input {
+		flex: 0 0 167px;
+	}
+}
+
+.stock-2018 .stock-tax-grid {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.stock-2018 .stock-tax-grid td {
+	padding: 0;
+}
+
+.stock-1999 #tblTaxTrans tfoot td {
+	padding: 2px 4px;
+}
+
+.stock-1999 #tblTaxTrans tfoot input {
+	width: 100%;
+	padding: 0;
+	border: 0;
+}
+
+.business-tax-print-form.stock-2018 .FormHeader {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.stock-2018 .FormHeader td:first-child {
+	width: 13%;
+}
+
+.stock-2018 .FormHeader td:nth-child(2) {
+	width: 65% !important;
+}
+
+.stock-2018 .FormHeader td:last-child {
+	width: 22%;
+	vertical-align: bottom;
+}
+
+.stock-2018 .FormHeader td:nth-child(2) .FormHeader1 {
+	display: block;
+	padding-right: 56px;
+	font-size: 30px;
+	line-height: 1.05;
+}
+
+.stock-2018 .FormHeader .FormHeader1 + br {
+	display: none;
+}
+
+.stock-2018 .FormHeader td:last-child img {
+	display: block;
+	max-width: 100%;
+	height: auto !important;
+	margin: 0 auto;
+}
+
+.stock-2018 .stock-barcode-caption {
+	display: block;
+	font-size: 10px;
+	text-align: center;
+}
+
+.stock-2018 .stock-ipo-quantity {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.stock-2018 .stock-ipo-quantity td {
+	padding: 5px 2px;
+	font-size: 12px;
+	line-height: 1.2;
+	vertical-align: top;
+}
+
+.stock-2018 .stock-ipo-quantity input {
+	width: 100%;
+	text-align: right;
+}
+
+.stock-2018 .FormHeader td:first-child .FormHeader1 {
+	display: block;
+}
+
+.stock-2018 .stock-transaction-date {
+	width: 100%;
+	font-size: 12px;
+}
+
+.stock-2018 .stock-transaction-date td:last-child {
+	width: 112px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.stock-2018 .stock-transaction-date [id$="I1Day"] {
+	width: 25px;
+}
+
+.stock-2018 .stock-transaction-date [id$="I1Year"] {
+	width: 41px;
+}
+
+.stock-2018 .stock-tin {
+	display: inline-flex;
+	width: 51%;
+	align-items: center;
+	justify-content: space-evenly;
+}
+
+.stock-2018 .stock-tin input {
+	width: 51px;
+	text-align: center;
+}
+
+.stock-2018 .stock-tin [id$="TIN4"] {
+	width: 61px;
+}
+
+.stock-2018 #Page1Content tr:has(> td > input[id*=":txtPg1Pt3I"]) {
+	height: 26px;
+}
+
+.stock-2018 #Page2Content > .SubPageDiv {
+	padding-top: 42px;
+	padding-bottom: 13px;
+}
+
+.stock-2018 #Part4to5 table {
+	width: 100%;
+}
+
+/* The package uses separate tables for schedule headings and entry rows. */
+.stock-2018 #Part4to5 table:has(> tbody > tr:first-child > td[width="2%"]) {
+	table-layout: fixed;
+}
+
+.stock-2018 .stock-atc-reference {
+	table-layout: fixed;
+	font-size: 11.5px;
+	line-height: 1;
+}
+
+.stock-2018 .stock-atc-reference caption,
+.stock-2018 .stock-atc-reference :is(td, th) {
+	border: 1px solid #555;
+}
+
+.stock-2018 .stock-atc-reference caption,
+.stock-2018 .stock-atc-reference thead {
+	background: #e6e6e6;
+	font-weight: bold;
+}
+
+.stock-2018 .stock-atc-reference tbody th {
+	font-weight: normal;
+}
+
+.stock-2018 .stock-atc-reference td:last-child {
+	text-align: center;
+}
+
+.stock-2018 #Page1Content,
+.stock-2018 #Page1Content > table,
+.stock-2018 #Page2Content {
+	width: 100% !important;
+}
+
+.stock-2018 #Page1Content tr:has(> td > input[id*=":txtPg1P2"]) {
+	height: 27.5px;
+}
+
+.stock-2018 #Part4to5 input {
+	height: 15px;
+	line-height: 13px;
+	vertical-align: middle;
+}
+
+.stock-2018 #Part4to5 table td {
+	padding-block: 0;
+}
+
+.stock-2018 #Page1Content .stock-ipo-quantity {
+	margin-top: 16px;
+}
+
+.stock-2018 #Part4to5 tr:has(> td > input) {
+	height: 19.5px;
+}
+
+.stock-1999[data-source-page="1"] {
+	width: 892px;
+	box-sizing: border-box;
+	padding: 9px 23px 0;
+}
+
+.stock-1999 .stock-bir-use {
+	font-size: 10px;
+	line-height: 1.2;
+}
+
+.stock-1999 .stock-bir-use div {
+	display: flex;
+	justify-content: space-between;
+	height: 31px;
+	padding: 1px 42px 0 5px;
+	border: 1px solid #000;
+}
+
+.stock-1999 .stock-legacy-title {
+	display: block;
+	text-align: center;
+	font-size: 33px;
+	line-height: 1.12;
+}
+
+.stock-1999 .stock-filing-instruction {
+	padding-block: 8px 12px;
+	font-size: 11px;
+}
+
+.stock-1999 #Content > table > tbody > tr:first-child table > tbody > tr:nth-child(2) td {
+	padding-block: 5px;
+}
+
+.stock-1999 #Content input[id$=":txt11A"],
+.stock-1999 #Content input[id$=":txt11B"] {
+	height: 24px;
+}
+
+.stock-1999 #Content input[id*=":txtTaxBase"],
+.stock-1999 #Content input[id*=":txtTaxDue"] {
+	height: 30px;
+}
+
+.stock-1999 #tblTransaction {
+	height: 96px;
+}

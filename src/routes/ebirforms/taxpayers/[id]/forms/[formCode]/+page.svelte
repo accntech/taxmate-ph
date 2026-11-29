@@ -7,7 +7,9 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { businessTaxFields } from '$lib/forms/business-tax';
 	import { corporateFieldLabel } from '$lib/forms/corporate-income';
+	import type BusinessTaxEditor from '$lib/forms/business-tax/business-tax-editor.svelte';
 	import type CorporateEditor from '$lib/forms/corporate-income/corporate-editor.svelte';
 	import type WithholdingEditor from '$lib/forms/withholding-editor.svelte';
 	import { selectReturnEditor } from '$lib/forms/return-editor-selection';
@@ -30,6 +32,7 @@
 	let saveError = $state('');
 	let saving = $state(false);
 	let pendingExit = $state.raw<(() => void) | null>(null);
+	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
 	// Keep the editor mounted when navigation changes only the return page.
@@ -210,8 +213,10 @@
 					{#if editor?.kind !== 'income' && Object.keys(workspace.validationErrors).length}
 						<div class="eq-errors">
 							<ReturnErrors definition={workspace.selectedForm} errors={workspace.validationErrors}
-								{taxpayerHref} fieldLabel={corporateForm ? (id) => corporateFieldLabel(corporateForm, workspace.formValues, id) : undefined}
-								onreveal={corporateEditor?.revealField ?? withholdingEditor?.revealField} />
+								{taxpayerHref} fieldLabel={corporateForm ? (id) => corporateFieldLabel(corporateForm, workspace.formValues, id)
+									: editor?.kind === 'business-tax' ? (id) => businessTaxFields(editor.form, workspace.formValues).find(field => field.id === id)?.label
+									: undefined}
+								onreveal={corporateEditor?.revealField ?? withholdingEditor?.revealField ?? businessTaxEditor?.revealField} />
 						</div>
 					{/if}
 					<fieldset disabled={busy || readOnly} class="eq-form-controls">
@@ -219,6 +224,12 @@
 						{#if editor?.kind === 'income'}
 							{#key editor.form.code}
 									<editor.Component form={editor.form} profile={workspace.profile} values={workspace.formValues} errors={workspace.validationErrors} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
+							{/key}
+						{:else if editor?.kind === 'business-tax'}
+							{#key `${params.formCode}:${recordId ?? ''}`}
+								<editor.Component bind:this={businessTaxEditor} form={editor.form} values={workspace.formValues}
+									errors={workspace.validationErrors} profile={workspace.profile} {taxpayerHref}
+									onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
 						{:else if editor?.kind === 'corporate'}
 							{#key `${params.formCode}:${recordId ?? ''}`}

@@ -4,8 +4,10 @@
 	import { DateInput as BaseDateInput } from '$lib/components/ui/date-input/base';
 	import Label from '../label/label.svelte';
 	import FieldErrors from '../field-errors/field-errors.svelte';
-	let { id, label = '', value = $bindable(''), error = '', required = false, disabled = false, min, max, onchange, onblur }: {
+	import type { DateSegmentIds } from './date-helpers';
+	let { id, segmentIds, label = '', value = $bindable(''), error = '', required = false, disabled = false, min, max, onchange, onblur }: {
 		id: string;
+		segmentIds?: DateSegmentIds;
 		label?: string;
 		value?: string;
 		error?: string;
@@ -30,6 +32,7 @@
 	{/if}
 	<BaseDateInput
 		{id}
+		{segmentIds}
 		bind:value={() => value, change}
 		aria-labelledby={label ? `${uid}-label` : undefined}
 		aria-label={label ? undefined : 'Date'}

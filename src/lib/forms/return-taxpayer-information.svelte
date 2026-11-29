@@ -7,6 +7,7 @@
 	import { formatFiveDigitBranchCode, formatTinInput, isValidPsocCode, joinRegisteredLines, registeredAddressLines, registeredNameLines } from '$lib/profiles/profile';
 	import { getIndividualIncomeForm, incomeRegisteredNameContinuation } from './individual-income';
 	import { isLegacy1700ContactValid } from './individual-income/compensation';
+	import { businessTaxDisplayValue, businessTaxFields, getBusinessTaxForm } from './business-tax';
 	import { getWithholdingDefinition } from './withholding-definitions';
 	import { compareFormItems, type TaxpayerItemKey } from './withholding-paper-layout';
 
@@ -29,8 +30,10 @@
 	const legacy1700 = $derived(formCode === '1700');
 	const revised1700 = $derived(formCode === '1700v2018');
 	const income = $derived(getIndividualIncomeForm(formCode));
+	const businessTax = $derived(getBusinessTaxForm(formCode));
+	const businessTaxProfileFields = $derived(businessTax ? businessTaxFields(businessTax).filter(field => field.profileKey) : []);
 	const profileFields = $derived(formCode === '1601EQ' ? legacyFields : income?.identity ?? Object.fromEntries(
-		(getWithholdingDefinition(formCode)?.sections ?? []).flatMap(section => section.fields)
+		(businessTax ? businessTaxProfileFields : (getWithholdingDefinition(formCode)?.sections ?? []).flatMap(section => section.fields))
 			.filter(field => field.profileKey).map(field => [field.profileKey!, field.id])
 	));
 	function value(key: keyof TaxpayerProfile): string {
@@ -50,7 +53,7 @@
 		branchCode: formatFiveDigitBranchCode(value('branchCode'))
 	}));
 	const address = $derived(profileFields.address2
-		? joinRegisteredLines([value('address'), value('address2'), legacy1700 ? values['frm1700:txtPg1Pt1I9Address3'] : undefined])
+		? joinRegisteredLines([value('address'), value('address2'), legacy1700 ? values['frm1700:txtPg1Pt1I9Address3'] : businessTax && profileFields.address3 ? value('address3') : undefined])
 		: profileFields.address && values[profileFields.address] !== undefined
 			? joinRegisteredLines([values[profileFields.address]])
 			: joinRegisteredLines(registeredAddressLines(profile)));
@@ -76,7 +79,7 @@
 	};
 
 	const groupedExtras = $derived(extraItems.reduce<{ key: string; item: string; fieldIds: string[] }[]>((rows, { id, item }) => {
-		const row = income && rows.find(row => row.item === item);
+		const row = (income || businessTax) && rows.find(row => row.item === item);
 		if (row) row.fieldIds.push(id);
 		else rows.push({ key: id, item, fieldIds: [id] });
 		return rows;
@@ -98,16 +101,20 @@
 				birthDate: values['frm1700:txtPg1Pt1I10DOB'] ?? '',
 				civilStatus: legacyCivilStatus[values['frm1700:rdoPg1Pt1I13CivilStatusInd']] ?? ''
 			} : formCode === '1701' ? { taxpayerName: annualName || taxpayerName } : {};
+			const businessField = businessTaxProfileFields.find(field => field.profileKey === key);
 			const content = key === 'tin' ? tin : key === 'address' ? address :
+				businessField ? businessTaxDisplayValue(businessField, value(key)) :
 				key === 'taxpayerName' ? legacyDetails.taxpayerName ?? taxpayerName :
 				key === 'category' ? category === 'P' ? 'Private' : category === 'G' ? 'Government' : '' : legacyDetails[key] ?? value(key);
-			const label = formCode === '1606' && key === 'taxpayerName' ? 'Buyer’s name' :
+			const label = businessTax && key === 'taxpayerName' ? 'Taxpayer name' :
+				businessField ? businessField.label.replace(/^\d+[A-Z]?\s+/, '') :
+				formCode === '1606' && key === 'taxpayerName' ? 'Buyer’s name' :
 				formCode === '1606' && key === 'address' ? 'Buyer’s registered address' : income && key === 'taxpayerName' ? 'Taxpayer name' : profileLabels[key] ?? key;
 			const addressControls = legacy1700 && key === 'address' ? groupedExtras.find(row => row.item === item)?.fieldIds : undefined;
 			return { key, item, label, content, fieldIds: addressControls };
 		}),
 		...groupedExtras.filter(row => !(legacy1700 && row.item === itemNumbers?.address)).map(row => ({ ...row, label: '', content: '' }))
-	].sort((a, b) => compareFormItems(a.item, b.item)));
+	].sort((a, b) => (businessTax ? Number(!a.item) - Number(!b.item) : 0) || compareFormItems(a.item, b.item)));
 
 	const details = $derived(remittance ? [
 		{ item: remittanceTinItem, key: 'tin', label: 'TIN and branch code', content: tin },

@@ -1,3 +1,4 @@
+import { getBusinessTaxForm } from './business-tax';
 import { getCorporateIncomeForm } from './corporate-income';
 import Form0605Editor from './form-0605/form-0605-editor.svelte';
 import Form0619Editor from './form-0619/form-0619-editor.svelte';
@@ -6,6 +7,12 @@ import { getIndividualIncomeForm } from './individual-income';
 import { getWithholdingDefinition } from './withholding-definitions';
 
 export function selectReturnEditor(code: string) {
+	const businessTaxForm = getBusinessTaxForm(code);
+	if (businessTaxForm) {
+		return import('./business-tax/business-tax-editor.svelte')
+			.then(({ default: Component }) => ({ kind: 'business-tax' as const, form: businessTaxForm, Component }));
+	}
+
 	const corporateForm = getCorporateIncomeForm(code);
 	if (corporateForm) {
 		return import('./corporate-income/corporate-editor.svelte')

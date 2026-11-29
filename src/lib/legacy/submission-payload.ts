@@ -1,4 +1,5 @@
 import { getReturnPeriod } from '$lib/forms/form-runtime';
+import { serializeBusinessTaxSubmission, supportsBusinessTaxSubmission } from './business-tax-submission';
 import { serializeCorporateSubmission, supportsCorporateSubmission } from './corporate-submission';
 import { serializeIndividualSubmission, supportsIndividualSubmission } from './individual-submission';
 import { serializeMixedSubmission, supportsMixedSubmission } from './mixed-submission';
@@ -8,7 +9,8 @@ import { serializeVatPercentageSubmission, supportsVatPercentageSubmission } fro
 
 export function supportsLegacySubmission(code: string): boolean {
 	return code === '1601EQ' || supportsWithholdingSubmission(code) || supportsVatPercentageSubmission(code)
-		|| supportsIndividualSubmission(code) || supportsCorporateSubmission(code) || supportsMixedSubmission(code);
+		|| supportsIndividualSubmission(code) || supportsCorporateSubmission(code) || supportsMixedSubmission(code)
+		|| supportsBusinessTaxSubmission(code);
 }
 
 export function serializeLegacySubmission(code: string, values: Record<string, string>) {
@@ -23,5 +25,6 @@ export function serializeLegacySubmission(code: string, values: Record<string, s
 		?? serializeVatPercentageSubmission(code, values)
 		?? serializeIndividualSubmission(code, values)
 		?? serializeCorporateSubmission(code, values)
-		?? serializeMixedSubmission(code, values);
+		?? serializeMixedSubmission(code, values)
+		?? serializeBusinessTaxSubmission(code, values);
 }

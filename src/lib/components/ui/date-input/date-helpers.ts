@@ -1,3 +1,5 @@
+export type DateSegmentIds = Record<'month' | 'day' | 'year', string>;
+
 export {
 	addMonths,
 	addYears,

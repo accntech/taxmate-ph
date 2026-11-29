@@ -1,0 +1,94 @@
+/* Source forms group the TIN in threes and allow five branch digits. Reserve
+   the same space on a subsequent page, including when the field is disabled. */
+.business-tax-print-form:is(.percentage-print-2551, .percentage-print-2551m, .percentage-print-2553, .percentage-print-2551qv2018)
+:is([id$="TIN1"], [id$="TIN2"], [id$="TIN3"], [id$="BranchCode"]) {
+	box-sizing: border-box;
+	width: 36px !important;
+	min-width: 36px;
+	padding: 0 2px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.business-tax-print-form:is(.percentage-print-2551, .percentage-print-2551m, .percentage-print-2553, .percentage-print-2551qv2018)
+[id$="BranchCode"] {
+	width: 52px !important;
+	min-width: 52px;
+}
+
+/* Both January 2018 paper headings share the same three ruled columns.
+   Each barcode asset includes its own human-readable caption and quiet zone. */
+.percentage-print-2551qv2018 .percentage-return-heading {
+	table-layout: fixed;
+	width: 100%;
+	text-align: center;
+}
+
+.percentage-return-heading td:first-child { width: 15%; }
+.percentage-return-heading td:nth-child(2) { width: 55%; }
+.percentage-return-heading td:last-child { width: 30%; vertical-align: middle; }
+.percentage-return-heading td:first-child font { display: block; }
+.percentage-return-heading td:first-child br { display: none; }
+.percentage-return-heading td:first-child font:nth-of-type(2) { font: bold 34px/1 Arial, sans-serif; }
+.percentage-return-heading td:nth-child(2) font:first-child { font: bold 26px/1.1 Arial, sans-serif; }
+.percentage-return-heading td:last-child img { display: block; width: 96%; height: auto; margin: auto; }
+
+.percentage-print-2551qv2018 #Page1 > table > tbody > tr:first-child table { height: 40px !important; }
+.percentage-print-2551qv2018 #Page2 { padding-top: 24px; }
+
+/* The Legal revisions reserve the box above the heading for BIR use. The
+   classification rows below use the original electronic controls. */
+.percentage-bir-use {
+	box-sizing: border-box;
+	border-bottom: 1px solid #222;
+	padding: 2px 5px;
+	text-align: left;
+	font: bold 12px/1.2 Arial, sans-serif;
+}
+.percentage-bir-use span:last-child { float: right; width: 17%; }
+.percentage-marking-instruction {
+	padding: 2px 4px;
+	border-top: 1px solid #222;
+	font: bold 13px/1.2 Arial, sans-serif;
+	text-align: left;
+}
+.percentage-applicability { max-width: 60%; font: 10px/1.1 Arial, sans-serif; padding: 0 4px; }
+.percentage-print-2551 .percentage-bir-use { height: 24px; }
+.percentage-print-2551 .percentage-tax-item { height: 29px; }
+.percentage-print-2553 .percentage-tax-item { height: 36px; }
+.percentage-print-2551m .percentage-bir-use,
+.percentage-print-2553 .percentage-bir-use { height: 78px; }
+.business-tax-print-form table.percentage-validation { width: 100%; }
+.business-tax-print-form table.percentage-validation td { text-align: left; vertical-align: top; }
+
+.percentage-print-2551qv2018 #Page1 > table { table-layout: fixed; width: 100%; }
+.percentage-print-2551qv2018 #Page1 .percentage-return-heading { height: 82px; }
+.percentage-print-2551qv2018 #Page2 .percentage-return-heading { height: 88px; }
+.percentage-print-2551qv2018 #Page1 > table > tbody > tr > td > table { width: 100%; }
+.percentage-print-2551 .percentage-quarter-options td { white-space: nowrap; }
+.percentage-print-2551 .percentage-quarter-options div { padding: 0 !important; }
+.percentage-print-2551 .percentage-credit-item { height: 27px; }
+.percentage-print-2551m tr[data-print-row-key="percentageAtcRows"] { height: 60px; }
+.percentage-print-2551m #tblTaxWithheldClaimedAsTaxCredit input { height: 17px; }
+.percentage-print-2553 .percentage-classification-heading { height: 52px; }
+.percentage-print-2553 .percentage-jurat { height: 124px; }
+.percentage-print-2551qv2018 #Page1 input:is([id$=":registeredName"], [id$=":registeredAddress"]) { width: 95%; }
+.percentage-print-2551qv2018 .percentage-balance-row { height: 26px; }
+.percentage-print-2551qv2018 .percentage-jurat { height: 172px; }
+.percentage-print-2551qv2018 .percentage-jurat td { vertical-align: middle; }
+.percentage-print-2551qv2018 .percentage-registered-name { height: 63px; }
+.percentage-print-2551qv2018 .percentage-registered-address { height: 66px; }
+.percentage-print-2551qv2018 .percentage-contact-information { height: 46px; }
+.percentage-print-2551qv2018 .percentage-payment-details { height: 156px; }
+
+.percentage-legacy-computation > tbody > tr > td > .business-tax-print-cell-line > span {
+	flex: 0 0 38px;
+}
+
+.percentage-print-2551m [data-print-row-key="percentageAtcRows"] input:not([data-business-tax-print-field])[style*="text-align: right"] {
+	width: calc(100% - 3px) !important;
+}
+
+/* The package grows the withholding schedule as the taxpayer adds lines.
+   Its static placeholders for subsequent lines occupy no space until bound. */
+.percentage-print-2551m tr[data-print-row-key="percentageCreditRows"]:not(:first-child):not(:has([data-business-tax-print-field])) { display: none; }

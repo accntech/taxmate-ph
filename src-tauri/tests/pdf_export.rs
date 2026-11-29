@@ -32,6 +32,31 @@ fn validate_export_request_accepts_legal_html() {
 }
 
 #[test]
+fn validates_business_tax_pdf_requests() {
+    for code in [
+        "2550M",
+        "2550Q",
+        "2550Qv2024",
+        "2551",
+        "2551Qv2018",
+        "2551M",
+        "2552",
+        "2552v2018",
+        "2553",
+    ] {
+        let request = PdfExportRequest {
+            form_code: code.into(),
+            paper_size: "a4".into(),
+            html: "<!doctype html><html><body>TaxMate return workpaper</body></html>".into(),
+            suggested_filename: format!("{code}.pdf"),
+            output_path: None,
+            job_id: None,
+        };
+        assert!(validate_export_request(&request).is_ok(), "{code}");
+    }
+}
+
+#[test]
 fn validate_export_request_rejects_unsupported_paper_size() {
     let request = PdfExportRequest {
         form_code: "1601EQ".into(),

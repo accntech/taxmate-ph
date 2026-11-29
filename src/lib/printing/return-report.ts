@@ -6,13 +6,14 @@ import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncomePaperStyles, legacy1700PrintStyles, loadIndividualIncomePaper, renderIndividualIncomeValues, renderIncomePrintChoices, visiblePaperPages } from '$lib/forms/individual-income/paper';
 import { renderLegacy1700Print } from '$lib/forms/individual-income/legacy-1700-print';
 import { renderLegacy1701Print } from '$lib/forms/individual-income/legacy-1701-print';
+import { getBusinessTaxForm } from '$lib/forms/business-tax';
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
 import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
-import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
+import { getPrintProfile, getReturnPrintPaperSize, type PrintPaperSize, type PrintProfile } from './profiles';
 
 async function embedAssets(surface: HTMLElement, styles: string): Promise<{ assets: Record<string, string>; styles: string }> {
 	const sources = new Set<string>();
@@ -159,7 +160,7 @@ function fitValues(surface: HTMLElement): void {
   value.style.setProperty('white-space', 'nowrap', 'important');
   value.style.setProperty('overflow', native ? 'clip' : 'hidden', 'important');
   value.style.setProperty('text-overflow', 'clip', 'important');
-  if (native || value.matches('[data-print-control="select"]')) {
+  if ((native || value.matches('[data-print-control="select"]')) && !value.hasAttribute('data-print-artwork-value')) {
    const reference = surface.querySelector<HTMLInputElement>('input:not([type="radio"]):not([type="checkbox"])');
    const thickness = reference && reference.getBoundingClientRect().height <= 16 ? 1 : 2;
    value.style.setProperty('border', `${thickness}px inset rgb(118, 118, 118)`);
@@ -251,14 +252,14 @@ function printContentBoxes(page: HTMLElement): DOMRect[] {
 	return [...page.querySelectorAll(contents)].map(child => child.getBoundingClientRect()).filter(child => child.width > 0);
 }
 
-function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, footerSource: string): void {
+function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, showChrome = true): void {
 	const toPixels = (length: string): number => parseFloat(length) * (length.endsWith('mm') ? 96 / 25.4 : 96);
 	const margins = profile.margin.split(/\s+/).map(toPixels);
 	const width = toPixels(profile.width) - 2 * (margins[1] ?? margins[0]);
 	const height = toPixels(profile.height) - 2 * margins[0] - 0.5;
 	const landscapeWidth = toPixels(profile.height) - 2 * (margins[1] ?? margins[0]);
 	const landscapeHeight = toPixels(profile.width) - 2 * margins[0] - 0.5;
-	const chromeBand = 0.36 * 96;
+	const chromeBand = showChrome ? 0.36 * 96 : 0;
 	const footerDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 	const pages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')];
 	for (const [index, page] of pages.entries()) {
@@ -282,10 +283,10 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, contentHeight / sourceHeight, Number(profile.scale))));
 		page.before(frame);
 		frame.append(page);
-		for (const [kind, left, right] of [
+		for (const [kind, left, right] of showChrome ? [
 			['header', formatReportFormNumber(title), `Page ${index + 1} of ${pages.length}`],
-			['footer', footerSource, footerDate]
-		]) {
+			['footer', PRINT_SOURCE_URL_PLACEHOLDER, footerDate]
+		] : []) {
 			const chrome = document.createElement('div');
 			chrome.className = `pdf-report-${kind} withholding-page-${kind}`;
 			chrome.setAttribute('aria-hidden', 'true');
@@ -309,6 +310,14 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
 			frame.style.setProperty('--withholding-page-scale', String(scale * correction));
 		}
+		if (!showChrome) {
+			const box = page.getBoundingClientRect();
+			const visible = [box, ...printContentBoxes(page)];
+			const leftEdge = Math.min(...visible.map(child => child.left));
+			const rightEdge = Math.max(...visible.map(child => child.right));
+			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
+			page.style.left = `${(pageWidth / 2 - ((leftEdge + rightEdge) / 2 - box.left)) / scale}px`;
+		}
 		const fitted = page.getBoundingClientRect();
 		const fittedChildren = printContentBoxes(page);
 		if (Math.max(fitted.width, ...fittedChildren.map(child => child.right - fitted.left)) > pageWidth + 1 ||
@@ -325,7 +334,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 	}
 	// Use the most constrained original page's fit throughout the return.
 	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page:has(.withholding-print-page-content:not(.wh-continuation-page) #formPaper)')];
-	if (sourcePages.length > 1) {
+	if (showChrome && sourcePages.length > 1) {
 		let commonScale = Math.min(...sourcePages.map(frame => Number(frame.style.getPropertyValue('--withholding-page-scale'))));
 		const layouts = sourcePages.map(frame => {
 			frame.style.setProperty('--withholding-page-scale', String(commonScale));
@@ -391,13 +400,16 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 	const corporate = getCorporateIncomeForm(definition.code);
 	const legacy1700 = income?.code === '1700';
 	const legacy1701 = income?.code === '1701';
-	const paperProfile = getPrintProfile(paperSize);
-	const profile = legacy1700 || legacy1701 ? { ...paperProfile, margin: '5mm', scale: '1' } : paperProfile;
+	const paperProfile = getPrintProfile(getReturnPrintPaperSize(definition.code, paperSize));
+	const businessTax = getBusinessTaxForm(definition.code);
+	const profile = businessTax ? { ...paperProfile, margin: '0.29in', scale: '1' }
+		: legacy1700 || legacy1701 ? { ...paperProfile, margin: '5mm', scale: '1' } : paperProfile;
 	const namedPage = legacy1701 ? `
 		@page bir-1701-landscape { size: ${profile.height} ${profile.width}; margin: ${profile.margin}; }
 		.withholding-print-page[data-print-orientation='landscape'] { page: bir-1701-landscape; }
 	` : '';
-	const [PrintComponent, styles] = corporate ? [undefined, corporatePaperStyles] as const : income
+	const businessTaxPrint = businessTax ? await import('$lib/forms/business-tax/business-tax-print') : undefined;
+	const [PrintComponent, styles] = businessTaxPrint ? [undefined, businessTaxPrint.businessTaxPrintStyles] as const : corporate ? [undefined, corporatePaperStyles] as const : income
 		? [undefined, legacy1700 ? legacy1700PrintStyles : individualIncomePaperStyles] as const
 		: await Promise.all([getWithholdingPrintComponent(definition.code), getWithholdingPrintStyles(definition.code)]);
 	onProgress?.(1, 'Embedding print assets');
@@ -419,7 +431,9 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 	let component: ReturnType<typeof mount> | undefined;
 	try {
 		const calculated = calculateReturn(definition.code, values);
-		if (corporate) {
+		if (businessTax && businessTaxPrint) {
+			await businessTaxPrint.renderBusinessTaxPaper(surface, businessTax, calculated);
+		} else if (corporate) {
 			await renderCorporatePaper(surface, corporate, calculated);
 		} else if (income) {
 			const template = document.createElement('template');
@@ -456,7 +470,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			component = mount(PrintComponent, { target: surface, props: { values: calculated } });
 		}
 		await tick();
-		fitPrintedBranchCodes(surface);
+		if (!businessTax) fitPrintedBranchCodes(surface);
 		const embedded = await embedAssets(surface, styles);
 		onProgress?.(2, 'Laying out pages');
 		sheetStyle.textContent = `.print-measure-surface { all: initial; display: block; font: 12px Arial, Helvetica, sans-serif; line-height: normal; letter-spacing: normal; }\n${arimoFontFaceCss}\n${embedded.styles}`;
@@ -466,29 +480,31 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 		if (!legacy1700) {
 			if (income) renderIncomePrintChoices(surface, income);
 			snapshotControls(surface);
-			fitValues(surface);
+			if (!businessTax) fitValues(surface);
 			normalizeRadioControls(surface);
 		}
 		if (legacy1700 || legacy1701) fitLegacyIncomePrintValues(surface);
-		if (!income && !corporate) {
+		if (!income && !corporate && !businessTax) {
 			for (let pass = 0; pass < 3; pass++) {
 				fitSourceFrames(surface);
 				alignSourceSections(surface);
 			}
 			fitSourceFrames(surface);
 		}
-		const title = `BIR Form ${income ? income.revision.replace(' · ', ' — ') : definition.code}`;
-		fitPages(surface, profile, status, title, PRINT_SOURCE_URL_PLACEHOLDER);
+		const title = `BIR Form ${businessTax ? `${businessTax.code === '2551' ? '2551Q' : businessTax.code.replace(/v\d+$/, '')} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
+		fitPages(surface, profile, status, title, !businessTax);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
 		if (income && !legacy1700) fitIncomePrintedValues(surface);
 		if (corporate) fitIncomePrintedValues(surface, '.corporate-source-sheet:not(.corporate-ocr) [data-corporate-field]');
+		businessTaxPrint?.fitBusinessTaxValues(surface);
 		return buildPrintHtml({
 			title,
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },
-			bodyHtml: `<div class="print-export-root${income || corporate ? ' withholding-print' : ''}">${surface.innerHTML}</div>`,
+			bodyHtml: `<div class="print-export-root${income || corporate || businessTax ? ' withholding-print' : ''}">${surface.innerHTML}</div>`,
 			styleHtml: `<style>${embedded.styles}${namedPage}</style>`,
-			assets: embedded.assets
+			assets: embedded.assets,
+			showChrome: !businessTax
 		});
 	} finally {
 		try {

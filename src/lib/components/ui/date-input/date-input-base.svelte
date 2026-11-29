@@ -6,6 +6,7 @@
   import * as stylex from "@stylexjs/stylex";
   import { tick } from "svelte";
   import DateField from "./date-field.svelte";
+  import type { DateSegmentIds } from "./date-helpers";
   import DateCalendar from "./date-calendar.svelte";
   import { containDatePopoverTab, datePopoverIntro, datePopoverOutro, focusDatePopover, getPopoverPortalParent, pickSide, place } from "./date-popover";
 
@@ -13,6 +14,7 @@
     value?: string;
     name?: string;
     id?: string;
+    segmentIds?: DateSegmentIds;
     "aria-label"?: string;
     "aria-labelledby"?: string;
     "aria-describedby"?: string;
@@ -34,6 +36,7 @@
     value = $bindable(""),
     name,
     id,
+    segmentIds,
     "aria-label": ariaLabel,
     "aria-labelledby": labelledBy,
     "aria-describedby": describedBy,
@@ -216,6 +219,7 @@
   <DateField
     bind:value
     {id}
+    {segmentIds}
     aria-label={ariaLabel}
     aria-labelledby={labelledBy}
     aria-describedby={describedBy}

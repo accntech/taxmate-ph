@@ -953,7 +953,7 @@
 	{/if}
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to the scrollable table) -->
 	<div class="regime-viewport column-viewport" role="region" aria-label={`${title} columns`} tabindex="0">
-		<table class="tax-summary annual-schedule column-schedule" aria-label={title} style:--schedule-column-count={displayColumns.length}>
+		<table class="paper-return-table tax-summary annual-schedule column-schedule" aria-label={title} style:--schedule-column-count={displayColumns.length}>
 			<colgroup>
 				<col class="column-description" />
 				{#each displayColumns as column (column)}
@@ -1026,7 +1026,7 @@
 		{@const title = person === 'spouse' ? 'Spouse tax regimes' : 'Taxpayer tax regimes'}
 		<section class="historical-regime-section" aria-label={title}>
 			<!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when CSS reflows the rows) -->
-			<table class="tax-summary annual-schedule historical-regimes" role="table" aria-label={title}>
+			<table class="paper-return-table tax-summary annual-schedule historical-regimes" role="table" aria-label={title}>
 				<caption>{title}</caption>
 				<colgroup>
 					<col class="summary-number" />
@@ -1093,7 +1093,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to the scrollable table) -->
 	<div class:joint-schedule-viewport={scrollable} role={scrollable ? 'region' : undefined}
 		aria-label={scrollable ? `${title} columns` : undefined} tabindex={scrollable ? 0 : undefined}>
-		<table class="tax-summary annual-schedule" class:joint-summary={joint} class:compact-joint-amounts={joint && !form.quarter}
+		<table class="paper-return-table tax-summary annual-schedule" class:joint-summary={joint} class:compact-joint-amounts={joint && !form.quarter}
 			class:compensation-amount-table={compensationReturn} aria-label={title}>
 			<colgroup>
 				<col class="summary-number" />
@@ -1723,7 +1723,7 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard access to the scrollable table) -->
 					<div class:joint-schedule-viewport={scrollableSummary} role={scrollableSummary ? 'region' : undefined}
 						aria-label={scrollableSummary ? 'Tax payable columns' : undefined} tabindex={scrollableSummary ? 0 : undefined}>
-						<table class="tax-summary return-summary" class:joint-summary={jointSummary} class:compact-joint-amounts={jointSummary && !form.quarter}
+						<table class="paper-return-table tax-summary return-summary" class:joint-summary={jointSummary} class:compact-joint-amounts={jointSummary && !form.quarter}
 							class:editable-summary={summaryFields.some(field => !computed.has(field.id))}
 							class:compensation-amount-table={revisedSummary} aria-label="Calculated tax amounts">
 						<colgroup>
@@ -2078,40 +2078,10 @@
 		display: grid;
 		gap: .75rem;
 	}
-	.schedule-drawer-details {
-		container: deduction-drawer / inline-size;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-		padding: 1.25rem;
-	}
-	.schedule-drawer-details fieldset {
-		min-inline-size: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-	.schedule-drawer-details legend {
-		max-inline-size: 100%;
-		margin-block-end: 1rem;
-		padding: 0;
-		font-size: .875rem;
-		font-weight: 650;
-	}
-	.schedule-drawer-fields, .schedule-drawer-totals {
+	.schedule-drawer-totals {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1rem;
-	}
-	.schedule-drawer-field {
-		min-inline-size: 0;
-	}
-	.schedule-drawer-field.full-width { grid-column: 1 / -1; }
-	.schedule-drawer-field :global([data-slot="form-item"]) {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	@container deduction-drawer (min-width: 26rem) {
-		.schedule-drawer-fields.paired { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	}
 	.schedule-drawer-balance, .schedule-drawer-totals {
 		padding-block-start: .875rem;
@@ -2313,27 +2283,15 @@
 	.dependent-count-value { display: flex; flex: 1 1 10rem; align-items: baseline; justify-content: space-between; gap: .5rem; }
 	.dependent-count-value span { font-size: var(--form-label-size); color: var(--fg-muted); }
 	.dependent-count-value output { font-weight: 650; font-variant-numeric: tabular-nums; }
-	.tax-summary { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
 	.tax-summary .summary-number { width: 2.75rem; }
 	.tax-summary .summary-amount { width: 8.5rem; }
 	.tax-summary.joint-summary .summary-amount { width: 5.75rem; }
-	.tax-summary th, .tax-summary td { padding: .45rem .625rem; border-bottom: 1px solid var(--border); text-align: start; overflow-wrap: anywhere; }
-	.tax-summary thead th { color: var(--fg-muted); font-size: .75rem; font-weight: 550; white-space: nowrap; }
-	/* Scope table roots while avoiding Svelte analysis of deep table selectors. */
-	.tax-summary :global(tr > :first-child) { padding-inline: .5rem; }
-	.tax-summary :global(tbody th) { font-weight: 500; }
-	.tax-summary .summary-value { text-align: end; font-variant-numeric: tabular-nums; }
 	.tax-summary.joint-summary :global(tr > :nth-child(4)) { border-inline-start: 1px solid var(--border); }
-	.tax-summary .summary-input { padding: .3rem .5rem; }
-	.tax-summary .summary-input :global([data-slot="form-item"]) { grid-template-columns: minmax(0, 1fr); }
 	.tax-summary.compact-joint-amounts .summary-input :global([data-slot="form-item"] > div:has(> input[data-slot="input"]:not([data-amount-input]))) { padding-inline: .3125rem; gap: .25rem; }
-	.tax-summary .summary-input :global(input) { min-width: 0; }
 	@container paper-form (min-width: 36rem) {
 		.tax-summary .summary-amount { width: 13rem; }
 		.tax-summary.joint-summary .summary-amount { width: 11rem; }
 	}
-	.tax-summary .tax-total { background: var(--paper-section-background, var(--bg-hover)); }
-	.tax-summary .tax-total > * { padding-block: .625rem; font-weight: 700; }
 	.annual-schedule { background: var(--bg-elev); }
 	.annual-schedule :global(tbody tr:last-child > *) { border-bottom: 0; }
 	.annual-schedule :global(tbody :is(td, th)) { vertical-align: middle; }

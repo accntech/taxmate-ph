@@ -136,3 +136,53 @@
 @container return-workspace (max-width: 28rem) {
 	.paper-sheet { margin: .5rem; }
 }
+
+/* Shared paper summary and schedule table used by Form 1701 and business returns. */
+.paper-sheet .paper-return-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+.paper-sheet .paper-return-table th, .paper-sheet .paper-return-table td { padding: .45rem .625rem; border-bottom: 1px solid var(--border); text-align: start; overflow-wrap: anywhere; }
+.paper-sheet .paper-return-table thead th { color: var(--fg-muted); font-size: .75rem; font-weight: 550; white-space: nowrap; }
+.paper-sheet .paper-return-table tr > :first-child { padding-inline: .5rem; }
+.paper-sheet .paper-return-table tbody th { font-weight: 500; }
+.paper-sheet .paper-return-table .summary-value { text-align: end; font-variant-numeric: tabular-nums; }
+.paper-sheet .paper-return-table .summary-input { padding: .3rem .5rem; }
+.paper-sheet .paper-return-table .summary-input [data-slot="form-item"] { grid-template-columns: minmax(0, 1fr); }
+.paper-sheet .paper-return-table .summary-input input { min-width: 0; }
+.paper-sheet .paper-return-table .tax-total { background: var(--paper-section-background, var(--bg-hover)); }
+.paper-sheet .paper-return-table .tax-total > * { padding-block: .625rem; font-weight: 700; }
+
+/* Shared schedule item drawer used by Form 1701 and business returns. */
+.schedule-drawer-details {
+	container: deduction-drawer / inline-size;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	padding: 1.25rem;
+}
+.schedule-drawer-details fieldset {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.schedule-drawer-details legend {
+	max-inline-size: 100%;
+	margin-block-end: 1rem;
+	padding: 0;
+	font-size: .875rem;
+	font-weight: 650;
+}
+.schedule-drawer-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+}
+.schedule-drawer-field {
+	min-inline-size: 0;
+}
+.schedule-drawer-field.full-width { grid-column: 1 / -1; }
+.schedule-drawer-field [data-slot="form-item"] {
+	grid-template-columns: minmax(0, 1fr);
+}
+@container deduction-drawer (min-width: 26rem) {
+	.schedule-drawer-fields.paired { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

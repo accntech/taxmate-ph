@@ -52,3 +52,19 @@ export const printProfiles: PrintProfile[] = [
 export function getPrintProfile(size: unknown): PrintProfile {
 	return printProfiles.find((profile) => profile.size === size) ?? printProfiles[0]
 }
+
+const businessTaxPaperSizes: Partial<Record<string, PrintPaperSize>> = {
+	'2550M': 'legal',
+	'2550Q': 'legal',
+	'2550Qv2024': 'legal',
+	'2551': 'legal',
+	'2551M': 'legal',
+	'2551Qv2018': 'long',
+	'2552': 'legal',
+	'2552v2018': 'long',
+	'2553': 'legal'
+};
+
+export function getReturnPrintPaperSize(code: string, preference: PrintPaperSize): PrintPaperSize {
+	return businessTaxPaperSizes[code] ?? preference;
+}

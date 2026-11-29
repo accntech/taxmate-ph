@@ -88,6 +88,15 @@ pub fn validate_export_request(request: &PdfExportRequest) -> Result<(), PdfExpo
             | "1702RT"
             | "1702RTv2018"
             | "1702RTv2018C"
+            | "2550M"
+            | "2550Q"
+            | "2550Qv2024"
+            | "2551"
+            | "2551Qv2018"
+            | "2551M"
+            | "2552"
+            | "2552v2018"
+            | "2553"
     ) {
         return Err(PdfExportError::new(format!(
             "Unsupported form code: {}",

@@ -1,0 +1,140 @@
+.business-tax-print-form {
+	width: 846px;
+	color: #000;
+	background: #fff;
+	font: 12px Arial, Helvetica, sans-serif;
+}
+
+.business-tax-print-form #formPaper {
+	box-sizing: border-box;
+	width: 100%;
+	border: 3px solid #000;
+	margin: 0;
+}
+
+.business-tax-print-form table {
+	border-collapse: collapse;
+	border-spacing: 0;
+	font: inherit;
+}
+
+.business-tax-print-form p {
+	margin: 0;
+}
+
+.business-tax-print-form .tblFormTd,
+.business-tax-print-form .tblFormTdPart,
+.business-tax-print-form .tdschedTitle,
+.business-tax-print-form .modalColumnHeader {
+	border: 1px solid #999;
+}
+
+.business-tax-print-form .tblFormTdPart,
+.business-tax-print-form .tdschedTitle,
+.business-tax-print-form .modalColumnHeader {
+	background: #e6e6e6;
+}
+
+.business-tax-print-form input:not([type="radio"]):not([type="checkbox"]) {
+	box-sizing: border-box;
+	max-width: 100%;
+	color: #000;
+	background: #fff;
+	font: 12px Arial, Helvetica, sans-serif;
+}
+
+.business-tax-print-form input[data-business-tax-print-field]:not([data-print-artwork-value]) {
+	padding-inline: 2px;
+}
+
+.business-tax-print-form td.business-tax-print-field-cell {
+	vertical-align: middle;
+}
+
+.business-tax-print-cell-line {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding-inline-end: 3px;
+}
+
+.business-tax-print-cell-line > span:not(.business-tax-print-description) {
+	white-space: nowrap;
+}
+
+.business-tax-print-cell-line > .business-tax-print-description {
+	flex: 1;
+	min-width: 0;
+	min-height: 15px;
+	overflow-wrap: anywhere;
+	padding: 1px 2px;
+	border: 1px solid #aaa;
+	text-align: left;
+	font: 10px/1.13 Arial, Helvetica, sans-serif;
+}
+
+.business-tax-print-form .business-tax-print-cell-line > input {
+	flex: 1 1 0px;
+	width: 0 !important;
+	min-width: 0;
+	margin: 0;
+}
+
+.business-tax-print-form input:is([data-print-value-kind="code"], [data-print-value-kind="branch"]) {
+	text-align: center;
+}
+
+.business-tax-print-form input[data-print-value-kind="code"] { min-width: 32px; }
+.business-tax-print-form input[data-print-value-kind="branch"] { min-width: 43px; }
+.business-tax-print-form input[data-print-value-kind="year"] { min-width: 36px; }
+.business-tax-print-form input[data-print-value-kind="date"]:not([data-print-artwork-value]) { min-width: 66px; }
+.business-tax-print-form input[type="checkbox"] { accent-color: #000; }
+
+.business-tax-print-choice {
+	display: inline-block;
+	min-width: 22px;
+	white-space: nowrap;
+}
+
+.business-tax-print-form :is([data-stock-rows], [data-print-rows]) > tr > :is(th, td) {
+	padding: 2px 4px;
+	border: 1px solid #aaa;
+	overflow-wrap: anywhere;
+}
+
+.business-tax-print-form :is(.business-tax-print-number, .business-tax-print-unbroken, th[scope="row"]) { white-space: nowrap; }
+.business-tax-print-form .business-tax-print-number { text-align: right; }
+.business-tax-print-form.original-continuation th { word-break: normal; overflow-wrap: normal; }
+
+.business-tax-print-form .FormHeader { width: 820px; }
+.business-tax-print-form .FormHeader1 { font-size: 22px; }
+.business-tax-print-form .FormHeader2 { font-size: 12px; }
+.business-tax-print-form .mediumBold { font-weight: 700; }
+.business-tax-print-form.original-continuation { width: 800px; }
+
+/* Form 2552v2018 uses the packaged style2014.css heading and table sizes. */
+.business-tax-print-form .FormHeader {
+	text-align: center;
+	border-bottom: 1px solid #000;
+}
+
+.business-tax-print-form .FormHeader td {
+	border-top: 1px solid #000;
+	border-right: 1px solid #000;
+	padding: 0;
+}
+
+.business-tax-print-form .FormHeader3 { font-size: 8pt; }
+.business-tax-print-form .ContentBold,
+.business-tax-print-form .ContentHeader { font-size: 14px; font-weight: bold; }
+.business-tax-print-form td.ContentBold { width: 15px; font-size: small; vertical-align: top; }
+.business-tax-print-form .ContentHeader { width: 100%; text-align: center; }
+.business-tax-print-form :is(.xxsmall, .xxsmallBold, .xxsmallItalic) { font-size: 9px; }
+.business-tax-print-form :is(.xsmall, .xsmallBold, .xsmallItalic) { font-size: x-small; }
+.business-tax-print-form :is(.small, .smallBold, .smallItalic) { font-size: 13px; }
+.business-tax-print-form :is(.xxsmallBold, .xsmallBold, .smallBold) { font-weight: bold; }
+.business-tax-print-form :is(.xxsmallItalic, .xsmallItalic, .smallItalic) { font-style: italic; }
+.business-tax-print-form .xlarge { font-size: x-large; }
+
+.business-tax-print-form :is(table.RowSubTable, table.RowSubTableBorder) { width: 100%; }
+.business-tax-print-form :is(.RowSubTableBorder, .BorderTD) { border: 1px solid #000; }

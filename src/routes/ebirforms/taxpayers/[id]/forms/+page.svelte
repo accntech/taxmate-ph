@@ -8,8 +8,9 @@
 	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { getReturnAccess, hasReturnUpload, isTaxpayerDraft, type CreatedReturn } from '$lib/ebirforms/created-returns';
-	import { getReturnAmount, getManagedTaxpayerValues } from '$lib/forms/form-runtime';
+	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '$lib/forms/form-runtime';
 	import { getFormDefinition } from '$lib/forms';
+	import { isManualStockReturn } from '$lib/forms/business-tax/percentage-stock';
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
@@ -63,7 +64,7 @@
 	const rows = $derived(workspace.createdReturns.filter(record => record.taxpayerId === params.id).map(record => ({
 		id: record.id, form: record.formCode, period: record.returnPeriod,
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
-		access: getReturnAccess(record), canDelete: Number(!hasReturnUpload(record)),
+		access: getReturnAccess(record), manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
 		amount: getReturnAmount(record.formCode, record.values) === undefined ? '—' : Number(getReturnAmount(record.formCode, record.values)!.replaceAll(',', ''))
 	})));
 	function route(id: string, code: string) {
@@ -197,7 +198,7 @@
 	}
 	async function submit(id: string) {
 		const record = recordForAction(id);
-		if (!record) return;
+		if (!record || !workspace.canSubmitReturn(record.formCode)) return;
 		const access = getReturnAccess(record);
 		if ((access !== 'editable' && access !== 'final') || !workspace.openReturn(id)) return;
 		clearErrors();
@@ -217,7 +218,18 @@
 		const values = getReturnAccess(record) === 'editable'
 			? { ...record.values, ...getManagedTaxpayerValues(record.formCode, profile, record.status, record.values) }
 			: { ...record.values };
-		await pdfExport.generate(definition, values, record.status, profile);
+		const manualFiling = isManualStockReturn(record.formCode, values);
+		if (manualFiling) {
+			clearErrors();
+			const errors = validateReturnValues(record.formCode, values);
+			if (Object.keys(errors).length) {
+				errorRecordId = id;
+				actionErrors = errors;
+				return;
+			}
+		}
+		// Use the unwatermarked PDF format for filing without changing the saved return's status.
+		await pdfExport.generate(definition, values, manualFiling ? 'Final' : record.status, profile);
 	}
 	function date(timestamp: number) { return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Manila' }).format(timestamp); }
 	function amount(value: number) { return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value); }
@@ -347,14 +359,14 @@
 						{:else if row.access === 'final'}
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); askToReopen(row.id); }}><span class="action-icon"><Icon icon={glyphs.refresh} /></span>Reopen as draft…</MenuItem>
 						{/if}
-						{#if editable || row.access === 'final'}
+						{#if !row.manualStock && (editable || row.access === 'final') && workspace.canSubmitReturn(String(row.form))}
 							{@const live = workspace.submissionModeFor(String(row.form)) === 'legacy_sftp'}
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
 								<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
 								{live ? 'Submit to BIR' : 'Prepare locally'}
 							</MenuItem>
 						{/if}
-						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>Print PDF</MenuItem>
+						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>
 							<MenuItem variant="destructive-ghost" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>

@@ -12,6 +12,7 @@
     daysInMonth,
     isWithin,
     clampIso,
+    type DateSegmentIds,
   } from "./date-helpers";
 
   type Segment = "month" | "day" | "year";
@@ -19,6 +20,7 @@
   type Props = {
     value?: string;
     id?: string;
+    segmentIds?: DateSegmentIds;
     "aria-label"?: string;
     "aria-labelledby"?: string;
     "aria-describedby"?: string;
@@ -36,6 +38,7 @@
   let {
     value = $bindable(""),
     id,
+    segmentIds,
     "aria-label": ariaLabel,
     "aria-labelledby": labelledBy,
     "aria-describedby": describedBy,
@@ -121,11 +124,12 @@
   function syncFromValue() {
     const parts = parseIso(value ?? "");
     if (!parts) {
-      month = null;
-      day = null;
-      year = null;
-      buffers = { month: "", day: "", year: "" };
-      committed = { month: false, day: false, year: false };
+      const draft = segmentIds ? /^(\d{0,4})-(\d{0,2})-(\d{0,2})$/.exec(value) : null;
+      year = draft?.[1] || null;
+      month = draft?.[2] || null;
+      day = draft?.[3] || null;
+      buffers = { month: month ?? "", day: day ?? "", year: year ?? "" };
+      committed = { month: !!month, day: !!day, year: year?.length === 4 };
       return;
     }
     month = pad("month", parts.m);
@@ -153,10 +157,12 @@
 
   function emitValue() {
     const candidate = currentDateValue();
-    const next = candidate ? clampIso(candidate, min, max) : "";
+    // A split-field form can round-trip a draft with one or more missing segments.
+    const partial = segmentIds && (year || month || day) ? [year, month, day].join("-") : "";
+    const next = candidate ? clampIso(candidate, min, max) : partial;
     lastSeenValue = next;
     value = next;
-    if (next && next !== candidate) syncFromValue();
+    if (candidate && next !== candidate) syncFromValue();
   }
 
   function clearSegmentValue(seg: Segment) {
@@ -410,7 +416,7 @@
             delete elements[seg];
           };
         }}
-        id={seg === "month" ? id : undefined}
+        id={segmentIds?.[seg] ?? (seg === "month" ? id : undefined)}
         type="text"
         role="spinbutton"
         inputmode="numeric"

@@ -1,0 +1,211 @@
+/* The 2007 package uses a 741px artwork and table grid inside its return frame. */
+.business-tax-print-form.vat-legacy-print {
+	width: 747px;
+}
+
+.vat-legacy-print #mainContent > table,
+.vat-legacy-print #mainContent > table > tbody > tr > td > table,
+.vat-legacy-header img {
+	width: 100% !important;
+}
+
+.vat-legacy-header img {
+	display: block;
+	height: auto;
+}
+
+.vat-legacy-print #mainContent td:has(> input[id$="txtTIN1"]),
+.vat-legacy-print #mainContent font:has(> input[id$="txtTIN1"]) {
+	white-space: nowrap;
+}
+
+.vat-legacy-print #mainContent input[id*=":txtTax"]:not([id$="txtTaxPayerName"]) {
+	width: 15ch;
+	height: 17px;
+	padding-block: 0;
+}
+
+/* The computation rows share an item-number gutter, including the penalties total. */
+.vat-legacy-computation > tbody > tr > td > .business-tax-print-cell-line > span {
+	flex: 0 0 30px;
+	min-width: 0;
+}
+
+.vat-legacy-print #mainContent img[id*="_header"] {
+	display: block;
+}
+
+.vat-legacy-print [data-print-rows] > tr {
+	height: 26px;
+}
+
+:is(.vat-legacy-print, .vat-revised-print) input:is([id*="TIN"], [id$="RDOCode"]) {
+	width: 4.5ch;
+	text-align: center;
+}
+
+:is(.vat-legacy-print, .vat-revised-print) input[id$="branchCode" i] {
+	width: 7ch;
+	text-align: center;
+}
+
+:is(.vat-legacy-print, .vat-revised-print) input[id*=":txtYear"] {
+	width: 6ch;
+	text-align: center;
+}
+
+:is(.vat-legacy-print, .vat-revised-print) input[id*=":RtnPeriod"] {
+	width: 12ch;
+	text-align: center;
+}
+
+/* The April 2024 Legal original has a 576pt wide grid. Use the same grid on
+   both native pages, including the boxed header and the four schedule tables. */
+.business-tax-print-form.vat-revised-print {
+	width: 768px;
+	font: 12px/1.12 Arial, Helvetica, sans-serif;
+}
+
+/* The shared sheets also serve untouched archival templates. Keep geometry
+   local to the two pages of this revision. */
+.business-tax-print-form.vat-revised-print #formPaper {
+	display: block;
+	border: 1px solid #000;
+}
+
+.vat-revised-print :is(#Page1Content, #Page2Content),
+.vat-revised-print table {
+	width: 100% !important;
+	table-layout: fixed;
+}
+
+.vat-revised-print :is(#Page1Content, #Page2Content) td {
+	box-sizing: border-box;
+	padding: 0;
+}
+
+.vat-revised-print .tblFormTd {
+	border-color: #555;
+}
+
+.vat-revised-print .vat-quarter {
+	display: grid;
+	grid-template-columns: auto repeat(4, minmax(0, 1fr));
+	align-items: center;
+	gap: 4px;
+	padding-inline: 4px;
+	white-space: nowrap;
+}
+
+.vat-revised-print .vat-quarter-title {
+	font-size: 12px;
+}
+
+.vat-revised-print .vat-quarter-option {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	font-size: 10px;
+}
+
+.vat-revised-print .vat-quarter-option .pdf-radio-control {
+	flex: none;
+	margin: 0 !important;
+}
+
+.vat-revised-print :is(#Page1Content, #Page2Content) input[type="text"] {
+	box-sizing: border-box;
+	height: 17px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 0 2px;
+}
+
+.vat-revised-print input:is([id$="taxpayerName"], [id$="taxpayerAddress"], [id$="taxpayerEmailAddress"], [id$="taxpayerContactNumber"], [id$="txtPg2TaxpayerName"]) {
+	width: 96%;
+}
+
+.vat-revised-print font:is([size="1.5"], [size="1"], [size="0.75"]) {
+	font-size: 11.5px;
+}
+
+.vat-revised-print img {
+	display: block;
+	max-width: 100%;
+	object-fit: contain;
+}
+
+.vat-revised-print img[alt*="barcode"] {
+	width: 100%;
+	height: auto;
+}
+
+/* Part III starts at 706pt on the Legal original. The source's signature
+   space now also contains TaxMate's printed signatory fields. */
+.vat-revised-print #Page1Content td[style*="height: 90px"] {
+	height: 56px !important;
+}
+
+.vat-revised-print #Page1Content td.tblFormTd[style*="height: 25px"] {
+	height: 22px !important;
+}
+
+.vat-revised-print #Page2Content td[style*="height: 25px"],
+.vat-revised-print #Page2Content td.tblFormTd {
+	height: 19px !important;
+}
+
+.vat-revised-print #Page2Content .tblFormTd input:only-child {
+	vertical-align: middle;
+}
+
+.vat-revised-print #Page2Content :is(thead, tbody[id^="tblFormSched"]) td,
+.vat-revised-print #Page2Content #sched1Table td {
+	height: auto !important;
+	font-size: 9px;
+	line-height: 1.06;
+}
+
+.vat-revised-print #Page2Content :is(thead, #sched1Table) font {
+	font-size: 9px;
+}
+
+.vat-revised-print #Page2Content [id^="tblFormSched"] input {
+	width: 100%;
+	height: 15px;
+}
+
+.vat-revised-print #Page2Content [id^="tblFormSched"] td > input[style*="text-align: right"] {
+	display: block;
+	width: calc(100% - 3px);
+}
+
+/* From and To share the period column in Schedules 3 and 4. */
+.vat-revised-print #Page2Content [id^="tblFormSched"] input[id^="txtDate"]:not(:only-child) {
+	width: 44%;
+}
+
+.vat-revised-print .vat-ratable-formula {
+	display: grid;
+	grid-template-columns: 1.85fr auto 2.2fr 1fr;
+	align-items: center;
+	gap: 6px;
+	padding: 0 8px 0 20px;
+	font-size: 11.5px;
+}
+
+.vat-revised-print .vat-ratable-fraction {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: center;
+	gap: 0 4px;
+}
+
+.vat-revised-print .vat-ratable-formula input {
+	width: 100%;
+}
+
+.vat-revised-print .vat-part-title {
+	font-size: 13px;
+}

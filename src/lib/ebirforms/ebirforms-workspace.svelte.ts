@@ -1,11 +1,12 @@
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
+import { isManualStockReturn } from '$lib/forms/business-tax/percentage-stock';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annual-activity-calculations';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
-import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
+import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
 import { settings } from '$lib/settings.svelte';
@@ -665,6 +666,10 @@ class EbirformsWorkspace {
 		this.statusMessage = 'Imported legacy pseudo-XML into the active form.';
 	}
 
+	canSubmitReturn(formCode: string): boolean {
+		return getFormDefinition(formCode)?.submission !== 'local-only';
+	}
+
 	submissionModeFor(formCode: string): SubmissionMode {
 		return supportsLegacySubmission(formCode) ? settings.prefs.submissionMode : 'dry_run';
 	}
@@ -677,6 +682,14 @@ class EbirformsWorkspace {
 			return;
 		}
 		const code = this.selectedForm?.code ?? '1601EQ';
+		if (!this.canSubmitReturn(code)) {
+			this.statusMessage = 'This form is available for preparation and PDF export.';
+			return;
+		}
+		if (isManualStockReturn(code, this.formValues)) {
+			this.statusMessage = 'Print Form 2552 for manual filing from Tax Returns.';
+			return;
+		}
 		const submissionMode = this.submissionModeFor(code);
 		const live = submissionMode === 'legacy_sftp';
 		if (!this.validateReturn()) return;
@@ -693,8 +706,7 @@ class EbirformsWorkspace {
 			returnPeriod: submittedPeriod,
 			taxpayerName: submittedValues[nameField] || this.profile.taxpayerName,
 			amountDue: getReturnAmount(code, submittedValues) ?? '',
-			amended: Object.entries(submittedValues).some(([id, choice]) =>
-				/^(Y|Yes)$/i.test(choice) && /:(optAmend(?:edReturn)?|AmendedRtn|rdoPg1I[23](Ammend|Amended)|txtAmended|rbAmendedRtn|optRemenderRtn)$/i.test(id))
+			amended: getReturnAmended(code, submittedValues)
 		} : undefined;
 		this.isSubmitting = true;
 		this.submissionReceipt = null;

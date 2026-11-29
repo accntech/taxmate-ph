@@ -8,6 +8,7 @@ export type PrintHtmlInput = {
 	styleHtml: string
 	assets: Record<string, string>
 	footerDate?: string
+	showChrome?: boolean
 }
 
 export const PRINT_SOURCE_URL_PLACEHOLDER = '__EBIRFORMS_PRINT_SOURCE_URL__'
@@ -203,17 +204,17 @@ ${arimoFontFaceCss}
 	</style>
 </head>
 <body class="pdf-print-rendered">
-	<div class="pdf-report-header" aria-hidden="true">
+	${input.showChrome === false ? '' : `<div class="pdf-report-header" aria-hidden="true">
 		<span>${escapeHtml(formNumber)}</span>
 		<span>Page 1 of 1</span>
-	</div>
+	</div>`}
 	<div class="${previewClass}" data-paper-size="${input.profile.size}">
 		${input.bodyHtml}
 	</div>
-	<div class="pdf-report-footer" aria-hidden="true">
+	${input.showChrome === false ? '' : `<div class="pdf-report-footer" aria-hidden="true">
 		<span class="pdf-report-source">${PRINT_SOURCE_URL_PLACEHOLDER}</span>
 		<span>${escapeHtml(footerDate)}</span>
-	</div>
+	</div>`}
 </body>
 </html>`
 

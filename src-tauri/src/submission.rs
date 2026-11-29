@@ -709,6 +709,23 @@ fn validate_rdo_filename(
                         .chars()
                         .all(|ch| ch.is_alphanumeric() || matches!(ch, ' ' | '_' | '.'))
             })
+        } else if matches!(form_code, "2552" | "2552v2018") {
+            let (period, version) = period
+                .split_once('V')
+                .map_or((period, None), |(date, version)| (date, Some(version)));
+            let valid_version = version.is_none_or(|version| {
+                !version.is_empty() && version.bytes().all(|byte| byte.is_ascii_digit())
+            });
+            let date = if form_code == "2552" {
+                period
+                    .split_once('_')
+                    .filter(|(_, kind)| matches!(*kind, "LSE" | "PRI" | "SEC"))
+                    .map(|(date, _)| date)
+                    .unwrap_or_default()
+            } else {
+                period
+            };
+            valid_version && date.len() == 8 && date.bytes().all(|byte| byte.is_ascii_digit())
         } else {
             !period.is_empty() && period.bytes().all(|byte| byte.is_ascii_alphanumeric())
         };
@@ -912,12 +929,14 @@ fn legacy_remote_folder(form_code: &str) -> Option<&str> {
         "1702MX" => "1702MXv2013",
         "1702Q" => "1702Qv2008",
         "1702RT" => "1702RTv2013",
+        "2551" => "2551Q",
         "0605" | "0619E" | "0619F" | "1600" | "1600PTv2018" | "1600VTv2018" | "1600WP"
         | "1601C" | "1601Cv2018" | "1601E" | "1601EQ" | "1601F" | "1601FQ" | "1602"
         | "1602Qv2018" | "1603" | "1603Qv2018" | "1604C" | "1604CF" | "1604E" | "1604Ev2018"
         | "1604F" | "1606" | "1700v2018" | "1701v2018" | "1701A" | "1701MS" | "1701Qv2018"
         | "1702EXv2018" | "1702EXv2018C" | "1702MXv2018" | "1702MXv2018C" | "1702Qv2008C"
-        | "1702Qv2018C" | "1702RTv2018" | "1702RTv2018C" => form_code,
+        | "1702Qv2018C" | "1702RTv2018" | "1702RTv2018C" | "2550M" | "2550Q" | "2550Qv2024"
+        | "2551Qv2018" | "2551M" | "2552" | "2552v2018" | "2553" => form_code,
         _ => return None,
     })
 }
@@ -1221,6 +1240,50 @@ mod compatibility_tests {
         assert!(copies
             .join("12345678900000-1701A-122025V4#payer@example.com#.xml")
             .is_file());
+    }
+
+    #[test]
+    fn business_tax_uses_installer_production_folders() {
+        for code in [
+            "2550M",
+            "2550Q",
+            "2550Qv2024",
+            "2551Qv2018",
+            "2551M",
+            "2553",
+        ] {
+            assert_eq!(legacy_remote_folder(code), Some(code));
+        }
+        assert_eq!(legacy_remote_folder("2551"), Some("2551Q"));
+        assert_eq!(legacy_remote_folder("2550DS"), None);
+        assert_eq!(legacy_remote_folder("2552"), Some("2552"));
+        assert_eq!(legacy_remote_folder("2552v2018"), Some("2552v2018"));
+    }
+
+    #[test]
+    fn stock_installer_filenames_keep_the_day_and_original_transaction_kind() {
+        for suffix in ["LSE", "PRI", "SEC", "LSEV2"] {
+            assert!(validate_rdo_filename(
+                &format!("00123456700008-2552-06302025_{suffix}.xml"),
+                "001234567",
+                "2552"
+            )
+            .is_ok());
+        }
+        assert!(validate_rdo_filename(
+            "00123456700008-2552v2018-06302025.xml",
+            "001234567",
+            "2552v2018"
+        )
+        .is_ok());
+        for period in ["06302025", "062025_LSE", "06302025_OTHER"] {
+            assert!(validate_rdo_filename(
+                &format!("00123456700008-2552-{period}.xml"),
+                "001234567",
+                "2552"
+            )
+            .is_err());
+        }
     }
 
     #[test]

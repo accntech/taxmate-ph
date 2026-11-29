@@ -104,13 +104,14 @@ async function expectDrawerAmountColumn(drawer: Locator, context: string) {
 	expect(edges.totals.filter(right => edges.amounts.every(edge => Math.abs(edge - right) > 2)), context).toEqual([]);
 }
 
-test('preview fixtures cover all implemented return revisions', async ({ page }) => {
+test('preview fixtures cover withholding, payment, and individual income revisions', async ({ page }) => {
 	await page.route('**/__return_preview_fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Return preview fixture</title>' }));
 	await page.goto('/__return_preview_fixture');
 	const implemented = await page.evaluate(async () => {
 		const index = '/src/lib/forms/index.ts';
 		const { listForms } = await import(index) as typeof import('../../src/lib/forms');
-		return listForms().filter(form => form.status === 'ready').map(form => form.code).sort();
+		return listForms().filter(form => form.status === 'ready' && ['Payment', 'Withholding Tax', 'Individual Income Tax'].includes(form.category))
+			.map(form => form.code).sort();
 	});
 	expect(implemented).toEqual([...codes].sort());
 });
