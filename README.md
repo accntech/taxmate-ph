@@ -16,9 +16,9 @@
 </p>
 
 Manage taxpayer profiles, reuse details across returns, and keep draft and final
-copies by reporting period. TaxMate supports direct submission through the
-legacy eBIRForms workflow for 43 payment, withholding, individual income tax,
-and corporate income tax form revisions.
+copies by reporting period. Prepare 52 revisions of payment, withholding,
+individual and corporate income tax, VAT, and percentage tax forms. Eligible
+returns can use the legacy eBIRForms submission workflow.
 
 ![Form 1601-EQ editor showing taxpayer details, an ATC line item, and calculated tax withheld](.github/assets/return-editor.png)
 
@@ -31,8 +31,8 @@ and corporate income tax form revisions.
 | Taxpayer profiles | Keep TIN, branch, RDO, address, contact, and classification details on your device. Reuse them when creating returns. |
 | Form preparation | Choose from legacy and revised forms. Work through form-specific fields and schedules, select alphanumeric tax codes (ATCs), and review calculated totals, credits, remittances, or balances. |
 | Validation and saved returns | Review highlighted entries, save drafts, and mark validated copies final locally. Find returns by period and status, and archive or restore working records. Enter penalty amounts manually where applicable. |
-| Direct BIR submission | Send validated returns from TaxMate using the legacy eBIRForms dispatcher and encrypted SFTP upload. Choose local preparation to save a package on your device. |
-| PDF export | Generate legacy BIR-layout PDFs in A4, Letter, Long / Folio, or Legal using bundled form artwork. |
+| Direct BIR submission | Send eligible, validated returns using the experimental legacy eBIRForms dispatcher and encrypted SFTP upload. Choose **Prepare locally** to save XML copies on your device. |
+| PDF export | Generate BIR-layout PDFs using bundled form artwork. Exports preserve form proportions and use the paper size selected in Settings. |
 | Return history | Review local drafts, finalized records, and any prior upload records. |
 | Workspace preferences | Choose an eBIRForms, Teal, or Catppuccin palette, set light, dark, or system appearance, and save a default paper size. |
 | AI agent integration | Connect a local MCP client to navigate the app, edit return fields, and save drafts through the desktop UI. |
@@ -74,7 +74,8 @@ PDF export, and finalization.
 Start with taxpayer details filled in from the selected profile. Withholding
 editors show ATC line items and remittance totals. Individual income tax editors
 provide form-specific sections for income, deductions, credits, and
-calculations.
+calculations. VAT and percentage tax editors provide schedules for sales,
+purchases, credits, payments, or stock transactions, depending on the form.
 
 ![Form 1701A income tax editor showing an income schedule and calculated amounts for a sample sole proprietor](.github/assets/income-tax-editor.webp)
 
@@ -88,9 +89,8 @@ passwords in the device credential store, and review the submission log.
 
 ## Supported BIR forms
 
-All 43 revisions in the catalog support local preparation and direct submission.
-Confirm the revision and filing channel for your return period in the
-[BIR forms directory](https://www.bir.gov.ph/bir-forms).
+The catalog includes 52 revisions. Confirm the revision and filing channel for
+your return period in the [BIR forms directory](https://www.bir.gov.ph/bir-forms).
 
 ### Payment and monthly remittance forms
 
@@ -147,9 +147,23 @@ Confirm the revision and filing channel for your return period in the
 | 1702-RT | June 2013, January 2018, and January 2018 CREATE |
 | 1702-Q | July 2008, July 2008 CREATE, and January 2018 (ENCS) |
 
+### VAT and percentage tax
+
+| Form | Purpose | Available revisions |
+| --- | --- | --- |
+| 2550M | Monthly VAT declaration | February 2007 (ENCS) |
+| 2550Q | Quarterly VAT return | February 2007 (ENCS) and April 2024 (ENCS) |
+| 2551M | Monthly percentage tax return | September 2005 |
+| 2551Q | Quarterly percentage tax return | February 2002 and January 2018 |
+| 2552 | Percentage tax return for transactions involving shares of stock | July 1999 and January 2018 (ENCS) |
+| 2553 | Percentage tax return for tax payable under special laws | July 1999 |
+
 ## PDFs and filing
 
-Use the exported PDF to review the prepared return. To submit from TaxMate:
+Choose **Print PDF** to save a review copy. In **Settings**, you can set the
+paper size to A4, Letter, Long (8½ × 13 inches), or Legal (8½ × 14 inches).
+
+For eligible returns, submit from TaxMate by following these steps.
 
 1. In **Settings → eBIRForms submission**, select **Send to BIR** and save the
    **Dispatcher secret password** and **Return copy password**.
@@ -158,9 +172,16 @@ Use the exported PDF to review the prepared return. To submit from TaxMate:
    upload.
 3. Review the upload result and keep the BIR acknowledgment with your records.
 
-Select **Prepare locally** in Settings to validate the return and save a package
-on your device. If the dispatcher requires eFPS, use the applicable filing
-channel. [BIR eServices](https://www.bir.gov.ph/eServices)
+To save XML copies on your device, select **Prepare locally** in Settings and
+choose **Prepare locally** from the return’s action menu. If the dispatcher
+requires eFPS, use the applicable filing channel.
+[BIR eServices](https://www.bir.gov.ph/eServices)
+
+For either Form 2552 revision, TaxMate shows **Print for manual filing** in
+**Tax Returns** when the return date is July 1, 2025 or later. The January 2018
+revision also uses this action if a transaction in the selected schedule is
+dated July 1, 2025 or later. TaxMate validates the return before exporting a
+filing copy without a draft watermark.
 
 | Status | What it records |
 | --- | --- |
@@ -168,10 +189,11 @@ channel. [BIR eServices](https://www.bir.gov.ph/eServices)
 | Final | A return that passed TaxMate validation and was marked final locally. |
 | Submitted | TaxMate recorded a completed SFTP upload. Use the BIR acknowledgment to confirm filing. |
 
-The direct submission implementation was verified offline against the local
-eBIRForms v7.9.6.0 installer. Live BIR acceptance and Windows ANSI byte parity
-remain unverified. See [return preparation and filing status](docs/bir-submission-dataflow.md)
-for details about the workflow and its limits.
+Offline tests cover the catalog's submission encoders. The payment, withholding,
+and income tax encoders use the eBIRForms v7.9.6.0 installer as a reference.
+The VAT and percentage tax encoders use v7.9.6.2. Live BIR acceptance and
+Windows ANSI byte parity remain unverified.
+[Return preparation and filing status](docs/bir-submission-dataflow.md)
 
 ## Planned workspaces
 
