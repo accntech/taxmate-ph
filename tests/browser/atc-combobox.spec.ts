@@ -1,9 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { formPath, seedWorkspace } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
 });
+
+function atcPopup(page: Page) {
+ return page.locator('[popover="manual"]:not(dialog)').filter({
+  has: page.getByPlaceholder('Search code or income', { exact: true })
+ });
+}
 
 for (const width of [1440, 390]) {
  test(`ATC combobox searches and selects at ${width}px`, async ({ page }, testInfo) => {
@@ -22,7 +28,7 @@ for (const width of [1440, 390]) {
   await search.fill('WI01');
   await expect(page.getByRole('option', { name: /WI010/ })).toContainText('5%');
   await expect(page.getByRole('option', { name: /WI011/ })).toContainText('10%');
-  const popup = page.locator('[popover="manual"]:not(dialog)');
+  const popup = atcPopup(page);
   await expect(popup).toHaveCSS('opacity', '1');
   const triggerBounds = (await atc.boundingBox())!;
   const popupBounds = (await popup.boundingBox())!;
@@ -55,7 +61,7 @@ for (const width of [1440, 390]) {
   const contractor = page.getByRole('option', { name: /WI120/ });
   await expect(contractor).toBeVisible();
   await expect.poll(async () => (await contractor.locator('mark').allTextContents()).join('')).toBe('CNTRCTRS');
-  await expect(page.locator('[popover="manual"]:not(dialog)')).toHaveCSS('opacity', '1');
+  await expect(popup).toHaveCSS('opacity', '1');
   await page.screenshot({ path: testInfo.outputPath('atc-fuzzy-description.png'), fullPage: true });
   await search.fill('w120');
   await expect(contractor).toBeVisible();
@@ -78,7 +84,7 @@ for (const width of [1440, 390]) {
   await expect(atc).toHaveAttribute('aria-expanded', 'false');
   await atc.click();
   await search.fill('WI010');
-  await expect(page.locator('[popover="manual"]:not(dialog)')).toHaveCSS('opacity', '1');
+  await expect(popup).toHaveCSS('opacity', '1');
   await page.screenshot({ path: testInfo.outputPath('atc-combobox.png'), fullPage: true });
   const bounds = await option.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
@@ -98,7 +104,7 @@ for (const width of [1440, 390]) {
   const search = page.getByPlaceholder('Search code or income', { exact: true });
   await expect(search).toBeFocused();
   await search.fill('WI01');
-  const popup = page.locator('[popover="manual"]:not(dialog)');
+  const popup = atcPopup(page);
   await expect(popup).toHaveCSS('opacity', '1');
   const triggerBounds = (await trigger.boundingBox())!;
   const popupBounds = (await popup.boundingBox())!;
@@ -123,7 +129,7 @@ for (const width of [1440, 390]) {
   await page.getByRole('button', { name: 'Edit line item 1', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
   await page.getByRole('combobox', { name: 'ATC', exact: true }).click();
-  const popup = page.locator('[popover="manual"]:not(dialog)');
+  const popup = atcPopup(page);
   await expect(popup).toBeVisible();
   const bounds = await popup.boundingBox();
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
