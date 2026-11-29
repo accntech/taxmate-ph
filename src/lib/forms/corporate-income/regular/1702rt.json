@@ -327,6 +327,7 @@
                 "id": "frm1702RT:txtPg1Pt1I13Business",
                 "label": "13 Main Line of Business",
                 "kind": "text",
+                "required": true,
                 "maxLength": 44,
                 "readonly": true,
                 "profileKey": "lineOfBusiness"
@@ -341,6 +342,7 @@
                 "id": "frm1702RT:txtPg1Pt1I14PSIC",
                 "label": "14 PSIC Code",
                 "kind": "text",
+                "required": true,
                 "maxLength": 4,
                 "profileKey": "psicCode",
                 "readonly": true

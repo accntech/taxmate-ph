@@ -62,6 +62,14 @@ export function validateRegular(code: string, pages: CorporatePage[], values: Co
    for (const item of descriptions) if (!values[item.id]?.trim()) errors[item.id] = 'Complete the details for the entered amount.';
   }
  }
+ if (!legacy) {
+  for (const item of [53, 54]) {
+   const description = `txtPg2Pt4I${item}C1`;
+   const amount = `txtPg2Pt4I${item}C2`;
+   if (number(values, amount) !== 0) required(description, 'the tax credit description');
+   else if (values[field(description)]?.trim()) errors[field(amount)] = 'Enter a nonzero tax credit amount.';
+  }
+ }
  const nolco = legacy ? 'txtPg5Sc6A' : 'txtPg4Sc3A';
  for (const row of [4, 5, 6, 7]) {
   const amount = number(values, `${nolco}I${row}C2`);

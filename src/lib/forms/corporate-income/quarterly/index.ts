@@ -621,6 +621,17 @@ function validateQuarterly(
       errors[field.id] = "Enter a valid amount";
   }
   if (form.code === "1702Qv2018C") {
+    // Item 6b is a calculated summary when continuation rows are open.
+    const inlineCreditRows = quarterlyCreditRowCount(values) > 0 ? [0] : [0, 1];
+    for (const index of inlineCreditRows) {
+      const description = p + "Sched4:txtOthrTxCrdts" + index;
+      const amount = p + "Sched4:txtOthrTxCrdtAmnt" + index;
+      const hasAmount = Number((values[amount] ?? "").replaceAll(",", "")) !== 0;
+      if (hasAmount && !values[description]?.trim())
+        errors[description] = "Enter the tax credit description";
+      if (!hasAmount && values[description]?.trim())
+        errors[amount] = "Enter a nonzero tax credit amount";
+    }
     for (const row of quarterlyExtraCreditRows(values)) {
       const [description, amount] = row.fields;
       if (!values[description.id]?.trim())

@@ -1,9 +1,10 @@
 import { corporateBackgroundRows, isRegisteredInformationRow } from './background-layout';
+import { corporateDateIso } from './dates';
 import { corporateOwnerRequired, corporateOwnerSelection, corporateRecordSection, ownerListLabel } from './editor-lists';
 import { exemptForms } from './exempt';
 import { corporateContinuationRowsPerPage } from './continuation-pagination';
 import { mixedForms } from './mixed';
-import { legacyMixedOtherAtcElected } from './mixed/atc';
+import { legacyMixedAtc, legacyMixedOtherAtcElected } from './mixed/atc';
 import { quarterlyForms } from './quarterly';
 import { regularForms } from './regular';
 import type { FormDefinition } from '..';
@@ -73,6 +74,67 @@ function corporateAuditorRows(section: CorporateSection, code: string): Corporat
 		};
 	});
 	return { ...section, rows };
+}
+
+function validateLegacyCorporateAuditor(code: string, section: CorporateSection, values: CorporateValues, errors: CorporateValues) {
+	for (const row of [0, 2]) {
+		const [name] = section.rows[row].fields;
+		const tin = section.rows[row + 1].fields;
+		if (!name || tin.length !== 4) continue;
+		const hasName = Boolean(values[name.id]?.trim());
+		const parts = tin.map(field => values[field.id]?.trim() ?? '');
+		if (!hasName && !parts.some(Boolean)) continue;
+		if (!hasName) errors[name.id] = 'Enter the corresponding name.';
+		const branch = code === '1702MX' ? /^\d{3,5}$/ : /^\d{5}$/;
+		if (!parts.slice(0, 3).every(part => /^\d{3}$/.test(part)) || !branch.test(parts[3])) {
+			errors[tin[0].id] = code === '1702MX' ? 'Enter a nine-digit TIN and a three- to five-digit branch code.' : 'Enter a nine-digit TIN and a five-digit branch code.';
+		}
+	}
+	const [auditor, , partner, , accreditation, issueDate, expiryDate] = section.rows;
+	const [numberField] = accreditation.fields;
+	const [issueField] = issueDate.fields;
+	const [expiryField] = expiryDate.fields;
+	if (!numberField || !issueField || !expiryField) return;
+	const grossSalesField = code === '1702EX' ? 'txtPg3S1I4Total' : code === '1702MX' ? 'txtPg4Sc3I4CD' : 'txtPg3Sc1I4Total';
+	const grossSales = Number(normalizeCurrencyInput(values[`frm${code}:${grossSalesField}`] ?? '', true));
+	const otherAtc = code === '1702MX' && legacyMixedOtherAtcElected(values) ? values[legacyMixedAtc]
+		: code === '1702RT' && values['frm1702RT:rdoPg1I5AtcOther'] === 'Y' ? values['frm1702RT:drpPg1I5AtcOther'] : '';
+	const required = grossSales > 600000 && !['IC040', 'IC041'].includes(otherAtc);
+	if (required && ![...auditor.fields, ...partner.fields].some(field => values[field.id]?.trim())) {
+		errors[auditor.fields[0].id] = 'Enter the name of the external auditor or signing partner.';
+	}
+	const numberParts = accreditation.fields.map(field => values[field.id]?.trim() ?? '');
+	const hasNumber = numberParts.some(Boolean);
+	const issue = values[issueField.id]?.trim() ?? '';
+	const expiry = values[expiryField.id]?.trim() ?? '';
+	const linkedFields = code !== '1702RT' && (hasNumber || issue || expiry);
+	if ((required || linkedFields) && !hasNumber) errors[numberField.id] = 'Enter the BIR accreditation number.';
+	else if (hasNumber && !numberParts.every((part, index) => /^\d+$/.test(part) && part.length === accreditation.fields[index].maxLength)) {
+		errors[numberField.id] = 'Enter the complete 15-digit BIR accreditation number.';
+	}
+	const issued = corporateDateIso(issue);
+	const expires = corporateDateIso(expiry);
+	if (!issue && (required || linkedFields || expiry)) errors[issueField.id] = 'Enter the accreditation issue date.';
+	else if (issue && !issued) errors[issueField.id] = 'Enter a valid accreditation issue date.';
+	if (!expiry && (required || linkedFields)) errors[expiryField.id] = 'Enter the accreditation expiry date.';
+	else if (expiry && !expires) errors[expiryField.id] = 'Enter a valid accreditation expiry date.';
+	if (issued && expires) {
+		const issueYear = Number(issued.slice(0, 4));
+		const expiryYear = Number(expires.slice(0, 4));
+		const anniversary = new Date(`${issued}T00:00:00Z`);
+		anniversary.setUTCFullYear(issueYear + 3);
+		const thirdAnniversary = code === '1702EX' ? anniversary.toISOString().split('T')[0] : `${issueYear + 3}${issued.slice(4)}`;
+		const comparisonLength = code === '1702EX' ? 10 : code === '1702MX' ? 7 : 4;
+		if (code === '1702EX' ? expires <= issued : expiryYear <= issueYear) {
+			errors[expiryField.id] = code === '1702EX' ? 'The expiry date must be after the issue date.' : 'The expiry year must be after the issue year.';
+		} else if (expires.slice(0, comparisonLength) > thirdAnniversary.slice(0, comparisonLength)) {
+			errors[expiryField.id] = 'The accreditation cannot exceed three years from its issue date.';
+		} else if (code !== '1702RT') {
+			const today = philippineCalendarDate();
+			const date = `${today.year}-${String(today.month).padStart(2, '0')}-${String(today.day).padStart(2, '0')}`;
+			if (expires <= date) errors[expiryField.id] = 'The accreditation has expired.';
+		}
+	}
 }
 
 export function corporateEditorPages(form: CorporateForm, values: CorporateValues): CorporatePage[] {
@@ -154,7 +216,7 @@ export function corporateProfileValues(
 	const result: CorporateValues = {};
 	for (const { id, profileKey } of corporateFields(form)) {
 		if (!profileKey) continue;
-		if (form.code === '1702MX' && profileKey === 'psicCode') {
+		if ((form.code === '1702MX' || form.code === '1702EX') && profileKey === 'psicCode') {
 			const code = psicClassCode(profile.psicCode);
 			if (code) result[id] = code;
 			continue;
@@ -258,11 +320,16 @@ export function corporateFieldRequired(form: CorporateForm, field: CorporateFiel
 
 export function validateCorporateIncome(form: CorporateForm, values: CorporateValues): CorporateValues {
 	const errors = form.validate?.(values) ?? {};
+	const pages = corporateEditorPages(form, values);
+	if (['1702EX', '1702MX', '1702RT'].includes(form.code)) {
+		const auditor = pages.flatMap(page => page.sections).find(section => section.title === corporateAuditorSectionTitle);
+		if (auditor) validateLegacyCorporateAuditor(form.code, auditor, values, errors);
+	}
 	const ownerSelection = corporateOwnerSelection(form.code);
 	if (ownerSelection && !ownerSelection.some(id => values[id] === 'Y')) {
 		errors[ownerSelection[0]] ??= 'Select stockholders, partners, or members.';
 	}
-	for (const page of corporateEditorPages(form, values)) for (const section of page.sections) for (const row of section.rows) for (const field of row.fields) {
+	for (const page of pages) for (const section of page.sections) for (const row of section.rows) for (const field of row.fields) {
 		if (form.fieldApplies && !form.fieldApplies(field.id, values)) continue;
 		const value = values[field.id]?.trim() ?? '';
 		if (corporateFieldRequired(form, field, values, row) && !value) errors[field.id] ??= 'Required.';

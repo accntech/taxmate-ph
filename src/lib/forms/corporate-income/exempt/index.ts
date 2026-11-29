@@ -307,7 +307,9 @@ function validate(values: CorporateValues, legacy: boolean, create: boolean): Co
 	if ((result[period] === 'F' || result[shortPeriod] === 'Y') && monthNumber === 12) errors[month] = 'Choose a month other than December.';
 	const filingYear = Number(result[year]);
 	const now = philippineCalendarDate();
-	if (filingYear > now.year || filingYear === now.year && monthNumber >= now.month) {
+	if (result[year]?.trim() && (legacy ? filingYear < 2013 || filingYear === 2013 && monthNumber < 9 : filingYear < 2018)) {
+		errors[year] = legacy ? 'Choose a period ending in September 2013 or later.' : 'Choose a taxable year from 2018 onward.';
+	} else if (filingYear > now.year || filingYear === now.year && monthNumber >= now.month) {
 		errors[year] = 'Choose an ended taxable period.';
 	}
 	const incorporation = field(legacy ? 'txtPg1Pt1I8DateofIncorporation' : 'txtPg1Pt1I10DateofIncorporation');
@@ -341,6 +343,13 @@ function validate(values: CorporateValues, legacy: boolean, create: boolean): Co
 	if (last && Number(last.slice(0, 4)) < filingYear) errors[end] = 'The exemption must cover the filing year.';
 	if (first && Number(first.slice(0, 4)) > filingYear) errors[start] = 'The exemption must cover the filing year.';
 	if (legacy) {
+		const psic = field('txtPg1Pt1I14PSICCode');
+		if (!/^\d{4}$/.test(result[psic]?.trim() ?? '')) errors[psic] = 'Enter a four-digit PSIC code.';
+		const assets = amount(result, 'txtPg6S7I7TotalAssets');
+		const liabilitiesAndEquity = amount(result, 'txtPg6S7I17LiabilitiesAndEquity');
+		if (assets === 0) errors[field('txtPg6S7I7TotalAssets')] = 'Total assets must be nonzero.';
+		if (liabilitiesAndEquity === 0) errors[field('txtPg6S7I17LiabilitiesAndEquity')] = 'Total liabilities and equity must be nonzero.';
+		else if (assets !== liabilitiesAndEquity) errors[field('txtPg6S7I17LiabilitiesAndEquity')] = 'Total liabilities and equity must equal total assets.';
 		Object.assign(errors, validateLegacyExemptIdentification(result, now));
 		if (result.CTCorReg === 'CTC' && amount(result, 'txtPg1Pt1I26Amount') <= 0) {
 			errors[field('txtPg1Pt1I26Amount')] = 'Enter a community tax certificate amount.';

@@ -354,10 +354,21 @@ export function validateMixed(
   need("rdoPg1I1", "Select calendar or fiscal year.");
   need("txtPg1I2YearEnd", "Enter the filing year.");
   need("ddlPg1I2Date", "Select the year-end month.");
+  const year = values[p + "txtPg1I2YearEnd"] ?? "";
+  const month = Number(values[p + "ddlPg1I2Date"]);
+  const validMonth = Number.isInteger(month) && month >= 1 && month <= 12;
+  if (/^\d{4}$/.test(year) && (Number(year) < 2013 || Number(year) === 2013 && validMonth && month < 9))
+    errors[p + "txtPg1I2YearEnd"] = "Choose a period ending in September 2013 or later.";
+  if (values[p + "rdoPg1I1"] === "F" && month === 12)
+    errors[p + "ddlPg1I2Date"] = "Choose a month other than December for a fiscal return.";
   need("txtPg1Pt1I8", "Enter the date of incorporation.");
   const incorporation = values[p + "txtPg1Pt1I8"]?.trim();
-  if (incorporation && !corporateDateIso(incorporation))
+  const incorporationDate = corporateDateIso(incorporation ?? "");
+  if (incorporation && !incorporationDate)
     errors[p + "txtPg1Pt1I8"] = "Enter a valid date.";
+  else if (incorporationDate && /^\d{4}$/.test(year) && validMonth &&
+    incorporationDate.slice(0, 7) > `${year}-${String(month).padStart(2, "0")}`)
+    errors[p + "txtPg1Pt1I8"] = "Date of incorporation must fall within or before the filing period.";
   const election = values[p + "chkPg1I5ATCR1"];
   if (code === "1702MX") {
     const otherElected = legacyMixedOtherAtcElected(values);
@@ -368,6 +379,37 @@ export function validateMixed(
     need("txtPg1Pt1I13MainLine", "Enter the main line of business.");
     if (!/^\d{4}$/.test(values[p + "txtPg1Pt1I14PSICCode"] ?? ""))
       errors[p + "txtPg1Pt1I14PSICCode"] = "Enter a four-digit PSIC code.";
+    for (const column of ["A", "B", "C"]) {
+      const reconciliation = `txtPg7Sc10I10C${column}`;
+      if (n(reconciliation) !== n(`txtPg3Sc1I10C${column}`))
+        errors[p + reconciliation] = "Schedule 10 taxable income must equal Schedule 1 net taxable income in this column.";
+    }
+    const balance = "txtPg8Sc11I";
+    for (const [item, label] of [[7, "assets"], [12, "liabilities"], [16, "equity"]] as const) {
+      if (n(balance + item) === 0) errors[p + balance + item] = `Total ${label} must be nonzero.`;
+    }
+    if (n(balance + 7) !== n(balance + 17))
+      errors[p + balance + 17] = "Total liabilities and equity must equal total assets.";
+    const incurredYears = new Set<number>();
+    const filingYear = Number(year);
+    const incorporationYear = Number(incorporationDate?.slice(0, 4));
+    for (const item of [5, 6, 7]) {
+      const row = `txtPg6Sc7AI${item}`;
+      const yearField = row + "year";
+      const enteredYear = values[p + yearField]?.trim();
+      const hasAmount = ["CA", "CB", "CC", "CD"].some(column => n(row + column) !== 0);
+      if (hasAmount) need(yearField, "Enter the year in which the loss was incurred.");
+      if (!enteredYear) continue;
+      if (!hasAmount) errors[p + row + "CA"] = "Enter an amount for the NOLCO year.";
+      const incurred = Number(enteredYear);
+      if (!/^\d{4}$/.test(enteredYear)) errors[p + yearField] = "Enter a four-digit year.";
+      else if (incurredYears.has(incurred)) errors[p + yearField] = "Enter a unique NOLCO year.";
+      else if (filingYear && (incurred < filingYear - 3 || incurred >= filingYear))
+        errors[p + yearField] = "Enter one of the three years before the filing year.";
+      else if (incurred < incorporationYear)
+        errors[p + yearField] = "The NOLCO year cannot precede the year of incorporation.";
+      incurredYears.add(incurred);
+    }
   } else if (
     !["Y", "IC055", "true", "1"].includes(election) &&
     !values[p + "drpPg1I5ATCR2"]
@@ -487,9 +529,20 @@ export function validateMixed(
         errors[p + pair.descriptions[0]] =
           "Provide the description, legal basis where applicable, and a nonzero amount together.";
     }
+    for (const item of [2, 5, 7]) {
+      const description = `txtPg4Sc10Itm${item}`;
+      const hasAmount = ["A", "B", "C"].some(column => n(description + column) > 0);
+      if (hasAmount) need(description, "Enter the reconciliation description.");
+      else if (values[p + description]?.trim()) errors[p + description + "A"] = "Enter a positive amount in one applicable column.";
+    }
   }
   for (const row of [1, 2, 3]) {
     const stem = `txtPg7Sc9I${row}`;
+    if (code !== "1702MX") {
+      const hasAmount = ["CA", "CB", "CD", "CE", "CF"].some(column => n(stem + column) > 0);
+      if (hasAmount) need(stem, "Enter the year for the MCIT amounts.");
+      else if (values[p + stem]?.trim()) errors[p + stem + "CB"] = "Enter an amount for the MCIT year.";
+    }
     if (
       n(stem + "CD") + n(stem + "CE") + n(stem + "CF") >
       Math.max(0, n(stem + "CB") - n(stem + "CA"))

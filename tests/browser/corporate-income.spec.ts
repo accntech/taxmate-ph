@@ -983,6 +983,7 @@ for (const [code, number, heading, totalId] of corporateNolcoSchedules) {
 			status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values
 		}]);
 		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?return=nolco`);
 		await goToReturnPage(page, number);
 		const schedule = page.getByRole('region', { name: heading });
@@ -990,14 +991,21 @@ for (const [code, number, heading, totalId] of corporateNolcoSchedules) {
 		const transfer = schedule.getByRole('button', { name: /^To / });
 		await expect(total).toBeVisible();
 		await expect(transfer).toBeVisible();
-		await schedule.getByRole('button', { name: 'Add item', exact: true }).click();
-		const drawer = page.getByRole('dialog', { name: 'Add item', exact: true });
+		const addLabel = code === '1702MX' && !attachment ? 'Add NOLCO carryover' : 'Add item';
+		await schedule.getByRole('button', { name: addLabel, exact: true }).click();
+		const drawer = page.getByRole('dialog', { name: addLabel, exact: true });
+		if (code === '1702MX' && !attachment) {
+			await expect(drawer.getByRole('textbox', { name: 'Year incurred', exact: true })).toHaveAttribute('id', 'frm1702MX:txtPg6Sc7AI5year');
+			await expect(drawer.getByRole('textbox', { name: /applied (current|this) year/i })).toHaveAttribute('id', 'frm1702MX:txtPg6Sc7AI5CD');
+		}
 		await expect(drawer.getByRole('textbox', { name: 'Year incurred', exact: true })).toBeFocused();
 		await drawer.getByRole('textbox', { name: 'Year incurred', exact: true }).fill('2023');
 		await drawer.getByRole('textbox', { name: 'Net operating loss', exact: true }).fill('1000');
-		await drawer.getByRole('textbox', { name: /applied (current|this) year/i }).fill('250');
+		const applied = drawer.getByRole('textbox', { name: /applied (current|this) year/i });
+		await applied.fill('250');
+		await applied.blur();
 		await expect(drawer.locator('output').filter({ hasText: '750' })).toBeVisible();
-		await drawer.getByRole('button', { name: 'Add item', exact: true }).click();
+		await drawer.getByRole('button', { name: addLabel, exact: true }).click();
 		await expect(drawer).toBeHidden();
 		await expect(total).toHaveText(/250/);
 		for (const width of [1280, 390]) {

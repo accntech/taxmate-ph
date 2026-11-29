@@ -59,6 +59,20 @@ describe('June 2013 Form 1702EX identification', () => {
 });
 
 describe('exempt corporate returns', () => {
+	it('requires nonzero and equal Schedule 7 totals on June 2013 Form 1702EX', () => {
+		const asset = id('txtPg6S7I1CurrentAssets');
+		const capital = id('txtPg6S7I13CapitalStock');
+		const totalAssets = id('txtPg6S7I7TotalAssets');
+		const totalLiabilities = id('txtPg6S7I17LiabilitiesAndEquity');
+		const validate = (values: Record<string, string>) => validateReturnValues('1702EX', values);
+		expect(validate({})[totalAssets]).toBeTruthy();
+		expect(validate({ [asset]: '1000' })[totalLiabilities]).toBeTruthy();
+		expect(validate({ [asset]: '1000', [capital]: '700' })[totalLiabilities]).toBeTruthy();
+		const balanced = validate({ [asset]: '1000', [capital]: '1000' });
+		expect(balanced[totalAssets]).toBeUndefined();
+		expect(balanced[totalLiabilities]).toBeUndefined();
+	});
+
 	it('counts the seven base pages and the sheets generated for each continuation section', () => {
 		const pagesFiled = id('txtPg1Pt2NumberofPagesFiled');
 		expect(calculateReturn('1702EX', {})[pagesFiled]).toBe('7');

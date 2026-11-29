@@ -64,9 +64,220 @@ describe('corporate filing and calendar-date validation', () => {
 		const reversed = { ...values, [start]: '2/28/2025', [end]: '2/27/2025' };
 		expect(validateReturnValues(code, reversed)[end]).toBe('Exemption end date must follow the start date.');
 	});
+
+	it.each([
+		['1702EX', '2013', '08', '09'],
+		['1702EXv2018', '2017', '11', '11'],
+		['1702EXv2018C', '2017', '11', '11'],
+		['1702MX', '2013', '08', '09'],
+		['1702MXv2018', '2013', '08', '09'],
+		['1702MXv2018C', '2013', '08', '09']
+	])('applies the earliest packaged filing period in %s', (code, year, earlyMonth, validMonth) => {
+		const form = getCorporateIncomeForm(code)!;
+		const revisedExempt = code.startsWith('1702EXv');
+		const values = { [form.year]: year, [form.month!]: earlyMonth, [form.periodType!]: 'F' };
+		expect(validateReturnValues(code, values)[form.year]).toBeTruthy();
+		expect(validateReturnValues(code, {
+			...values, [form.year]: revisedExempt ? '2018' : year, [form.month!]: validMonth
+		})[form.year]).toBeUndefined();
+	});
+
+	it.each(codes.filter(code => code.startsWith('1702MX')))('allows December for a calendar return and rejects it for a fiscal return in %s', code => {
+		const form = getCorporateIncomeForm(code)!;
+		const values = { [form.year]: '2019', [form.month!]: '12' };
+		expect(validateReturnValues(code, { ...values, [form.periodType!]: 'F' })[form.month!]).toBeTruthy();
+		expect(validateReturnValues(code, { ...values, [form.periodType!]: 'C' })[form.month!]).toBeUndefined();
+	});
+
+	it.each(codes.filter(code => code.startsWith('1702MX')))('checks incorporation against the filing month and year in %s', code => {
+		const form = getCorporateIncomeForm(code)!;
+		const incorporation = 'frm1702MX:txtPg1Pt1I8';
+		const values = { [form.year]: '2020', [form.month!]: '09', [form.periodType!]: 'F' };
+		expect(validateReturnValues(code, { ...values, [incorporation]: '2020-10-01' })[incorporation]).toBeTruthy();
+		expect(validateReturnValues(code, { ...values, [incorporation]: '2020-09-30' })[incorporation]).toBeUndefined();
+	});
 });
 
 describe('corporate income returns', () => {
+	const accreditationForms = [
+		['1702EX', 'txtPg3S1I1GoodsProp', 'txtPg2Pt6I45NameofExternalAuditor', 'txtPg2Pt6I49BIRAccreditedNoC1', 'txtPg2Pt6I50IssueDate', 'txtPg2Pt6I51ExpiryDate'],
+		['1702MX', 'txtPg4Sc3I1CC', 'txtPg2Pt6I45External', 'txtPg2Pt6I49BIRAccreditation', 'txtPg2Pt6I50IssueDate', 'txtPg2Pt6I51ExpiryDate'],
+		['1702RT', 'txtPg3Sc1I1GoodsProp', 'txtPg2Pt6I55Name', 'txtPg2Pt6I59BIR1', 'txtPg2Pt6I60IssueDate', 'txtPg2Pt6I61ExpiryDate']
+	] as const;
+
+	it.each(accreditationForms)('requires auditor accreditation above the packaged gross-sales threshold in %s', (code, sales, name, number, issue, expiry) => {
+		const field = (key: string) => `frm${code}:${key}`;
+		const below = validateReturnValues(code, { [field(sales)]: '600000' });
+		const above = validateReturnValues(code, { [field(sales)]: '600001' });
+		for (const key of [name, number, issue, expiry]) {
+			expect(below[field(key)]).toBeUndefined();
+			expect(above[field(key)]).toBeTruthy();
+		}
+	});
+
+	it.each([
+		['1702MX', 'txtPg4Sc3I1CC', 'chkPg1I5ATCR2', 'drpPg1I5ATCR2', 'txtPg2Pt6I49BIRAccreditation'],
+		['1702RT', 'txtPg3Sc1I1GoodsProp', 'rdoPg1I5AtcOther', 'drpPg1I5AtcOther', 'txtPg2Pt6I59BIR1']
+	])('honors the elected IC040 and IC041 accreditation exceptions in %s', (code, sales, elected, atc, number) => {
+		const field = (key: string) => `frm${code}:${key}`;
+		for (const taxCode of ['IC040', 'IC041']) {
+			const values = { [field(sales)]: '600001', [field(atc)]: taxCode };
+			expect(validateReturnValues(code, { ...values, [field(elected)]: 'Y' })[field(number)]).toBeUndefined();
+			expect(validateReturnValues(code, { ...values, [field(elected)]: 'N' })[field(number)]).toBeTruthy();
+		}
+	});
+
+	it.each(accreditationForms)('rejects a partial accreditation number on an optional %s audit record', (code, _sales, _name, number) => {
+		const id = `frm${code}:${number}`;
+		expect(validateReturnValues(code, { [id]: '01' })[id]).toBeTruthy();
+	});
+
+	it('requires both dates for a voluntary legacy MX accreditation number', () => {
+		const values = { 'frm1702MX:txtPg2Pt6I49BIRAccreditation': '010002340070026' };
+		const errors = validateReturnValues('1702MX', values);
+		expect(errors['frm1702MX:txtPg2Pt6I50IssueDate']).toBeTruthy();
+		expect(errors['frm1702MX:txtPg2Pt6I51ExpiryDate']).toBeTruthy();
+	});
+
+	it('validates EX accreditation expiry against issue date, the three-year limit, and today', () => {
+		vi.useFakeTimers();
+		try {
+			vi.setSystemTime(new Date('2026-11-28T04:00:00Z'));
+			const issue = 'frm1702EX:txtPg2Pt6I50IssueDate';
+			const expiry = 'frm1702EX:txtPg2Pt6I51ExpiryDate';
+			const accreditation = Object.fromEntries(['01', '000234', '007', '0026'].map((part, index) => [`frm1702EX:txtPg2Pt6I49BIRAccreditedNoC${index + 1}`, part]));
+			const values = { ...accreditation, [issue]: '11/29/2023' };
+			expect(validateReturnValues('1702EX', { ...values, [expiry]: '11/29/2023' })[expiry]).toMatch(/after/);
+			expect(validateReturnValues('1702EX', { ...values, [expiry]: '11/28/2026' })[expiry]).toMatch(/expired/);
+			expect(validateReturnValues('1702EX', { ...values, [expiry]: '11/30/2026' })[expiry]).toMatch(/three years/);
+			expect(validateReturnValues('1702EX', { ...values, [expiry]: '11/29/2026' })[expiry]).toBeUndefined();
+			vi.setSystemTime(new Date('2026-11-29T04:00:00Z'));
+			expect(validateReturnValues('1702EX', { ...values, [expiry]: '11/29/2026' })[expiry]).toMatch(/expired/);
+			expect(validateReturnValues('1702EX', { ...accreditation, [issue]: '02/29/2024', [expiry]: '03/01/2027' })[expiry]).toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it.each(['1702MX', '1702RT'])('applies the packaged accreditation year limits in %s', code => {
+		const mx = code === '1702MX';
+		const issue = mx ? 'frm1702MX:txtPg2Pt6I50IssueDate' : 'frm1702RT:txtPg2Pt6I60IssueDate';
+		const expiry = mx ? 'frm1702MX:txtPg2Pt6I51ExpiryDate' : 'frm1702RT:txtPg2Pt6I61ExpiryDate';
+		const values = { [issue]: '01/15/2030' };
+		expect(validateReturnValues(code, { ...values, [expiry]: '06/01/2030' })[expiry]).toMatch(/after/);
+		expect(validateReturnValues(code, { ...values, [expiry]: '01/15/2034' })[expiry]).toMatch(/three years/);
+		expect(validateReturnValues(code, { ...values, [expiry]: '01/31/2033' })[expiry]).toBeUndefined();
+		const laterMonth = validateReturnValues(code, { ...values, [expiry]: '02/01/2033' })[expiry];
+		if (mx) expect(laterMonth).toMatch(/three years/);
+		else expect(laterMonth).toBeUndefined();
+	});
+
+	it.each([
+		['1702EX', 'frm1702EX:txtPg2Pt6I45NameofExternalAuditor', 'frm1702EX:txtPg2Pt6I46TinC', '00007'],
+		['1702MX', 'frm1702MX:txtPg2Pt6I45External', 'frm1702MX:txtPg2Pt6I46TIN', '007'],
+		['1702RT', 'frm1702RT:txtPg2Pt6I55Name', 'frm1702RT:txtPg2Pt6I56TIN', '00007']
+	])('requires a complete TIN for an entered auditor in %s', (code, name, tin, branch) => {
+		const first = tin + '1';
+		const values = { [first]: '123', [tin + '2']: '456', [tin + '3']: '789', [tin + '4']: branch };
+		expect(validateReturnValues(code, {})[first]).toBeUndefined();
+		expect(validateReturnValues(code, { [name]: 'Sample Auditor' })[first]).toBeTruthy();
+		expect(validateReturnValues(code, values)[name]).toBeTruthy();
+		const completed = validateReturnValues(code, { ...values, [name]: 'Sample Auditor' });
+		expect(completed[first]).toBeUndefined();
+		expect(completed[name]).toBeUndefined();
+	});
+
+	it('requires Schedule 11 totals to be present and balanced on June 2013 Form 1702MX', () => {
+		const p = 'frm1702MX:txtPg8Sc11I';
+		const inputs = { [p + '1']: '1000', [p + '8']: '200', [p + '13']: '800' };
+		const empty = validateReturnValues('1702MX', {});
+		for (const item of [7, 12, 16]) expect(empty[p + item]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...inputs, [p + '13']: '600' })[p + '17']).toBeTruthy();
+		const balanced = validateReturnValues('1702MX', inputs);
+		for (const item of [7, 12, 16, 17]) expect(balanced[p + item]).toBeUndefined();
+	});
+
+	it('reconciles each June 2013 Form 1702MX Schedule 10 income column to Schedule 1', () => {
+		const p = 'frm1702MX:';
+		const result = validateReturnValues('1702MX', { [p + 'txtPg7Sc10I1CC']: '1000' });
+		expect(result[p + 'txtPg7Sc10I10CC']).toBeTruthy();
+		expect(validateReturnValues('1702MX', {})[p + 'txtPg7Sc10I10CC']).toBeUndefined();
+	});
+
+	it('requires a year and a nonzero amount together in legacy MX Schedule 7A', () => {
+		const year = 'frm1702MX:txtPg6Sc7AI5year';
+		const loss = 'frm1702MX:txtPg6Sc7AI5CA';
+		const filing = { 'frm1702MX:txtPg1I2YearEnd': '2025', 'frm1702MX:txtPg1Pt1I8': '2020-01-01' };
+		expect(validateReturnValues('1702MX', { ...filing, [loss]: '1000' })[year]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...filing, [year]: '2024' })[loss]).toBeTruthy();
+		const complete = validateReturnValues('1702MX', { ...filing, [year]: '2024', [loss]: '1000' });
+		expect(complete[year]).toBeUndefined();
+		expect(complete[loss]).toBeUndefined();
+	});
+
+	it('limits legacy MX Schedule 7A carryover years to unique eligible years', () => {
+		const first = 'frm1702MX:txtPg6Sc7AI5year';
+		const second = 'frm1702MX:txtPg6Sc7AI6year';
+		const filing = {
+			'frm1702MX:txtPg1I2YearEnd': '2025', 'frm1702MX:txtPg1Pt1I8': '2023-01-01',
+			'frm1702MX:txtPg6Sc7AI5CA': '1000', 'frm1702MX:txtPg6Sc7AI6CA': '1000',
+			[second]: '2024'
+		};
+		expect(validateReturnValues('1702MX', { ...filing, [first]: '2021' })[first]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...filing, [first]: '2022' })[first]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...filing, [first]: '2025' })[first]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...filing, [first]: '2024' })[second]).toBeTruthy();
+		expect(validateReturnValues('1702MX', { ...filing, [first]: '2023' })[first]).toBeUndefined();
+	});
+
+	it('requires the registered line of business and PSIC on June 2013 Form 1702RT', () => {
+		const business = 'frm1702RT:txtPg1Pt1I13Business';
+		const psic = 'frm1702RT:txtPg1Pt1I14PSIC';
+		const empty = validateReturnValues('1702RT', {});
+		expect(empty[business]).toBeTruthy();
+		expect(empty[psic]).toBeTruthy();
+		const entered = validateReturnValues('1702RT', { [business]: 'Retail trade', [psic]: '4711' });
+		expect(entered[business]).toBeUndefined();
+		expect(entered[psic]).toBeUndefined();
+	});
+
+	it('requires a four-digit PSIC class on June 2013 Form 1702EX', () => {
+		const psic = 'frm1702EX:txtPg1Pt1I14PSICCode';
+		expect(validateReturnValues('1702EX', { [psic]: '471' })[psic]).toBeTruthy();
+		const managed = getManagedTaxpayerValues('1702EX', { ...initialProfile, psicCode: '04711' });
+		expect(managed[psic]).toBe('0471');
+		expect(validateReturnValues('1702EX', managed)[psic]).toBeUndefined();
+	});
+
+	it.each(['1702MXv2018', '1702MXv2018C'])('requires an MCIT year for the amounts on Schedule 9 of %s', code => {
+		const year = 'frm1702MX:txtPg7Sc9I1';
+		const mcit = 'frm1702MX:txtPg7Sc9I1CB';
+		expect(validateReturnValues(code, { [mcit]: '1000' })[year]).toBeTruthy();
+		expect(validateReturnValues(code, { [mcit]: '1000', [year]: '2023' })[year]).toBeUndefined();
+	});
+
+	it.each(['1702MXv2018', '1702MXv2018C'])('requires an amount for an entered Schedule 9 MCIT year in %s', code => {
+		const year = 'frm1702MX:txtPg7Sc9I1';
+		const mcit = 'frm1702MX:txtPg7Sc9I1CB';
+		expect(validateReturnValues(code, { [year]: '2023' })[mcit]).toBeTruthy();
+		expect(validateReturnValues(code, { [year]: '2023', [mcit]: '1000' })[mcit]).toBeUndefined();
+	});
+
+	it.each(['1702MXv2018', '1702MXv2018C'])('requires an amount for a described Schedule 10 addition in %s', code => {
+		const description = 'frm1702MX:txtPg4Sc10Itm2';
+		const defaultAmount = 'frm1702MX:txtPg4Sc10Itm2A';
+		const values = { [description]: 'Non-deductible expense' };
+		expect(validateReturnValues(code, values)[defaultAmount]).toBeTruthy();
+		expect(validateReturnValues(code, { ...values, 'frm1702MX:txtPg4Sc10Itm2C': '1000' })[defaultAmount]).toBeUndefined();
+	});
+
+	it.each(['1702RTv2018', '1702RTv2018C'])('requires an amount for a described other credit in %s', code => {
+		const description = 'frm1702RT:txtPg2Pt4I53C1';
+		const amount = 'frm1702RT:txtPg2Pt4I53C2';
+		expect(validateReturnValues(code, { [description]: 'Prior tax credit', [amount]: '0.00' })[amount]).toBeTruthy();
+		expect(validateReturnValues(code, { [description]: 'Prior tax credit', [amount]: '100' })[amount]).toBeUndefined();
+	});
+
 	it.each(codes.filter(code => /^1702(?:RT|MX)/.test(code)))('lists only valid year-end months in %s', code => {
 		const form = getCorporateIncomeForm(code)!;
 		const month = form.month!;

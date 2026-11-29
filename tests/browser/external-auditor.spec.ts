@@ -12,6 +12,21 @@ const labels = [
 	'Accreditation expiry date'
 ];
 
+test('1702EX validation links high-sales drafts to the missing accreditation number', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, [{
+		id: 'high-sales', taxpayerId, formCode: '1702EX', returnPeriod: '2017-12', status: 'Draft',
+		updatedAt: 1794441600000, finalFlag: '0',
+		values: { 'frm1702EX:txtPg1I2YearEnd': '2017', 'frm1702EX:txtPg3S1I1GoodsProp': '600001' }
+	}]);
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1702EX?return=high-sales&validate=true`);
+	await page.getByRole('link', { name: /Enter the BIR accreditation number/ }).click();
+	const section = page.getByRole('region', { name: /External Auditor\/Accredited Tax Agent/i });
+	const accreditation = section.getByRole('textbox', { name: 'BIR accreditation number', exact: true });
+	await expect(accreditation).toBeFocused();
+	await accreditation.pressSequentially('010002340070026');
+	await expect(section.getByText('Enter the BIR accreditation number.')).toHaveCount(0);
+});
+
 for (const [code, pageNumber, firstItem, taxpayerClassification] of [
 	['1702RT', 2, 55, 'N'],
 	['1702MX', 2, 45, 'N'],

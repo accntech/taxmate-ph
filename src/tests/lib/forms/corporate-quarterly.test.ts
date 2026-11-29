@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { quarterlyForms } from "$lib/forms/corporate-income/quarterly";
+import { validateReturnValues } from "$lib/forms/form-runtime";
 const p = "frm1702q:";
 const form = (code: string) =>
   quarterlyForms.find((form) => form.code === code)!;
 describe("corporate quarterly returns", () => {
+  it.each([0, 1])("requires a paired description and amount on Schedule 4 row %s", index => {
+    const description = p + "Sched4:txtOthrTxCrdts" + index;
+    const amount = p + "Sched4:txtOthrTxCrdtAmnt" + index;
+    const validate = (values: Record<string, string>) => validateReturnValues("1702Qv2018C", values);
+    expect(validate({ [amount]: "100" })[description]).toBeTruthy();
+    expect(validate({ [description]: "Other credit", [amount]: "0.00" })[amount]).toBeTruthy();
+    expect(validate({ [description]: "Other credit", [amount]: "100" })[amount]).toBeUndefined();
+    expect(validate({})[amount]).toBeUndefined();
+  });
+
   it("registers the three exact selectable revisions", () => {
     expect(quarterlyForms.map((form) => form.code)).toEqual([
       "1702Q",
