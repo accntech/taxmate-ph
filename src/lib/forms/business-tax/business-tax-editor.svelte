@@ -601,7 +601,7 @@
 										onchange={(month, value) => onvaluechange({ [period.monthId]: month, [year.id]: value })} />
 								{:else}
 									{#each row.fields as field (field.id)}
-										<div class="paper-control">
+										<div class={['paper-control', { 'filing-date-result': filing && field.computed && field.type === 'date' }]}>
 											{@render control(field, false, !!row.item)}
 											{@render references([field])}
 										</div>
@@ -682,6 +682,8 @@
 	}
 	.paper-row-controls, .schedule-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
 	.paper-control { min-width: 0; }
+	.filing-date-result :global([data-slot="calculated-value"]) { grid-template-columns: minmax(0, 1fr); }
+	.filing-date-result :global(output) { line-height: var(--form-control-height); text-align: start; }
 	.paper-control :global([data-slot="form-item"]) { grid-template-columns: minmax(0, 1fr); }
 	.paper-control :global([data-slot="form-item"]:has(input[inputmode="numeric"])) { max-inline-size: 11rem; }
 	.paper-control :global([data-slot="currency-input"]) { max-inline-size: var(--paper-inline-amount-width, 12rem); }

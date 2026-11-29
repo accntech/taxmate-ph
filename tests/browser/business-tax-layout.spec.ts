@@ -119,6 +119,46 @@ test('revised quarterly VAT presents the filing fields in BIR item order', async
 	await expect(filing.locator('[data-paper-item="4"] [data-slot="date-input"]')).toHaveCount(2);
 });
 
+test('revised quarterly VAT Item 4 places dates below their filing labels', async ({ page }, testInfo) => {
+	const workspace = await openForm(page, '2550Qv2024', 1440, {
+		'frm2550qv2024:txtYearNo2': '2026',
+		'frm2550qv2024:optAmend': 'Y',
+		'frm2550qv2024:OptQuarter': '3',
+	});
+	const period = workspace.locator('.return-filing [data-paper-item="4"]');
+	const from = period.getByRole('status', { name: 'Return period from', exact: true });
+	const to = period.getByRole('status', { name: 'Return period to', exact: true });
+
+	for (const width of [1440, 390, 320]) {
+		await page.setViewportSize({ width, height: 960 });
+		const sidebar = page.locator('aside.sidebar');
+		if (width <= 390 && await sidebar.getAttribute('data-mobile-open') === 'true') {
+			await page.getByRole('button', { name: 'Toggle sidebar', exact: true }).click();
+		}
+		if (width <= 390) await expect.poll(() => sidebar.evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+		for (const [output, label] of [[from, 'Return period from'], [to, 'Return period to']] as const) {
+			const caption = (await period.getByText(label, { exact: true }).boundingBox())!;
+			const value = (await output.boundingBox())!;
+			expect(caption.y + caption.height).toBeLessThan(value.y);
+			expect(Math.abs(caption.x - value.x)).toBeLessThanOrEqual(1);
+			await expect(output).toHaveCSS('text-align', 'start');
+		}
+		await expect(from).toHaveText('07 / 01 / 2026');
+		await expect(to).toHaveText('09 / 30 / 2026');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+		await period.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+		const preview = width === 1440 ? workspace.locator('.return-filing') : period;
+		await preview.screenshot({ path: testInfo.outputPath(`2550q-v2024-item-4-${width}.png`), animations: 'disabled' });
+	}
+
+	const short = workspace.getByRole('radiogroup', { name: 'Short period return?' });
+	await short.getByRole('radio', { name: 'Yes' }).check();
+	await expect(period.locator('[data-slot="date-input"]')).toHaveCount(2);
+	await short.getByRole('radio', { name: 'No' }).check();
+	await expect(from).toHaveText('07 / 01 / 2026');
+	await expect(to).toHaveText('09 / 30 / 2026');
+});
+
 test('revised quarterly VAT keeps sales and output VAT in numbered amount rows', async ({ page }) => {
 	const workspace = await openForm(page, '2550Qv2024', 1440);
 	await goToReturnPage(page, 2);

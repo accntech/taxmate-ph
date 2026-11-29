@@ -87,11 +87,16 @@ export function vatPeriod(keys: PeriodKeys, labels: {
 		visible: keys.calendar ? (values) => !isCalendar(values) : undefined,
 	}));
 	if (keys.quarter && keys.short && keys.from && keys.to) {
+		const returnDate = (id: string, label: string) => field(id, label, 'date', {
+			computed: true,
+			visible: (values) => !isShort(values),
+			editorValue: (values) => (values[id] ?? '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2 / $3 / $1')
+		});
 		fields.push(
 			selection(keys.quarter, labels.quarter!, businessTaxQuarterOptions, { required: true, defaultValue: '1', editorPlaceholder: 'Choose quarter' }),
 			selection(keys.short, labels.short!, yesNo, { required: true, defaultValue: 'N' }),
-			field(keys.from, labels.from!, 'date', { computed: true, visible: (values) => !isShort(values) }),
-			field(keys.to, labels.to!, 'date', { computed: true, visible: (values) => !isShort(values) }),
+			returnDate(keys.from, labels.from!),
+			returnDate(keys.to, labels.to!),
 			field(shortStart, labels.from!, 'date', { required: true, visible: isShort }),
 			field(shortEnd, labels.to!, 'date', { required: true, visible: isShort }),
 		);
