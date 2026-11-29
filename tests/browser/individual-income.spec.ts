@@ -1106,16 +1106,24 @@ for (const [code, count] of Object.entries(cases)) {
 			await print.emulateMedia({ media: 'print' });
 			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', paper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			await expect(print.locator('.withholding-print-page')).toHaveCount(count);
+			const artwork = print.locator('.legacy-1700-print-background, .legacy-1701-print-background');
+			const distortion = await artwork.evaluateAll(images => images.map(image => {
+				const bounds = image.getBoundingClientRect();
+				const style = getComputedStyle(image);
+				return Math.abs((bounds.width / parseFloat(style.width)) / (bounds.height / parseFloat(style.height)) - 1);
+			}));
+			for (const difference of distortion) expect(difference).toBeLessThan(0.01);
 			const reportInsets = await print.locator('.withholding-page-header, .withholding-page-footer').evaluateAll(elements => elements.flatMap(element => {
 				const bounds = element.getBoundingClientRect();
 				const page = element.closest('.withholding-print-page')!.getBoundingClientRect();
 				return [bounds.left - page.left, page.right - bounds.right];
 			}));
-			expect(Math.max(...reportInsets.map(inset => Math.abs(inset - 0.45 * 96)))).toBeLessThan(1);
+			expect(Math.max(...reportInsets.map(inset => Math.abs(inset)))).toBeLessThan(1);
 			expect(await print.locator('script, iframe, object').count()).toBe(0);
 			const path = testInfo.outputPath(`${code}-${paper}.pdf`);
-			await print.pdf({ path, preferCSSPageSize: true, printBackground: true, tagged: true });
-			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', path]);
+			const pdf = await print.pdf({ path, preferCSSPageSize: true, printBackground: true, tagged: true });
+			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', path, paper]);
+			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paper, sampleSource], { input: pdf });
 			const pdfinfo = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
 			if (code.startsWith('1701Q')) {
 				const pdfText = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
@@ -1141,10 +1149,9 @@ for (const [code, count] of Object.entries(cases)) {
 						height: bounds.height
 					};
 				}));
-				const expectedInset = (1.4 - 10 / 25.4) * 96;
 				for (const { left, right } of backgroundBoxes) {
-					expect(Math.abs(left - expectedInset)).toBeLessThan(1);
-					expect(Math.abs(right - expectedInset)).toBeLessThan(1);
+					expect(Math.abs(left - right)).toBeLessThan(1);
+					expect(Math.min(left, right)).toBeGreaterThanOrEqual(-0.5);
 				}
 				expect(new Set(backgroundBoxes.map(({ height }) => height)).size).toBe(1);
 				expect(backgroundBoxes[2].top).toBeLessThan(backgroundBoxes[1].top);

@@ -13,7 +13,7 @@ import { arimoFontFaceCss } from './arimo-font';
 import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
-import { getPrintProfile, getReturnPrintPaperSize, type PrintPaperSize, type PrintProfile } from './profiles';
+import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
 
 async function embedAssets(surface: HTMLElement, styles: string): Promise<{ assets: Record<string, string>; styles: string }> {
 	const sources = new Set<string>();
@@ -252,7 +252,6 @@ function printContentBoxes(page: HTMLElement): DOMRect[] {
 	return [...page.querySelectorAll(contents)].map(child => child.getBoundingClientRect()).filter(child => child.width > 0);
 }
 
-const visibleBorderInset = 1.4 * 96;
 const legacyEqTableWidth = 813;
 
 // The legacy raster files include white space outside the printed form rules.
@@ -294,11 +293,11 @@ function visibleFormBounds(content: HTMLElement): Pick<DOMRect, 'left' | 'right'
 	return (schedule ?? paper).getBoundingClientRect();
 }
 
-function addFormBorder(frame: HTMLElement, startInset: number, endInset: number, top?: number, height?: number): void {
+function addFormBorder(frame: HTMLElement, inlineInset: string, top?: number, height?: number): void {
 	const border = document.createElement('div');
 	border.className = 'pdf-form-border';
 	border.setAttribute('aria-hidden', 'true');
-	border.style.insetInline = `${startInset}px ${endInset}px`;
+	border.style.insetInline = inlineInset;
 	if (top !== undefined && height !== undefined) {
 		border.style.top = `${top}px`;
 		border.style.height = `${height}px`;
@@ -307,34 +306,32 @@ function addFormBorder(frame: HTMLElement, startInset: number, endInset: number,
 }
 
 function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): void {
-	const paperMargins = profile.margin.split(/\s+/);
-	const inset = visibleBorderInset - printLengthInPixels(paperMargins[1] ?? paperMargins[0]);
 	const eqTable = surface.querySelector<HTMLElement>('.legacy-form-paper > .legacy-root-table');
 	if (eqTable) {
-		const width = printLengthInPixels(profile.width) - 2 * visibleBorderInset;
-		const scale = width / (legacyEqTableWidth * Number(profile.scale));
 		eqTable.style.width = `${legacyEqTableWidth}px`;
 		eqTable.style.minWidth = `${legacyEqTableWidth}px`;
-		eqTable.style.scale = `${scale} 1`;
-		eqTable.style.setProperty('--pdf-radio-horizontal-scale', String(1 / scale));
-		addFormBorder(eqTable.closest<HTMLElement>('.legacy-container')!, inset, inset);
+		const width = legacyEqTableWidth * Number(profile.scale);
+		addFormBorder(eqTable.closest<HTMLElement>('.legacy-container')!, `calc((100% - ${width}px) / 2)`);
 	}
-	// Chromium snaps the right edge of the framed inch-based pages one pixel inward.
-	const endInset = profile.size === 'a4' ? inset : inset - 1;
 	for (const content of surface.querySelectorAll<HTMLElement>('.withholding-print-page > .withholding-print-page-content')) {
 		const frame = content.parentElement!;
 		const frameBounds = frame.getBoundingClientRect();
 		const zoom = Number(frame.style.getPropertyValue('--withholding-page-scale'));
-		const bounds = content.getBoundingClientRect();
 		const { left, right, top, bottom } = visibleFormBounds(content);
-		const scale = (frameBounds.width - inset - endInset) / (right - left);
-		const fittedLeft = frameBounds.left + inset - (left - bounds.left) * scale;
-		// Move the painted form without widening the print layout before scaling it.
-		content.style.translate = `${(fittedLeft - bounds.left) / zoom}px`;
-		content.style.transformOrigin = 'left top';
-		content.style.scale = `${scale} 1`;
-		content.style.setProperty('--pdf-radio-horizontal-scale', String(1 / scale));
-		addFormBorder(frame, inset, endInset, top - frameBounds.top, bottom - top);
+		const centerOffset = (frameBounds.left + frameBounds.right - left - right) / 2;
+		// Raster templates can have uneven white space outside the printed outline.
+		const boxes = content.matches('.legacy-1700-ocr, .legacy-1701-ocr, .corporate-ocr')
+			? [...content.querySelectorAll('[data-legacy-print-id], [data-corporate-field]')]
+				.map(element => element.getBoundingClientRect()).filter(box => box.width > 0)
+			: printContentBoxes(content);
+		const minOffset = Math.min(0, frameBounds.left - Math.min(left, ...boxes.map(box => box.left)));
+		const maxOffset = Math.max(0, frameBounds.right - Math.max(right, ...boxes.map(box => box.right)));
+		const offset = Math.min(maxOffset, Math.max(minOffset, centerOffset));
+		// Move the fitted form without changing its proportions or clipping its contents.
+		content.style.translate = `${offset / zoom}px`;
+		const insetStart = left + offset - frameBounds.left;
+		const insetEnd = frameBounds.right - right - offset;
+		addFormBorder(frame, `${insetStart}px ${insetEnd}px`, top - frameBounds.top, bottom - top);
 	}
 }
 
@@ -516,7 +513,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 	const corporate = getCorporateIncomeForm(definition.code);
 	const legacy1700 = income?.code === '1700';
 	const legacy1701 = income?.code === '1701';
-	const paperProfile = getPrintProfile(getReturnPrintPaperSize(definition.code, paperSize));
+	const paperProfile = getPrintProfile(paperSize);
 	const businessTax = getBusinessTaxForm(definition.code);
 	const profile = businessTax || legacy1700 || legacy1701 ? { ...paperProfile, scale: '1' } : paperProfile;
 	const namedPage = legacy1701 ? `
@@ -614,7 +611,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 		if (corporate) fitIncomePrintedValues(surface, '.corporate-source-sheet:not(.corporate-ocr) [data-corporate-field]');
 		businessTaxPrint?.fitBusinessTaxValues(surface);
 		connectPrintSectionDividers(surface);
-		if (!businessTax) alignVisibleFormBorders(surface, profile);
+		alignVisibleFormBorders(surface, profile);
 		return buildPrintHtml({
 			title,
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },

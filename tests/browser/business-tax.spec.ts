@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
@@ -55,19 +56,24 @@ async function expectColumnEdges(inputs: Locator) {
 
 const cases = [
 	['2550M', /monthly value.added tax/i, 4],
-	['2550Q', /quarterly value.added tax/i, 4],
+	['2550Q', /quarterly value.added tax/i, 4, { value: 'letter', label: /^Letter/, pdfSize: [612, 792] }],
 	['2550Qv2024', /quarterly value.added tax/i, 3],
 	['2551', /quarterly percentage tax/i, 1],
-	['2551Qv2018', /quarterly percentage tax/i, 2],
+	['2551Qv2018', /quarterly percentage tax/i, 2, { value: 'legal', label: /^Legal/, pdfSize: [612, 1008] }],
 	['2551M', /monthly percentage tax/i, 1],
 	['2552', /percentage tax/i, 1],
-	['2552v2018', /percentage tax/i, 2],
+	['2552v2018', /percentage tax/i, 2, { value: 'a4', label: /^A4/, pdfSize: [595.28, 841.89] }],
 	['2553', /percentage tax/i, 1]
 ] as const;
 
-for (const [code, title, pageCount] of cases) {
+for (const [code, title, pageCount, paper] of cases) {
 	test(`${code} can be selected, saved, reopened and exported`, async ({ page, context }, info) => {
 		await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, []);
+		if (paper) {
+			await page.goto('/settings');
+			await page.getByRole('combobox').filter({ hasText: 'Long / Folio' }).click();
+			await page.getByRole('option', { name: paper.label }).click();
+		}
 		await page.goto(formsPath);
 		await page.getByRole('button', { name: 'Create return', exact: true }).click();
 		const chooser = page.getByRole('combobox', { name: 'Search BIR forms' });
@@ -98,7 +104,7 @@ for (const [code, title, pageCount] of cases) {
 		await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible({ timeout: 15_000 });
 		const request = await page.evaluate(() => Reflect.get(window, 'businessTaxPdf') as PdfExportRequest);
 		expect(request.formCode).toBe(code);
-		const expectedPaper = code === '2551Qv2018' || code === '2552v2018' ? 'long' : 'legal';
+		const expectedPaper = paper?.value ?? 'long';
 		expect(request.paperSize).toBe(expectedPaper);
 		expect(request.html).toContain(`data-paper-size="${expectedPaper}"`);
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') await writeFile(info.outputPath(`${code}-workpaper.html`), request.html);
@@ -108,7 +114,7 @@ for (const [code, title, pageCount] of cases) {
 			const source = `file:///business-tax-${code}.html`;
 			await print.setContent(request.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', source));
 			await print.emulateMedia({ media: 'print' });
-			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', '0.55in 0.45in');
+			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', expectedPaper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			const frames = print.locator('.withholding-print-page');
 			const total = await frames.count();
 			expect(total).toBeGreaterThan(0);
@@ -173,8 +179,19 @@ for (const [code, title, pageCount] of cases) {
 				const scale = Number(frame?.style.getPropertyValue('--withholding-page-scale'));
 				return parseFloat(getComputedStyle(element).fontSize) * scale * 0.75;
 			})).toBeGreaterThanOrEqual(6.5);
-			const pdf = await print.pdf({ path: info.outputPath(`${code}-workpaper.pdf`), preferCSSPageSize: true });
-			expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+			const pdfPath = info.outputPath(`${code}-workpaper.pdf`);
+			await print.pdf({ path: pdfPath, preferCSSPageSize: true });
+			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', expectedPaper, source, pdfPath]);
+			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath, expectedPaper]);
+			const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(total), pdfPath]).toString();
+			const pageSizes = [...geometry.matchAll(/^Page\s+\d+\s+size:\s+([\d.]+) x ([\d.]+) pts/gm)];
+			expect(geometry).toMatch(new RegExp(`^Pages:\\s+${total}$`, 'm'));
+			expect(pageSizes).toHaveLength(total);
+			const [width, height] = paper?.pdfSize ?? [612, 936];
+			for (const [, actualWidth, actualHeight] of pageSizes) {
+				expect(Math.abs(Number(actualWidth) - width)).toBeLessThan(1);
+				expect(Math.abs(Number(actualHeight) - height)).toBeLessThan(1);
+			}
 		} finally {
 			await print.close();
 		}

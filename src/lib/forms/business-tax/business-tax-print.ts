@@ -153,6 +153,7 @@ function alignTableFields(surface: HTMLElement, fields: Map<string, BusinessTaxF
 }
 
 export function fitBusinessTaxValues(surface: HTMLElement): void {
+	const minimumCodeSizePt = 6.5;
 	const context = document.createElement('canvas').getContext('2d');
 	if (!context) return;
 	for (const input of surface.querySelectorAll<HTMLInputElement>('input[data-business-tax-print-field]')) {
@@ -164,15 +165,21 @@ export function fitBusinessTaxValues(surface: HTMLElement): void {
 		const insets = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
 			.reduce((total, inset) => total + parseFloat(inset), 0);
 		const value = style.textTransform === 'uppercase' ? input.value.toUpperCase() : input.value;
-		const size = parseFloat(style.fontSize);
+		const originalSize = parseFloat(style.fontSize);
+		const available = width - insets - 1;
+		if (available <= 0) continue;
+
+		// Keep profile codes readable when a shorter paper size scales down the page.
+		const kind = input.dataset.printValueKind;
+		const minimumSize = kind === 'code' || kind === 'branch' ? minimumCodeSizePt / (0.75 * zoom) : 0;
+		const size = Math.max(originalSize, minimumSize);
 		context.font = `${style.fontWeight} ${size}px Arial`;
 		const textWidth = context.measureText(value).width;
-		const available = width - insets - 1;
-		if (available > 0 && textWidth > available) {
-			// An input sized by character count shrinks with its font. Hold its
-			// box in place while reducing the text to the available width.
+		const fittedSize = textWidth > available ? size * available / textWidth : size;
+		if (fittedSize !== originalSize) {
+			// Hold the box in place when it is sized by character count.
 			if (!input.closest('.business-tax-print-cell-line')) input.style.width = style.width;
-			input.style.fontSize = `${size * available / textWidth}px`;
+			input.style.fontSize = `${fittedSize}px`;
 		}
 	}
 }

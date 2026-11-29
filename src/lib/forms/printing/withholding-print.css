@@ -53,9 +53,7 @@
 			pointer-events: none;
 		}
  .withholding-print-draft { position: absolute; }
- .withholding-print-page > .pdf-report-header, .withholding-print-page > .pdf-report-footer { position: absolute; left: 0.45in; right: 0.45in; display: flex !important; }
- .withholding-print-page > .pdf-report-header { top: 0.08in; }
- .withholding-print-page > .pdf-report-footer { bottom: 0.08in; }
+ .withholding-print-page > .pdf-report-header, .withholding-print-page > .pdf-report-footer { position: absolute; display: flex !important; }
  .pdf-print-rendered:has(.withholding-print) .print-preview-active { margin: 0 !important; }
  .pdf-print-rendered:has(.withholding-page-header) > .pdf-report-header, .pdf-print-rendered:has(.withholding-page-footer) > .pdf-report-footer { display: none !important; }
 }

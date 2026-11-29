@@ -7,7 +7,6 @@
 	import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
 	import type { FormDefinition } from '$lib/forms';
 	import { getReturnPeriod, getReturnTin } from '$lib/forms/form-runtime';
-	import { getReturnPrintPaperSize } from '$lib/printing/profiles';
 	import { normalizeTinParts, type TaxpayerProfile } from '$lib/profiles/profile';
 	import { settings } from '$lib/settings.svelte';
 	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, type PdfExportProgress } from '$lib/tauri/pdf-export';
@@ -33,7 +32,7 @@
 		busy = true;
 		const job = { id: crypto.randomUUID(), submitted: false, canceled: false };
 		pdfJob = job;
-		const paperSize = getReturnPrintPaperSize(definition.code, settings.prefs.paperSize);
+		const paperSize = settings.prefs.paperSize;
 		try {
 			const suggestedFilename = buildPdfExportFilename({ tin: normalizeTinParts(getReturnTin(definition.code, values, profile)), formCode: definition.code,
 				period: getReturnPeriod(definition.code, values) });

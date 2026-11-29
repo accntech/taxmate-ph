@@ -129,8 +129,8 @@ ${arimoFontFaceCss}
 			.pdf-report-footer {
 				display: flex;
 				position: fixed;
-				left: 0.45in;
-				right: 0.45in;
+				/* The print area already starts inside the paper profile's margins. */
+				inset-inline: 0;
 				justify-content: space-between;
 				color: #000;
 				font-family: 'Times New Roman', Times, serif;
@@ -140,11 +140,11 @@ ${arimoFontFaceCss}
 			}
 
 			.pdf-report-header {
-				top: 0.08in;
+				top: 0;
 			}
 
 			.pdf-report-footer {
-				bottom: 0.08in;
+				bottom: 0;
 				gap: 0.2in;
 			}
 
@@ -155,12 +155,6 @@ ${arimoFontFaceCss}
 				overflow: hidden;
 				text-overflow: ellipsis;
 				white-space: nowrap;
-			}
-
-			.pdf-print-rendered .pdf-radio-vector {
-				scale: var(--pdf-radio-horizontal-scale, 1) 1;
-				transform-origin: center;
-				transform-box: fill-box;
 			}
 
 			.pdf-form-border {
@@ -191,8 +185,8 @@ ${arimoFontFaceCss}
 				inset-block: calc(55px * var(--legacy-print-scale)) 0;
 			}
 
-			/* Chromium rounds the portrait A4 print origin one CSS pixel right. */
-			html[data-paper-size='a4'] :is(.legacy-container, .withholding-print-page:not([data-print-orientation='landscape'])):has(> .pdf-form-border) {
+			/* Chromium rounds the A4 legacy print origin one CSS pixel right. */
+			html[data-paper-size='a4'] .legacy-container:has(> .pdf-form-border) {
 				left: -1px;
 			}
 		}

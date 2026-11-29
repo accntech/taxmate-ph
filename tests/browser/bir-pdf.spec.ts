@@ -9,6 +9,7 @@ const cases = [
 	{ status: 'Draft', paperSize: 'long' },
 	{ status: 'Draft', paperSize: 'letter' },
 	{ status: 'Draft', paperSize: 'a4' },
+	{ status: 'Draft', paperSize: 'legal' },
 	{ status: 'Final', paperSize: 'long' },
 	{ status: 'Submitted', paperSize: 'long' },
 	{ status: 'For resubmission', paperSize: 'long' }
@@ -58,7 +59,8 @@ for (const { status, paperSize } of cases) {
 		const paperInset = paperSize === 'a4' ? 10 / 25.4 : 0.45;
 		const paperWidth = paperSize === 'a4' ? 210 / 25.4 : 8.5;
 		await page.setViewportSize({ width: Math.round((paperWidth - 2 * paperInset) * 96), height: 960 });
-		await page.setContent(request.html);
+		const source = 'file:///sample-return.html';
+		await page.setContent(request.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', source));
 		await page.emulateMedia({ media: 'print' });
 		await page.evaluate(() => document.fonts.ready);
 		const sideMargins = await page.locator('.legacy-root-table').evaluate(table => {
@@ -67,7 +69,7 @@ for (const { status, paperSize } of cases) {
 			return [box.left - pageArea.left, pageArea.right - box.right];
 		});
 		expect(Math.abs(sideMargins[0] - sideMargins[1]), JSON.stringify(sideMargins)).toBeLessThan(1);
-		expect(Math.abs(sideMargins[0] - (1.4 - paperInset) * 96)).toBeLessThan(1);
+		expect(Math.min(...sideMargins)).toBeGreaterThanOrEqual(-0.5);
 		await expect(page.locator('.pdf-form-border')).toBeVisible();
 		const watermark = page.locator('.pdf-draft-watermark');
 		await expect(watermark).toHaveCount(status === 'Draft' ? 1 : 0);
@@ -77,7 +79,8 @@ for (const { status, paperSize } of cases) {
 		}
 		const pdf = await page.pdf({ path: captureTestPdfs ? testInfo.outputPath('1601eq.pdf') : undefined,
 			preferCSSPageSize: true, printBackground: true });
-		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', '-'], { input: pdf });
+		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', '-', paperSize], { input: pdf });
+		execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paperSize, source], { input: pdf });
 		if (captureTestPdfs) {
 			await page.screenshot({ path: testInfo.outputPath('1601eq.png'), fullPage: true });
 		}

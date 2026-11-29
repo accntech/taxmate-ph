@@ -526,16 +526,18 @@ for (const [code, printedPages, savedValues] of printCases) {
 			return [border.left - page.left, page.right - border.right];
 		}));
 		if (sideMargins.length) {
-			expect(Math.max(...sideMargins) - Math.min(...sideMargins), JSON.stringify(sideMargins)).toBeLessThan(1);
-			const paperInset = code.includes('v2018') ? 0.45 : 10 / 25.4;
-			expect(Math.abs(sideMargins[0] - (1.4 - paperInset) * 96)).toBeLessThan(1);
+			for (let index = 0; index < sideMargins.length; index += 2) {
+				const [left, right] = sideMargins.slice(index, index + 2);
+				expect(Math.abs(left - right)).toBeLessThan(1);
+				expect(Math.min(left, right)).toBeGreaterThanOrEqual(-0.5);
+			}
 		}
 		await expect(output.locator('.pdf-form-border')).toHaveCount(printedPages);
 		await expect(output.locator('.withholding-page-header')).toHaveCount(printedPages);
 		await expect(output.locator('.withholding-page-footer')).toHaveCount(printedPages);
 		const pdfPath = info.outputPath(`${code}.pdf`);
 		await output.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
-		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath]);
+		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath, code.includes('v2018') ? 'legal' : 'a4']);
 		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
 		const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(printedPages), pdfPath], { encoding: 'utf8' });
 		expect(geometry).toMatch(new RegExp(`^Pages:\\s+${printedPages}$`, 'm'));
