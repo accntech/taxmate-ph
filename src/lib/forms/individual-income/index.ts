@@ -3,8 +3,9 @@ import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, regist
 import { isPackagedRdoCode } from '../../profiles/rdo-codes';
 import type { FormDefinition, FormField } from '..';
 import { philippineCalendarDate } from '../filing-calendar';
-import { annualAmountField, annualFieldApplies, calculateAnnual, legacy1701Filing, validateAnnual } from './annual';
+import { annualAmountField, annualFieldApplies, calculateAnnual, legacy1701Filing, legacy1701FirstYear, validateAnnual } from './annual';
 import { isRevisedActivityFieldId, revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivityRegimeId, revisedActivitySlots, revisedActivityTemplateId, usesRevisedActivityAttachments } from './annual-2018-activities';
+import { juneActivityCountId, juneActivityFieldId, juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, juneActivitySuffix, juneActivityTemplateId } from './annual-june-activities';
 import { compensationAmountField, calculateCompensation, validateCompensation, isLegacy1700ContactValid, legacy1700DependentClaim, legacy1700FirstYear, legacy1700LastYear, revised1700EmployerAssignment, revised1700EmployerHasEntry, revised1700EmployerRows, revised1700FieldApplies } from './compensation';
 import { quarterlyAmountField, calculateQuarterly, quarterlyIncomeFieldApplies, validateQuarterly } from './quarterly';
 import { incomeEditorFields } from './editor-layout';
@@ -209,7 +210,8 @@ function incomeAmountFields(form: IncomeForm): ReadonlySet<string> {
 }
 
 export function isIncomeAmount(form: IncomeForm, id: string): boolean {
-	return incomeAmountFields(form).has(form.code === '1701v2018' ? revisedActivityTemplateId(id) : id) ||
+	return incomeAmountFields(form).has(form.code === '1701v2018' ? revisedActivityTemplateId(id) :
+		form.code === '1701' ? juneActivityTemplateId(id) : id) ||
 		(form.code === '1701A' && /^frm1701A:txtmodalPartIV[AB]_\d+C[23]$/.test(id));
 }
 
@@ -251,6 +253,14 @@ export function incomeCalculatedFields(form: IncomeForm, values: Values): Set<st
 				if (key in values) selectors[key] = values[key];
 			}
 		}
+		if (form.code === '1701') {
+			for (const { slot, regime } of juneActivitySlots(values, incomeIncludesSpouse(form.code, values))) {
+				selectors[juneActivityFieldId(juneActivityRegimeId, slot)] = regime;
+			}
+			for (const [id, value] of Object.entries(values)) {
+				if (value.startsWith('Removed') && juneActivityTemplateId(id) === juneActivityRegimeId) selectors[id] = value;
+			}
+		}
 		calculateAnnual(form.code, selectors, fields);
 		if (form.pagesFiledField) fields.add(form.pagesFiledField);
 		return fields;
@@ -289,10 +299,10 @@ export function hasActivityAttachment(form: IncomeForm, values: Values): boolean
 }
 
 export function incomePaymentFieldIds(code: string): Set<string> {
+	if (code === '1701') return new Set();
 	const fields = importedFields[code as IncomeCode];
 	return new Set(fields.filter(field =>
-		/^part\s+[ivx]+\s*-\s*details of payment$/i.test(field.section) ||
-		(code === '1701' && /^frm1701:txtPg1Pt3I(?:38|39|40)/.test(field.id))
+		/^part\s+[ivx]+\s*-\s*details of payment$/i.test(field.section)
 	).map(field => field.id));
 }
 
@@ -355,6 +365,19 @@ export function incomeOutputValues(form: IncomeForm, values: Values): Values {
 		const applies = form.code === '1701' || form.code === '1701v2018' ? annualFieldApplies : shortAnnualFieldApplies;
 		for (const id of Object.keys(values)) if (!applies(form.code, id, values)) omitted.add(id);
 	}
+	if (form.code === '1701') {
+		const joint = incomeIncludesSpouse(form.code, values);
+		const activityFields = incomeEditorFields(form).filter(field => field.page.endsWith('TYPE'));
+		const templateIds = new Set(activityFields.map(field => field.id));
+		const slots = juneActivitySlots(values, joint);
+		const active = new Set(slots.flatMap(({ slot, regime }) => activityFields.flatMap(field => {
+			if (field.person && !juneActivityFilerApplies(values, joint, field.person === 'spouse' ? 'C2' : 'C1', regime)) return [];
+			return [juneActivityFieldId(field.id, slot)];
+		})));
+		for (const field of Object.keys(values)) {
+			if (templateIds.has(juneActivityTemplateId(field)) && !active.has(field)) omitted.add(field);
+		}
+	}
 	if (form.code === '1701v2018') {
 		const joint = incomeIncludesSpouse(form.code, values);
 		const activeKeys = new Set<string>();
@@ -379,6 +402,32 @@ export function incomeOutputValues(form: IncomeForm, values: Values): Values {
 	return Object.fromEntries(Object.entries(output).filter(([id]) => !omitted.has(id)));
 }
 
+export function exportJuneActivityFields(form: IncomeForm, draft: Values, output: Values): Values {
+	const joint = incomeIncludesSpouse(form.code, draft);
+	const slots = juneActivitySlots(draft, joint);
+	const fields = incomeEditorFields(form).filter(field => field.page.endsWith('TYPE'));
+	const templates = new Set(fields.map(field => field.id));
+	const exported = Object.fromEntries(Object.entries(output).filter(([id]) =>
+		juneActivityTemplateId(id) === id && !templates.has(id)));
+	const counts = { Exempt: 0, SpecialRate: 0 };
+	for (const { slot, regime } of slots) {
+		const suffix = juneActivitySuffix(regime) + ++counts[regime];
+		exported[juneActivityFieldId(juneActivityRegimeId, suffix)] = regime;
+		for (const field of fields) {
+			if (field.id === juneActivityRegimeId) continue;
+			const source = juneActivityFieldId(field.id, slot);
+			let value = output[source];
+			if (value === undefined && /Pg[1-5]m(?:TIN[1-4]|BranchCode|RegisteredName)TYPE$/.test(field.id)) {
+				value = draft[field.id];
+			}
+			if (value !== undefined) exported[juneActivityFieldId(field.id, suffix)] = value;
+		}
+	}
+	exported[juneActivityCountId] = `EX${counts.Exempt},SP${counts.SpecialRate}`;
+	exported[form.pagesFiledField!] = String(12 + 5 * slots.length);
+	return exported;
+}
+
 export function validateIndividualIncome(form: IncomeForm, values: Values): Values {
 	const errors = rules[form.code as IncomeCode].validate(form.code, roundIncomeAmounts(form, values), values);
 	const filing = annualFilingFields[form.code];
@@ -390,7 +439,7 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 	const { minYear, maxYear } = incomeFilingYearBounds(form);
 	if (!/^\d{4}$/.test(year) || Number(year) < minYear || Number(year) > maxYear) {
 		errors[form.year] = form.code === '1700' ? `Enter a filing year from ${minYear} to ${maxYear}.` :
-			['1701', '1701Q'].includes(form.code) ? 'Select a filing year through 2017 for this revision.' : `Enter a filing year from ${minYear} through ${maxYear}.`;
+			form.code === '1701Q' ? 'Select a filing year through 2017 for this revision.' : `Enter a filing year from ${minYear} through ${maxYear}.`;
 	}
 	const tin = ['tin1', 'tin2', 'tin3'].map(key => values[form.identity[key as ProfileKey]!] ?? '');
 	if (!tin.every(part => /^\d{3}$/.test(part)) || tin.join('') === '000000000') errors[form.identity.tin1!] = 'Enter a valid nine-digit TIN.';
@@ -440,7 +489,8 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 
 export function incomeFilingYearBounds(form: IncomeForm) {
 	if (form.code === '1700') return { minYear: legacy1700FirstYear, maxYear: legacy1700LastYear };
-	if (['1701', '1701Q'].includes(form.code)) return { minYear: 1900, maxYear: legacy1700LastYear };
+	if (form.code === '1701') return { minYear: legacy1701FirstYear, maxYear: legacy1700LastYear };
+	if (form.code === '1701Q') return { minYear: 1900, maxYear: legacy1700LastYear };
 	const currentYear = form.code === '1701MS' || form.code === '1701Qv2018'
 		? philippineCalendarDate().year : new Date().getFullYear();
 	return { minYear: form.code === '1701MS' ? first1701MSYear : firstRevisedIncomeYear, maxYear: currentYear };

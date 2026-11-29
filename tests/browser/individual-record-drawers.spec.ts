@@ -60,7 +60,7 @@ test('1701 Schedule 5 manages non-operating income in a drawer and totals each f
 test('numbered employers use one list and draft changes commit through the drawer', async ({ page }, info) => {
 	await seedWorkspace(page, 'dark', 'loaded', { taxpayerClassification: 'I', civilStatus: 'Single' }, [{
 		id: 'numbered-employer', taxpayerId, formCode: '1700v2018', returnPeriod: '2025', status: 'Draft', finalFlag: '0', updatedAt: 1794441600000,
-		values: { 'frm1700:txtPg1I1Year': '2025', 'frm1700:txtPg2I1PartVIEmployerName1': 'First employer', 'frm1700:txtPg2ISched1c_1REG': '100000', 'frm1700:txtPg2I1PartVIEmployerTIN1': '111', 'frm1700:txtPg2I1PartVIEmployerTIN2': '222', 'frm1700:txtPg2I1PartVIEmployerTIN3': '333', 'frm1700:txtPg2I1PartVIEmployerBranchCode': '00000' }
+		values: { 'frm1700:txtPg1I1Year': '2025', 'frm1700:txtPg2I1PartVIEmployerName1': 'First employer', 'frm1700:txtPg2ISched1c_1REG': '100000', 'frm1700:txtPg2I1PartVIEmployerTIN1': '111', 'frm1700:txtPg2I1PartVIEmployerTIN2': '222', 'frm1700:txtPg2I1PartVIEmployerTIN3': '339', 'frm1700:txtPg2I1PartVIEmployerBranchCode': '00000' }
 	}]);
 	await page.goto(`${base}/1700v2018?return=numbered-employer`);
 	await goToReturnPage(page, 2);

@@ -22,6 +22,7 @@ export function renderLegacy1701Print(root: ParentNode, controls: ParentNode): v
 			: control.value.trim()
 	]));
 	const read = (id: string) => printed.get(id) ?? '';
+	printed.set('txtPg1Pt2I33PagesFilled', String(controls.querySelectorAll('[data-income-page]').length));
 	const lastName = read('txtPg1Pt1I8TaxFiler');
 	printed.set('txtPg1Pt1I8TaxFiler', [lastName, read('txtPg1Pt1I8TaxFilerFirstName'), read('txtPg1Pt1I8TaxFilerMiddleName')].filter(Boolean).join(' '));
 	printed.set('ddlPg1Pt1I6RDOCode', read('hdnPg1Pt1I6RDOCode'));

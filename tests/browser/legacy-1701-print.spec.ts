@@ -29,7 +29,7 @@ for (const [code, branchId] of [
 	});
 }
 
-test('June 2013 Form 1701 uses the active HTA artwork and prints entered values', async ({ page, context }) => {
+test('June 2013 Form 1701 uses the active HTA artwork and prints entered values', async ({ page, context }, info) => {
 	await page.route('**/__legacy-1701-print-test', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
 	await page.goto('/__legacy-1701-print-test');
 	const html = await page.evaluate(async () => {
@@ -46,7 +46,14 @@ test('June 2013 Form 1701 uses the active HTA artwork and prints entered values'
 		});
 		return buildReturnReport(getFormDefinition('1701'), {
 			...values, [form.year]: '2017', 'frm1701:rdoPg1Pt1I4ATC': 'Business',
-			'frm1701:txtPg5Sc1I1NameOfEmp': 'Sample Employer', 'frm1701:txtPg1Pt3I38CashDrawee': 'PAY01'
+			'frm1701:txtPg5Sc1I1NameOfEmp': 'Sample Employer',
+			'frm1701:txtPg1Pt3I38CashDrawee': 'PAY01', 'frm1701:txtPg1Pt3I38CashNumber': '0013801',
+			'frm1701:txtPg1Pt3I38CashMonth': '2018-04-01', 'frm1701:txtPg1Pt3I38CashAmount': '2381',
+			'frm1701:txtPg1Pt3I39CheckDrawee': 'PAY02', 'frm1701:txtPg1Pt3I39CheckNumber': '0013902',
+			'frm1701:txtPg1Pt3I39CheckMonth': '04/02/2018', 'frm1701:txtPg1Pt3I39CheckAmount': '3392',
+			'frm1701:txtPg1Pt3I40OtherDetailName': 'Voucher', 'frm1701:txtPg1Pt3I40OtherDrawee': 'PAY03',
+			'frm1701:txtPg1Pt3I40OtherNumber': '0014003', 'frm1701:txtPg1Pt3I40OtherMonth': '04/03/2018',
+			'frm1701:txtPg1Pt3I40OtherAmount': '4403'
 		}, 'Draft', 'a4');
 	});
 	const print = await context.newPage();
@@ -62,7 +69,7 @@ test('June 2013 Form 1701 uses the active HTA artwork and prints entered values'
 	await expect(print.locator('[data-legacy-print-id="ddlPg1Pt1I6RDOCode"]')).toHaveText('047');
 	await expect(print.locator('[data-legacy-print-id="txtPg1Pt1I5TIN4"]')).toHaveText('0008');
 	await expect(print.locator('[data-legacy-print-id="ddlPg11Sc12AI12KindPSCSC1"]')).toBeEmpty();
-	const pdf = await print.pdf({ preferCSSPageSize: true, printBackground: true });
+	const pdf = await print.pdf({ path: info.outputPath('1701-payments.pdf'), preferCSSPageSize: true, printBackground: true });
 	const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: pdf }).toString();
 	const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', '12', '-'], { input: pdf }).toString();
 	function pageSize(pageNumber: number): [number, number] {
@@ -78,7 +85,23 @@ test('June 2013 Form 1701 uses the active HTA artwork and prints entered values'
 	expect(text).toContain('SANTOS ADVISORY');
 	expect(text).toContain('6920');
 	expect(text).toContain('SAMPLE EMPLOYER');
-	expect(text).not.toContain('PAY01');
+	const firstPage = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', '-', '-'], { input: pdf }).toString();
+	for (const [id, bank, number, day, amount] of [
+		['38Cash', 'PAY01', '0013801', '01', '2,381'],
+		['39Check', 'PAY02', '0013902', '02', '3,392'],
+		['40Other', 'PAY03', '0014003', '03', '4,403']
+	]) {
+		const slot = (name: string) => print.locator(`[data-legacy-print-id="txtPg1Pt3I${id}${name}"]`);
+		await expect(slot('Drawee')).toHaveText(bank);
+		await expect(slot('Number')).toHaveText(number);
+		await expect(slot('MonthM')).toHaveText('04');
+		await expect(slot('MonthD')).toHaveText(day);
+		await expect(slot('MonthY')).toHaveText('2018');
+		await expect(slot('Amount')).toHaveText(amount);
+		const printedRow = firstPage.split('\n').find(line => line.includes(bank)) ?? '';
+		expect(printedRow.replace(/\s+/g, '')).toContain(`${bank}${number}04${day}2018${amount}`);
+	}
+	expect(firstPage).toContain('VOUCHER');
 });
 
 test('Form 1701-MS does not let the side-by-side tax tables shrink the form', async ({ page, context }) => {

@@ -6,10 +6,11 @@
 	import { calculateIndividualIncome, incomeAmountDecimals, validateIndividualIncome, type IncomeForm } from '.';
 	import { incomeChoiceLabel, type IncomeEditorField } from './editor-layout';
 	import { revised1700FieldApplies } from './compensation';
+	import { juneActivityFieldId } from './annual-june-activities';
 
 	type Record = { key: string; item?: string; fields: IncomeEditorField[] };
 	type Values = { [id: string]: string };
-	let { title, singular = 'item', records, form, values, calculated, computed, errors = {}, onvaluechange,
+	let { title, singular = 'item', records, form, values, calculated, computed, errors = {}, onvaluechange, activitySlot,
 		includesSpouse = false }: {
 		title: string;
 		singular?: string;
@@ -21,6 +22,7 @@
 		errors?: Values;
 		onvaluechange: (patch: Values) => void;
 		includesSpouse?: boolean;
+		activitySlot?: string;
 	} = $props();
 
 	let editing = $state.raw<Record>();
@@ -38,27 +40,32 @@
 	const available = $derived(entered.length < limit ? records.find(record => !entered.includes(record)) : undefined);
 	const source = $derived(editing ? { ...calculated, ...draft } : calculated);
 
+	function storageId(id: string) {
+		return activitySlot ? juneActivityFieldId(id, activitySlot) : id;
+	}
+
 	function editable(record: Record) {
-		return record.fields.filter(field => !computed.has(field.id));
+		return record.fields.filter(field => !computed.has(storageId(field.id)));
 	}
 
 	function hasEntry(record: Record) {
 		return editable(record).some(field => {
-			const value = values[field.id]?.trim();
-			return !!errors[field.id] || !/Income earner/.test(field.label) && !!value && value !== form.defaults[field.id] &&
+			const id = storageId(field.id);
+			const value = values[id]?.trim();
+			return !!errors[id] || !/Income earner/.test(field.label) && !!value && value !== form.defaults[field.id] &&
 				(field.kind !== 'money' || Number(value.replaceAll(',', '')) !== 0);
 		});
 	}
 
 	function label(record: Record) {
 		const fields = record.fields.filter(field => visible(field, record));
-		const name = fields.find(field => /employer name|last name|property description|description|specify|particular|amortiz|other exempt income/i.test(field.label) && values[field.id]?.trim());
+		const name = fields.find(field => /employer name|last name|property description|description|specify|particular|amortiz|other exempt income/i.test(field.label) && values[storageId(field.id)]?.trim());
 		if (name) {
 			const first = /last name/i.test(name.label) && fields.find(field => /first name/i.test(field.label));
-			return [values[name.id], first && values[first.id]].filter(Boolean).join(', ');
+			return [values[storageId(name.id)], first && values[storageId(first.id)]].filter(Boolean).join(', ');
 		}
-		const description = fields.find(field => field.kind === 'text' && !/\bTIN\b|branch|date|number|name continuation/i.test(field.label) && values[field.id]?.trim());
-		return description && values[description.id]?.trim() || `${singular[0].toUpperCase() + singular.slice(1)} ${record.item ?? ''}`.trim();
+		const description = fields.find(field => field.kind === 'text' && !/\bTIN\b|branch|date|number|name continuation/i.test(field.label) && values[storageId(field.id)]?.trim());
+		return description && values[storageId(description.id)]?.trim() || `${singular[0].toUpperCase() + singular.slice(1)} ${record.item ?? ''}`.trim();
 	}
 
 	function tinParts(field: IncomeEditorField, record: Record) {
@@ -95,7 +102,7 @@
 		if (tin) focusId = tin.id;
 		adding = isNew;
 		draftErrors = {};
-		draft = Object.fromEntries(editable(record).map(field => [field.id, calculated[field.id] ?? form.defaults[field.id] ?? '']));
+		draft = Object.fromEntries(editable(record).map(field => [field.id, calculated[storageId(field.id)] ?? form.defaults[field.id] ?? '']));
 		for (const field of editable(record)) {
 			const options = choices(field);
 			if (field.kind === 'radio' && /Income earner/.test(field.label) && options.length === 1 && !draft[field.id]) draft[field.id] = options[0].value;
@@ -119,8 +126,10 @@
 
 	async function save() {
 		if (!editing || (adding && editing.key !== available?.key)) return;
-		const result = validateIndividualIncome(form, calculateIndividualIncome(form, { ...values, ...draft }));
-		draftErrors = Object.fromEntries(editable(editing).filter(field => visible(field, editing!) && result[field.id]).map(field => [field.id, result[field.id]]));
+		const patch = Object.fromEntries(Object.entries(draft).map(([id, value]) => [storageId(id), value]));
+		const result = validateIndividualIncome(form, calculateIndividualIncome(form, { ...values, ...patch }));
+		draftErrors = Object.fromEntries(editable(editing).filter(field => visible(field, editing!) && result[storageId(field.id)])
+			.map(field => [field.id, result[storageId(field.id)]]));
 		if (adding && !editable(editing).some(field => !/Income earner/.test(field.label) && draft[field.id]?.trim() && draft[field.id] !== form.defaults[field.id] && (field.kind !== 'money' || Number(draft[field.id].replaceAll(',', '')) !== 0))) {
 			const first = editable(editing).find(field => field.kind === 'text') ?? editable(editing)[0];
 			if (first) draftErrors[first.id] = `Enter the ${singular} details.`;
@@ -130,13 +139,13 @@
 			return;
 		}
 		removed = undefined;
-		onvaluechange(draft);
+		onvaluechange(patch);
 		await close();
 	}
 
 	async function remove() {
 		if (!editing) return;
-		const patch = Object.fromEntries(editable(editing).map(field => [field.id, form.defaults[field.id] ?? '']));
+		const patch = Object.fromEntries(editable(editing).map(field => [storageId(field.id), form.defaults[field.id] ?? '']));
 		removed = {
 			key: editing.key, source: values, patch,
 			previous: Object.fromEntries(Object.keys(patch).map(id => [id, values[id] ?? '']))

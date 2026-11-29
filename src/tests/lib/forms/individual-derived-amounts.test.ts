@@ -71,9 +71,9 @@ describe('marked and carried individual income amounts', () => {
 			txtPg2mScDI4LessSalesReturnsC1TYPE: '100'
 		});
 		expect(result).toMatchObject({
-			'frm1701:txtPg2mScDI3TotalSalesC1TYPE': '1200.00',
-			'frm1701:txtPg2mScDI5NetSalesC1TYPE': '1100.00',
-			'frm1701:txtPg1mScBI1NetSalesC1TYPE': '1100.00',
+			'frm1701:txtPg2mScDI3TotalSalesC1SP1': '1200.00',
+			'frm1701:txtPg2mScDI5NetSalesC1SP1': '1100.00',
+			'frm1701:txtPg1mScBI1NetSalesC1SP1': '1100.00',
 			'frm1701:txtPg12Pt9I1SalesC2': '1100.00'
 		});
 	});

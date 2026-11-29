@@ -11,6 +11,7 @@
 	import { corporateFieldLabel } from '$lib/forms/corporate-income';
 	import type BusinessTaxEditor from '$lib/forms/business-tax/business-tax-editor.svelte';
 	import type CorporateEditor from '$lib/forms/corporate-income/corporate-editor.svelte';
+	import type IncomeEditor from '$lib/forms/individual-income/income-editor.svelte';
 	import type WithholdingEditor from '$lib/forms/withholding-editor.svelte';
 	import { selectReturnEditor } from '$lib/forms/return-editor-selection';
 	import FormSkeleton from '$lib/forms/form-skeleton.svelte';
@@ -18,6 +19,8 @@
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import ReturnErrors from '$lib/forms/return-errors.svelte';
 	import ReturnTaxpayerInformation from '$lib/forms/return-taxpayer-information.svelte';
+	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
+	import { june1701AuditorTinId } from '$lib/forms/individual-income/annual-june-auditor';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { Badge, Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -34,6 +37,7 @@
 	let pendingExit = $state.raw<(() => void) | null>(null);
 	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
+	let incomeEditor = $state<ReturnType<typeof IncomeEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
 	// Keep the editor mounted when navigation changes only the return page.
 	const formCode = $derived(params.formCode);
@@ -136,12 +140,15 @@
 			recordError = 'Choose a saved form from this taxpayer’s forms list, or create a new form there.';
 		} else {
 			recordError = workspace.openReturn(record.id) ? '' : workspace.statusMessage;
-			if (!recordError && !readOnly && page.url.searchParams.get('validate') === 'true') workspace.validateReturn({ applyCalculations: false });
+			if (!recordError && !readOnly && page.url.searchParams.get('validate') === 'true') {
+				workspace.validateReturn({ applyCalculations: false, showFilingNotice: false });
+			}
 		}
 	}
 	function validate() {
 		if (busy || readOnly || !workspace.selectedForm) return;
 		const passed = workspace.validateReturn({ applyCalculations: false });
+		if (workspace.june1701CpaNoticeOpen) return;
 		workspace.statusMessage = passed ? 'Return passed validation.' : 'Correct the highlighted fields and validate again.';
 		if (passed) toast.success(workspace.statusMessage);
 	}
@@ -223,7 +230,7 @@
 						<legend class={stylex.attrs(styles.visuallyHidden).class}>BIR form details</legend>
 						{#if editor?.kind === 'income'}
 							{#key editor.form.code}
-									<editor.Component form={editor.form} profile={workspace.profile} values={workspace.formValues} errors={workspace.validationErrors} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
+									<editor.Component bind:this={incomeEditor} form={editor.form} profile={workspace.profile} values={workspace.formValues} errors={workspace.validationErrors} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
 						{:else if editor?.kind === 'business-tax'}
 							{#key `${params.formCode}:${recordId ?? ''}`}
@@ -299,6 +306,9 @@
 		<Button variant="danger" onclick={discardAndLeave}>Discard changes</Button>
 	{/snippet}
 </Dialog>
+{#if formCode === '1701'}
+	<June1701CpaNotice onacknowledge={() => { void incomeEditor?.revealField(june1701AuditorTinId); }} />
+{/if}
 <Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 

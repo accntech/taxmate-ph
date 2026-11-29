@@ -4,10 +4,15 @@ import { incomeIncludesSpouse } from "./profile-fields";
 import { revisedActivityCountId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivitySlots, usesRevisedActivityAttachments } from "./annual-2018-activities";
 import { calculateJuneActivities, calculateRevisedActivities } from "./annual-activity-calculations";
 import { calculateJuneConsolidation, calculateJuneReconciliation, calculateJuneSupplementalIncome } from "./annual-june-schedules";
+import { juneActivityFilerApplies, validateJuneActivities } from "./annual-june-activities";
+import { validateJuneAuditor } from "./annual-june-auditor";
+import { validateJune1701Payments } from "./annual-1701-payment";
+import { hasValidLegacyTinChecksum } from "./legacy-tin-check";
 
 type Values = Record<string, string>;
 const prefix = "frm1701:";
 const id = (name: string) => prefix + name;
+export const legacy1701FirstYear = 2013;
 const isChecked = (value: string) => ["Y", "true", "1", "on"].includes(value);
 const number = (value: string | undefined) => {
   const cleaned = (value ?? "").replace(/,/g, "").trim().replace(/%$/, "");
@@ -366,14 +371,7 @@ export function calculateAnnual(code: string, values: Values, computed?: Set<str
     return result;
   }
   calculateJuneSupplementalIncome(worksheet);
-  const attachmentRegime = selected("rdoPg1mTaxRegimeTYPE");
-  const attachmentActive = (person: "taxpayer" | "spouse", regime: string) => {
-    const special = regime === "SpecialRate";
-    return person === "taxpayer"
-      ? selected(special ? "rdoPg1Pt1I23IncomeSpecial" : "rdoPg1Pt1I22IncomeExempt") === "Yes"
-      : joint && selected(special ? "rdoPg4Pt7I108YesNo" : "rdoPg4Pt7I107YesNo") === "Yes";
-  };
-  calculateJuneActivities(worksheet, attachmentRegime, attachmentActive, selected, (base) => tax(base, 2017, true));
+  calculateJuneActivities(worksheet, values, joint, selected, (base) => tax(base, 2017, true));
   const employerRows = legacyEmployerRows.map(legacyEmployer).filter(({ gross, withheld }) =>
     Object.hasOwn(values, id(gross)) || Object.hasOwn(values, id(withheld)),
   );
@@ -666,9 +664,9 @@ export function calculateAnnual(code: string, values: Values, computed?: Set<str
     const specialRegime = column === "C1" ? "C2" : "C6";
     const exemptRegime = column === "C1" ? "C3" : "C7";
     for (const [target, source, regime, applies] of [
-      [p3(69, "SpecialRate"), "18TotalIncome", specialRegime, attachmentActive(column === "C1" ? "taxpayer" : "spouse", "SpecialRate")],
-      [p3(74, "Special"), "19TotalTaxCredits", specialRegime, attachmentActive(column === "C1" ? "taxpayer" : "spouse", "SpecialRate")],
-      [p3(75, "Exempt"), "19TotalTaxCredits", exemptRegime, attachmentActive(column === "C1" ? "taxpayer" : "spouse", "Exempt")],
+      [p3(69, "SpecialRate"), "18TotalIncome", specialRegime, juneActivityFilerApplies(values, joint, column === "C1" ? "C1" : "C2", "SpecialRate")],
+      [p3(74, "Special"), "19TotalTaxCredits", specialRegime, juneActivityFilerApplies(values, joint, column === "C1" ? "C1" : "C2", "SpecialRate")],
+      [p3(75, "Exempt"), "19TotalTaxCredits", exemptRegime, juneActivityFilerApplies(values, joint, column === "C1" ? "C1" : "C2", "Exempt")],
     ] as const) {
       computed?.add(id(target));
       if (applies) copy(target, `txtPg12Pt9I${source}${regime}`);
@@ -777,18 +775,28 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
   const require = (name: string, label: string) => {
     if (!value(name)) errors[id(name)] = `Enter ${label}.`;
   };
+  const validateSpouseTin = (prefix: string) => {
+    const parts = [1, 2, 3].map(index => prefix + index);
+    const segments = parts.map(value);
+    for (const [index, segment] of segments.entries()) {
+      if (!/^\d{3}$/.test(segment))
+        errors[id(parts[index])] = "Enter a valid spouse TIN segment.";
+    }
+    if (parts.every(part => !errors[id(part)]) && !hasValidLegacyTinChecksum(segments.join("")))
+      errors[id(parts[0])] = "Enter a valid spouse TIN.";
+  };
   const rawYear = value("txtPg1I1Year");
   const year = Number(
     code === "1701" && /^\d{2}$/.test(rawYear) ? "20" + rawYear : rawYear,
   );
   if (
     !(code === "1701" ? /^(\d{2}|\d{4})$/ : /^\d{4}$/).test(rawYear) ||
-    year < (code === "1701" ? 1900 : 2018) ||
+    year < (code === "1701" ? legacy1701FirstYear : 2018) ||
     year > new Date().getFullYear()
   )
     errors[id("txtPg1I1Year")] =
       code === "1701"
-        ? "Enter a valid filing year before 2018."
+        ? "Enter a filing year from 2013 through 2017."
         : "Enter a valid filing year from 2018 onward.";
   if (code === "1701" && year >= 2018)
     errors[id("txtPg1I1Year")] =
@@ -836,9 +844,7 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
         require(name, label);
       if (value("rdoPg2I8ForeignTaxCredits") === "Yes")
         require("txtPg2I9ForeignTaxNumber", "the spouse foreign tax number");
-      for (const part of ["TIN1", "TIN2", "TIN3"])
-        if (!/^\d{3}$/.test(value("txtPg2I1" + part)))
-          errors[id("txtPg2I1" + part)] = "Enter a valid spouse TIN segment.";
+      validateSpouseTin("txtPg2I1TIN");
       if (!/^\d{3,5}$/.test(value("txtPg2I1BranchCode")))
         errors[id("txtPg2I1BranchCode")] = "Enter the spouse branch code.";
       if (
@@ -933,6 +939,13 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
       require("rdoPg1Overpayment", "the overpayment disposition");
   } else {
     const joint = incomeIncludesSpouse(code, values);
+    const month = Number(value("ddlPg1I1Month"));
+    if (
+      year === legacy1701FirstYear &&
+      ["Yes", "Y"].includes(value("rdoPg1I3ShortPeriod")) &&
+      month >= 1 && month < 9
+    )
+      errors[id("ddlPg1I1Month")] = "Select September 2013 or a later filing period.";
     for (const [name, label] of [
       ["rdoPg1Pt1I4ATC", "the ATC on Item 4"],
       ["txtPg1Pt1I8TaxFiler", "the taxpayer surname on Item 8"],
@@ -952,9 +965,7 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
         require("rdoPg1Pt1I16FilingStatus", "the filing status on Item 16");
     }
     if (joint) {
-      for (const part of ["TIN1", "TIN2", "TIN3"])
-        if (!/^\d{3}$/.test(value("txtPg4Pt7I95Spouse" + part)))
-          errors[id("txtPg4Pt7I95Spouse" + part)] = "Enter a valid spouse TIN segment.";
+      validateSpouseTin("txtPg4Pt7I95SpouseTIN");
       if (!/^\d{3,5}$/.test(value("txtPg4Pt7I95SpouseTIN4")))
         errors[id("txtPg4Pt7I95SpouseTIN4")] = "Enter the spouse branch code.";
       const spouseRdo = "ddlPg1Pt4I96RDOCode";
@@ -967,22 +978,27 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
           errors[id(earner)] = "Select the taxpayer or spouse for this employer.";
       }
     }
-    if (business)
+    if (business) {
       for (const [name, label] of [
         ["rdoPg1Pt1I7Type", "the filer type on Item 7"],
         ["txtPg1Pt1I9TradeName", "the trade name on Item 9"],
         ["txtPg1Pt1I17Business", "the line of business on Item 17"],
-        ["txtPg1Pt1I18PSIC", "the PSIC on Item 18"],
         ["rdoPg1Pt1I20Deduction", "the deduction method on Item 20"],
         ["rdoPg1Pt1I21Accounting", "the accounting method on Item 21"],
         ["rdoPg1Pt1I22IncomeExempt", "the exempt income election on Item 22"],
         ["rdoPg1Pt1I23IncomeSpecial", "the special rate election on Item 23"],
       ])
         require(name, label);
+      if (!/^\d{4}$/.test(value("txtPg1Pt1I18PSIC")))
+        errors[id("txtPg1Pt1I18PSIC")] = "Enter a four-digit PSIC on Item 18.";
+    }
+    Object.assign(errors, validateJuneActivities(sourceValues, joint), validateJuneAuditor(sourceValues));
     if (n("txtPg1Pt2I29PortionTax") > n("txtPg1Pt2I26IncomeTax") * 0.5)
       errors[id("txtPg3Pt5I79LessPortion")] =
         "Deferred tax cannot exceed 50% of Item 26.";
-    if (n("txtPg1Pt2I32TotalUponFiling") < 0)
+    const payable = n("txtPg1Pt2I32TotalUponFiling");
+    Object.assign(errors, validateJune1701Payments(sourceValues, payable));
+    if (payable < 0)
       require("rdoPg1Pt2Overpayment", "the overpayment disposition");
     const filing = legacy1701Filing;
     const type = values[filing.type];

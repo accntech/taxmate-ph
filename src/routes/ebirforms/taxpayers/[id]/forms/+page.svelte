@@ -14,6 +14,7 @@
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
+	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
 	import { Badge, Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
 	import Menu from '$lib/components/ui/menu/menu.svelte';
 	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
@@ -167,6 +168,7 @@
 				recordNotice = { message: `${description} marked as final.` };
 				return;
 			}
+			if (workspace.june1701CpaNoticeOpen) { recordNotice = null; return; }
 			captureErrors(id);
 		}
 		recordNotice = Object.keys(actionErrors).length
@@ -205,6 +207,7 @@
 		const live = workspace.submissionModeFor(record.formCode) === 'legacy_sftp';
 		submissionNotice = { message: live ? 'Submitting to BIR…' : 'Preparing local package…', error: false };
 		await workspace.submitCurrentReturn();
+		if (workspace.june1701CpaNoticeOpen) { submissionNotice = null; return; }
 		captureErrors(id);
 		submissionNotice = Object.keys(actionErrors).length ? null : {
 			message: workspace.statusMessage,
@@ -400,6 +403,7 @@
 		<Button disabled={reopening || busy || !storageReady} onclick={reopenForm}>{reopening ? 'Reopening…' : 'Reopen as draft'}</Button>
 	{/snippet}
 </Dialog>
+{#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
 <Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 

@@ -12,6 +12,37 @@ const individual: TaxpayerProfile = {
 	taxpayerClassification: 'I'
 };
 
+it.each([
+	['1701', 'frm1701:txtPg4Pt7I95SpouseTIN', 'frm1701:rdoPg1Pt1I16FilingStatus'],
+	['1701v2018', 'frm1701:txtPg2I1TIN', 'frm1701:rdoPg1I18FilingStatus'],
+	['1701A', 'frm1701A:txtSpouseTIN', 'frm1701A:optFilingStatus']
+])('%s validates the active spouse TIN checksum', (code, tin, filing) => {
+	const draft = { [filing]: 'Joint', [tin + '1']: '001', [tin + '2']: '234', [tin + '3']: '563' };
+	expect(validateReturnValues(code, draft)[tin + '1']).toBeUndefined();
+	const invalidTin = { ...draft, [tin + '3']: '564' };
+	expect(validateReturnValues(code, invalidTin)[tin + '1']).toEqual(expect.stringMatching(/TIN/));
+	expect(validateReturnValues(code, { ...invalidTin, [filing]: 'Separate' })[tin + '1']).toBeUndefined();
+});
+
+it('validates 1701-MS full-year and short filing periods against the Philippine calendar', () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(new Date('2026-07-31T16:00:00Z'));
+	try {
+		const yearId = 'frm1701MS:txtYearNo1';
+		const monthId = 'frm1701MS:txtMonthNo1';
+		const periodId = 'frm1701MS:txtReturnPeriod';
+		const errors = (year: string, month: string, period: string) =>
+			validateReturnValues('1701MS', { [yearId]: year, [monthId]: month, [periodId]: period });
+		expect(errors('2026', '12', 'N')[yearId]).toMatch(/completed calendar year/i);
+		expect(errors('2025', '12', 'N')[yearId]).toBeUndefined();
+		expect(errors('2026', '09', 'Y')[monthId]).toMatch(/future/i);
+		expect(errors('2026', '08', 'Y')[monthId]).toBeUndefined();
+		expect(errors('2025', '09', 'Y')[monthId]).toBeUndefined();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 describe.each(codes)('%s taxpayer branch code', (code) => {
 	const form = getIndividualIncomeForm(code)!;
 	const branch = form.identity.branchCode!;

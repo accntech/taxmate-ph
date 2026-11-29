@@ -9,6 +9,7 @@
 	import { glyphs } from '$lib/components/ui/icons';
 	import { annualFilingFields, calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeFilingYear, incomeFilingYearBounds, incomePageApplies, incomePaymentFieldIds, incomeRegisteredNameContinuation, individualIncomePeriod, isShortFilingPeriod, type IncomeForm } from '.';
 	import { isRevisedActivityFieldId, revisedActivityCountId, revisedActivityFieldId, revisedActivityRegimeId, revisedActivitySlots, revisedActivityTemplateId } from './annual-2018-activities';
+	import { juneActivityFieldId, juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, juneActivitySuffix, juneActivityTemplateId } from './annual-june-activities';
 	import { isRevisedActivityRollupField } from './annual-activity-calculations';
 	import { annual1701AScheduleLabels, annual1701ASchedules, incomeChoiceLabel, incomeEditorFields, incomeEditorPageTitle, incomeEditorRowGroups, incomeEditorRows, legacyQuarterlyComputation, type IncomeEditorField } from './editor-layout';
 	import { legacy1700DependentClaim, legacy1700FirstYear, legacy1700IncomeSourceChecked, legacy1700LastYear, revised1700FieldApplies } from './compensation';
@@ -94,6 +95,9 @@
 	const returnPages = $derived(pages.map(id => ({ id, title: incomeEditorPageTitle(form, id) })));
 	const selectedPage = $derived(pages.includes(currentPage) ? currentPage : pages[0]);
 	const guidedAttachment = $derived(form.code === '1701v2018' && !!selectedPage?.includes('m'));
+	const juneAttachment = $derived(form.code === '1701' && !!selectedPage?.includes('m'));
+	const juneActivities = $derived(form.code === '1701' ? juneActivitySlots(values, includesSpouse) : []);
+	const juneActivity = $derived(juneActivities.find(activity => activity.slot === currentActivity) ?? juneActivities[0]);
 	const activitySlots = $derived(form.code === '1701v2018' ? revisedActivitySlots(values) : []);
 	const activeActivity = $derived(activitySlots.includes(currentActivity) ? currentActivity : activitySlots[0] ?? 'TYPE');
 	const activeActivityRegime = $derived(values[revisedActivityFieldId(revisedActivityRegimeId, activeActivity)] ?? '');
@@ -299,6 +303,12 @@
 	}
 
 	function hasScheduleEntry(field: IncomeEditorField) {
+		const juneId = juneActivity ? juneActivityFieldId(field.id, juneActivity.slot) : field.id;
+		if (juneId !== field.id) {
+			const value = values[juneId]?.trim();
+			return !!errors[juneId] || (!!value && !computed.has(juneId) && value !== form.defaults[field.id] &&
+				(field.kind !== 'money' || Number(value.replaceAll(',', '')) !== 0));
+		}
 		if (legacy1700 && /EMPTIN1$/.test(field.id)) {
 			return legacyEmployerTinFields(field.id).some(id => values[id]?.trim() || errors[id]);
 		}
@@ -368,6 +378,12 @@
 
 	function shouldShow(field: IncomeEditorField) {
 		if (field.kind === 'hidden' || paymentFields.has(field.id) || (microSmall && is1701MSOverpaymentField(field.id))) return false;
+		if (form.code === '1701' && field.id === juneActivityRegimeId) return false;
+		if (juneActivity && field.page.endsWith('TYPE')) {
+			if (/ScAI4ISpecialTaxRate/.test(field.id) && juneActivity.regime === 'Exempt') return false;
+			if (field.person && !juneActivityFilerApplies(values, includesSpouse,
+				field.person === 'spouse' ? 'C2' : 'C1', juneActivity.regime)) return false;
+		}
 		if (groupedSpouseTin.slice(1).includes(field.id)) return false;
 		if (legacy1700 && /EMPTIN(?:[23]|BranchCode)$/.test(field.id)) return false;
 		if (legacy1700 && !includesSpouse && /^frm1700:rdoPg2Pt4I[1-3]Employer$/.test(field.id)) {
@@ -533,9 +549,15 @@
 		trigger?.focus({ preventScroll: true });
 	}
 
+	export async function revealField(id: string) {
+		const field = fieldsById.get(id);
+		if (field) await showPage(field.page, id);
+	}
+
 	async function showPage(page: string, fieldId?: string, activity?: string) {
 		if (activity) currentActivity = activity;
-		const templateId = fieldId && form.code === '1701v2018' ? revisedActivityTemplateId(fieldId) : fieldId;
+		const templateId = fieldId && form.code === '1701v2018' ? revisedActivityTemplateId(fieldId) :
+			fieldId && form.code === '1701' ? juneActivityTemplateId(fieldId) : fieldId;
 		if (fieldId && templateId && templateId !== fieldId) currentActivity = fieldId.slice(templateId.length - 'TYPE'.length);
 		fieldId = templateId;
 		const destination = fieldId ? fieldsById.get(fieldId) : undefined;
@@ -586,6 +608,36 @@
 			heading.focus({ preventScroll: true });
 			heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 		}
+	}
+
+	function addJuneActivity() {
+		if (!juneActivity) return;
+		const suffix = juneActivitySuffix(juneActivity.regime);
+		const used = Object.keys(values).flatMap(id => {
+			const slot = juneActivityTemplateId(id) !== id ? id.match(/(?:EX|SP)([1-9]\d*)$/) : null;
+			return slot?.[0].startsWith(suffix) ? [Number(slot[1])] : [];
+		});
+		const last = Math.max(juneActivities.filter(activity => activity.regime === juneActivity?.regime).length, ...used);
+		const next = suffix + (last + 1);
+		const first = juneActivities.find(activity => activity.slot === 'TYPE');
+		const markers = Object.fromEntries(juneActivities.map(activity =>
+			[juneActivityFieldId(juneActivityRegimeId, activity.slot), activity.regime]));
+		onvaluechange({ ...markers, ...(first && { [juneActivityRegimeId]: first.regime }),
+			[juneActivityFieldId(juneActivityRegimeId, next)]: juneActivity.regime });
+		currentActivity = next;
+	}
+
+	function removeJuneActivity() {
+		if (!juneActivity) return;
+		removedActivity = { slot: juneActivity.slot, regime: juneActivity.regime };
+		onvaluechange({ [juneActivityFieldId(juneActivityRegimeId, juneActivity.slot)]: `Removed:${juneActivity.regime}` });
+	}
+
+	function undoJuneActivityRemoval() {
+		if (!removedActivity) return;
+		currentActivity = removedActivity.slot;
+		onvaluechange({ [juneActivityFieldId(juneActivityRegimeId, removedActivity.slot)]: removedActivity.regime });
+		removedActivity = undefined;
 	}
 
 	function addActivity() {
@@ -707,8 +759,17 @@
 		} else onPatch(patch);
 	}
 
+	function updateJuneActivity(patch: Record<string, string>) {
+		const first = juneActivities.find(activity => activity.slot === 'TYPE');
+		onvaluechange({ ...(first && { [juneActivityRegimeId]: first.regime }), ...patch });
+	}
+
 	function setValue(fieldId: string, value: string) {
 		const id = guidedAttachment && isRevisedActivityFieldId(fieldId) ? revisedActivityFieldId(fieldId, activeActivity) : fieldId;
+		if (juneAttachment && juneActivity && fieldId.endsWith('TYPE')) {
+			updateJuneActivity({ [juneActivityFieldId(fieldId, juneActivity.slot)]: value });
+			return;
+		}
 		if (value === values[id]) return;
 		if (legacyQuarterly) {
 			const patch = quarterlyTaxReliefPatch(values, id, value);
@@ -980,7 +1041,9 @@
 					{#if related.length > 1}
 						{#if related[0].key === row.key}
 							<tr data-income-item={row.item} class="record-table-row"><td colspan={1 + displayColumns.length}>
-								<IncomeRecords title={optionalRecordLabel(row)} records={related} {form} {values} {calculated} {computed} {errors} {onvaluechange} {includesSpouse} />
+								<IncomeRecords title={optionalRecordLabel(row)} records={related} {form} {values} {calculated} {computed} {errors}
+									activitySlot={juneAttachment ? juneActivity?.slot : undefined}
+									onvaluechange={juneAttachment ? updateJuneActivity : onvaluechange} {includesSpouse} />
 							</td></tr>
 						{/if}
 					{:else}
@@ -1130,7 +1193,9 @@
 					{:else if related.length > 1}
 						{#if related[0].key === row.key}
 							<tr data-income-item={item} class="record-table-row"><td colspan={2 + people.length}>
-								<IncomeRecords title={optionalRecordLabel(row)} records={related} {form} {values} {calculated} {computed} {errors} {onvaluechange} {includesSpouse} />
+								<IncomeRecords title={optionalRecordLabel(row)} records={related} {form} {values} {calculated} {computed} {errors}
+									activitySlot={juneAttachment ? juneActivity?.slot : undefined}
+									onvaluechange={juneAttachment ? updateJuneActivity : onvaluechange} {includesSpouse} />
 							</td></tr>
 						{/if}
 					{:else}
@@ -1208,7 +1273,8 @@
 
 {#snippet fieldControl(field: IncomeEditorField, column?: string, draft?: { label: string; value: string; error: string; change: (value: string) => void })}
 	{@const { id, kind } = field}
-	{@const valueId = guidedAttachment && isRevisedActivityFieldId(id) ? revisedActivityFieldId(id, activeActivity) : id}
+	{@const valueId = guidedAttachment && isRevisedActivityFieldId(id) ? revisedActivityFieldId(id, activeActivity) :
+		juneAttachment && juneActivity ? juneActivityFieldId(id, juneActivity.slot) : id}
 	{@const fieldLabel = field.label.replace(/^\d+[A-Z]?(?:\/[A-Z])?\s+/, '')}
 	{@const label = legacyAnnual && id === legacy1701Filing.type ? 'Identification type' :
 		id === legacy1701Filing.overpayment || id === revised1701Overpayment ? 'Apply overpayment as' :
@@ -1530,7 +1596,8 @@
 			<ul>
 				{#each Object.entries(errors) as [id, error] (id)}
 					{@const targetId = form.quarter ? id.replace(/Birth(?:Day|Year)$/, 'BirthMonth') : id}
-					{@const target = fieldsById.get(form.code === '1701v2018' ? revisedActivityTemplateId(targetId) : targetId)}
+					{@const target = fieldsById.get(form.code === '1701v2018' ? revisedActivityTemplateId(targetId) :
+						form.code === '1701' ? juneActivityTemplateId(targetId) : targetId)}
 					<li>
 						{#if profileFields.has(id) || summaryIds.has(id) || (id === form.identity.email && !target)}
 							<ButtonLink href={taxpayerHref} variant="ghost" size="sm">{error}</ButtonLink>
@@ -1539,7 +1606,8 @@
 						{:else if shortAnnual && /^frm1701A:txtmodalPartIV[AB](?:Desc_\d+C1|_\d+C[23])$/.test(targetId)}
 							<button type="button" onclick={() => void showPage('2', targetId)}>{error}</button>
 						{:else if target && pages.includes(target.page)}
-							<button type="button" onclick={() => void showPage(target.page, targetId, isRevisedActivityFieldId(targetId) && targetId.endsWith('TYPE') ? 'TYPE' : undefined)}>{error}</button>
+							<button type="button" onclick={() => void showPage(target.page, targetId,
+								targetId.endsWith('TYPE') && (form.code === '1701' || isRevisedActivityFieldId(targetId)) ? 'TYPE' : undefined)}>{error}</button>
 						{:else}
 							{error}
 						{/if}
@@ -1641,6 +1709,21 @@
 			</div>
 		{/if}
 	{/snippet}
+	{#if juneAttachment && juneActivity}
+		<div class="income-activity-controls">
+			<Select label="Activity" value={juneActivity.slot}
+				options={juneActivities.map(activity => {
+					const number = juneActivities.filter(item => item.regime === activity.regime).indexOf(activity) + 1;
+					return { value: activity.slot, label: `${activity.regime === 'Exempt' ? 'Exempt' : 'Special-rate'} activity ${number}` };
+				})}
+				onchange={(value) => currentActivity = value} />
+			<Button variant="secondary" size="sm" onclick={addJuneActivity}>Add activity</Button>
+			{#if juneActivities.filter(activity => activity.regime === juneActivity?.regime).length > 1}
+				<Button variant="secondary" size="sm" onclick={removeJuneActivity}>Remove activity</Button>
+			{/if}
+			{#if removedActivity}<Button variant="ghost" size="sm" onclick={undoJuneActivityRemoval}>Undo removal</Button>{/if}
+		</div>
+	{/if}
 	{#if guidedAttachment}
 		<Annual2018Attachments bind:this={attachments} page={selectedPage} {groups}
 			{values} {includesSpouse} {fieldControl} references={annualReferences}
@@ -1981,6 +2064,13 @@
 </div>
 
 <style>
+	.income-activity-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0.5rem;
+		margin-block: 0.75rem;
+	}
 	.income-editor { min-width: 0; }
 	.income-editor output { font-family: var(--font-mono); }
 	.record-table-row > td { padding: 0; }

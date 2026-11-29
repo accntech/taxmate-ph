@@ -837,6 +837,10 @@ test('1700v2018 uses native fields and retains values while paging and reopening
  await employer.getByRole('textbox', { name: 'Tax withheld', exact: true }).fill('100000');
  await expect(employer.getByRole('textbox', { name: '25%-rate compensation', exact: true })).toHaveCount(0);
  await employer.getByRole('textbox', { name: 'Name continuation (optional)', exact: true }).fill('PAYROLL DIVISION');
+ await employer.getByRole('button', { name: 'Add item', exact: true }).click();
+ await expect(employer.getByText('Check the nine-digit Part VI Item 1B employer TIN. Its check digit is invalid.', { exact: true })).toBeVisible();
+ await expect(tin).toBeFocused();
+ await tin.fill('32165498100000');
  await saveRecord(employer);
  await expect(page.locator('[id="frm1700:txtPg2I47A"]')).toHaveText('₱152,500');
  await expect(page.locator('[id="frm1700:txtPg2I54A"]')).toHaveText('₱100,000');
@@ -855,8 +859,9 @@ test('1700v2018 uses native fields and retains values while paging and reopening
  await expect.poll(async () => (await page.locator('aside.sidebar').boundingBox())!.x).toBeLessThan(-245);
  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  await page.getByRole('button', { name: 'Next page', exact: true }).click();
+ await page.getByRole('button', { name: 'Sample Employer', exact: true }).click();
  const edit = page.getByRole('dialog', { name: 'Edit employer', exact: true });
- await expect(edit.getByRole('textbox', { name: 'Employer TIN and branch code', exact: true })).toHaveValue('321-654-987-00000');
+ await expect(edit.getByRole('textbox', { name: 'Employer TIN and branch code', exact: true })).toHaveValue('321-654-981-00000');
  await expect(edit.getByRole('textbox', { name: 'Name continuation (optional)', exact: true })).toHaveValue('PAYROLL DIVISION');
  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
  await expect(edit).toBeHidden();

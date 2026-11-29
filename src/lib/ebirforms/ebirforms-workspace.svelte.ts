@@ -3,6 +3,7 @@ import { isManualStockReturn } from '$lib/forms/business-tax/percentage-stock';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annual-activity-calculations';
+import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/annual-june-auditor';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
@@ -78,6 +79,8 @@ class EbirformsWorkspace {
 	importBuffer = $state('');
 	finalFlag = $state('0');
 	validationErrors = $state<Record<string, string>>({});
+	june1701CpaNoticeOpen = $state(false);
+	#june1701CpaNoticeAcknowledged = false;
 	historyRevision = $state(0);
 	isSavingDraft = $state(false);
 	isPersisting = $state(false);
@@ -144,6 +147,7 @@ class EbirformsWorkspace {
 
 	discardReturnChanges(): void {
 		if (this.isPersisting) return;
+		this.june1701CpaNoticeOpen = false;
 		this.#profileCorrection = null;
 		this.#pendingReturn = null;
 		if (this.activeReturnId && this.createdReturns.some(item => item.id === this.activeReturnId)
@@ -286,6 +290,10 @@ class EbirformsWorkspace {
 			return false;
 		}
 		this.selectTaxpayerProfile(record.taxpayerId);
+		if (this.activeReturnId !== id) {
+			this.june1701CpaNoticeOpen = false;
+			this.#june1701CpaNoticeAcknowledged = false;
+		}
 		this.activeReturnId = id;
 		this.selectedForm = form;
 		this.formValues = getReturnAccess(record) === 'editable'
@@ -624,14 +632,31 @@ class EbirformsWorkspace {
 		}
 	}
 
-	validateReturn({ applyCalculations = true }: { applyCalculations?: boolean } = {}) {
-		this.validationErrors = validateReturnValues(this.selectedForm?.code ?? '1601EQ', this.formValues);
+	acknowledgeJune1701CpaNotice(): void {
+		if (!this.june1701CpaNoticeOpen) return;
+		this.#june1701CpaNoticeAcknowledged = true;
+		this.june1701CpaNoticeOpen = false;
+		this.statusMessage = 'CPA certificate notice acknowledged. Validate the return again.';
+	}
+
+	validateReturn({ applyCalculations = true, showFilingNotice = true }: {
+		applyCalculations?: boolean;
+		showFilingNotice?: boolean;
+	} = {}) {
+		const code = this.selectedForm?.code ?? '1601EQ';
+		this.validationErrors = validateReturnValues(code, this.formValues);
+		if (code === '1701' && showFilingNotice && !this.#june1701CpaNoticeAcknowledged &&
+			shouldShowJune1701CpaNotice(calculateReturn(code, this.formValues), this.validationErrors)) {
+			this.june1701CpaNoticeOpen = true;
+			this.statusMessage = 'Review the CPA certificate notice.';
+			return false;
+		}
 		if (Object.keys(this.validationErrors).length) {
 			this.statusMessage =
 				'Correct the highlighted return details before finalizing or submitting.';
 			return false;
 		}
-		if (applyCalculations) this.formValues = this.#calculateWorkingReturn(this.selectedForm?.code ?? '1601EQ');
+		if (applyCalculations) this.formValues = this.#calculateWorkingReturn(code);
 		return true;
 	}
 

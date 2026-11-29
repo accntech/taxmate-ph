@@ -1,5 +1,6 @@
 /** Calculations and filing options for quarterly Form 1701Q. */
 import { philippineCalendarDate } from '../filing-calendar';
+import { hasValidLegacyTinChecksum } from './legacy-tin-check';
 
 type Values = Record<string, string>;
 const prefix = 'frm1701q:';
@@ -240,13 +241,13 @@ export function validateQuarterly(code: string, values: Values): Values {
  if (!/^\d{4}$/.test(year) || Number(year) < 1900 || Number(year) > currentYear) errors[field('txtYear')] = 'Enter a valid return year through the current year.';
  select('DateQuarter', ['1', '2', '3'], 'the first, second, or third quarter');
  select('AmendedRtn', ['Y', 'N'], 'whether this is an amended return');
- const tin = (base: string, required: boolean) => {
+ const tin = (base: string, verifyChecksum = false) => {
   const parts = [1, 2, 3].map(index => values[field(base + 'TIN' + index)] || '');
-  if (!required && !parts.some(Boolean)) return;
   if (!parts.every(value => /^\d{3}$/.test(value)) || parts.join('') === '000000000') errors[field(base + 'TIN1')] = 'Enter a valid nine-digit TIN.';
+  else if (verifyChecksum && !hasValidLegacyTinChecksum(parts.join(''))) errors[field(base + 'TIN1')] = 'Check the nine-digit spouse TIN. Its check digit is invalid.';
   if (!/^\d{3,5}$/.test(values[field(base + 'BranchCode')] || '')) errors[field(base + 'BranchCode')] = 'Enter a three- to five-digit branch code.';
  };
- tin(revised ? 'txt' : 'txt5', true);
+ tin(revised ? 'txt' : 'txt5');
  const rdo = revised ? 'txtRDOCode' : 'txt5RDOCode';
  if (!/^\d{3}$/.test(values[field(rdo)] || '') || values[field(rdo)] === '000') errors[field(rdo)] = 'Select a valid RDO code.';
  require(revised ? 'txtTaxpayerName' : 'txtTaxPayername', 'the taxpayer name');

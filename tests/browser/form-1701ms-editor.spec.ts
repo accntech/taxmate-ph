@@ -13,6 +13,34 @@ const single = {
 	contactNumber: '09171234567'
 } as const;
 
+test('1701-MS validates a saved short filing period against the Philippine month', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-07-31T16:00:00Z'));
+	await seedWorkspace(page, 'light', 'loaded', { ...single, civilStatus: 'Single' }, [{
+		id: 'future-short-ms', taxpayerId, formCode: '1701MS', returnPeriod: '2026', status: 'Draft', finalFlag: '0',
+		updatedAt: 1794441600000, values: {
+			'frm1701MS:txtYearNo1': '2026',
+			'frm1701MS:txtMonthNo1': '09',
+			'frm1701MS:txtReturnPeriod': 'Y'
+		}
+	}]);
+	await page.goto(`${route}?return=future-short-ms`);
+	const validate = page.getByRole('button', { name: 'Validate', exact: true });
+	await validate.click();
+	const issue = page.getByRole('button', { name: 'Select a month that is not in the future.', exact: true });
+	await expect(issue).toBeVisible();
+	await issue.click();
+	const month = page.getByRole('group', { name: 'Filing period', exact: true }).getByRole('spinbutton', { name: 'Month', exact: true });
+	await expect(month).toBeFocused();
+	await month.fill('08');
+	await month.blur();
+	await validate.click();
+	await expect(issue).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await expect(page).toHaveURL(/\/forms$/);
+	await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await expect(month).toHaveValue('08');
+});
+
 test('1701-MS keeps filing choices aligned and puts spouse editing with spouse information', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', { ...single, civilStatus: 'Married',
 		spouse: { taxpayerName: 'SANTOS, JAMIE, CRUZ', tin1: '009', tin2: '876', tin3: '543', branchCode: '00000' }

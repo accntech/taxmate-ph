@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { serializeIndividualSubmission } from '$lib/legacy/individual-submission';
+import { getReturnExportValues } from '$lib/forms/form-runtime';
+import { serializeLegacySubmission } from '$lib/legacy/submission-payload';
 
 function record(id: string, value: string | boolean): string {
 	return `<div>${id}=${value}${id}=</div>`;
@@ -53,6 +55,21 @@ describe('legacy individual return submissions', () => {
 		expect(submission?.returnPeriod).toBe('1217V1');
 		expect(submission?.xml).toContain(record('frm1701:rdoPg1I2AmmendYes', true));
 		expect(submission?.xml).toContain(record('frm1701:txtPg1Pt1I8TaxFiler', 'PE%D1A%20%26%20SONS'));
+	});
+
+	it('preserves June 1701 Part III payments in the installer submission records', () => {
+		const payments = {
+			'frm1701:txtPg1Pt3I38CashDrawee': 'PAY01', 'frm1701:txtPg1Pt3I38CashNumber': '0013801',
+			'frm1701:txtPg1Pt3I38CashMonth': '04/01/2018', 'frm1701:txtPg1Pt3I38CashAmount': '2381',
+			'frm1701:txtPg1Pt3I39CheckDrawee': 'PAY02', 'frm1701:txtPg1Pt3I39CheckNumber': '0013902',
+			'frm1701:txtPg1Pt3I39CheckMonth': '04/02/2018', 'frm1701:txtPg1Pt3I39CheckAmount': '3392',
+			'frm1701:txtPg1Pt3I40OtherDetailName': 'Voucher', 'frm1701:txtPg1Pt3I40OtherDrawee': 'PAY03',
+			'frm1701:txtPg1Pt3I40OtherNumber': '0014003', 'frm1701:txtPg1Pt3I40OtherMonth': '04/03/2018',
+			'frm1701:txtPg1Pt3I40OtherAmount': '4403'
+		};
+		const values = getReturnExportValues('1701', { ...payments, 'frm1701:txtPg1I1Year': '2017' });
+		const submission = serializeLegacySubmission('1701', values)!;
+		for (const [id, value] of Object.entries(payments)) expect(submission.xml.includes(record(id, value)), id).toBe(true);
 	});
 
 	it('inserts the generated RDO selectors at their installer locations', () => {

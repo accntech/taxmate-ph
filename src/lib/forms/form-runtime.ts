@@ -1,6 +1,6 @@
 import { businessTaxProfileField, businessTaxProfileValues, createBusinessTaxValues, getBusinessTaxForm, validateBusinessTax } from './business-tax';
 import { calculateCorporateIncome, createCorporateIncomeValues, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
-import { calculateIndividualIncome, createIndividualIncomeValues, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
+import { calculateIndividualIncome, createIndividualIncomeValues, exportJuneActivityFields, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
 import { exportRevisedActivityFields } from './individual-income/annual-2018-activities';
 import { incomeIncludesSpouse } from './individual-income/profile-fields';
 import { formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
@@ -35,6 +35,7 @@ export function getReturnExportValues(code: string, values: Record<string, strin
  const income = getIndividualIncomeForm(code);
  if (income) {
   const output = incomeOutputValues(income, calculated);
+  if (code === '1701') return exportJuneActivityFields(income, calculated, output);
   return code === '1701v2018' ? exportRevisedActivityFields(output, incomeIncludesSpouse(code, calculated)) : output;
  }
  const businessTax = getBusinessTaxForm(code);

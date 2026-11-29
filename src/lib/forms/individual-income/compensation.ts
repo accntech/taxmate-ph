@@ -1,5 +1,6 @@
 import { roundWholePeso as whole } from '$lib/components/ui/currency-input/currency';
 import { isValidPsocCode } from '../../profiles/profile';
+import { hasValidLegacyTinChecksum } from './legacy-tin-check';
 
 /** Saved values for Form 1700 calculations. */
 type Values = Record<string, string>;
@@ -265,10 +266,13 @@ export function validateCompensation(code: string, values: Values): Values {
                 error(name, `Enter a valid ${label} date in MM/DD/YYYY format.`);
         }
     };
-    const tin = (names: string[], label: string) => {
-        for (const name of names)
-            if (!/^\d{3}$/.test(get(name)))
+    const tin = (names: string[], label: string, verifyChecksum = false) => {
+        const parts = names.map(get);
+        for (const [index, name] of names.entries())
+            if (!/^\d{3}$/.test(parts[index]))
                 error(name, `Enter three digits for ${label}.`);
+        if (verifyChecksum && names.every(name => !errors[p + name]) && !hasValidLegacyTinChecksum(parts.join('')))
+            error(names[0], `Check the nine-digit ${label}. Its check digit is invalid.`);
     };
     const branch = (name: string) => { if (!/^\d{3,5}$/.test(get(name)))
         error(name, 'Enter a branch code containing three to five digits.'); };
@@ -290,7 +294,7 @@ export function validateCompensation(code: string, values: Values): Values {
                 require('rdoPg1I17FilingStatus', 'Item 17 filing status');
         }
         if (jointRevised(values)) {
-            tin(['txtPg1I18STIN1', 'txtPg1I18STIN2', 'txtPg1I18STIN3'], 'Item 18 spouse TIN');
+            tin(['txtPg1I18STIN1', 'txtPg1I18STIN2', 'txtPg1I18STIN3'], 'Item 18 spouse TIN', true);
             branch('txtPg1I18SBranchCode');
             require('txtSpouseRDOCode', 'Item 19 spouse RDO code');
             require('rdoPg1I20SpouseTaxpayerType', 'Item 20 spouse taxpayer type');
@@ -318,7 +322,7 @@ export function validateCompensation(code: string, values: Values): Values {
             }
             if (!get(name1) && !get(name2))
                 error(name1, `Enter the employer name for Part VI Item ${row}A.`);
-            tin([1, 2, 3].map(part => `txtPg2I${row}PartVIEmployerTIN${part}`), `Part VI Item ${row}B employer TIN`);
+            tin([1, 2, 3].map(part => `txtPg2I${row}PartVIEmployerTIN${part}`), `Part VI Item ${row}B employer TIN`, true);
             branch(`txtPg2I${row}PartVIEmployerBranchCode`);
             const regime = assignment === 'Spouse' ? get('rdoPg1I20SpouseTaxpayerType') : get('rdoPg1I6TaxpayerType');
             const incomeId = `txtPg2ISched1${regime === 'NRANETB' ? 'd' : 'c'}_${row}${regime === 'NRANETB' ? 'CIFR' : 'REG'}`;
@@ -389,7 +393,7 @@ export function validateCompensation(code: string, values: Values): Values {
         if (joint) {
             for (const name of ['LastName', 'FirstName', 'MiddleName'])
                 require(`txtPg1Pt1I16TaxSpouse${name}`, 'Item 16 spouse name');
-            tin(['txtPg1Pt1I17SpouseTIN1', 'txtPg1Pt1I17SpouseTIN2', 'txtPg1Pt1I17SpouseTIN3'], 'Item 17 spouse TIN');
+            tin(['txtPg1Pt1I17SpouseTIN1', 'txtPg1Pt1I17SpouseTIN2', 'txtPg1Pt1I17SpouseTIN3'], 'Item 17 spouse TIN', true);
             branch('txtPg1Pt1I17SpouseBranchCode');
             date('txtPg1Pt1I19SpouseDOB', 'Item 19 spouse birth');
             require('txtPg1Pt1I20SpouseEmailAddress', 'Item 20 spouse email');

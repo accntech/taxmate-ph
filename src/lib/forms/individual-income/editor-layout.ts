@@ -3,6 +3,7 @@ import { legacy1700ScheduleLayout } from './legacy-1700-layout';
 import { legacy1701FieldKind, legacy1701ScheduleLayout } from './legacy-1701-layout';
 import { annual2013EditorLayout } from './annual-2013-editor-layout';
 import { legacy1701Filing } from './annual';
+import { june1701Payments, june1701PaymentSection } from './annual-1701-payment';
 import { revisedIncomeFieldKind, revisedIncomeScheduleLayout } from './revised-income-layout';
 import { overpaymentOptions1701MS } from './form-1701ms-overpayment';
 import fieldData from './templates/fields.json';
@@ -709,9 +710,30 @@ const revised1700ComputationSections: Record<string, string> = {
 const legacy1700SummaryAmount = /^frm1700:txtPg1Pt2I(?:2[3-9]|3[01])(?:[A-Z]|$)/;
 const msAllocationAmounts = new Set<string>(overpaymentOptions1701MS.map(option => option.amount));
 
+const june1701PaymentFields = new Map(june1701Payments.flatMap(row => {
+	const metadata = {
+		item: row.item,
+		section: june1701PaymentSection,
+		rowKey: `1:${june1701PaymentSection}:${row.item}`,
+		rowHeading: row.label
+	};
+	const fields: [string, Partial<IncomeEditorField>][] = [
+		[row.drawee, { ...metadata, column: 'Drawee Bank/Agency', label: `${row.item} ${row.label} drawee bank/agency` }],
+		[row.number, { ...metadata, column: 'Number', label: `${row.item} ${row.label} number` }],
+		[row.date, { ...metadata, column: 'Date', label: `${row.item} ${row.label} date`, kind: 'date' }],
+		[row.amount, { ...metadata, column: 'Amount', label: `${row.item} ${row.label} amount`, kind: 'money' }]
+	];
+	if ('detail' in row) {
+		fields.push([row.detail, { ...metadata, column: 'Particulars', label: '40 Other payment details' }]);
+	}
+	return fields;
+}));
+
 export function incomeEditorFields(form: IncomeForm): IncomeEditorField[] {
 	const identities = new Map(Object.entries(form.identity).map(([key, id]) => [id, identityLabels[key]]));
 	return (fieldData[form.code as keyof typeof fieldData] as IncomeEditorField[]).map(sourceField => {
+		const payment = form.code === '1701' ? june1701PaymentFields.get(sourceField.id) : undefined;
+		if (payment) return { ...sourceField, ...payment };
 		const field = { ...sourceField, kind: form.code === '1701' ? legacy1701FieldKind(sourceField) : revisedIncomeFieldKind(form.code, sourceField) };
 		if (form.code === '1700' && (legacy1700SummaryAmount.test(field.id) || field.id === 'frm1700:txtPg1Pt2I34Amount')) field.kind = 'money';
 		if (form.code === '1701MS' && msAllocationAmounts.has(field.id)) field.kind = 'money';

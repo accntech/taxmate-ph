@@ -28,6 +28,79 @@ describe("Legacy individual return page counts", () => {
 });
 
 describe("Form 1701 filing transitions", () => {
+  it("validates June 1701 optional auditor identification and accreditation independently", () => {
+    const tin = {
+      txtPg4Pt7I113ExternalTIN1: "123",
+      txtPg4Pt7I113ExternalTIN2: "456",
+      txtPg4Pt7I113ExternalTIN3: "789",
+      txtPg4Pt7I113ExternalTIN4: "000"
+    };
+    const blank = validateReturnValues("1701", {});
+    expect(blank[p + "txtPg4Pt8I116BIRAccreditation"]).toBeUndefined();
+    const partial = validateReturnValues("1701", values({ txtPg4Pt7I113ExternalTIN1: "123" }));
+    expect(partial[p + "txtPg4Pt7I113ExternalTIN1"]).toMatch(/TIN/);
+    const missing = validateReturnValues("1701", values(tin));
+    expect(missing[p + "txtPg4Pt8I112ExernalEditor"]).toMatch(/auditor/);
+    expect(missing[p + "txtPg4Pt8I116BIRAccreditation"]).toMatch(/15/);
+    expect(missing[p + "txtPg4Pt8I117Month"]).toMatch(/date/);
+    const completed = {
+      ...tin, txtPg4Pt8I112ExernalEditor: "Test auditor",
+      txtPg4Pt8I116BIRAccreditation: "123456789012345",
+      txtPg4Pt8I117Month: "12/31/2017", txtPg4Pt8I118Month: "12/31/2018"
+    };
+    expect(validateReturnValues("1701", values(completed))[p + "txtPg4Pt8I118Month"]).toBeUndefined();
+    expect(validateReturnValues("1701", values({ ...completed, txtPg4Pt8I118Month: "12/31/2017" }))[p + "txtPg4Pt8I118Month"])
+      .toMatch(/after/);
+    expect(validateReturnValues("1701", values({ ...completed, txtPg4Pt8I118Month: "01/01/2021" }))[p + "txtPg4Pt8I118Month"])
+      .toMatch(/three years/);
+    expect(validateReturnValues("1701", values({ txtPg4Pt8I114SigningPartner: "Test partner" }))[p + "txtPg4Pt7I115SigningTIN1"])
+      .toMatch(/TIN/);
+  });
+
+  it("enforces the September 2013 start of the June revision", () => {
+    const year = p + "txtPg1I1Year";
+    const month = p + "ddlPg1I1Month";
+    const short = p + "rdoPg1I3ShortPeriod";
+    const period = { [year]: "13", [short]: "Yes" };
+    expect(validateReturnValues("1701", { ...period, [year]: "2012", [month]: "12" })[year])
+      .toEqual(expect.stringMatching(/2013/));
+    expect(validateReturnValues("1701", { ...period, [month]: "08" })[month])
+      .toEqual(expect.stringMatching(/September/));
+    expect(validateReturnValues("1701", { ...period, [month]: "09" })[month]).toBeUndefined();
+    expect(validateReturnValues("1701", { ...period, [short]: "No" })[month]).toBeUndefined();
+  });
+
+  it("requires a four-digit Item 18 PSIC only for business and mixed-income filers", () => {
+    const atc = p + "rdoPg1Pt1I4ATC";
+    const psic = p + "txtPg1Pt1I18PSIC";
+    expect(validateReturnValues("1701", { [atc]: "Business", [psic]: "123" })[psic])
+      .toEqual(expect.stringMatching(/four-digit PSIC/));
+    expect(validateReturnValues("1701", { [atc]: "Mixed", [psic]: "0123" })[psic]).toBeUndefined();
+    expect(validateReturnValues("1701", { [atc]: "Compensation", [psic]: "123" })[psic]).toBeUndefined();
+  });
+
+  it("requires June 1701 activity details for the filer who elected tax relief", () => {
+    const taxpayerElection = p + "rdoPg1Pt1I22IncomeExempt";
+    const spouseElection = p + "rdoPg4Pt7I107YesNo";
+    const draft = values({
+      rdoPg1Pt1I4ATC: "Business",
+      rdoPg1Pt1I14Status: "Married",
+      rdoPg1Pt1I15Income: "WithIncome",
+      rdoPg1Pt1I16FilingStatus: "Joint",
+      rdoPg1Pt1I22IncomeExempt: "Yes",
+      rdoPg4Pt7I107YesNo: "Yes",
+      rdoPg1mTaxRegimeTYPE: "Exempt",
+      txtPg1mScAI2LegalBasisC1TYPE: "RA 7916",
+    });
+    const incomplete = validateReturnValues("1701", draft);
+    expect(incomplete[taxpayerElection]).toBeUndefined();
+    expect(incomplete[spouseElection]).toEqual(expect.stringMatching(/activity attachment/i));
+    const complete = { ...draft, [p + "txtPg1mScAI3RegisteredActivityC2TYPE"]: "Registered activity" };
+    expect(validateReturnValues("1701", complete)[spouseElection]).toBeUndefined();
+    expect(validateReturnValues("1701", { ...draft, [p + "rdoPg1Pt1I16FilingStatus"]: "Separate" })[spouseElection])
+      .toBeUndefined();
+  });
+
   it("clears a January refund when Item 26 stops being negative and requires a fresh choice when it returns", () => {
     const code = "1701v2018";
     const choice = p + "rdoPg1Overpayment";

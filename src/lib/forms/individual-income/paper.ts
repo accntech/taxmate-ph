@@ -3,6 +3,7 @@ import type { IncomeForm } from '.';
 import { legacy1700IncomeSourceChecked } from './compensation';
 import { calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeOutputValues, incomePageApplies, isIncomeAmount } from '.';
 import { revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivitySlots } from './annual-2018-activities';
+import { juneActivityFieldId, juneActivityRegimeId, juneActivitySlots, juneActivityTemplateId } from './annual-june-activities';
 import { incomeIncludesSpouse } from './profile-fields';
 import { is1701MSOverpaymentSelected, overpaymentOptions1701MS } from './form-1701ms-overpayment';
 import branchCodeStyles from '$lib/printing/branch-code-boxes.css?raw';
@@ -94,6 +95,31 @@ export function expandRevisedActivityPaper(root: ParentNode, form: IncomeForm, v
 	for (const template of templates) template.remove();
 }
 
+export function expandJuneActivityPaper(root: ParentNode, form: IncomeForm, values: Record<string, string>): void {
+	if (form.code !== '1701') return;
+	const templates = [...root.querySelectorAll<HTMLElement>('[data-income-page$="TYPE"]')];
+	if (!templates.length) return;
+	const joint = incomeIncludesSpouse(form.code, values);
+	for (const { slot, regime } of juneActivitySlots(values, joint)) {
+		for (const template of templates) {
+			const page = template.cloneNode(true) as HTMLElement;
+			page.dataset.incomePage = juneActivityFieldId(template.dataset.incomePage!, slot);
+			page.dataset.juneActivityRegime = regime;
+			for (const control of paperControls(page)) {
+				const field = control.dataset.incomeField!;
+				control.dataset.incomeField = juneActivityFieldId(field, slot);
+				control.id = juneActivityFieldId(control.id, slot);
+				if (field !== control.dataset.incomeField) control.dataset.fieldId = field;
+				control.name = juneActivityFieldId(control.name, slot);
+			}
+			for (const label of page.querySelectorAll<HTMLLabelElement>('label[for]'))
+				label.htmlFor = juneActivityFieldId(label.htmlFor, slot);
+			templates[0].before(page);
+		}
+	}
+	for (const template of templates) template.remove();
+}
+
 export function renderIndividualIncomeValues(root: ParentNode, form: IncomeForm, values: Record<string, string>, errors: Record<string, string> = {}): void {
 	const calculated = incomeOutputValues(form, calculateIndividualIncome(form, values));
 	const computed = incomeCalculatedFields(form, values);
@@ -102,8 +128,14 @@ export function renderIndividualIncomeValues(root: ParentNode, form: IncomeForm,
 	if (form.code === '1700' || form.code === '1701') profileFields.delete(form.identity.taxpayerName!);
 	for (const control of paperControls(root)) {
 		const key = control.dataset.incomeField!;
+		const template = form.code === '1701' ? juneActivityTemplateId(key) : key;
 		let value = calculated[key] ?? '';
-		if (isIncomeAmount(form, key)) value = formatCurrencyInput(value, incomeAmountDecimals(form), true);
+		if (template === juneActivityRegimeId) {
+			value = control.closest<HTMLElement>('[data-june-activity-regime]')?.dataset.juneActivityRegime ?? value;
+		} else if (!value && template !== key && /^frm1701:txtPg[1-5]m(?:TIN[1-4]|BranchCode|RegisteredName)TYPE$/.test(template)) {
+			value = values[template] ?? '';
+		}
+		if (isIncomeAmount(form, template)) value = formatCurrencyInput(value, incomeAmountDecimals(form), true);
 		if (key === form.year && /^\d{2}$/.test(value) === false && ['1700', '1701'].includes(form.code) && value.length === 4) value = value.slice(-2);
 		if (/^\d{4}-\d{2}-\d{2}$/.test(value)) value = value.slice(5).replace('-', '/') + '/' + value.slice(0, 4);
 		const incomingError = errors[key] ?? errors[control.id];

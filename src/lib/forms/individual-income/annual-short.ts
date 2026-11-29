@@ -3,6 +3,8 @@ import { incomeIncludesSpouse } from './profile-fields';
 import { currencyInputError, roundWholePeso } from '$lib/components/ui/currency-input/currency';
 import { annual1701ABaseDetailFields, annual1701ADetailAmount, annual1701ADetailFields, annual1701ADetailRows, annual1701AVisibleDetailRows } from './annual-1701a-income-detail';
 import { has1701MSOverpayment, is1701MSOverpaymentSelected, overpaymentOptions1701MS, validate1701MSOverpayment } from './form-1701ms-overpayment';
+import { philippineCalendarDate } from '../filing-calendar';
+import { hasValidLegacyTinChecksum } from './legacy-tin-check';
 
 type Values = Record<string, string>;
 
@@ -313,7 +315,13 @@ export function validate1701A(values: Values): Values {
 	if (value('optCivilStatus') === 'Married') require('optSpouseIncome', 'whether the spouse has income');
 	if (value('optCivilStatus') === 'Married' && value('optSpouseIncome') === 'Y') require('optFilingStatus', 'the filing status');
 	const joint = incomeIncludesSpouse('1701A', values);
-	if (joint) for (const [item, label] of [['txtSpouseTIN1', 'the spouse TIN'], ['txtSpouseTIN2', 'the spouse TIN'], ['txtSpouseTIN3', 'the spouse TIN'], ['txtSpouseBranchCode', 'the spouse branch code'], ['txtSpouseRDOCode', 'the spouse RDO'], ['txtSpouseName', 'the spouse name'], ['txtSpouseCitizenship', 'the spouse citizenship'], ['optSpouseTaxType', 'the spouse type'], ['optSpouseATC', 'the spouse ATC']]) require(item, label);
+	if (joint) {
+		for (const [item, label] of [['txtSpouseBranchCode', 'the spouse branch code'], ['txtSpouseRDOCode', 'the spouse RDO'], ['txtSpouseName', 'the spouse name'], ['txtSpouseCitizenship', 'the spouse citizenship'], ['optSpouseTaxType', 'the spouse type'], ['optSpouseATC', 'the spouse ATC']]) require(item, label);
+		const segments = [1, 2, 3].map(part => value('txtSpouseTIN' + part));
+		if (!segments.every(segment => /^\d{3}$/.test(segment)) || !hasValidLegacyTinChecksum(segments.join(''))) {
+			errors[field('txtSpouseTIN1')] = 'Enter a valid spouse TIN.';
+		}
+	}
 	const computed = calculate1701A(values);
 	for (const person of joint ? ['A', 'B'] : ['A']) {
 		const atcId = person === 'A' ? 'optATC' : 'optSpouseATC';
@@ -370,6 +378,14 @@ export function validate1701MS(values: Values): Values {
 	const computed = calculate1701MS(values);
 	const filingMonth = number(value('txtMonthNo1'));
 	const filingYear = number(value('txtYearNo1'));
+	const { year: currentYear, month: currentMonth } = philippineCalendarDate();
+	if (filingYear === currentYear) {
+		if (value('txtReturnPeriod') === 'N') {
+			errors[field('txtYearNo1')] = 'Select a completed calendar year for a full-year return.';
+		} else if (value('txtReturnPeriod') === 'Y' && filingMonth > currentMonth) {
+			errors[field('txtMonthNo1')] = 'Select a month that is not in the future.';
+		}
+	}
 	const periodEnd = filingYear >= 1900 && filingMonth >= 1 && filingMonth <= 12
 		? new Date(filingYear, filingMonth, 0) : undefined;
 	for (const person of joint ? ['a', 'b'] : ['a']) {
