@@ -295,6 +295,13 @@ and asks where to save the PDF.
 ```sh
 bun run check
 bun run test:run
+```
+
+For the full browser suite, install Playwright Chromium. The PDF tests also
+need Poppler (`pdfinfo`, `pdftoppm`, and `pdftotext`) on your `PATH` and
+PyMuPDF, Pillow, and pdfplumber available to `python3`.
+
+```sh
 bunx playwright install chromium
 bun run test:browser
 ```
