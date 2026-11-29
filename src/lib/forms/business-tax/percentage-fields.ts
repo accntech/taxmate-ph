@@ -111,6 +111,7 @@ export type Settlement = {
 	totalPenalties: string;
 	payable: string;
 	overpayment: string;
+	overpaymentBasis?: string;
 	whole?: boolean;
 };
 export function settle(values: Values, ids: Settlement, zero = false) {
@@ -122,7 +123,7 @@ export function settle(values: Values, ids: Settlement, zero = false) {
 	write(ids.balance, moneyValue(values[ids.due]) - moneyValue(values[ids.totalCredits]));
 	write(ids.totalPenalties, zero ? 0 : sum(values, ids.penalties));
 	write(ids.payable, sum(values, [ids.balance, ids.totalPenalties]));
-	if (moneyValue(values[ids.payable]) >= 0) values[ids.overpayment] = '';
+	if (moneyValue(values[ids.overpaymentBasis ?? ids.payable]) >= 0) values[ids.overpayment] = '';
 }
 export function exportVisible(values: Values, sections: Section[]) {
 	const out = { ...values };

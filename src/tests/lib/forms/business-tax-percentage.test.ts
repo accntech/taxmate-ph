@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { validateBusinessTax } from '$lib/forms/business-tax';
 import { percentageForms } from '$lib/forms/business-tax/percentage';
 import type { Values } from '$lib/forms/business-tax/types';
@@ -136,6 +136,56 @@ describe('percentage tax form revisions', () => {
 });
 
 describe('filing states and transaction validation', () => {
+	it.each([
+		['2551', 'frm2551:txtYear', '1900'],
+		['2551M', 'frm2551m:txtYear', '1900'],
+		['2551Qv2018', 'frm2551Qv2018:txtYear', '2018'],
+		['2553', 'frm2553:txtYearEnded', '1900'],
+	])('validates the year-ended lower bound for %s', (code, year, firstYear) => {
+		const definition = form(code);
+		expect(validateBusinessTax(definition, { [year]: String(Number(firstYear) - 1) })[year]).toBeTruthy();
+		expect(validateBusinessTax(definition, { [year]: firstYear })[year]).toBeUndefined();
+	});
+
+	it('allows the monthly return year end up to the following year', () => {
+		vi.useFakeTimers().setSystemTime(new Date('2016-10-01T00:00:00Z'));
+		try {
+			const definition = form('2551M');
+			const year = 'frm2551m:txtYear';
+			expect(validateBusinessTax(definition, { [year]: '2017' })[year]).toBeUndefined();
+			expect(validateBusinessTax(definition, { [year]: '2018' })[year]).toBeTruthy();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it.each([
+		['2551', 'frm2551:txtLineofBus'],
+		['2551M', 'frm2551m:txtLineOfBusiness'],
+		['2553', 'frm2553:txtDescription'],
+	])('requires the line of business when validating %s', (code, field) => {
+		const definition = form(code);
+		expect(validateBusinessTax(definition, {})[field]).toBeTruthy();
+		expect(validateBusinessTax(definition, { [field]: 'Services' })[field]).toBeUndefined();
+	});
+
+	it.each([
+		['2551', 'frm2551:txtTax14B', 'frm2551:txtTax14C', 'PT010'],
+		['2553', 'frm2553:txt14B', 'frm2553:txt14C', 'OT010'],
+	])('requires the taxable amount only when an ATC is selected on %s', (code, atc, amount, selected) => {
+		const definition = form(code);
+		expect(validateBusinessTax(definition, { [atc]: selected, [amount]: '0.00' })[amount]).toBeTruthy();
+		expect(validateBusinessTax(definition, { [atc]: selected, [amount]: '50.00' })[amount]).toBeUndefined();
+		expect(validateBusinessTax(definition, {})[atc]).toBeUndefined();
+	});
+
+	it('rejects pre-1900 transaction dates on the legacy stock form', () => {
+		const definition = form('2552');
+		const values = { 'frm2552:txtMonth1': '01', 'frm2552:txtDate': '01', 'frm2552:txtForYr': '1899' };
+		expect(validateBusinessTax(definition, values)['frm2552:txtForYr']).toBeTruthy();
+		expect(validateBusinessTax(definition, { ...values, 'frm2552:txtForYr': '1900' })['frm2552:txtForYr']).toBeUndefined();
+	});
+
 	it('permits an individual starting in the third quarter to elect 8% in the initial return', () => {
 		const definition = form('2551Qv2018');
 		const v = {
@@ -234,6 +284,24 @@ it.each([
 
 describe('January 2018 stock return', () => {
 	const definition = form('2552v2018');
+	it('requires and retains an overpayment disposition when Item 20 is negative despite a positive Item 25', () => {
+		const disposition = 'frm2552:rdoPg1Overpayment';
+		const credit = 'frm2552:txtPg1P2I18CredTaxWthhld';
+		const values = {
+			'frm2552:rdoPg1I11Transaction': 'LSE',
+			'frm2552:txtPg1I1Month': '01',
+			'frm2552:txtPg1I1Day': '01',
+			'frm2552:txtPg1I1Year': '2020',
+			[credit]: '50',
+			'frm2552:txtPg1P2I21Surcharge': '100'
+		};
+		expect(definition.calculate(values)[definition.amount]).toBe('50.00');
+		expect(validateBusinessTax(definition, values)[disposition]).toBeTruthy();
+		const selected = { ...values, [disposition]: 'Y' };
+		expect(validateBusinessTax(definition, selected)[disposition]).toBeUndefined();
+		expect(definition.output!(definition.calculate(selected))[disposition]).toBe('Y');
+		expect(definition.calculate({ ...selected, [credit]: '0' })[disposition]).toBe('');
+	});
 	it('includes additional-sheet entries for Parts IV and VI in validation and output', () => {
 		const values = {
 			stockSummaryRows: '6',

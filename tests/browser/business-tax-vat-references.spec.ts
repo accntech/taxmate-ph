@@ -94,3 +94,28 @@ for (const width of [1440, 390, 320]) {
 	test(`legacy VAT schedule links focus precise amounts in both directions at ${width}px`, ({ page }) => verifyLegacyReferences(page, width));
 	test(`April 2024 VAT round-trips from totals and empty details at ${width}px`, ({ page }) => verifyRevisedReferences(page, width));
 }
+
+test('April 2024 VAT validates a specified credit amount before adding it to the return', async ({ page }) => {
+	const workspace = await openVat(page, '2550Qv2024', 1440, {
+		'frm2550qv2024:txtYearNo2': '2025',
+		'frm2550qv2024:optAmend': 'Y',
+		'frm2550qv2024:OptQuarter': '1'
+	});
+	await workspace.getByRole('button', { name: 'Add credit or payment', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: '19 Other credits or payments details' });
+	const amount = sheet.getByRole('textbox', { name: 'Amount', exact: true });
+	const add = sheet.getByRole('button', { name: 'Add item', exact: true });
+	await sheet.getByRole('textbox', { name: 'Details' }).fill('Credit certificate');
+	await amount.fill('0');
+	await add.click();
+	await expect(sheet.getByText('Enter an amount greater than zero.')).toBeVisible();
+	await expect(amount).toBeFocused();
+	await amount.fill('50');
+	await add.click();
+	await expect(sheet).not.toBeVisible();
+	await expect(output(workspace, 'frm2550qv2024:otherCreditsNo19')).toHaveText('50.00');
+	await workspace.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await expect(page).toHaveURL(formsPath);
+	await page.getByRole('link', { name: /^Edit BIR Form 2550Qv2024/ }).click();
+	await expect(output(workspace, 'frm2550qv2024:otherCreditsNo19')).toHaveText('50.00');
+});

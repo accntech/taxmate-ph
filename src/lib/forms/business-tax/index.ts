@@ -1,4 +1,5 @@
 import { formatCurrencyInput, normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
 import {
 	formatFiveDigitBranchCode, joinRegisteredLines, mapRegisteredLines, registeredAddressLines,
 	registeredNameLines, taxpayerEmailError, type TaxpayerProfile
@@ -76,6 +77,7 @@ export function validateBusinessTax(form: BusinessTaxDefinition, values: Values)
 		else if (value && field.type === 'number' && !/^\d+$/.test(value)) errors[field.id] = 'Enter a whole number.';
 		else if (value && field.profileKey && ['tin1', 'tin2', 'tin3'].includes(field.profileKey) && !/^\d{3}$/.test(value)) errors[field.id] = 'Enter a valid TIN.';
 		else if (value && field.profileKey === 'branchCode' && !/^\d{3,5}$/.test(value)) errors[field.id] = 'Enter a valid branch code.';
+		else if (value && field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) errors[field.id] = 'Enter a supported RDO code.';
 		else if (value && field.options && !field.options.some(option => option.value === value)) errors[field.id] = 'Choose an available option.';
 		else if (value && field.maxLength && value.length > field.maxLength) errors[field.id] = `Use at most ${field.maxLength} characters.`;
 	}

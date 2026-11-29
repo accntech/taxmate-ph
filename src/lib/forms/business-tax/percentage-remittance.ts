@@ -1,3 +1,4 @@
+import { philippineCalendarDate } from '../filing-calendar';
 import { monthlyAtcs, quarterlyAtcs, specialAtcs, type PercentageAtc } from './percentage-atcs';
 import {
 	amount,
@@ -43,6 +44,7 @@ function remittance(code: Code): BusinessTaxDefinition {
 	const monthly = code === '2551M',
 		revised = code === '2551Qv2018',
 		special = code === '2553';
+	const firstYear = revised ? 2018 : 1900;
 	const p = monthly ? 'frm2551m:' : 'frm' + code + ':';
 	const id = (name: string) => p + name;
 	const year = id(special ? 'txtYearEnded' : 'txtYear');
@@ -72,7 +74,7 @@ function remittance(code: Code): BusinessTaxDefinition {
 		choice(endMonth, '2 Year-end month', months, { defaultValue: '12', required: true, editorPlaceholder: 'Select month' }),
 		count(year, '2 Year ended', {
 			required: true, maxLength: 4,
-			editorMonthYear: { monthId: endMonth, label: 'Year ended', calendar: { id: kind, value: calendar, storeMonth: true } }
+			editorMonthYear: { monthId: endMonth, label: 'Year ended', minYear: firstYear, calendar: { id: kind, value: calendar, storeMonth: true } }
 		}),
 		...(monthly
 			? [
@@ -91,11 +93,14 @@ function remittance(code: Code): BusinessTaxDefinition {
 		profile(id('txtRDOCode'), '7 RDO code', 'rdoCode'),
 		...(!revised
 			? [
-					profile(
-						id(monthly ? 'txtLineOfBusiness' : special ? 'txtDescription' : 'txtLineofBus'),
-						'8 Line of business',
-						'lineOfBusiness'
-					)
+					{
+						...profile(
+							id(monthly ? 'txtLineOfBusiness' : special ? 'txtDescription' : 'txtLineofBus'),
+							'8 Line of business',
+							'lineOfBusiness'
+						),
+						required: true
+					}
 				]
 			: []),
 		profile(
@@ -384,6 +389,10 @@ function remittance(code: Code): BusinessTaxDefinition {
 	function validate(v: Values) {
 		const errors: Values = {};
 		if (v[year] && !/^\d{4}$/.test(v[year])) errors[year] = 'Enter a four-digit year.';
+		else if (v[year] && Number(v[year]) < firstYear) errors[year] = `Enter a year from ${firstYear} onward.`;
+		else if (monthly && Number(v[year]) > philippineCalendarDate().year + 1) {
+			errors[year] = 'Enter a year no later than next year.';
+		}
 		if (v[kind] === calendar && v[endMonth] && v[endMonth] !== '12')
 			errors[endMonth] = 'A calendar year ends in December.';
 		if (v[kind] === fiscal && v[endMonth] === '12')
@@ -403,21 +412,28 @@ function remittance(code: Code): BusinessTaxDefinition {
 		const selected = new Set<string>();
 		if (active(v)) {
 			for (const i of range(taxRows(v))) {
-				const selection = v[key(i, 'atc')];
+				const atcId = key(i, 'atc');
+				const baseId = key(i, 'base');
+				const selection = v[atcId];
 				const atc = catalog[atcIndex(selection)];
-				if (!atc && (i === 1 || moneyValue(v[key(i, 'base')]) !== 0))
-					errors[key(i, 'atc')] = 'Select an ATC, including for a zero-transaction return.';
-				if (!atc) continue;
+				const base = moneyValue(v[baseId]);
+				if (!atc) {
+					if (base !== 0 || (i === 1 && (revised || monthly))) {
+						errors[atcId] = 'Select an ATC.';
+					}
+					continue;
+				}
+				if (!revised && !monthly && base === 0) errors[baseId] = 'Enter a taxable amount greater than zero.';
 				if (
 					selection.endsWith('-prior') &&
 					end &&
 					!(end.getTime() >= rateChange && Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 2, 1) < rateChange)
 				)
-					errors[key(i, 'atc')] = 'Use this additional rate only in a fiscal quarter spanning April 1, 2010.';
-				if (selected.has(selection)) errors[key(i, 'atc')] = 'The ATC and rate already appear on another row.';
+					errors[atcId] = 'Use this additional rate only in a fiscal quarter spanning April 1, 2010.';
+				if (selected.has(selection)) errors[atcId] = 'The ATC and rate already appear on another row.';
 				selected.add(selection);
 				if (!monthly && atc.code === 'PT010' && !validSection116Rate(atc.rate, end))
-					errors[key(i, 'atc')] = 'Select the Section 116 rate applicable to this quarter.';
+					errors[atcId] = 'Select the Section 116 rate applicable to this quarter.';
 				if (
 					atc.code === 'OT012' &&
 					!(moneyValue(v[key(i, 'rate') + 'Override']) > 0 && moneyValue(v[key(i, 'rate') + 'Override']) <= 100)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getBusinessTaxForm, validateBusinessTax } from '$lib/forms/business-tax';
 import { vatForms } from '$lib/forms/business-tax/vat';
 
 function form(code: string) {
@@ -6,6 +7,95 @@ function form(code: string) {
 }
 
 describe('VAT revision calculations', () => {
+	it.each(['19', '42', '47', '56'])('requires a nonzero amount for a specified April 2024 Item %s', (item) => {
+		const revised = form('2550Qv2024');
+		const amount = `frm2550qv2024:totalTaxPayableNo${item}Amount0`;
+		const values = {
+			[`taxmate:vat:2024:${item}:count`]: '1',
+			[`frm2550qv2024:totalTaxPayableNo${item}Description0`]: 'Other',
+			[amount]: '0.00'
+		};
+		expect(validateBusinessTax(revised, values)[amount]).toBeTruthy();
+		expect(validateBusinessTax(revised, { ...values, [amount]: '50' })[amount]).toBeUndefined();
+	});
+
+	it.each([
+		['1', 'txtDatePurchase10', '2021-02-29', '2020-02-29'],
+		['3', 'txtDateCovered30', '2025-02-29', '2025-02-28'],
+		['3', 'txtDateCovered3To0', '2025-02-29', '2025-02-28'],
+		['4', 'txtDate40', '2025-02-29', '2025-02-28'],
+		['4', 'txtDate4To0', '2025-02-29', '2025-02-28'],
+	])('checks that dates in April 2024 Schedule %s are real calendar dates', (schedule, key, invalid, valid) => {
+		const revised = form('2550Qv2024');
+		const values = {
+			'frm2550qv2024:txtYearNo2': '2025',
+			'frm2550qv2024:optAmend': 'Y',
+			'frm2550qv2024:OptQuarter': '1',
+			[`taxmate:vat:2024:${schedule}:count`]: '1'
+		};
+		expect(validateBusinessTax(revised, { ...values, [key]: invalid })[key]).toBeTruthy();
+		expect(validateBusinessTax(revised, { ...values, [key]: valid })[key]).toBeUndefined();
+	});
+
+	it.each(['txtAmountPurchase10', 'txtInputTax10'])('rejects a zero amount for April 2024 Schedule 1 field %s', (key) => {
+		const revised = form('2550Qv2024');
+		const values = { 'taxmate:vat:2024:1:count': '1' };
+		expect(validateBusinessTax(revised, { ...values, [key]: '0.00' })[key]).toBeTruthy();
+		expect(validateBusinessTax(revised, { ...values, [key]: '50.00' })[key]).toBeUndefined();
+	});
+
+	it('limits April 2024 Schedule 1 estimated life to 60 months', () => {
+		const revised = form('2550Qv2024');
+		const values = {
+			'taxmate:vat:2024:1:count': '1', txtDatePurchase10: '2021-02-28',
+			txtRecognizedLife10: '60', txtEstimatedLife10: '61',
+		};
+		expect(validateBusinessTax(revised, values).txtEstimatedLife10).toBeTruthy();
+		expect(validateBusinessTax(revised, { ...values, txtEstimatedLife10: '60' }).txtEstimatedLife10).toBeUndefined();
+	});
+
+	it.each(['2550M', '2550Q'])('validates the historical %s Schedule 3 useful-life limits', (code) => {
+		const definition = form(code);
+		const values = {
+			'taxmate:vat:legacy:3A:count': '1', txtDatePurchased3A0: '2020-02-01',
+			txtAmt3A0: '1,000,000.01',
+			'taxmate:vat:legacy:3B:count': '1', txtDatePurchased3B0: '2019-02-01',
+			txtEstLife3A0: '1000', txtEstLife3B0: '999', txtRecogLife3B0: '61',
+		};
+		expect(validateBusinessTax(definition, values)).toMatchObject({
+			txtEstLife3A0: expect.any(String), txtRecogLife3B0: expect.any(String),
+		});
+		const valid = validateBusinessTax(definition, { ...values, txtEstLife3A0: '999', txtRecogLife3B0: '60' });
+		expect(valid.txtEstLife3A0).toBeUndefined();
+		expect(valid.txtRecogLife3B0).toBeUndefined();
+	});
+
+	it.each([
+		['2550M', { 'frm2550m:txtYear': '2020', 'frm2550m:RtnYear': '02' }],
+		['2550Q', { 'frm2550q:txtYear': '2020', 'frm2550q:optAmend': 'Y', 'frm2550q:OptQuarter': '1' }],
+	] as const)('requires a historical %s Schedule 3A aggregate at the applicable threshold', (code, period) => {
+		const definition = form(code);
+		const values = {
+			...period,
+			'taxmate:vat:legacy:3A:count': '2',
+			txtDatePurchased3A0: '2020-02-01', txtDatePurchased3A1: '2020-02-29',
+			txtDescription3A0: 'Equipment A', txtDescription3A1: 'Equipment B',
+			txtAmt3A0: '500,000.00', txtAmt3A1: '500,000.00',
+			txtEstLife3A0: '60', txtEstLife3A1: '60',
+		};
+		expect(validateBusinessTax(definition, values).txtAmt3A0).toBeTruthy();
+		expect(validateBusinessTax(definition, { ...values, txtAmt3A1: '500,000.01' }).txtAmt3A0).toBeUndefined();
+	});
+
+	it.each([
+		['2550M', 'frm2550m:txtRDOCode'], ['2550Q', 'frm2550q:txtRDOCode'],
+		['2550Qv2024', 'frm2550qv2024:txtRDOCode'], ['2552v2018', 'frm2552:txtPg1I5RDO']
+	])('checks the RDO selected for %s against the shared registration codes', (code, key) => {
+		const definition = getBusinessTaxForm(code)!;
+		expect(validateBusinessTax(definition, { [key]: '000' })[key]).toBeTruthy();
+		expect(validateBusinessTax(definition, { [key]: '17A' })[key]).toBeUndefined();
+	});
+
 	it('computes monthly VAT and counts the prior return payment only on an amendment', () => {
 		const monthly = form('2550M');
 		const values = {
@@ -49,6 +139,44 @@ describe('VAT revision calculations', () => {
 		};
 		expect(monthly.validate?.(values)).toHaveProperty('txtPeriodCovered0', 'Enter a date within this return period.');
 		expect(monthly.validate?.({ ...values, txtPeriodCovered0: '2025-02-01' })).toEqual({});
+	});
+
+	it.each([
+		['2550M', { 'frm2550m:txtYear': '2020', 'frm2550m:RtnYear': '02' }],
+		['2550Q', { 'frm2550q:txtYear': '2020', 'frm2550q:optAmend': 'Y', 'frm2550q:OptQuarter': '1' }],
+	] as const)('enforces the historical monthly Schedule 2 capital-goods limit on %s', (code, period) => {
+		const definition = form(code);
+		const values = {
+			...period,
+			'taxmate:vat:legacy:2:count': '2',
+			txtDatePurchased0: '2020-02-01',
+			txtDatePurchased1: '2020-02-29',
+			txtDescription0: 'Equipment A',
+			txtDescription1: 'Equipment B',
+			txtAmt0: '500,000.00',
+			txtAmt1: '500,000.00',
+		};
+		const overLimit = { ...values, txtAmt1: '500,000.01' };
+		expect(validateBusinessTax(definition, overLimit)).toMatchObject({
+			txtAmt0: expect.stringContaining('₱1 million'),
+			txtAmt1: expect.stringContaining('₱1 million'),
+		});
+		expect(validateBusinessTax(definition, values).txtAmt1).toBeUndefined();
+		if (code === '2550Q') {
+			expect(validateBusinessTax(definition, { ...overLimit, txtDatePurchased1: '2020-03-01' }).txtAmt1).toBeUndefined();
+		}
+	});
+
+	it('does not apply the historical deferred VAT threshold to 2022 capital goods', () => {
+		const monthly = form('2550M');
+		expect(validateBusinessTax(monthly, {
+			'frm2550m:txtYear': '2022',
+			'frm2550m:RtnYear': '02',
+			'taxmate:vat:legacy:2:count': '1',
+			txtDatePurchased0: '2022-02-01',
+			txtDescription0: 'Equipment',
+			txtAmt0: '1,000,000.01',
+		}).txtAmt0).toBeUndefined();
 	});
 
 	it('keeps February 2025 available as an optional monthly declaration and disables the historical government expense allocation', () => {

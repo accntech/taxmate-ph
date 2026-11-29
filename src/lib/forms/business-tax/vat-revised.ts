@@ -1,7 +1,8 @@
+import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import { moneyString, moneyValue, type BusinessTaxDefinition, type Values } from './types';
 import {
 	amount, amountSection, calculation, category, field, pageSection, rowIndices, schedule, selection, vatIdentity, vatPaymentDetails,
-	vatPeriod, yesNo,
+	validDate, vatPeriod, yesNo,
 } from './vat-fields';
 
 const p = 'frm2550qv2024:';
@@ -279,12 +280,31 @@ function monthsCovered(from?: string, to?: string): number {
 
 function validate(values: Values): Values {
 	const errors = period.validate(values);
+	const checkNonzeroAmount = (id: string) => {
+		const amount = normalizeCurrencyInput(values[id] ?? '');
+		if (amount && moneyString(Number(amount)) === '0.00') {
+			errors[id] = 'Enter an amount greater than zero.';
+		}
+	};
+	for (const { item } of otherLines) {
+		for (const i of rowIndices(values, countKey(item))) {
+			checkNonzeroAmount(p + `totalTaxPayableNo${item}Amount${i}`);
+		}
+	}
 	for (const i of rowIndices(values, countKey('1'))) {
 		const id = 'txtDatePurchase1' + i;
-		if (values[id] > '2021-12-31') errors[id] = 'Enter a purchase date on or before December 31, 2021.';
+		const date = values[id];
+		if (date && !validDate(date)) errors[id] = 'Enter a valid purchase date.';
+		else if (date > '2021-12-31') errors[id] = 'Enter a purchase date on or before December 31, 2021.';
+		checkNonzeroAmount('txtAmountPurchase1' + i);
+		checkNonzeroAmount('txtInputTax1' + i);
 		const lifeId = 'txtRecognizedLife1' + i;
 		const life = moneyValue(values[lifeId]);
-		const estimated = moneyValue(values['txtEstimatedLife1' + i]);
+		const estimatedId = 'txtEstimatedLife1' + i;
+		const estimated = moneyValue(values[estimatedId]);
+		if (!Number.isInteger(estimated) || estimated < 1 || estimated > 60) {
+			errors[estimatedId] = 'Enter an estimated useful life from 1 to 60 months.';
+		}
 		if (!(life > 0 && life <= 60 && life <= estimated)) errors[lifeId] = 'Enter a recognized life between 1 and the lesser of 60 months or the estimated life.';
 	}
 	const from = values[periodFrom];
@@ -293,8 +313,10 @@ function validate(values: Values): Values {
 		for (const i of rowIndices(values, countKey(section))) {
 			const start = values[startBase + i];
 			const end = values[endBase + i];
-			if (start && from && start < from) errors[startBase + i] = 'The date falls before the return period.';
-			if (end && ((to && end > to) || (start && end < start))) errors[endBase + i] = 'Choose an end date within the covered period.';
+			if (start && !validDate(start)) errors[startBase + i] = 'Enter a valid start date.';
+			else if (start && from && start < from) errors[startBase + i] = 'The date falls before the return period.';
+			if (end && !validDate(end)) errors[endBase + i] = 'Enter a valid end date.';
+			else if (end && ((to && end > to) || (validDate(start) && end < start))) errors[endBase + i] = 'Choose an end date within the covered period.';
 		}
 	}
 	return errors;

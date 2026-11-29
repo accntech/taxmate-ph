@@ -98,20 +98,24 @@ function stockForm(revised: boolean): BusinessTaxDefinition {
 	const previous = id(revised ? 'txtPg1P2I17TaxPaidInPrevRtrn' : 'txt16A'),
 		withheld = id(revised ? 'txtPg1P2I18CredTaxWthhld' : 'txt16B');
 	const overpayment = id(revised ? 'rdoPg1Overpayment' : 'txt19ifoverpay');
+	const balance = id(revised ? 'txtPg1P2I20TotTaxStllDueOvrPmnt' : 'txt17');
+	const payable = id(revised ? 'txtPg1P2I25TotAmntPyable' : 'txt19');
+	const overpaymentBasis = revised ? balance : payable;
 	const settlement: Settlement = {
 		due: id(revised ? 'txtPg1P2I16TotTaxDue' : 'txt15'),
 		previous,
 		amended,
 		credits: [withheld],
 		totalCredits: id(revised ? 'txtPg1P2I19TotTaxCredPmnt' : 'txt16C'),
-		balance: id(revised ? 'txtPg1P2I20TotTaxStllDueOvrPmnt' : 'txt17'),
+		balance,
 		penalties: (revised
 			? ['txtPg1P2I21Surcharge', 'txtPg1P2I22Interest', 'txtPg1P2I23Compromise']
 			: ['txt18A', 'txt18B', 'txt18C']
 		).map(id),
 		totalPenalties: id(revised ? 'txtPg1P2I24TotPenalties' : 'txt18D'),
-		payable: id(revised ? 'txtPg1P2I25TotAmntPyable' : 'txt19'),
+		payable,
 		overpayment,
+		overpaymentBasis,
 		whole: revised
 	};
 	const summaryCount = 'stockSummaryRows',
@@ -308,7 +312,7 @@ function stockForm(revised: boolean): BusinessTaxDefinition {
 		),
 		total(settlement.totalPenalties, (revised ? '24' : '18D') + ' Total penalties'),
 		total(settlement.payable, (revised ? '25' : '19') + ' Total payable or overpayment'),
-		disposition(overpayment, settlement.payable, revised ? ['Y', 'N'] : ['R', 'I'], revised ? undefined : 'C')
+		disposition(overpayment, overpaymentBasis, revised ? ['Y', 'N'] : ['R', 'I'], revised ? undefined : 'C')
 	);
 	const sections: Section[] = [
 		section(revised ? '1 Date of transaction or listing of shares on the stock exchange' : 'Return period', [
@@ -481,6 +485,7 @@ function stockForm(revised: boolean): BusinessTaxDefinition {
 		if (date > today) errors[year] = 'Transaction date cannot be in the future.';
 		if (!date && v[day] && v[month] && v[year]) errors[day] = 'Enter a valid transaction date.';
 		if (date && revised && date < '2018-01-01') errors[year] = 'This revision applies from January 2018.';
+		if (date && !revised && date < '1900-01-01') errors[year] = 'Enter a transaction year from 1900 onward.';
 		if (!traded(v) && !offering(v)) errors[group] = 'Choose the kind of transaction.';
 		if (!revised && traded(v) && primary(v)) errors[group] = 'Choose an LSE transaction or a primary offering.';
 		if (offering(v)) {

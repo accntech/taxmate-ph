@@ -394,6 +394,9 @@ export function legacyVatForm(code: '2550M' | '2550Q'): BusinessTaxDefinition {
 				errors[p + 'txtAmountSales' + n] = 'Enter the amount of sales for the selected activity.';
 			}
 		}
+		type PurchaseAggregate = { cents: number; amountIds: string[] };
+		const schedule2ByMonth = new Map<string, PurchaseAggregate>();
+		const schedule3AByMonth = new Map<string, PurchaseAggregate>();
 		for (const [number, suffix] of [['2', ''], ['3A', '3A'], ['3B', '3B']]) {
 			for (const index of rowIndices(values, countKey(number))) {
 				const dateId = 'txtDatePurchased' + suffix + index;
@@ -409,11 +412,40 @@ export function legacyVatForm(code: '2550M' | '2550Q'): BusinessTaxDefinition {
 					errors[dateId] = 'Enter a purchase date before this return period.';
 				}
 				if (!values[descriptionId]?.trim()) errors[descriptionId] = 'Enter a description.';
-				if (moneyValue(values[amountId]) <= 0) errors[amountId] = 'Enter a positive purchase amount.';
-				if (number !== '2' && values[dateId] < '2022-01-01') {
-					const lifeId = (number === '3A' ? 'txtEstLife' : 'txtRecogLife') + suffix + index;
-					if (moneyValue(values[lifeId]) <= 0) errors[lifeId] = 'Enter the applicable useful life in months.';
+				const amount = moneyValue(values[amountId]);
+				if (amount <= 0) errors[amountId] = 'Enter a positive purchase amount.';
+				if (number !== '3B' && !errors[dateId] && amount > 0 && date < '2022-01-01') {
+					const month = date.slice(0, 7);
+					const purchases = number === '2' ? schedule2ByMonth : schedule3AByMonth;
+					const aggregate = purchases.get(month) ?? { cents: 0, amountIds: [] };
+					aggregate.cents += Math.round(amount * 100);
+					aggregate.amountIds.push(amountId);
+					purchases.set(month, aggregate);
 				}
+				if (number !== '2' && values[dateId] < '2022-01-01') {
+					const estimatedId = 'txtEstLife' + suffix + index;
+					const estimated = moneyValue(values[estimatedId]);
+					if (!Number.isInteger(estimated) || estimated < 1 || estimated > 999) {
+						errors[estimatedId] = 'Enter an estimated useful life from 1 to 999 months.';
+					}
+					if (number === '3B') {
+						const recognizedId = 'txtRecogLife3B' + index;
+						const recognized = moneyValue(values[recognizedId]);
+						if (!Number.isInteger(recognized) || recognized < 1 || recognized > 60) {
+							errors[recognizedId] = 'Enter a recognized useful life from 1 to 60 months.';
+						}
+					}
+				}
+			}
+		}
+		for (const { cents, amountIds } of schedule2ByMonth.values()) {
+			if (cents > 100_000_000) {
+				for (const id of amountIds) errors[id] = 'Schedule 2 purchases cannot exceed ₱1 million in a calendar month.';
+			}
+		}
+		for (const { cents, amountIds } of schedule3AByMonth.values()) {
+			if (cents <= 100_000_000) {
+				for (const id of amountIds) errors[id] = 'Schedule 3A purchases must exceed ₱1 million in a calendar month.';
 			}
 		}
 		for (const n of [6, 7, 8]) {
