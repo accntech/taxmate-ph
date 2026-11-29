@@ -12,7 +12,6 @@
 	import { getFormDefinition } from '$lib/forms';
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
-	import { settings } from '$lib/settings.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import { Badge, Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
 	import Menu from '$lib/components/ui/menu/menu.svelte';
@@ -202,7 +201,8 @@
 		const access = getReturnAccess(record);
 		if ((access !== 'editable' && access !== 'final') || !workspace.openReturn(id)) return;
 		clearErrors();
-		submissionNotice = { message: settings.prefs.submissionMode === 'legacy_sftp' ? 'Submitting to BIR…' : 'Preparing local package…', error: false };
+		const live = workspace.submissionModeFor(record.formCode) === 'legacy_sftp';
+		submissionNotice = { message: live ? 'Submitting to BIR…' : 'Preparing local package…', error: false };
 		await workspace.submitCurrentReturn();
 		captureErrors(id);
 		submissionNotice = Object.keys(actionErrors).length ? null : {
@@ -348,7 +348,11 @@
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); askToReopen(row.id); }}><span class="action-icon"><Icon icon={glyphs.refresh} /></span>Reopen as draft…</MenuItem>
 						{/if}
 						{#if editable || row.access === 'final'}
-							<MenuItem variant="ghost" size="compact" class="form-action" disabled={settings.prefs.submissionMode === 'legacy_sftp' && row.form !== '1601EQ'} onSelect={() => { close(); void submit(row.id); }}><span class="action-icon"><Icon icon={glyphs.send} /></span>{settings.prefs.submissionMode === 'legacy_sftp' ? 'Submit to BIR' : 'Prepare locally'}</MenuItem>
+							{@const live = workspace.submissionModeFor(String(row.form)) === 'legacy_sftp'}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
+								<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
+								{live ? 'Submit to BIR' : 'Prepare locally'}
+							</MenuItem>
 						{/if}
 						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>Print PDF</MenuItem>
 						{#if row.canDelete}

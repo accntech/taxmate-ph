@@ -15,6 +15,8 @@ export type DispatcherSettings = {
 export type SubmissionRequest = {
 	xml: string
 	rdoXml?: string
+	rdoFilename?: string
+	history?: { returnPeriod: string; taxpayerName: string; amountDue: string; amended: boolean }
 	returnFilename: string
 	formCode: string
 	tin: string

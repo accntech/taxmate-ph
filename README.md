@@ -4,7 +4,7 @@
 
 <h1 align="center">TaxMate PH</h1>
 
-<p align="center">A desktop workspace for preparing Philippine BIR returns.</p>
+<p align="center">A desktop workspace for preparing and submitting Philippine BIR returns.</p>
 
 <p align="center">
   <a href="#features">Features</a> ·
@@ -16,9 +16,9 @@
 </p>
 
 Manage taxpayer profiles, reuse details across returns, and keep draft and final
-copies by reporting period. The workspace covers payment, withholding,
-individual income tax, and corporate income tax returns. Use the official BIR
-channel that applies to your return when it is ready to file.
+copies by reporting period. TaxMate supports direct submission through the
+legacy eBIRForms workflow for 43 payment, withholding, individual income tax,
+and corporate income tax form revisions.
 
 ![Form 1601-EQ editor showing taxpayer details, an ATC line item, and calculated tax withheld](.github/assets/return-editor.png)
 
@@ -31,6 +31,7 @@ channel that applies to your return when it is ready to file.
 | Taxpayer profiles | Keep TIN, branch, RDO, address, contact, and classification details on your device. Reuse them when creating returns. |
 | Form preparation | Choose from legacy and revised forms. Work through form-specific fields and schedules, select alphanumeric tax codes (ATCs), and review calculated totals, credits, remittances, or balances. |
 | Validation and saved returns | Review highlighted entries, save drafts, and mark validated copies final locally. Find returns by period and status, and archive or restore working records. Enter penalty amounts manually where applicable. |
+| Direct BIR submission | Send validated returns from TaxMate using the legacy eBIRForms dispatcher and encrypted SFTP upload. Choose local preparation to save a package on your device. |
 | PDF export | Generate legacy BIR-layout PDFs in A4, Letter, Long / Folio, or Legal using bundled form artwork. |
 | Return history | Review local drafts, finalized records, and any prior upload records. |
 | Workspace preferences | Choose an eBIRForms, Teal, or Catppuccin palette, set light, dark, or system appearance, and save a default paper size. |
@@ -61,8 +62,8 @@ taxpayer’s returns.
 
 Review a taxpayer’s saved returns, reporting periods, amounts due, and status.
 Open an existing return or choose **Create return** to search the catalog by
-form number, title, or category. The return’s action menu includes PDF export
-and finalization.
+form number, title, or category. The return’s action menu includes submission,
+PDF export, and finalization.
 
 ![Saved returns with quarterly periods, draft and final status, and amounts due](.github/assets/saved-returns.png)
 
@@ -79,16 +80,17 @@ calculations.
 
 ### Settings
 
-Set the app’s appearance and default paper size. The desktop submission log
-shows the technical result of prior attempts. Check the BIR acknowledgment
-separately for filing status.
+Set the app’s appearance and default paper size. In **eBIRForms submission**,
+choose a submission method, configure the dispatcher, save the two submission
+passwords in the device credential store, and review the submission log.
 
 ![Settings page showing theme previews, appearance modes, and the default paper size](.github/assets/settings.webp)
 
 ## Supported BIR forms
 
-The catalog lists revisions available for local preparation. Confirm the
-applicable revision for your period using the [BIR forms directory](https://www.bir.gov.ph/bir-forms).
+All 43 revisions in the catalog support local preparation and direct submission.
+Confirm the revision and filing channel for your return period in the
+[BIR forms directory](https://www.bir.gov.ph/bir-forms).
 
 ### Payment and monthly remittance forms
 
@@ -147,19 +149,29 @@ applicable revision for your period using the [BIR forms directory](https://www.
 
 ## PDFs and filing
 
-Use the exported PDF to review the prepared return. File through the
-[applicable BIR channel](https://www.bir.gov.ph/eServices) and keep the filing
-acknowledgment with your records. Treat any experimental sending controls as
-development-only.
+Use the exported PDF to review the prepared return. To submit from TaxMate:
+
+1. In **Settings → eBIRForms submission**, select **Send to BIR** and save the
+   **Dispatcher secret password** and **Return copy password**.
+2. In **Tax Returns**, open the draft or final return’s action menu and choose
+   **Submit to BIR**. TaxMate validates the return before preparing the encrypted
+   upload.
+3. Review the upload result and keep the BIR acknowledgment with your records.
+
+Select **Prepare locally** in Settings to validate the return and save a package
+on your device. If the dispatcher requires eFPS, use the applicable filing
+channel. [BIR eServices](https://www.bir.gov.ph/eServices)
 
 | Status | What it records |
 | --- | --- |
 | Draft | A saved working copy you can reopen and edit. |
 | Final | A return that passed TaxMate validation and was marked final locally. |
-| Submitted | A completed upload recorded by an earlier or experimental sending workflow. Confirm BIR receipt, acceptance, and processing separately. |
+| Submitted | TaxMate recorded a completed SFTP upload. Use the BIR acknowledgment to confirm filing. |
 
-See [return preparation and filing status](docs/bir-submission-dataflow.md) for
-details about PDF exports and historical records.
+The direct submission implementation was verified offline against the local
+eBIRForms v7.9.6.0 installer. Live BIR acceptance and Windows ANSI byte parity
+remain unverified. See [return preparation and filing status](docs/bir-submission-dataflow.md)
+for details about the workflow and its limits.
 
 ## Planned workspaces
 

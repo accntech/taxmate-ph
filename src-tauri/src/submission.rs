@@ -130,6 +130,9 @@ pub struct SubmissionRequest {
     pub xml: String,
     #[serde(default)]
     pub rdo_xml: Option<String>,
+    #[serde(default)]
+    pub rdo_filename: Option<String>,
+    pub history: Option<crate::return_history::SubmissionHistoryDetails>,
     pub return_filename: String,
     pub form_code: String,
     pub tin: String,
@@ -303,12 +306,13 @@ fn run_submission_with(
     load_passwords: impl FnOnce() -> Result<SubmissionPasswords, String>,
     upload: impl FnOnce(&SftpUploadPlan) -> Result<(), SubmissionError>,
 ) -> Result<SubmissionReceipt, SubmissionError> {
-    if request.mode == SubmissionMode::LegacySftp && request.form_code != "1601EQ" {
-        return Err(SubmissionError::new(
-            "Live submission is only available for Form 1601EQ.",
-        ));
-    }
     validate_request(&request)?;
+    // Check both names before creating any files or contacting a dispatcher.
+    let save_copy_name = email_file_name(&request.return_filename, &request.email)?;
+    let mut email_name = match (&request.mode, &request.rdo_filename) {
+        (SubmissionMode::LegacySftp, Some(filename)) => email_file_name(filename, &request.email)?,
+        _ => save_copy_name,
+    };
     let passwords = match request.mode {
         SubmissionMode::LegacySftp => Some(
             load_passwords()
@@ -345,16 +349,24 @@ fn run_submission_with(
     fs::create_dir_all(&save_dir)?;
     fs::create_dir_all(&rdo_dir)?;
 
-    let email_name = email_file_name(&request.return_filename, &request.email)?;
     let save_path = save_dir.join(&request.return_filename);
-    let send_path = rdo_dir.join(email_name);
     let _active_return = ActiveReturn::acquire(&save_path)?;
+    if let (SubmissionMode::LegacySftp, Some(filename)) = (&request.mode, &request.rdo_filename) {
+        if let Some(stem) = filename.strip_suffix("V1.xml") {
+            email_name = next_amendment_copy_name(&rdo_dir, stem, &request.email)?;
+        }
+    }
+    let send_path = rdo_dir.join(email_name);
     let prepared_xml = update_final_flag(&request.xml, "2");
 
     // Preserve any legacy submitted copy before a draft or resend overwrites it.
     crate::return_history::load_history(root)?;
     fs::write(&save_path, &prepared_xml)?;
-    let prepared_rdo = update_final_flag(request.rdo_xml.as_deref().unwrap_or(&request.xml), "2");
+    let rdo = request.rdo_xml.as_deref().unwrap_or(&request.xml);
+    let prepared_rdo = match (&request.mode, &request.rdo_filename) {
+        (SubmissionMode::LegacySftp, Some(_)) => rdo.to_owned(),
+        _ => update_final_flag(rdo, "2"),
+    };
     fs::write(&send_path, &prepared_rdo)?;
     logger.log(format!(
         "files_prepared save_path={} send_path={}",
@@ -422,6 +434,7 @@ fn run_submission_with(
             &request.form_code,
             &request.tin,
             upload_time,
+            request.history,
         )
         .err()
         .map(|error| format!(" Upload completed, but history could not be saved: {error}"))
@@ -472,6 +485,32 @@ fn run_submission_with(
             )
         },
     })
+}
+
+fn next_amendment_copy_name(
+    dir: &Path,
+    stem: &str,
+    email: &str,
+) -> Result<String, SubmissionError> {
+    let prefix = format!("{stem}V");
+    let mut latest = 0_u32;
+    for entry in fs::read_dir(dir)? {
+        let filename = entry?.file_name();
+        let Some(version) = filename
+            .to_str()
+            .and_then(|name| name.strip_prefix(&prefix))
+            .and_then(|tail| tail.strip_suffix("#.xml"))
+            .and_then(|tail| tail.split_once('#'))
+            .and_then(|(number, _)| number.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        latest = latest.max(version);
+    }
+    let next = latest
+        .checked_add(1)
+        .ok_or_else(|| SubmissionError::new("Amendment version limit reached."))?;
+    email_file_name(&format!("{prefix}{next}.xml"), email)
 }
 
 pub fn email_file_name(file_name: &str, email: &str) -> Result<String, SubmissionError> {
@@ -622,17 +661,71 @@ fn validate_request(request: &SubmissionRequest) -> Result<(), SubmissionError> 
         return Err(SubmissionError::new("TIN is required."));
     }
 
-    if request.mode == SubmissionMode::LegacySftp
-        && request
+    if request.mode == SubmissionMode::LegacySftp {
+        if legacy_remote_folder(&request.form_code).is_none() {
+            return Err(SubmissionError::new(
+                "This form revision has no legacy submission route.",
+            ));
+        }
+        if request
             .rdo_xml
             .as_deref()
             .is_none_or(|xml| xml.trim().is_empty())
-    {
-        return Err(SubmissionError::new(
-            "A compatible RDO payload is required for live submission.",
-        ));
+        {
+            return Err(SubmissionError::new(
+                "A compatible RDO payload is required for live submission.",
+            ));
+        }
+        match &request.rdo_filename {
+            Some(filename) => validate_rdo_filename(filename, &request.tin, &request.form_code)?,
+            None if request.form_code == "1601EQ" => (),
+            None => {
+                return Err(SubmissionError::new(
+                    "An installer-compatible filename is required for live submission.",
+                ))
+            }
+        }
     }
 
+    Ok(())
+}
+
+fn validate_rdo_filename(
+    filename: &str,
+    tin: &str,
+    form_code: &str,
+) -> Result<(), SubmissionError> {
+    let valid = filename.strip_suffix(".xml").and_then(|stem| {
+        let (identity, return_id) = stem.split_once('-')?;
+        let (form, period) = return_id.split_once('-')?;
+        let branch = identity.strip_prefix(tin)?;
+        // 1606 uses MMDDYYYY followed by an underscore and the certificate number.
+        let valid_period = if form_code == "1606" {
+            period.split_once('_').is_some_and(|(date, certificate)| {
+                date.len() == 8
+                    && date.bytes().all(|byte| byte.is_ascii_digit())
+                    && !certificate.trim().is_empty()
+                    && certificate
+                        .chars()
+                        .all(|ch| ch.is_alphanumeric() || matches!(ch, ' ' | '_' | '.'))
+            })
+        } else {
+            !period.is_empty() && period.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        };
+        Some(
+            tin.len() == 9
+                && tin.bytes().all(|byte| byte.is_ascii_digit())
+                && branch.len() == 5
+                && branch.bytes().all(|byte| byte.is_ascii_digit())
+                && form == form_code
+                && valid_period,
+        )
+    });
+    if valid != Some(true) {
+        return Err(SubmissionError::new(
+            "The installer filename must match the return TIN and form revision.",
+        ));
+    }
     Ok(())
 }
 
@@ -746,6 +839,14 @@ pub fn build_sftp_upload_plan(
             "Dispatcher reported that SFTP is disabled.",
         ));
     }
+    // string-util.js conService.canSendToEFPS() selects a separate flow for these revisions.
+    if dispatcher.mode.trim() == "4"
+        && matches!(form_code, "1700" | "1701" | "1702EX" | "1702MX" | "1702RT")
+    {
+        return Err(SubmissionError::new(
+            "The BIR dispatcher requires eFPS for this return.",
+        ));
+    }
 
     let file_name = local_path
         .file_name()
@@ -764,7 +865,9 @@ pub fn build_sftp_upload_plan(
     let host = decrypt_dispatcher_secret(&dispatcher.server, dispatcher_password)?;
     let username = decrypt_dispatcher_secret(&dispatcher.username, dispatcher_password)?;
     let password = decrypt_dispatcher_secret(&dispatcher.password, dispatcher_password)?;
-    let remote_folder = legacy_remote_folder(form_code);
+    let remote_folder = legacy_remote_folder(form_code).ok_or_else(|| {
+        SubmissionError::new("This form revision has no legacy submission route.")
+    })?;
 
     Ok(SftpUploadPlan {
         host,
@@ -799,8 +902,24 @@ fn run_native_sftp(
     }
 }
 
-fn legacy_remote_folder(form_code: &str) -> String {
-    form_code.trim().to_string()
+fn legacy_remote_folder(form_code: &str) -> Option<&str> {
+    // Production routes in the installer environment.js ftpTargetFolder table.
+    Some(match form_code {
+        "1700" => "1700v2013",
+        "1701" => "1701v2013",
+        "1701Q" => "1701Qv2008",
+        "1702EX" => "1702EXv2013",
+        "1702MX" => "1702MXv2013",
+        "1702Q" => "1702Qv2008",
+        "1702RT" => "1702RTv2013",
+        "0605" | "0619E" | "0619F" | "1600" | "1600PTv2018" | "1600VTv2018" | "1600WP"
+        | "1601C" | "1601Cv2018" | "1601E" | "1601EQ" | "1601F" | "1601FQ" | "1602"
+        | "1602Qv2018" | "1603" | "1603Qv2018" | "1604C" | "1604CF" | "1604E" | "1604Ev2018"
+        | "1604F" | "1606" | "1700v2018" | "1701v2018" | "1701A" | "1701MS" | "1701Qv2018"
+        | "1702EXv2018" | "1702EXv2018C" | "1702MXv2018" | "1702MXv2018C" | "1702Qv2008C"
+        | "1702Qv2018C" | "1702RTv2018" | "1702RTv2018C" => form_code,
+        _ => return None,
+    })
 }
 
 fn zlib_compress(plain: &[u8]) -> Result<Vec<u8>, SubmissionError> {
@@ -1067,6 +1186,107 @@ mod compatibility_tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn versioned_amendments_use_the_next_installer_filename() {
+        let root = tempfile::tempdir().unwrap();
+        let copies = root.path().join("IAF_RDO_Copy");
+        fs::create_dir_all(&copies).unwrap();
+        for name in [
+            "12345678900000-1701A-122025V1#first@example.com#.xml",
+            "12345678900000-1701A-122025V3#previous@example.com#.xml",
+            "12345678900000-1701A-122024V8#previous@example.com#.xml",
+        ] {
+            fs::write(copies.join(name), b"older copy").unwrap();
+        }
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>", "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "12345678900000-1701A-2025.xml",
+            "rdoFilename": "12345678900000-1701A-122025V1.xml",
+            "formCode": "1701A", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false
+        })).unwrap();
+        let _ = run_submission_with(
+            root.path(),
+            request,
+            || {
+                Ok(SubmissionPasswords {
+                    dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
+                    return_copy_password: Some(FIXTURE_PASSWORD.into()),
+                })
+            },
+            |_| panic!("no dispatcher was configured"),
+        );
+        assert!(copies
+            .join("12345678900000-1701A-122025V4#payer@example.com#.xml")
+            .is_file());
+    }
+
+    #[test]
+    fn installer_filename_retains_the_1606_property_certificate() {
+        assert!(validate_rdo_filename(
+            "12345678900000-1606-01252026_T123456.xml",
+            "123456789",
+            "1606"
+        )
+        .is_ok());
+        assert!(validate_rdo_filename(
+            "12345678900000-1606-01252026_../T123456.xml",
+            "123456789",
+            "1606"
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn live_filing_uses_the_installer_filename_and_folder_for_an_older_revision() {
+        const FIELD: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEmCXtW80jwF3G1BcsvLsw==";
+        let root = tempfile::tempdir().unwrap();
+        let payload = "<div>txtFinalFlag=0txtFinalFlag=</div>";
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>", "rdoXml": payload,
+            "returnFilename": "12345678900000-1701-2025.xml",
+            "rdoFilename": "12345678900000-1701-1225.xml",
+            "formCode": "1701", "tin": "123456789", "email": "payer@example.com",
+            "history": { "returnPeriod": "2025", "taxpayerName": "Example Taxpayer",
+                "amountDue": "42.00", "amended": true },
+            "mode": "legacy_sftp", "fetchDispatcher": false,
+            "dispatcher": { "mode": "2", "server": FIELD, "port": "22", "sslPort": "",
+                "username": FIELD, "password": FIELD }
+        }))
+        .unwrap();
+        let receipt = run_submission_with(
+            root.path(),
+            request,
+            || {
+                Ok(SubmissionPasswords {
+                    dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
+                    return_copy_password: Some(FIXTURE_PASSWORD.into()),
+                })
+            },
+            |plan| {
+                assert_eq!(
+                    plan.remote_path,
+                    "/1701v2013/12345678900000-1701-1225#payer@example.com#.xml"
+                );
+                let content = fs::read(&plan.local_path).unwrap();
+                assert_eq!(
+                    decrypt_native_return_copy(&content, FIXTURE_PASSWORD).unwrap(),
+                    payload.as_bytes()
+                );
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(receipt.status, SubmissionStatus::Submitted);
+        assert!(receipt.save_path.ends_with("12345678900000-1701-2025.xml"));
+        let rows = crate::return_history::load_history(root.path()).unwrap();
+        assert_eq!(rows[0].taxpayer_name, "Example Taxpayer");
+        assert_eq!(rows[0].tin, "12345678900000");
+        assert_eq!(rows[0].return_period, "2025");
+        assert_eq!(rows[0].amount_due, "42.00");
+        assert!(rows[0].amended);
     }
 
     #[test]

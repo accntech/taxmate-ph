@@ -72,6 +72,8 @@ fn dry_run_preserves_prior_submission_without_adding_history() {
         SubmissionRequest {
             xml: xml("0"),
             rdo_xml: None,
+            rdo_filename: None,
+            history: None,
             return_filename: filename.into(),
             form_code: "1601EQ".into(),
             tin: "123456789".into(),

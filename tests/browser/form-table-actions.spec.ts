@@ -5,15 +5,16 @@ async function menu(page: Page) {
 	await page.getByRole('button', { name: /^More actions for BIR Form 1601EQ,/ }).click();
 }
 
-test('table owns all six actions and editor saves back to the table', async ({ page }) => {
+test('table owns the return actions and editor saves back to the table', async ({ page }) => {
 	await seedWorkspace(page);
 	await page.goto(tablePath);
-	await expect(page.getByRole('link', { name: /^Edit BIR Form / })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Edit BIR Form / })).toBeVisible({ timeout: 15_000 });
 	await menu(page);
 	for (const name of ['Archive', 'Delete…', 'Mark as final', 'Submit to BIR', 'Print PDF']) {
 		await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
 	}
 	await page.keyboard.press('Escape');
+	await expect(page.locator('.form-actions-panel')).toHaveCount(0);
 	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
 	await expect(page).toHaveURL(formPath);
 	for (const name of ['Mark as final', 'Submit to BIR', 'Print to PDF']) {

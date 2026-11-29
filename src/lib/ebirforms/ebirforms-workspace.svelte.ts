@@ -5,14 +5,15 @@ import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annua
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
-import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
+import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { philippineCalendarDate } from '$lib/forms/filing-calendar';
 import { createWithholdingValues } from '$lib/forms/withholding-rules';
+import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
 import { settings } from '$lib/settings.svelte';
 import { isTauri } from '@tauri-apps/api/core';
 import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
-import { serialize1601EQSubmissionXml } from '$lib/legacy/submission-xml';
+import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
 import {
 	buildProfileFilename,
 	buildReturnFilename,
@@ -29,6 +30,7 @@ import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/pr
 import {
 	createSubmissionClient,
 	formatSubmissionError,
+	type SubmissionMode,
 	type SubmissionReceipt
 } from '$lib/tauri/submission';
 
@@ -692,6 +694,10 @@ class EbirformsWorkspace {
 		this.statusMessage = 'Imported legacy pseudo-XML into the active form.';
 	}
 
+	submissionModeFor(formCode: string): SubmissionMode {
+		return supportsLegacySubmission(formCode) ? settings.prefs.submissionMode : 'dry_run';
+	}
+
 	async submitCurrentReturn() {
 		if (this.isSubmitting || this.isSavingDraft || this.isPersisting) return;
 		const access = this.activeReturnAccess;
@@ -699,40 +705,62 @@ class EbirformsWorkspace {
 			this.statusMessage = 'This return is read-only and cannot be sent from the working copy.';
 			return;
 		}
-		const { submissionMode, birDispatcher } = settings.prefs;
+		const code = this.selectedForm?.code ?? '1601EQ';
+		const submissionMode = this.submissionModeFor(code);
 		const live = submissionMode === 'legacy_sftp';
-		if (live && this.selectedForm?.code !== '1601EQ') {
-			this.statusMessage = 'BIR submission is currently available for Form 1601-EQ only.';
-			return;
-		}
 		if (!this.validateReturn()) return;
 		// Capture the exact return being transmitted before yielding to the client.
 		// Navigation and edits while the upload runs must not alter its saved identity.
 		const returnId = this.activeReturnId;
 		const taxpayerId = this.selectedProfileId;
 		const workingValues = { ...this.formValues };
-		const code = this.selectedForm?.code ?? '1601EQ';
 		const submittedValues = withSubmissionBranchCodes(code, workingValues);
 		const email = getReturnEmail(code, submittedValues, this.profile);
 		const submittedPeriod = this.returnPeriod;
+		const nameField = this.selectedForm?.fields.find(field => field.profileKey === 'taxpayerName')?.id ?? 'frm1601EQ:txtTaxpayerName';
+		const history = live ? {
+			returnPeriod: submittedPeriod,
+			taxpayerName: submittedValues[nameField] || this.profile.taxpayerName,
+			amountDue: getReturnAmount(code, submittedValues) ?? '',
+			amended: Object.entries(submittedValues).some(([id, choice]) =>
+				/^(Y|Yes)$/i.test(choice) && /:(optAmend(?:edReturn)?|AmendedRtn|rdoPg1I[23](Ammend|Amended)|txtAmended|rbAmendedRtn|optRemenderRtn)$/i.test(id))
+		} : undefined;
 		this.isSubmitting = true;
 		this.submissionReceipt = null;
 		this.statusMessage = 'Preparing submission package...';
 
 		try {
+			let rdoXml: string | undefined;
+			let rdoFilename: string | undefined;
+			if (live) {
+				const values: Record<string, string> = {
+					...getReturnExportValues(code, submittedValues),
+					txtEmail: email,
+					txtFinalFlag: this.finalFlag === '2' ? '2' : '0'
+				};
+				const withholding = getWithholdingDefinition(code);
+				if (withholding) {
+					const lineOfBusiness = `${withholding.prefix}txtLineBus`;
+					values[lineOfBusiness] ??= this.profile.lineOfBusiness ?? '';
+				}
+				const copy = serializeLegacySubmission(code, values);
+				if (!copy) throw new Error('Could not prepare the installer payload for this revision.');
+				rdoXml = copy.xml;
+				rdoFilename = buildReturnFilename({ ...this.returnTin, formCode: copy.formCode, returnPeriod: copy.returnPeriod });
+			}
 			const submitReturn = createSubmissionClient();
 			const receipt = await submitReturn({
 				xml: this.generatedXml,
-				rdoXml: live
-					? serialize1601EQSubmissionXml({ ...submittedValues, txtEmail: email, txtFinalFlag: '2' })
-					: undefined,
+				rdoXml,
+				rdoFilename,
+				history,
 				returnFilename: this.returnFilename,
 				formCode: code,
 				tin: this.dispatcherTin,
 				email,
 				mode: submissionMode,
 				dispatcher: undefined,
-				dispatcherConfig: live ? { ...birDispatcher } : undefined,
+				dispatcherConfig: live ? { ...settings.prefs.birDispatcher } : undefined,
 				fetchDispatcher: live
 			});
 			const current = this.activeReturnId === returnId && this.selectedProfileId === taxpayerId;

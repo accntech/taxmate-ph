@@ -74,11 +74,12 @@ describe('withholding return lifecycle', () => {
   expect(submit).toHaveBeenCalledWith(expect.objectContaining({ mode: 'dry_run', fetchDispatcher: false }));
   expect(workspace.createdReturns.find(record => record.id === id)?.status).toBe('Draft');
  });
- it('blocks live submission of other forms before invoking native transport', async () => {
+ it('validates returns before falling back to local preparation', async () => {
   workspace.createReturn(initialProfile.id, '0619E');
+  workspace.updateFormValues({ 'frm0619E:txtMonth': '' });
   await workspace.submitCurrentReturn();
   expect(submit).not.toHaveBeenCalled();
-  expect(workspace.statusMessage).toContain('1601-EQ');
+  expect(workspace.validationErrors['frm0619E:txtMonth']).toBeTruthy();
  });
 });
 it('refreshes profile-owned business and classification when reopening a saved return', async () => {

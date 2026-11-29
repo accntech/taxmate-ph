@@ -256,3 +256,40 @@ test('accesses saved submission passwords only on explicit actions', async ({ pa
  await page.setViewportSize({ width: 1440, height: 960 });
  await form.screenshot({ path: testInfo.outputPath('submission-passwords-desktop.png') });
 });
+
+test('submits 0619E directly with its installer filename and payload', async ({ page }, testInfo) => {
+ await page.setViewportSize({ width: 390, height: 840 });
+ await seedWorkspace(page, 'light', 'loaded', {}, [{
+  id: 'monthly-remittance', taxpayerId, formCode: '0619E', returnPeriod: '202601',
+  status: 'Draft', updatedAt: 1794441600000, finalFlag: '0',
+  values: {
+   'frm0619E:txtYear': '2026', 'frm0619E:txtMonth': '01',
+   'frm0619E:optAmend': 'N', 'frm0619E:optWithheld': 'N', 'frm0619E:dueDate': '2026-02-10'
+  }
+ }]);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const invoke = native.invoke;
+  native.invoke = (command: string, args: unknown) => {
+   if (command !== 'submit_return') return invoke(command, args);
+   Reflect.set(window, 'testSubmissionArgs', args);
+   return { status: 'submitted', finalFlag: '1', submittedAt: 1794441600000,
+    savePath: 'test.xml', sendPath: 'rdo.xml', message: 'Return uploaded by SFTP. BIR acknowledgment is still required.' };
+  };
+ });
+ const actions = page.getByRole('button', { name: 'More actions for BIR Form 0619E, 202601' });
+ await actions.click();
+ await page.screenshot({ path: testInfo.outputPath('direct-submission-narrow.png') });
+ await page.getByRole('menuitem', { name: 'Submit to BIR', exact: true }).click();
+ await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testSubmissionArgs'))).toMatchObject({
+  request: {
+   formCode: '0619E', mode: 'legacy_sftp', fetchDispatcher: true,
+   returnFilename: '00123456700008-0619E-202601.xml',
+   rdoFilename: '00123456700008-0619E-012026.xml',
+   rdoXml: expect.stringContaining('<div>frm0619E:optAmend:N=truefrm0619E:optAmend:N=</div>')
+  }
+ });
+ await expect(page.getByRole('status').filter({ hasText: 'BIR acknowledgment is still required.' })).toBeVisible();
+ await expect(page.getByRole('row', { name: /BIR Form 0619E/ })).toContainText('Submitted');
+});

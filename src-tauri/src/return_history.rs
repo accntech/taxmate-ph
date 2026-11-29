@@ -25,6 +25,15 @@ pub struct SubmittedReturn {
     pub save_path: String,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubmissionHistoryDetails {
+    pub return_period: String,
+    pub taxpayer_name: String,
+    pub amount_due: String,
+    pub amended: bool,
+}
+
 #[tauri::command]
 pub async fn list_submitted_returns(app: tauri::AppHandle) -> Result<Vec<SubmittedReturn>, String> {
     let root = app
@@ -119,7 +128,9 @@ fn metadata(
             .file_stem()
             .and_then(|s| s.to_str())
             .and_then(|s| s.split('-').next())
-            .filter(|value| value.len() == 13 && value.bytes().all(|byte| byte.is_ascii_digit()))
+            .filter(|value| {
+                matches!(value.len(), 13 | 14) && value.bytes().all(|byte| byte.is_ascii_digit())
+            })
             .unwrap_or(tin)
             .into(),
         amount_due: if field("txtTotalAmountDue").is_empty() {
@@ -183,6 +194,7 @@ pub fn record_submission(
         form_code,
         tin,
         milliseconds(SystemTime::now()),
+        None,
     )
 }
 
@@ -193,8 +205,15 @@ pub(crate) fn record_submission_at(
     form_code: &str,
     tin: &str,
     submitted_at: u64,
+    details: Option<SubmissionHistoryDetails>,
 ) -> io::Result<()> {
-    let row = metadata(path, xml, form_code, tin, unique_id(), submitted_at)?;
+    let mut row = metadata(path, xml, form_code, tin, unique_id(), submitted_at)?;
+    if let Some(details) = details {
+        row.return_period = details.return_period;
+        row.taxpayer_name = details.taxpayer_name;
+        row.amount_due = details.amount_due;
+        row.amended = details.amended;
+    }
     persist(root, &row)
 }
 

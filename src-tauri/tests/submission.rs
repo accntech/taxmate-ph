@@ -386,6 +386,8 @@ fn dry_run_writes_savefile_and_email_copy_without_uploading() {
     let request = SubmissionRequest {
         xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
         rdo_xml: None,
+        rdo_filename: None,
+        history: None,
         return_filename: "1234567890000-1601EQ-2026Q1.xml".into(),
         form_code: "1601EQ".into(),
         tin: "123456789".into(),
@@ -424,6 +426,8 @@ fn live_1601eq_prepares_encrypted_copy_and_rejects_invalid_dispatcher() {
     let request = SubmissionRequest {
         xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
         rdo_xml: Some("<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into()),
+        rdo_filename: None,
+        history: None,
         return_filename: "1234567890000-1601EQ-2026Q1.xml".into(),
         form_code: "1601EQ".into(),
         tin: "123456789".into(),
@@ -523,20 +527,55 @@ fn mock_mode_is_no_longer_accepted() {
 }
 
 #[test]
-fn live_other_forms_are_rejected_before_writing_or_fetching() {
+fn live_submissions_require_a_supported_route_and_an_installer_filename() {
     let root = tempfile::tempdir().unwrap();
-    for form in ["0619E", "1601E", "1601FQ"] {
+    for (form, rdo_filename, expected) in [
+        ("unknown", None, "no legacy submission route"),
+        ("0619E", None, "installer-compatible filename is required"),
+        (
+            "0619E",
+            Some("12345678900000-0619F-012026.xml"),
+            "must match",
+        ),
+        (
+            "0619E",
+            Some("12345678900000-0619E-../012026.xml"),
+            "must match",
+        ),
+    ] {
         let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
             "xml":"<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml":"<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoFilename":rdo_filename,
             "returnFilename":"return.xml", "formCode":form,
             "tin":"123456789", "email":"payer@example.com",
             "mode":"legacy_sftp", "fetchDispatcher":true
         }))
         .unwrap();
         let error = run_submission(root.path(), request).unwrap_err();
-        assert!(error.message.contains("only available for Form 1601EQ"));
+        assert!(error.message.contains(expected), "{}", error.message);
         assert!(!root.path().join("savefile").exists());
     }
+}
+
+#[test]
+fn routes_installer_efps_only_returns_away_from_sftp() {
+    let dispatcher = DispatcherSettings {
+        mode: "4".into(),
+        server: "unused".into(),
+        ssl_port: "".into(),
+        port: "22".into(),
+        username: "unused".into(),
+        password: "unused".into(),
+    };
+    let error = build_sftp_upload_plan(
+        &dispatcher,
+        "1701",
+        "return.xml".into(),
+        FIXTURE_DISPATCHER_PASSWORD,
+    )
+    .unwrap_err();
+    assert!(error.message.contains("requires eFPS"));
 }
 
 #[test]
