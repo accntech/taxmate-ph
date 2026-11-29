@@ -1,12 +1,21 @@
-import { calculateCorporateIncome, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
-import { calculateIndividualIncome, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
+import { calculateCorporateIncome, createCorporateIncomeValues, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
+import { calculateIndividualIncome, createIndividualIncomeValues, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
 import { exportRevisedActivityFields } from './individual-income/annual-2018-activities';
 import { incomeIncludesSpouse } from './individual-income/profile-fields';
-import { buildTaxpayerProfileFormValues, formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
+import { formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
 import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
 import { calculate1601EQ, validate1601EQ } from './form-1601-eq/form-1601-eq-rules';
+import { create1601EQValues, form1601EQProfileValues } from './form-1601-eq/form-1601-eq-values';
 import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding-definitions';
-import { calculateWithholding, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding-rules';
+import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding-rules';
+
+export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ'): Record<string, string> {
+	const income = getIndividualIncomeForm(code);
+	if (income) return createIndividualIncomeValues(income, profile);
+	const corporate = getCorporateIncomeForm(code);
+	if (corporate) return createCorporateIncomeValues(corporate, profile);
+	return code === '1601EQ' ? create1601EQValues(profile) : createWithholdingValues(code, profile);
+}
 
 export function calculateReturn(code: string, values: Record<string, string>): Record<string, string> {
  const normalized = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, /email/i.test(id) ? value.toLowerCase() : value]));
@@ -117,7 +126,7 @@ export function getManagedTaxpayerValues(
  if (income) return incomeProfileValues(income, profile, values, options);
  const corporate = getCorporateIncomeForm(code);
  if (corporate) return corporateProfileValues(corporate, profile, values);
- if (code === '1601EQ') return buildTaxpayerProfileFormValues(profile);
+ if (code === '1601EQ') return form1601EQProfileValues(profile);
  const definition = getWithholdingDefinition(code);
  if (!definition) return {};
  const managed = withholdingProfileValues(definition, profile);

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { calculateReturn, getReturnAmount, getReturnExportValues } from '$lib/forms/form-runtime';
+import { calculateReturn, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues } from '$lib/forms/form-runtime';
 it('does not misrepresent annual remittances as an amount due', () => {
  expect(getReturnAmount('1604C', { 'frm1604c:txtSched1Total': '10000.00' })).toBeUndefined();
  expect(getReturnAmount('0619E', { 'frm0619E:txtTax18': '8300.00' })).toBe('8300.00');
@@ -40,10 +40,42 @@ it('normalizes saved email values across every return without altering other tex
 it('normalizes profile emails when saving and creating or refreshing returns', async () => {
  const { initialProfile, createInitialFormValues } = await import('$lib/ebirforms/ebirforms-workspace.svelte');
  const { upsertTaxpayerProfile } = await import('$lib/profiles/profile');
- const { getManagedTaxpayerValues } = await import('$lib/forms/form-runtime');
  const profile = { ...initialProfile, email: 'Mixed.Case@Example.COM' };
  expect(upsertTaxpayerProfile([], profile)[0].email).toBe('mixed.case@example.com');
  expect(createInitialFormValues(profile).txtEmail).toBe('mixed.case@example.com');
  expect(createInitialFormValues(profile, '0619E')['frm0619E:txtEmail']).toBe('mixed.case@example.com');
  expect(getManagedTaxpayerValues('0619E', profile)['frm0619E:txtEmail']).toBe('mixed.case@example.com');
+});
+
+it('maps taxpayer profile fields to the 1601EQ taxpayer section', () => {
+ expect(
+  getManagedTaxpayerValues('1601EQ', {
+   id: '12345678900000',
+   tin1: '123',
+   tin2: '456',
+   tin3: '789',
+   branchCode: '0000',
+   rdoCode: '040',
+   taxpayerName: 'Sample Taxpayer',
+   address: '123 Sample Street',
+   address2: 'Barangay Example, Makati City',
+   zipCode: '1200',
+   contactNumber: '09171234567',
+   category: 'P',
+   email: 'taxpayer@example.com'
+  })
+ ).toEqual({
+  'frm1601EQ:txtTIN1': '123',
+  'frm1601EQ:txtTIN2': '456',
+  'frm1601EQ:txtTIN3': '789',
+  'frm1601EQ:txtBranchCode': '0000',
+  'frm1601EQ:txtRDOCode': '040',
+  'frm1601EQ:txtTaxpayerName': 'Sample Taxpayer',
+  'frm1601EQ:txtAddress': '123 Sample Street',
+  'frm1601EQ:txtAddress2': 'Barangay Example, Makati City',
+  'frm1601EQ:txtZipCode': '1200',
+  'frm1601EQ:txtTelNum': '09171234567',
+  'frm1601EQ:optCategory': 'P',
+  txtEmail: 'taxpayer@example.com'
+ });
 });

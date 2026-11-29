@@ -1,13 +1,11 @@
-import { createCorporateIncomeValues, getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { createIndividualIncomeValues, getIndividualIncomeForm } from '$lib/forms/individual-income';
+import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
+import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/annual-activity-calculations';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
-import { calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
-import { philippineCalendarDate } from '$lib/forms/filing-calendar';
-import { createWithholdingValues } from '$lib/forms/withholding-rules';
+import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
 import { settings } from '$lib/settings.svelte';
@@ -17,7 +15,6 @@ import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy
 import {
 	buildProfileFilename,
 	buildReturnFilename,
-	buildTaxpayerProfileFormValues,
 	normalizeTinNumber,
 	normalizeTinParts,
 	findMatchingTaxpayerProfile,
@@ -50,33 +47,7 @@ export const initialProfile: TaxpayerProfile = {
 	email: 'taxpayer@example.com'
 };
 
-export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ'): Record<string, string> {
-	const income = getIndividualIncomeForm(code);
-	if (income) return createIndividualIncomeValues(income, profile);
-	const corporate = getCorporateIncomeForm(code);
-	if (corporate) return createCorporateIncomeValues(corporate, profile);
-	if (code !== '1601EQ') return createWithholdingValues(code, profile);
-	return {
-		...buildTaxpayerProfileFormValues(profile),
-		'frm1601EQ:txtYear': String(philippineCalendarDate().year),
-		'frm1601EQ:optQuarter': '',
-		'frm1601EQ:optAmendedReturn': 'N',
-		'frm1601EQ:optTaxesWithheld': '',
-		'frm1601EQ:txtSheetsAttached': '0',
-		'frm1601EQ:txtTotalTaxesWithheld': '0.00',
-		'frm1601EQ:txtRemittanceFirstMonth': '0.00',
-		'frm1601EQ:txtRemittanceSecondMonth': '0.00',
-		'frm1601EQ:txtTaxRemittedPreviousReturn': '0.00',
-		'frm1601EQ:txtOverremittancePreviousQuarter': '0.00',
-		'frm1601EQ:txtTotalRemittances': '0.00',
-		'frm1601EQ:txtTaxStillDue': '0.00',
-		'frm1601EQ:txtSurcharge': '0.00',
-		'frm1601EQ:txtInterest': '0.00',
-		'frm1601EQ:txtCompromise': '0.00',
-		'frm1601EQ:txtTotalPenalties': '0.00',
-		'frm1601EQ:txtTotalAmountDue': '0.00'
-	};
-}
+export { createInitialFormValues };
 
 const newDraftMessage = 'Save draft to keep this return on this device.';
 
@@ -597,7 +568,7 @@ class EbirformsWorkspace {
 		this.profile = { ...foundProfile };
 		this.selectedProfileId = id;
 		if (!this.activeReturnId) {
-			this.formValues = { ...this.formValues, ...buildTaxpayerProfileFormValues(foundProfile) };
+			this.formValues = { ...this.formValues, ...getManagedTaxpayerValues('1601EQ', foundProfile) };
 		}
 		this.statusMessage = 'Taxpayer profile selected.';
 	}

@@ -3,7 +3,6 @@ import {
 	buildProfileFilename,
 	buildReturnFilename,
 	formatTinInput,
-	buildTaxpayerProfileFormValues,
 	normalizeTinNumber,
 	normalizeTinParts,
 	parseTinInput,
@@ -148,39 +147,6 @@ describe('profile helpers', () => {
 		expect(profiles[0].address).toBe('456 Updated Avenue');
 		expect(profiles[0].category).toBe('G');
 		expect(profiles[0].email).toBe('updated@example.com');
-	});
-
-	it('maps taxpayer profile fields to the 1601EQ taxpayer section', () => {
-		expect(
-			buildTaxpayerProfileFormValues({
-				id: '12345678900000',
-				tin1: '123',
-				tin2: '456',
-				tin3: '789',
-				branchCode: '0000',
-				rdoCode: '040',
-				taxpayerName: 'Sample Taxpayer',
-				address: '123 Sample Street',
-				address2: 'Barangay Example, Makati City',
-				zipCode: '1200',
-				contactNumber: '09171234567',
-				category: 'P',
-				email: 'taxpayer@example.com'
-			})
-		).toEqual({
-			'frm1601EQ:txtTIN1': '123',
-			'frm1601EQ:txtTIN2': '456',
-			'frm1601EQ:txtTIN3': '789',
-			'frm1601EQ:txtBranchCode': '0000',
-			'frm1601EQ:txtRDOCode': '040',
-			'frm1601EQ:txtTaxpayerName': 'Sample Taxpayer',
-			'frm1601EQ:txtAddress': '123 Sample Street',
-			'frm1601EQ:txtAddress2': 'Barangay Example, Makati City',
-			'frm1601EQ:txtZipCode': '1200',
-			'frm1601EQ:txtTelNum': '09171234567',
-			'frm1601EQ:optCategory': 'P',
-			txtEmail: 'taxpayer@example.com'
-		});
 	});
 });
 
