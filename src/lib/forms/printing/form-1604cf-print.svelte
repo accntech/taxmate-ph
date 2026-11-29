@@ -3955,7 +3955,7 @@ export const printBindings: readonly PrintBinding[] = [
                 <td>
                   <div class="imgClass wh-inline-99a93d625634">
                     <br />
-                    <table class="wh-inline-559974f42c24">
+                    <table data-print-section-divider="3" class="wh-inline-559974f42c24">
                       <colgroup
                         ><col class="wh-inline-be7269108542" />
                         <col class="wh-inline-be7269108542" />

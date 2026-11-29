@@ -1019,7 +1019,7 @@ for (const [code, count] of Object.entries(cases)) {
 			if (output) await page.screenshot({ path: resolve(output, `${code}-editor-mobile.png`) });
 		});
 	}
-	for (const paper of code === '1700v2018' || code === '1701A' ? ['a4', 'long'] :
+	for (const paper of ['1700v2018', '1701', '1701A'].includes(code) ? ['a4', 'long'] :
 		code === '1701v2018' || code === '1701MS' ? ['a4', 'legal'] : ['a4']) {
 		test(`${code} ${paper} produces ${count} source-aligned PDF pages`, async ({ page, context }, testInfo) => {
 			await page.route('**/__pdf-preview-test', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>PDF preview test</title>' }));
@@ -1104,10 +1104,18 @@ for (const [code, count] of Object.entries(cases)) {
 			const sampleSource = 'FICTIONAL SAMPLE - FOR REVIEW ONLY';
 			await print.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', sampleSource));
 			await print.emulateMedia({ media: 'print' });
+			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', paper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			await expect(print.locator('.withholding-print-page')).toHaveCount(count);
+			const reportInsets = await print.locator('.withholding-page-header, .withholding-page-footer').evaluateAll(elements => elements.flatMap(element => {
+				const bounds = element.getBoundingClientRect();
+				const page = element.closest('.withholding-print-page')!.getBoundingClientRect();
+				return [bounds.left - page.left, page.right - bounds.right];
+			}));
+			expect(Math.max(...reportInsets.map(inset => Math.abs(inset - 0.45 * 96)))).toBeLessThan(1);
 			expect(await print.locator('script, iframe, object').count()).toBe(0);
 			const path = testInfo.outputPath(`${code}-${paper}.pdf`);
 			await print.pdf({ path, preferCSSPageSize: true, printBackground: true, tagged: true });
+			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', path]);
 			const pdfinfo = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
 			if (code.startsWith('1701Q')) {
 				const pdfText = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
@@ -1120,15 +1128,26 @@ for (const [code, count] of Object.entries(cases)) {
 				const [first, second, third, fourth] = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' }).split('\f');
 				const backgrounds = print.locator('.legacy-1700-print-background');
 				await expect(backgrounds).toHaveCount(4);
-				const backgroundBoxes = await backgrounds.evaluateAll(images => images.map(image => {
+				const backgroundBoxes = await backgrounds.evaluateAll(images => images.map((image, index) => {
 					const bounds = image.getBoundingClientRect();
 					const page = image.closest('.withholding-print-page')!.getBoundingClientRect();
-					return [bounds.x - page.x, bounds.y - page.y, bounds.width, bounds.height];
+					// The art has uneven blank edges, so check the form rules within the image.
+					const [leftRule, rightRule] = [[30, 821], [30, 820], [30, 815], [46, 828]][index];
+					const imageScale = bounds.width / (image as HTMLImageElement).naturalWidth;
+					return {
+						left: bounds.left - page.left + leftRule * imageScale,
+						right: page.right - bounds.left - rightRule * imageScale,
+						top: bounds.y - page.y,
+						height: bounds.height
+					};
 				}));
-				expect(new Set(backgroundBoxes.map(([, , width, height]) => `${width}:${height}`)).size).toBe(1);
-				expect(backgroundBoxes[0][0]).toBe(backgroundBoxes[1][0]);
-				expect(backgroundBoxes[2][1]).toBeLessThan(backgroundBoxes[1][1]);
-				expect(backgroundBoxes[3][0]).toBeLessThan(backgroundBoxes[1][0]);
+				const expectedInset = (1.4 - 10 / 25.4) * 96;
+				for (const { left, right } of backgroundBoxes) {
+					expect(Math.abs(left - expectedInset)).toBeLessThan(1);
+					expect(Math.abs(right - expectedInset)).toBeLessThan(1);
+				}
+				expect(new Set(backgroundBoxes.map(({ height }) => height)).size).toBe(1);
+				expect(backgroundBoxes[2].top).toBeLessThan(backgroundBoxes[1].top);
 				await expect(print.locator('input, select, textarea')).toHaveCount(0);
 				const headers = print.locator('.withholding-page-header');
 				const footers = print.locator('.withholding-page-footer');

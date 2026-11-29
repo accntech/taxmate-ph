@@ -101,14 +101,36 @@ for (const [code, title, pageCount] of cases) {
 		const expectedPaper = code === '2551Qv2018' || code === '2552v2018' ? 'long' : 'legal';
 		expect(request.paperSize).toBe(expectedPaper);
 		expect(request.html).toContain(`data-paper-size="${expectedPaper}"`);
-		expect(request.html).not.toContain('__EBIRFORMS_PRINT_SOURCE_URL__');
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') await writeFile(info.outputPath(`${code}-workpaper.html`), request.html);
 
 		const print = await context.newPage();
 		try {
-			await print.setContent(request.html);
+			const source = `file:///business-tax-${code}.html`;
+			await print.setContent(request.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', source));
 			await print.emulateMedia({ media: 'print' });
+			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', '0.55in 0.45in');
+			const frames = print.locator('.withholding-print-page');
+			const total = await frames.count();
+			expect(total).toBeGreaterThan(0);
+			const formNumber = (code === '2551' ? '2551Q' : code.replace(/v\d+$/, '')).replace(/^(\d{4})([A-Z]+)/, '$1-$2');
+			await expect(print.locator('body > .pdf-report-header, body > .pdf-report-footer').filter({ visible: true })).toHaveCount(0);
+			for (let index = 0; index < total; index++) {
+				const header = frames.nth(index).locator('.pdf-report-header');
+				const footer = frames.nth(index).locator('.pdf-report-footer');
+				await expect(header).toBeVisible();
+				await expect(header).toContainText(`BIR Form No. ${formNumber}`);
+				await expect(header).toContainText(`Page ${index + 1} of ${total}`);
+				await expect(footer).toBeVisible();
+				await expect(footer.locator('.pdf-report-source')).toHaveText(source);
+				await expect(footer).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+			}
 			const pages = print.locator('.withholding-print-page [data-business-tax-print-page]');
+			const sideMargins = await pages.locator('[id="formPaper"]').evaluateAll(forms => forms.map(form => {
+				const border = form.getBoundingClientRect();
+				const sheet = form.closest('.withholding-print-page')!.getBoundingClientRect();
+				return [border.left - sheet.left, sheet.right - border.right];
+			}).flat());
+			expect(Math.max(...sideMargins) - Math.min(...sideMargins), JSON.stringify(sideMargins)).toBeLessThan(1);
 			await expect(pages.first().locator('[id="formPaper"] table').first()).toBeVisible();
 			if (code === '2552v2018') await expect(pages.first()).not.toContainText(/Annex\s+[“"']?A\b/i);
 			expect(await pages.locator('img').count()).toBeGreaterThan(0);
@@ -249,6 +271,22 @@ for (const [code, values, due, total] of populatedCases) {
 				}
 			}
 			if (code === '2550M') {
+				const declaration = print.getByText('I declare, under the penalties of perjury', { exact: false });
+				const separator = await declaration.evaluate(element => {
+					const table = element.closest('table')!;
+					const frame = table.closest<HTMLElement>('#formPaper')!;
+					const frameBounds = frame.getBoundingClientRect();
+					const content = frame.firstElementChild!.getBoundingClientRect();
+					const border = table.getBoundingClientRect();
+					return {
+						leftGap: Math.abs(border.left - content.left),
+						rightGap: Math.abs(border.right - (frameBounds.right - (content.left - frameBounds.left))),
+						style: getComputedStyle(table).borderTopStyle
+					};
+				});
+				expect(separator.style).toBe('solid');
+				expect(separator.leftGap, 'separator joins the left form border').toBeLessThanOrEqual(0.5);
+				expect(separator.rightGap, 'separator joins the right form border').toBeLessThanOrEqual(0.5);
 				await expect(print.locator('[data-print-rows="taxmate:vat:legacy:1:count"]')).toContainText('VB010');
 				await expect(print.locator('[data-business-tax-print-field="taxmate:vat-payment:27:number"]')).toHaveValue('BDM-007');
 				await expect(print.locator('[data-business-tax-print-page="6"]')).toHaveCount(0);

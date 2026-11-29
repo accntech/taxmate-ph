@@ -531,6 +531,11 @@ for (const code of printCodes.filter(code => !['1601EQ', '0619E', '0619F'].inclu
 		const print = await printForm(page, code);
 		const issues = await print.locator('.withholding-print-page-content:not(.wh-continuation-page)').evaluateAll(pages => pages.flatMap(page => {
 			const issues: string[] = [];
+			const sheet = page.closest('.withholding-print-page')!.getBoundingClientRect();
+			const paper = page.querySelector('#formPaper')!.getBoundingClientRect();
+			const leftMargin = paper.left - sheet.left;
+			const rightMargin = sheet.right - paper.right;
+			if (Math.abs(leftMargin - rightMargin) >= 1) issues.push(`unequal margins: ${leftMargin}px and ${rightMargin}px`);
 			for (const field of page.querySelectorAll<HTMLElement>('[data-field-id], .imgClass')) {
 				if (field.getBoundingClientRect().width && !field.closest('#formPaper')) issues.push(`outside frame: ${field.id || field.className}`);
 			}

@@ -252,14 +252,99 @@ function printContentBoxes(page: HTMLElement): DOMRect[] {
 	return [...page.querySelectorAll(contents)].map(child => child.getBoundingClientRect()).filter(child => child.width > 0);
 }
 
-function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, showChrome = true): void {
-	const toPixels = (length: string): number => parseFloat(length) * (length.endsWith('mm') ? 96 / 25.4 : 96);
-	const margins = profile.margin.split(/\s+/).map(toPixels);
-	const width = toPixels(profile.width) - 2 * (margins[1] ?? margins[0]);
-	const height = toPixels(profile.height) - 2 * margins[0] - 0.5;
-	const landscapeWidth = toPixels(profile.height) - 2 * (margins[1] ?? margins[0]);
-	const landscapeHeight = toPixels(profile.width) - 2 * margins[0] - 0.5;
-	const chromeBand = showChrome ? 0.36 * 96 : 0;
+const visibleBorderInset = 1.4 * 96;
+const legacyEqTableWidth = 813;
+
+// The legacy raster files include white space outside the printed form rules.
+// Left, right, top, and bottom of the printed rules in the original image pixels.
+const legacy1700Borders = [[30, 821, 76, 1147], [30, 820, 30, 1130], [30, 815, 30, 1149], [46, 828, 65, 849]];
+const legacy1701Borders = [[24, 798, 69, 1102], [25, 820, 45, 1104], [25, 820, 45, 980], [24, 820, 58, 1092],
+	[21, 806, 47, 1080], [21, 806, 63, 1100], [21, 808, 63, 1091], [21, 806, 63, 1096],
+	[21, 806, 44, 967], [21, 807, 66, 867], [21, 806, 63, 1130], [141, 1276, 55, 789]];
+const corporateOcrBorders = [[90, 2444, 228, 3423], [90, 2444, 216, 2564], [64, 2438, 141, 3290],
+	[64, 2439, 132, 3371], [64, 2442, 161, 3171], [64, 2456, 132, 3399], [64, 2458, 132, 3383]];
+
+function printLengthInPixels(length: string): number {
+	return parseFloat(length) * (length.endsWith('mm') ? 96 / 25.4 : 96);
+}
+
+function visibleFormBounds(content: HTMLElement): Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'> {
+	const artwork = content.querySelector<HTMLImageElement>('.legacy-1700-print-background, .legacy-1701-print-background')
+		?? (content.classList.contains('corporate-ocr') ? content.querySelector<HTMLImageElement>('img') : null);
+	if (artwork) {
+		const pageNumber = Number(content.dataset.sourcePage) - 1;
+		const sourceBorders = content.classList.contains('legacy-1700-ocr') ? legacy1700Borders
+			: content.classList.contains('legacy-1701-ocr') ? legacy1701Borders : corporateOcrBorders;
+		const edges = sourceBorders[pageNumber];
+		if (edges && artwork.naturalWidth) {
+			const bounds = artwork.getBoundingClientRect();
+			const [left, right, top, bottom] = edges;
+			return {
+				left: bounds.left + bounds.width * left / artwork.naturalWidth,
+				right: bounds.left + bounds.width * right / artwork.naturalWidth,
+				top: bounds.top + bounds.height * top / artwork.naturalHeight,
+				bottom: bounds.top + bounds.height * bottom / artwork.naturalHeight
+			};
+		}
+	}
+	const paper = content.querySelector('#formPaper, .corporate-source-frame') ?? content;
+	// Schedule wrappers include white space around their visible tables.
+	const schedule = content.matches('.corporate-source-sheet#modalSched1, .original-continuation, .wh-continuation-page')
+		? content.querySelector('table') : null;
+	return (schedule ?? paper).getBoundingClientRect();
+}
+
+function addFormBorder(frame: HTMLElement, startInset: number, endInset: number, top?: number, height?: number): void {
+	const border = document.createElement('div');
+	border.className = 'pdf-form-border';
+	border.setAttribute('aria-hidden', 'true');
+	border.style.insetInline = `${startInset}px ${endInset}px`;
+	if (top !== undefined && height !== undefined) {
+		border.style.top = `${top}px`;
+		border.style.height = `${height}px`;
+	}
+	frame.append(border);
+}
+
+function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): void {
+	const paperMargins = profile.margin.split(/\s+/);
+	const inset = visibleBorderInset - printLengthInPixels(paperMargins[1] ?? paperMargins[0]);
+	const eqTable = surface.querySelector<HTMLElement>('.legacy-form-paper > .legacy-root-table');
+	if (eqTable) {
+		const width = printLengthInPixels(profile.width) - 2 * visibleBorderInset;
+		const scale = width / (legacyEqTableWidth * Number(profile.scale));
+		eqTable.style.width = `${legacyEqTableWidth}px`;
+		eqTable.style.minWidth = `${legacyEqTableWidth}px`;
+		eqTable.style.scale = `${scale} 1`;
+		eqTable.style.setProperty('--pdf-radio-horizontal-scale', String(1 / scale));
+		addFormBorder(eqTable.closest<HTMLElement>('.legacy-container')!, inset, inset);
+	}
+	// Chromium snaps the right edge of the framed inch-based pages one pixel inward.
+	const endInset = profile.size === 'a4' ? inset : inset - 1;
+	for (const content of surface.querySelectorAll<HTMLElement>('.withholding-print-page > .withholding-print-page-content')) {
+		const frame = content.parentElement!;
+		const frameBounds = frame.getBoundingClientRect();
+		const zoom = Number(frame.style.getPropertyValue('--withholding-page-scale'));
+		const bounds = content.getBoundingClientRect();
+		const { left, right, top, bottom } = visibleFormBounds(content);
+		const scale = (frameBounds.width - inset - endInset) / (right - left);
+		const fittedLeft = frameBounds.left + inset - (left - bounds.left) * scale;
+		// Move the painted form without widening the print layout before scaling it.
+		content.style.translate = `${(fittedLeft - bounds.left) / zoom}px`;
+		content.style.transformOrigin = 'left top';
+		content.style.scale = `${scale} 1`;
+		content.style.setProperty('--pdf-radio-horizontal-scale', String(1 / scale));
+		addFormBorder(frame, inset, endInset, top - frameBounds.top, bottom - top);
+	}
+}
+
+function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, centerBusinessTaxPages = false): void {
+	const margins = profile.margin.split(/\s+/).map(printLengthInPixels);
+	const width = printLengthInPixels(profile.width) - 2 * (margins[1] ?? margins[0]);
+	const height = printLengthInPixels(profile.height) - 2 * margins[0] - 0.5;
+	const landscapeWidth = printLengthInPixels(profile.height) - 2 * (margins[1] ?? margins[0]);
+	const landscapeHeight = printLengthInPixels(profile.width) - 2 * margins[0] - 0.5;
+	const chromeBand = 0.36 * 96;
 	const footerDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 	const pages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')];
 	for (const [index, page] of pages.entries()) {
@@ -283,10 +368,10 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, contentHeight / sourceHeight, Number(profile.scale))));
 		page.before(frame);
 		frame.append(page);
-		for (const [kind, left, right] of showChrome ? [
+		for (const [kind, left, right] of [
 			['header', formatReportFormNumber(title), `Page ${index + 1} of ${pages.length}`],
 			['footer', PRINT_SOURCE_URL_PLACEHOLDER, footerDate]
-		] : []) {
+		]) {
 			const chrome = document.createElement('div');
 			chrome.className = `pdf-report-${kind} withholding-page-${kind}`;
 			chrome.setAttribute('aria-hidden', 'true');
@@ -310,7 +395,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
 			frame.style.setProperty('--withholding-page-scale', String(scale * correction));
 		}
-		if (!showChrome) {
+		if (centerBusinessTaxPages && !page.querySelector('#formPaper')) {
 			const box = page.getBoundingClientRect();
 			const visible = [box, ...printContentBoxes(page)];
 			const leftEdge = Math.min(...visible.map(child => child.left));
@@ -333,16 +418,19 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		}
 	}
 	// Use the most constrained original page's fit throughout the return.
-	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page:has(.withholding-print-page-content:not(.wh-continuation-page) #formPaper)')];
-	if (showChrome && sourcePages.length > 1) {
-		let commonScale = Math.min(...sourcePages.map(frame => Number(frame.style.getPropertyValue('--withholding-page-scale'))));
-		const layouts = sourcePages.map(frame => {
+	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > .withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr)')].flatMap(content => {
+		const paper = content.querySelector<HTMLElement>('#formPaper, .corporate-source-frame')
+			?? (content.matches('.corporate-source-sheet') ? content : null);
+		return paper ? [{ frame: content.parentElement!, content, paper }] : [];
+	});
+	if (sourcePages.length) {
+		let commonScale = Math.min(...sourcePages.map(({ frame }) => Number(frame.style.getPropertyValue('--withholding-page-scale'))));
+		const layouts = sourcePages.map(({ frame, content, paper }) => {
 			frame.style.setProperty('--withholding-page-scale', String(commonScale));
-			const content = frame.querySelector<HTMLElement>('.withholding-print-page-content')!;
 			const box = content.getBoundingClientRect();
-			const paper = frame.querySelector<HTMLElement>('#formPaper')!.getBoundingClientRect();
-			const center = (paper.left + paper.right) / 2;
-			const bounds = [box, ...[...content.querySelectorAll('*')].map(child => child.getBoundingClientRect()).filter(child => child.width > 0)];
+			const paperBounds = paper.getBoundingClientRect();
+			const center = (paperBounds.left + paperBounds.right) / 2;
+			const bounds = [box, ...printContentBoxes(content)];
 			// Reserve wrapper overflow on both sides of the visible frame so moving
 			// the complete layout cannot clip an ancestor table or its border.
 			const radius = Math.max(...bounds.flatMap(child => [center - child.left, child.right - center])) / commonScale;
@@ -371,6 +459,34 @@ function alignNativeIncomePages(surface: HTMLElement): void {
 	// Side-by-side pages of one return should have the same print magnification.
 	const commonScale = Math.min(...pages.map(frame => Number(frame.style.getPropertyValue('--withholding-page-scale'))));
 	for (const frame of pages) frame.style.setProperty('--withholding-page-scale', String(commonScale));
+}
+
+/** Extend the declared print rules after page fitting so table layout stays intact. */
+function connectPrintSectionDividers(surface: HTMLElement): void {
+	for (const divider of surface.querySelectorAll<HTMLElement>('[data-print-section-divider]')) {
+		const frame = divider.closest<HTMLElement>('#formPaper, .corporate-source-frame');
+		const page = divider.closest<HTMLElement>('.withholding-print-page-content');
+		if (!frame || !page) continue;
+		const thickness = Number(divider.dataset.printSectionDivider);
+		const scale = Number(page.parentElement?.style.getPropertyValue('--withholding-page-scale')) || 1;
+		const source = divider.getBoundingClientRect();
+		if (!source.width || thickness <= 0) continue;
+		const pageBounds = page.getBoundingClientRect();
+		const pageStyle = getComputedStyle(page);
+		const frameBounds = frame.getBoundingClientRect();
+		const frameStyle = getComputedStyle(frame);
+		// The absolutely positioned rule starts at the page's padding box.
+		const pageBorderLeft = parseFloat(pageStyle.borderLeftWidth);
+		const top = (source.top - pageBounds.top) / scale - parseFloat(pageStyle.borderTopWidth);
+		// Overlap the inner frame edge slightly to cover subpixel rounding in PDF output.
+		const left = (frameBounds.left - pageBounds.left) / scale - pageBorderLeft + parseFloat(frameStyle.borderLeftWidth) - 0.5;
+		const right = (frameBounds.right - pageBounds.left) / scale - pageBorderLeft - parseFloat(frameStyle.borderRightWidth) + 0.5;
+		const rule = document.createElement('div');
+		rule.dataset.printConnectedDivider = '';
+		rule.setAttribute('aria-hidden', 'true');
+		rule.style.cssText = `position:absolute;z-index:1;left:${left}px;top:${top}px;width:${right - left}px;border-top:${thickness}px solid #000`;
+		page.append(rule);
+	}
 }
 
 /** Keep a populated return value inside its source box, including split TINs and ZIP codes. */
@@ -402,8 +518,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 	const legacy1701 = income?.code === '1701';
 	const paperProfile = getPrintProfile(getReturnPrintPaperSize(definition.code, paperSize));
 	const businessTax = getBusinessTaxForm(definition.code);
-	const profile = businessTax ? { ...paperProfile, margin: '0.29in', scale: '1' }
-		: legacy1700 || legacy1701 ? { ...paperProfile, margin: '5mm', scale: '1' } : paperProfile;
+	const profile = businessTax || legacy1700 || legacy1701 ? { ...paperProfile, scale: '1' } : paperProfile;
 	const namedPage = legacy1701 ? `
 		@page bir-1701-landscape { size: ${profile.height} ${profile.width}; margin: ${profile.margin}; }
 		.withholding-print-page[data-print-orientation='landscape'] { page: bir-1701-landscape; }
@@ -492,19 +607,20 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			fitSourceFrames(surface);
 		}
 		const title = `BIR Form ${businessTax ? `${businessTax.code === '2551' ? '2551Q' : businessTax.code.replace(/v\d+$/, '')} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
-		fitPages(surface, profile, status, title, !businessTax);
+		fitPages(surface, profile, status, title, Boolean(businessTax));
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
 		if (income && !legacy1700) fitIncomePrintedValues(surface);
 		if (corporate) fitIncomePrintedValues(surface, '.corporate-source-sheet:not(.corporate-ocr) [data-corporate-field]');
 		businessTaxPrint?.fitBusinessTaxValues(surface);
+		connectPrintSectionDividers(surface);
+		if (!businessTax) alignVisibleFormBorders(surface, profile);
 		return buildPrintHtml({
 			title,
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },
 			bodyHtml: `<div class="print-export-root${income || corporate || businessTax ? ' withholding-print' : ''}">${surface.innerHTML}</div>`,
 			styleHtml: `<style>${embedded.styles}${namedPage}</style>`,
-			assets: embedded.assets,
-			showChrome: !businessTax
+			assets: embedded.assets
 		});
 	} finally {
 		try {

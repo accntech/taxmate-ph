@@ -131,13 +131,3 @@
 	vertical-align: top;
 	font: 700 13px/15px Arial, Helvetica, sans-serif;
 }
-
-@media print {
-	/* Align the report header and footer with the rulings inside the centered HTA artwork. */
-	.withholding-print-page:has(> .legacy-1700-ocr) > :is(.withholding-page-header, .withholding-page-footer) {
-		inset-inline: calc(
-			(var(--withholding-page-width) - var(--withholding-source-width) * var(--withholding-page-scale)) / 2
-			+ 29px * var(--withholding-page-scale)
-		);
-	}
-}

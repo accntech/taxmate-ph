@@ -74,9 +74,13 @@ for index, page in enumerate(doc):
                 # A unique alphabetic probe avoids accidental matches to template
                 # years, monetary zeros, line numbers or statutory percentages.
                 if args.token in ''.join(span['text'].split()):
-                    value_spans.append({'page': index + 1, 'text': span['text'], 'size': span['size']})
-                    if abs(span['size'] - args.font_size) > 0.025:
-                        issues.append(f"page {index + 1}: input font {span['size']:.3f} pt, expected {args.font_size:.3f}")
+                    # PyMuPDF reports a combined horizontal and vertical scale.
+                    # Recover the physical font height when the form is fitted horizontally.
+                    height = span['bbox'][3] - span['bbox'][1]
+                    size = height / (span['ascender'] - span['descender'])
+                    value_spans.append({'page': index + 1, 'text': span['text'], 'size': size})
+                    if abs(size - args.font_size) > 0.025:
+                        issues.append(f'page {index + 1}: input font height {size:.3f} pt, expected {args.font_size:.3f}')
 if not value_spans:
     issues.append(f'input text probe {args.token!r} absent from actual PDF')
 if args.reference:

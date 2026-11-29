@@ -537,6 +537,8 @@
 		.legacy-form-paper {
 			box-sizing: border-box;
 			border: 0;
+			display: flex;
+			justify-content: center;
 		}
 
 		.legacy-form-header {

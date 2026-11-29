@@ -156,6 +156,45 @@ ${arimoFontFaceCss}
 				text-overflow: ellipsis;
 				white-space: nowrap;
 			}
+
+			.pdf-print-rendered .pdf-radio-vector {
+				scale: var(--pdf-radio-horizontal-scale, 1) 1;
+				transform-origin: center;
+				transform-box: fill-box;
+			}
+
+			.pdf-form-border {
+				position: absolute;
+				box-sizing: border-box;
+				border-inline: 1px solid #000;
+				pointer-events: none;
+				z-index: 2;
+			}
+
+			.pdf-form-border::before,
+			.pdf-form-border::after {
+				content: '';
+				position: absolute;
+				inset-inline: -1px;
+				height: 1px;
+				background: #000;
+			}
+
+			.pdf-form-border::before { top: 0; }
+			.pdf-form-border::after { bottom: 0; }
+
+			.pdf-print-rendered .legacy-container:has(> .pdf-form-border) {
+				position: relative;
+			}
+
+			.legacy-container > .pdf-form-border {
+				inset-block: calc(55px * var(--legacy-print-scale)) 0;
+			}
+
+			/* Chromium rounds the portrait A4 print origin one CSS pixel right. */
+			html[data-paper-size='a4'] :is(.legacy-container, .withholding-print-page:not([data-print-orientation='landscape'])):has(> .pdf-form-border) {
+				left: -1px;
+			}
 		}
 	</style>
 	${markStylesAsPrintOnly(input.styleHtml)}

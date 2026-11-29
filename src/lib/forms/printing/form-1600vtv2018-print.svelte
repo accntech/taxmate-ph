@@ -1249,6 +1249,7 @@ export const printBindings: readonly PrintBinding[] = [
                           <tr>
                             <td class="RowSubTable" colspan="4">
                               <table
+                                data-print-section-divider="2"
                                 class="RowSubTableBorder wh-inline-32a05c30a1d2"
                               >
                                 <tbody

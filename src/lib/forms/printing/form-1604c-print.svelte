@@ -2261,6 +2261,7 @@ export const printBindings: readonly PrintBinding[] = [
                 <td>
                   <div class="imgClass wh-inline-99a93d625634">
                     <table
+                      data-print-section-divider="3"
                       border="1"
                       cellpadding="0"
                       cellspacing="0"

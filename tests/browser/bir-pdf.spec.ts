@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { captureTestPdfs, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
@@ -54,17 +55,30 @@ for (const { status, paperSize } of cases) {
 		expect(request.html).not.toContain('Return details');
 		expect(request.suggestedFilename).toBe('00123456700008-1601EQ-2026Q2.pdf');
 		expect(request.paperSize).toBe(paperSize);
+		const paperInset = paperSize === 'a4' ? 10 / 25.4 : 0.45;
+		const paperWidth = paperSize === 'a4' ? 210 / 25.4 : 8.5;
+		await page.setViewportSize({ width: Math.round((paperWidth - 2 * paperInset) * 96), height: 960 });
 		await page.setContent(request.html);
 		await page.emulateMedia({ media: 'print' });
 		await page.evaluate(() => document.fonts.ready);
+		const sideMargins = await page.locator('.legacy-root-table').evaluate(table => {
+			const box = table.getBoundingClientRect();
+			const pageArea = table.closest('.legacy-container')!.getBoundingClientRect();
+			return [box.left - pageArea.left, pageArea.right - box.right];
+		});
+		expect(Math.abs(sideMargins[0] - sideMargins[1]), JSON.stringify(sideMargins)).toBeLessThan(1);
+		expect(Math.abs(sideMargins[0] - (1.4 - paperInset) * 96)).toBeLessThan(1);
+		await expect(page.locator('.pdf-form-border')).toBeVisible();
 		const watermark = page.locator('.pdf-draft-watermark');
 		await expect(watermark).toHaveCount(status === 'Draft' ? 1 : 0);
 		if (status === 'Draft') {
 			await expect(watermark).toHaveText('DRAFT');
 			await expect(watermark).toBeVisible();
 		}
+		const pdf = await page.pdf({ path: captureTestPdfs ? testInfo.outputPath('1601eq.pdf') : undefined,
+			preferCSSPageSize: true, printBackground: true });
+		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', '-'], { input: pdf });
 		if (captureTestPdfs) {
-			await page.pdf({ path: testInfo.outputPath('1601eq.pdf'), preferCSSPageSize: true, printBackground: true });
 			await page.screenshot({ path: testInfo.outputPath('1601eq.png'), fullPage: true });
 		}
 	});

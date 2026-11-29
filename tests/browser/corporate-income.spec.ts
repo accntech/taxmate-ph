@@ -519,10 +519,23 @@ for (const [code, printedPages, savedValues] of printCases) {
 		await output.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', 'file:///corporate-return-preview.html'));
 		await output.emulateMedia({ media: 'print' });
 		await expect(output.locator('.withholding-print-page')).toHaveCount(printedPages);
+		const sideMargins = await output.locator('.corporate-source-sheet:not(.original-continuation, .corporate-ocr)').evaluateAll(sheets => sheets.flatMap(sheet => {
+			const border = (sheet.querySelector('.corporate-source-frame, #formPaper')
+				?? (sheet.id === 'modalSched1' ? sheet.querySelector('table') : sheet))!.getBoundingClientRect();
+			const page = sheet.closest('.withholding-print-page')!.getBoundingClientRect();
+			return [border.left - page.left, page.right - border.right];
+		}));
+		if (sideMargins.length) {
+			expect(Math.max(...sideMargins) - Math.min(...sideMargins), JSON.stringify(sideMargins)).toBeLessThan(1);
+			const paperInset = code.includes('v2018') ? 0.45 : 10 / 25.4;
+			expect(Math.abs(sideMargins[0] - (1.4 - paperInset) * 96)).toBeLessThan(1);
+		}
+		await expect(output.locator('.pdf-form-border')).toHaveCount(printedPages);
 		await expect(output.locator('.withholding-page-header')).toHaveCount(printedPages);
 		await expect(output.locator('.withholding-page-footer')).toHaveCount(printedPages);
 		const pdfPath = info.outputPath(`${code}.pdf`);
 		await output.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
+		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath]);
 		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
 		const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(printedPages), pdfPath], { encoding: 'utf8' });
 		expect(geometry).toMatch(new RegExp(`^Pages:\\s+${printedPages}$`, 'm'));
