@@ -5,11 +5,14 @@ import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig(async () => ({
+export default defineConfig(async ({ mode }) => ({
 	plugins: [sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
-	// Scan linked UI sources up front so their imports do not reload active forms.
+	// Keep Playwright from rewriting optimized chunks used by the desktop dev server.
+	cacheDir: mode === 'browser-test' ? 'node_modules/.vite-browser-test' : undefined,
+	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
 	optimizeDeps: {
 		entries: [
+			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',
 			// The StyleX build plugin imports Node tooling, not browser dependencies.
 			'!src/lib/components/ui/stylex.vite.ts'
