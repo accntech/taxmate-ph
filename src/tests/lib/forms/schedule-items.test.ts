@@ -72,7 +72,7 @@ describe('schedule line-item mapping', () => {
 		const atc = getWithholdingAtcs(definition.code, 'P').find(({ code }) => code !== 'N/A')!;
 		const values = { ...createWithholdingValues(definition.code), 'frm1600:optCategory': 'P', 'frm1600:optWithheld': 'Y' };
 		const [tin, name, code, amount] = row.fields;
-		const draft = { [tin.id]: '123456789', [name.id]: 'Sample Payee', [code.id]: atc.code, [amount.id]: '1000' };
+		const draft = { [tin.id]: '123456789000', [name.id]: 'Sample Payee', [code.id]: atc.code, [amount.id]: '1000' };
 		expect(validateScheduleDraft(definition, schedule, row, draft, values)).toEqual({});
 		expect(validateScheduleDraft(definition, schedule, row, { ...draft, [tin.id]: '123ABC789' }, values)[tin.id]).toMatch(/TIN/);
 	});

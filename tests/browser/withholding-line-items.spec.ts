@@ -102,6 +102,22 @@ for (const code of otherGatedForms) {
 	});
 }
 
+test('1602 validates every selected relief section', async ({ page }) => {
+	await seededSchedule(page, '1602', 'interest-treaty', [['Treaty', 'WI161', '1000', '10']]);
+	await returnToSummary(page);
+	const relief = page.locator('[id="frm1602:reliefDescription"]');
+	await relief.fill('Both');
+	const validate = page.getByRole('button', { name: 'Validate', exact: true });
+	await validate.click();
+	const issue = page.getByRole('link', { name: /positive withholding in Section C/ });
+	await expect(issue).toBeVisible();
+	await issue.click();
+	await expect(relief).toBeFocused();
+	await relief.fill('International Tax Treaty');
+	await validate.click();
+	await expect(issue).toHaveCount(0);
+});
+
 test('an empty schedule has no extra divider above its totals', async ({ page }) => {
 	const schedule = await seededSchedule(page, '1602Qv2018', 'interest', []);
 	const panel = page.locator('details').filter({ has: page.getByText(schedule.title, { exact: true }) });
@@ -255,6 +271,29 @@ test('1601E reopens a schedule item after closing its drawer', async ({ page }) 
 
 	await edit.click();
 	await expect(drawer.getByRole('combobox', { name: 'ATC', exact: true })).toBeFocused();
+});
+
+test('1601FQ Schedule 1 validates a retained treaty code before updating the draft', async ({ page }) => {
+	const schedule = await seededSchedule(page, '1601FQ', 'treaty', [['TT01', 'WI202', '1000', '5', '50']]);
+	const list = scheduleList(page, schedule);
+	await list.getByRole('button', { name: 'Edit line item 1', exact: true }).click();
+	const drawer = page.getByRole('dialog', { name: 'Edit line item 1', exact: true });
+	const treatyCode = drawer.getByRole('textbox', { name: 'Treaty code', exact: true });
+	const update = drawer.getByRole('button', { name: 'Update', exact: true });
+	await expect(treatyCode).toHaveValue('TT01');
+	await update.click();
+	await expect(drawer.getByText('Enter a treaty code available in Schedule 1 of the installed BIR form.')).toBeVisible();
+	await expect(treatyCode).toBeFocused();
+	await treatyCode.fill('AU');
+	await update.click();
+	await expect(drawer).toBeHidden();
+	await expect(list).toContainText('AU');
+	await returnToSummary(page);
+	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await expect(page).toHaveURL(/\/forms$/);
+	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSchedule(page, schedule.title);
+	await expect(scheduleList(page, schedule)).toContainText('AU');
 });
 
 test('validation opens the affected schedule from the return summary page', async ({ page }) => {

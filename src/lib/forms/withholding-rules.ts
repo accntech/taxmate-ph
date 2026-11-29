@@ -5,11 +5,13 @@ import {
   getWithholdingDefinition,
   getWithholdingAtcs,
   is1602QDecedentWithdrawalInactive,
+  normalizeWithholdingTreatyScheduleCode,
   withholdingFields,
   withholdingSchedules,
   withholdingSchedulesEnabled,
   withholdingRowCountKey,
   withholdingPriorRemittanceFields,
+  withholdingTreatyScheduleCodes,
   withoutInactiveWithholdingScheduleValues,
   type WithholdingDefinition,
   type WithholdingField,
@@ -664,8 +666,12 @@ export function validateWithholding(
     month: d.monthField ? Number(values[d.monthField]) : undefined,
   });
   const requiresMainAtc = d.schedules.some((s) => s.id === "payees");
+  const treatyCodes = code === "1601F" || code === "1601FQ"
+    ? withholdingTreatyScheduleCodes(code, text("optCategory"))
+    : undefined;
   let activeTaxRows = 0;
   let validMainAtc = false;
+  let hasTreatyRow = false;
   for (const schedule of withholdingSchedules(d, values)) {
     for (const row of schedule.rows) {
       const editable = row.fields.filter((f) => !f.readonly);
@@ -678,6 +684,18 @@ export function validateWithholding(
       });
       if (!populated) continue;
       if (!["interest-books"].includes(schedule.id)) activeTaxRows++;
+      if (schedule.id === "treaty" && treatyCodes) {
+        hasTreatyRow = true;
+        const [treaty, atc, income] = editable;
+        const treatyCode = normalizeWithholdingTreatyScheduleCode(values[treaty.id] ?? "");
+        const atcCode = normalizeWithholdingTreatyScheduleCode(values[atc.id] ?? "");
+        if (treatyCode && !treatyCodes.treaty.has(treatyCode))
+          errors[treaty.id] = "Enter a treaty code available in Schedule 1 of the installed BIR form.";
+        if (atcCode && !treatyCodes.atc.has(atcCode))
+          errors[atc.id] = "Enter an ATC available in Schedule 1 of the installed BIR form.";
+        if ((values[income.id] ?? "").trim() && number(values[income.id]) <= 0)
+          errors[income.id] ??= "Enter an income payment greater than zero.";
+      }
       if (schedule.id === "atc" || schedule.id === "payees") {
         const atcField = row.fields[schedule.id === "atc" ? 0 : 2];
         const baseField = row.fields[schedule.id === "atc" ? 1 : 3];
@@ -707,8 +725,8 @@ export function validateWithholding(
           const tin = (values[tinField.id] ?? "").trim();
           if (!tin)
             errors[tinField.id] = "Payee TIN is required for this payee.";
-          else if (!parseTin(tin))
-            errors[tinField.id] = "Enter a valid nine-digit payee TIN with an optional 3–5 digit branch code.";
+          else if (!parseTin(tin)?.[2])
+            errors[tinField.id] = "Enter a valid nine-digit payee TIN and a 3–5 digit branch code.";
           if (!(values[nameField.id] ?? "").trim())
             errors[nameField.id] = "Payee name is required for this payee.";
         }
@@ -769,6 +787,14 @@ export function validateWithholding(
   )
     errors[p + "optWithheld"] =
       "Tax details are present. Select Yes or clear those amounts.";
+  if (["1601F", "1601FQ", "1602Qv2018"].includes(code) && text("optRelief") === "Y") {
+    const relief = text("reliefDescription").toLowerCase();
+    if (!["1", "2", "3", "special rate", "special law", "international tax treaty", "both"].includes(relief)) {
+      errors[p + "reliefDescription"] = "Enter special rate, international tax treaty, or both.";
+    } else if (code !== "1602Qv2018" && !hasTreatyRow) {
+      errors[p + "reliefDescription"] = "Enter at least one tax relief row in Schedule 1.";
+    }
+  }
   if (
     text("optWithheld") === "Y" &&
     ["0619E", "0619F", "1601C", "1601Cv2018"].includes(code)
@@ -785,6 +811,11 @@ export function validateWithholding(
       number(values[p + key]) +
       (code === "0619F" && inactiveMonthlyAmounts.length === 0 ? number(values[p + "txtTax14"]) : 0);
     if (amount <= 0) errors[p + key] = "Enter withholding greater than zero.";
+    if (code === "1601C" || code === "1601Cv2018") {
+      const compensation = p + (code === "1601C" ? "txtTax15" : "txtTax14");
+      if (number(values[compensation]) <= 0)
+        errors[compensation] ??= "Enter total compensation greater than zero.";
+    }
   }
   if (code === "0605") {
     if (text("txtATCCode") && !getWithholdingAtcs(code).some(atc => atc.code === text("txtATCCode")))
@@ -893,6 +924,26 @@ export function validateWithholding(
     }
   }
   const computed = calculateWithholding(code, values);
+  if (code === "1602") {
+    if (text("optWithheld") === "Y" && number(computed[p + "txt33"]) <= 0)
+      errors[p + "optWithheld"] ??= "Enter interest payments that produce positive withholding in Part II.";
+    if (text("optRelief") === "Y") {
+      const relief = text("reliefDescription").toLowerCase();
+      const both = relief === "both" || relief === "3";
+      const needsTreaty = both || ["2", "international tax treaty"].includes(relief);
+      const needsPreferential = both || ["1", "special rate", "special law"].includes(relief);
+      if (relief && !needsTreaty && !needsPreferential)
+        errors[p + "reliefDescription"] = "Enter special rate, international tax treaty, or both.";
+      const missing = [
+        needsTreaty && number(computed[p + "txt29"]) <= 0 ? "Section B" : "",
+        needsPreferential && number(computed[p + "txt32"]) <= 0 ? "Section C" : "",
+      ].filter(Boolean);
+      if (missing.length)
+        errors[p + "reliefDescription"] = `Enter interest payments that produce positive withholding in ${missing.join(" and ")}.`;
+    }
+  }
+  if (code === "1602Qv2018" && text("optWithheld") === "Y" && number(computed[p + "txt17"]) <= 0)
+    errors[p + "optWithheld"] ??= "Enter interest payments that produce positive withholding in Part IV.";
   if (code === "1603Qv2018" && text("optWithheld") === "Y" && number(computed[p + "txtTax14"]) <= 0)
     errors[p + "optWithheld"] = "Enter fringe benefits that produce positive withholding in Schedule 1.";
   if (code === "1606" && text("optWithheld") === "Y" && number(computed[p + "txtTax"]) <= 0) {

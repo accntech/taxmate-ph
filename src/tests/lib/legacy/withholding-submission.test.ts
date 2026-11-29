@@ -7,6 +7,19 @@ function record(id: string, value: string | boolean): string {
 }
 
 describe('withholding installer payloads', () => {
+	it.each(['1601F', '1601FQ'])('exports canonical Schedule 1 codes without changing the saved %s draft', (code) => {
+		const p = `frm${code}:`;
+		const draft = {
+			[p + 'optWithheld']: 'Y', [p + 'optRelief']: 'Y', [p + 'reliefDescription']: '2',
+			[p + 'treaty:1:code']: ' n/a ', [p + 'treaty:1:atc']: 'wi202',
+			[p + 'treaty:1:income']: '1000', [p + 'treaty:1:rate']: '5',
+		};
+		const result = serializeWithholdingSubmission(code, draft);
+		expect(result?.xml).toContain(record('drpTreatyCode0', 'NA'));
+		expect(result?.xml).toContain(record('drpATCCode0', 'WI202'));
+		expect(draft[p + 'treaty:1:code']).toBe(' n/a ');
+	});
+
 	it.each([
 		['0619E', '122025', 'txtTax18', 'fd53c1ef64a66f5715d90584f02774262b597525b023857df66ff38d3423a38a'],
 		['0619F', '122025WF', 'txtTax19', '83da5c42f216879b099c1674b19423f1827f7cf76ed81b5b8cdc22573fd9a89e']

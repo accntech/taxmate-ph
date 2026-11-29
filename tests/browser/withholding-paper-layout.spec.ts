@@ -178,3 +178,20 @@ test('revised 1601C keeps a description beside its same-item amount', async ({ p
 	await amended.getByRole('radio', { name: 'Yes', exact: true }).check();
 	await expect(prior).toHaveValue('100.00');
 });
+
+test('revised 1601C links a zero-compensation error to the editable amount', async ({ page }) => {
+	await seedWorkspace(page);
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1601Cv2018?new=true`);
+	await page.getByRole('radiogroup', { name: 'Any tax withheld?' }).getByRole('radio', { name: 'Yes', exact: true }).check();
+	await page.locator('[id="frm1601c:txtTax25"]').fill('100');
+	const validate = page.getByRole('button', { name: 'Validate', exact: true });
+	await validate.click();
+	const issue = page.getByRole('link', { name: 'Total compensation: Enter total compensation greater than zero.', exact: true });
+	await expect(issue).toBeVisible();
+	await issue.click();
+	const compensation = page.locator('[id="frm1601c:txtTax14"]');
+	await expect(compensation).toBeFocused();
+	await compensation.fill('500');
+	await validate.click();
+	await expect(issue).toHaveCount(0);
+});

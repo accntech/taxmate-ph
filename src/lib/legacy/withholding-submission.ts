@@ -1,4 +1,4 @@
-import { getWithholdingAtcs, getWithholdingDefinition, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding-definitions';
+import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding-definitions';
 import { taxTypeOptions } from '$lib/forms/form-0605/tax-types';
 import { monthlyRemittanceDueDate } from '$lib/forms/withholding-rules';
 import { joinRegisteredLines } from '$lib/profiles/profile';
@@ -315,12 +315,14 @@ export function serializeWithholdingSubmission(
 			let overflowIndex = reserved;
 			for (const [index] of treatyRows.entries()) {
 				const at = `treaty:${index + 1}:`;
-				const recordExists = reliefEnabled && (field(at + 'code') || field(at + 'atc') || field(at + 'income'));
+				const treatyCode = normalizeWithholdingTreatyScheduleCode(field(at + 'code'));
+				const atc = normalizeWithholdingTreatyScheduleCode(field(at + 'atc'));
+				const recordExists = reliefEnabled && (treatyCode || atc || field(at + 'income'));
 				if (!recordExists && index >= reserved) continue;
 				const wire = index < reserved ? index : overflowIndex++;
 				const rowRecords: [string, WireValue][] = [
-					[`drpTreatyCode${wire}`, recordExists ? field(at + 'code') || '-' : '-'],
-					[`drpATCCode${wire}`, recordExists ? field(at + 'atc') || '-' : '-'],
+					[`drpTreatyCode${wire}`, recordExists ? treatyCode || '-' : '-'],
+					[`drpATCCode${wire}`, recordExists ? atc || '-' : '-'],
 					[`txtAmtIncomePay${wire}`, recordExists ? sourceText(prefix + at + 'income', '0.00') : '0.00'],
 					[`txtRate${wire}`, recordExists ? money(field(at + 'rate') || '0') : '0.00'],
 					[`txtReqWithheld${wire}`, recordExists ? sourceText(prefix + at + 'tax', '0.00') : '0.00']

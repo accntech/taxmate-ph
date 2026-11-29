@@ -5505,6 +5505,40 @@ export function getWithholdingAtcs(code: string, category?: string, period?: { y
     : records;
 }
 
+// The installer reads treatyCodes.xml only through the declared treatyCount of 44.
+// The monthly dropdown's insertion loop omits the last loaded code (GB).
+const monthlyTreatyCodes = [
+  "NA", "AU", "AT", "BH", "BD", "BE", "BR", "BN", "CA", "CN", "CZ", "DK",
+  "FI", "FR", "DE", "HU", "IN", "ID", "IL", "IT", "JP", "KR", "KW", "MY",
+  "MX", "NL", "NZ", "NG", "NO", "PK", "PL", "QA", "RO", "RU", "SG", "ES",
+  "LK", "SE", "CH", "TH", "TR", "UAE", "US",
+];
+
+function withholdingTreatyScheduleAtcs(form: string, category: string) {
+  // 1601-F's prefix match includes 1601-FQ records, then filters by agent
+  // category. 1601-FQ loads both categories into its Schedule 1 ATC dropdown.
+  const monthly = form === "1601F";
+  const atcs = getWithholdingAtcs("1601FQ", monthly ? category : undefined);
+  const monthlyAtcs = monthly ? getWithholdingAtcs("1601F", category) : [];
+  const options = new Map([["NA", { value: "NA", label: "NA", description: "Not applicable" }]]);
+  for (const { code, description } of [...monthlyAtcs, ...atcs]) {
+    if (!options.has(code)) options.set(code, { value: code, label: code, description });
+  }
+  return options;
+}
+
+export function withholdingTreatyScheduleCodes(form: string, category: string) {
+  return {
+    treaty: new Set(form === "1601F" ? monthlyTreatyCodes : [...monthlyTreatyCodes, "GB"]),
+    atc: new Set(withholdingTreatyScheduleAtcs(form, category).keys()),
+  };
+}
+
+export function normalizeWithholdingTreatyScheduleCode(value: string): string {
+  const code = value.trim().toUpperCase();
+  return code === "N/A" ? "NA" : code;
+}
+
 export function is1602QDecedentWithdrawalInactive(values: Record<string, string>): boolean {
   return Number(values["frm1602Q:txtYear"]) > 2018;
 }
@@ -5548,6 +5582,16 @@ export function withholdingSchedules(
       return { ...schedule, rows };
     })
     .map((schedule) => {
+      if (schedule.id === "treaty") {
+        const options = [...withholdingTreatyScheduleAtcs(d.code, values[d.prefix + "optCategory"] ?? "").values()];
+        return {
+          ...schedule,
+          rows: schedule.rows.map((row) => ({
+            ...row,
+            fields: row.fields.map((field) => field.id.endsWith(":atc") ? { ...field, options } : field),
+          })),
+        };
+      }
       if (
         ["1600", "1601E"].includes(d.code) &&
         ["atc", "payees"].includes(schedule.id)

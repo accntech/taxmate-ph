@@ -97,6 +97,80 @@ describe("packaged withholding arithmetic", () => {
     expect(validateWithholding("1603Qv2018", { ...values, "frm1603Q:Sched1:txtValue2": "0.03" })["frm1603Q:optWithheld"]).toBeUndefined();
   });
 
+  it("requires Form 1602-Q to produce withholding when Item 4 is Yes", () => {
+    const key = "frm1602Q:optWithheld";
+    const values = {
+      [key]: "Y", "frm1602Q:txtYear": "2018",
+      "frm1602Q:txtSched1Rate13": "50",
+    };
+    expect(validateWithholding("1602Qv2018", values)[key]).toBeTruthy();
+    expect(validateWithholding("1602Qv2018", { ...values, "frm1602Q:txtSched1Amount13": "100" })[key]).toBeUndefined();
+    const schedule3Only = {
+      [key]: "Y", "frm1602Q:txtYear": "2018", "frm1602Q:optRelief": "Y",
+      "frm1602Q:reliefDescription": "Special rate", "frm1602Q:txtSched3IPA1": "PEZA",
+      "frm1602Q:txtSched3TotInterest1": "100", "frm1602Q:txtSched3TaxRate1": "5",
+    };
+    expect(validateWithholding("1602Qv2018", schedule3Only)[key]).toBeUndefined();
+  });
+
+  it.each(["1601F", "1601FQ"])("requires a valid relief choice and a Schedule 1 row on %s", (code) => {
+    const prefix = getWithholdingDefinition(code)!.prefix;
+    const relief = prefix + "reliefDescription";
+    const selected = {
+      [prefix + "optWithheld"]: "Y", [prefix + "optRelief"]: "Y",
+      [relief]: "International Tax Treaty",
+    };
+    const completed = {
+      ...selected, [prefix + "__rows:treaty"]: "1",
+      [prefix + "treaty:1:code"]: "AU", [prefix + "treaty:1:atc"]: "WI202",
+      [prefix + "treaty:1:income"]: "1000", [prefix + "treaty:1:rate"]: "5",
+    };
+    expect(validateWithholding(code, selected)[relief]).toMatch(/Schedule 1/i);
+    expect(validateWithholding(code, completed)[relief]).toBeUndefined();
+    expect(validateWithholding(code, { ...completed, [relief]: "0" })[relief]).toBeTruthy();
+  });
+
+  it.each(["1601F", "1601FQ"])("validates the installed %s Schedule 1 treaty and ATC catalogues", (code) => {
+    const prefix = getWithholdingDefinition(code)!.prefix;
+    const treaty = prefix + "treaty:1:code";
+    const atc = prefix + "treaty:1:atc";
+    const income = prefix + "treaty:1:income";
+    const values = {
+      [prefix + "optWithheld"]: "Y", [prefix + "optRelief"]: "Y",
+      [prefix + "reliefDescription"]: "2", [prefix + "optCategory"]: "P",
+      [treaty]: "AU", [atc]: "WC810", [income]: "1000", [prefix + "treaty:1:rate"]: "5",
+    };
+    const validate = (patch: Record<string, string>) => validateWithholding(code, { ...values, ...patch });
+    expect(validate({ [treaty]: "TT01", [atc]: "WI010", [income]: "0" })).toMatchObject({
+      [treaty]: expect.any(String), [atc]: expect.any(String), [income]: expect.any(String),
+    });
+    expect(validate({ [treaty]: " au " })[treaty]).toBeUndefined();
+    expect(validate({ [treaty]: "N/A", [atc]: "NA" })[atc]).toBeUndefined();
+    expect(validate({ [treaty]: "VN" })[treaty]).toBeTruthy();
+    expect(!!validate({ [treaty]: "GB" })[treaty]).toBe(code === "1601F");
+    expect(!!validate({ [prefix + "optCategory"]: "G" })[atc]).toBe(code === "1601F");
+  });
+
+  it("offers Schedule 1 ATCs available to the selected form and category", () => {
+    for (const [code, category, count, available] of [
+      ["1601F", "P", 37, true], ["1601F", "G", 34, false], ["1601FQ", "G", 36, true],
+    ] as const) {
+      const definition = getWithholdingDefinition(code)!;
+      const values = { [definition.prefix + "optCategory"]: category };
+      const schedule = withholdingSchedules(definition, values).find(({ id }) => id === "treaty")!;
+      const options = schedule.rows[0].fields[1].options?.map(({ value }) => value);
+      expect(options).toHaveLength(count);
+      expect(options).toContain("NA");
+      expect(options?.includes("WC810")).toBe(available);
+    }
+  });
+
+  it("rejects a blank-option value saved as the Form 1602-Q relief type", () => {
+    const values = { "frm1602Q:optRelief": "Y", "frm1602Q:reliefDescription": "0" };
+    expect(validateWithholding("1602Qv2018", values)["frm1602Q:reliefDescription"]).toBeTruthy();
+    expect(validateWithholding("1602Qv2018", { ...values, "frm1602Q:reliefDescription": "special rate" })["frm1602Q:reliefDescription"]).toBeUndefined();
+  });
+
   it.each([
     ["WB", "Y", "100", "0.00", "100.00"],
     ["WF", "Y", "0.00", "250", "250.00"],
@@ -606,6 +680,41 @@ it("rejects entered compensation withholding when the return says no tax was wit
   ).toBeTruthy();
 });
 
+it.each([
+  ["1601C", "txtTax15", "txtTax18"],
+  ["1601Cv2018", "txtTax14", "txtTax25"],
+])("%s requires positive total compensation when tax was withheld", (code, compensation, withheld) => {
+  const prefix = "frm1601c:";
+  const values = { [prefix + "optWithheld"]: "Y", [prefix + withheld]: "100" };
+  expect(validateWithholding(code, values)[prefix + compensation]).toMatch(/greater than zero/);
+  expect(validateWithholding(code, { ...values, [prefix + compensation]: "0.00" })[prefix + compensation]).toBeTruthy();
+  expect(validateWithholding(code, { ...values, [prefix + compensation]: "500" })[prefix + compensation]).toBeUndefined();
+  expect(validateWithholding(code, { ...values, [prefix + "optWithheld"]: "N" })[prefix + compensation]).toBeUndefined();
+});
+
+it("requires Form 1602 withholding to produce a positive total", () => {
+  const values = { "frm1602:optWithheld": "Y", "frm1602:txt24C": "50", "frm1602:txt33": "100" };
+  expect(validateWithholding("1602", values)["frm1602:optWithheld"])
+    .toEqual(expect.stringMatching(/positive withholding/));
+  expect(validateWithholding("1602", { ...values, "frm1602:txt14A": "1000" })["frm1602:optWithheld"])
+    .toBeUndefined();
+});
+
+it("requires positive amounts in each Form 1602 relief schedule selected in Item 13", () => {
+  const description = "frm1602:reliefDescription";
+  const values = {
+    "frm1602:optWithheld": "Y", "frm1602:optRelief": "Y", [description]: "Both",
+    "frm1602:txt27B": "1000", "frm1602:txt27C": "10",
+  };
+  expect(validateWithholding("1602", values)[description]).toEqual(expect.stringMatching(/Section C/));
+  expect(validateWithholding("1602", { ...values, [description]: "2" })[description]).toBeUndefined();
+  expect(validateWithholding("1602", { ...values, "frm1602:txt30B": "1000", "frm1602:txt30C": "10" })[description])
+    .toBeUndefined();
+  expect(validateWithholding("1602", { ...values, [description]: "Other" })[description])
+    .toEqual(expect.stringMatching(/special rate, international tax treaty, or both/i));
+  expect(validateWithholding("1602", { ...values, "frm1602:optRelief": "N" })[description]).toBeUndefined();
+});
+
 it("validates the packaged investment promotion agency codes", () => {
   expect(
     validateWithholding("1602Qv2018", { "frm1602Q:txtSched3IPA1": "UNKNOWN" })[
@@ -769,9 +878,20 @@ describe("withholding validation safeguards", () => {
     const tin = d.schedules.find((schedule) => schedule.id === "payees")!.rows[0].fields[0].id;
     const values = { [d.prefix + "optWithheld"]: "Y" };
     expect(validateWithholding(code, { ...values, [tin]: "123x456789" })[tin]).toMatch(/TIN/);
-    for (const valid of ["123456789", "123-456-789-000", "12345678900000"])
+    for (const valid of ["123456789000", "123-456-789-000", "12345678900000"])
       expect(validateWithholding(code, { ...values, [tin]: valid })[tin]).toBeUndefined();
   });
+
+  it.each(["1600", "1600WP", "1600PTv2018", "1600VTv2018"])(
+    "requires the payee TIN branch segment on %s",
+    (code) => {
+      const definition = getWithholdingDefinition(code)!;
+      const tin = definition.schedules.find(({ id }) => id === "payees")!.rows[0].fields[0].id;
+      const active = { [definition.prefix + "optWithheld"]: "Y", [tin]: "123456789" };
+      expect(validateWithholding(code, active)).toMatchObject({ [tin]: expect.stringMatching(/branch/i) });
+      expect(validateWithholding(code, { ...active, [tin]: "123456789000" })[tin]).toBeUndefined();
+    },
+  );
 
   it("rejects an all-zero TIN for payees and sellers", () => {
     const payeeTin = "frm1600:dtSched:txtTin1";
