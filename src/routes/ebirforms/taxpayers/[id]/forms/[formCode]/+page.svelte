@@ -7,14 +7,10 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-	import { corporateFieldLabel, getCorporateIncomeForm } from '$lib/forms/corporate-income';
+	import { corporateFieldLabel } from '$lib/forms/corporate-income';
 	import type CorporateEditor from '$lib/forms/corporate-income/corporate-editor.svelte';
-	import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 	import type WithholdingEditor from '$lib/forms/withholding-editor.svelte';
-	import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
-	import Form0605Editor from '$lib/forms/form-0605/form-0605-editor.svelte';
-	import Form0619Editor from '$lib/forms/form-0619/form-0619-editor.svelte';
-	import Form1601EQ from '$lib/forms/form-1601-eq/form-1601-eq.svelte';
+	import { selectReturnEditor } from '$lib/forms/return-editor-selection';
 	import FormSkeleton from '$lib/forms/form-skeleton.svelte';
 	import { returnHrefWithoutPage, returnReadOnlyContext } from '$lib/forms/return-page-navigation';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
@@ -36,24 +32,9 @@
 	let pendingExit = $state.raw<(() => void) | null>(null);
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
-	const corporateForm = $derived(getCorporateIncomeForm(params.formCode));
-	const incomeForm = $derived(getIndividualIncomeForm(params.formCode));
-	const withholdingDefinition = $derived(getWithholdingDefinition(params.formCode));
-	const editorModule = $derived.by(() => {
-		if (corporateForm) {
-			return import('$lib/forms/corporate-income/corporate-editor.svelte')
-				.then(({ default: Component }) => ({ kind: 'corporate' as const, Component }));
-		}
-		if (incomeForm) {
-			return import('$lib/forms/individual-income/income-editor.svelte')
-				.then(({ default: Component }) => ({ kind: 'income' as const, Component }));
-		}
-		if (withholdingDefinition && !['1601EQ', '0605', '0619E', '0619F'].includes(params.formCode)) {
-			return import('$lib/forms/withholding-editor.svelte')
-				.then(({ default: Component }) => ({ kind: 'withholding' as const, Component }));
-		}
-		return null;
-	});
+	// Keep the editor mounted when navigation changes only the return page.
+	const formCode = $derived(params.formCode);
+	const editorSelection = $derived(selectReturnEditor(formCode));
 	const recordId = $derived(page.url.searchParams.get('return'));
 	const returnHref = $derived(page.url.pathname + page.url.search + page.url.hash);
 	const taxpayerHref = $derived(resolve('/ebirforms/taxpayers/[id]/edit', { id: params.id }));
@@ -204,9 +185,10 @@
 	{:else if recordError}
 		<p role="alert" class={stylex.attrs(styles.error).class}>{recordError}</p>
 	{:else}
-		{#await editorModule}
+		{#await editorSelection}
 			<FormSkeleton />
 		{:then editor}
+			{@const corporateForm = editor?.kind === 'corporate' ? editor.form : undefined}
 			<section class="eq-workspace paper-workspace" aria-label={`BIR Form ${params.formCode} workspace`}>
 				<header class="eq-header paper-status">
 					<div class="eq-heading">
@@ -225,7 +207,7 @@
 					{#snippet taxpayerInformation()}
 							<ReturnTaxpayerInformation formCode={params.formCode} values={workspace.formValues} profile={workspace.profile} {taxpayerHref} />
 					{/snippet}
-					{#if !incomeForm && Object.keys(workspace.validationErrors).length}
+					{#if editor?.kind !== 'income' && Object.keys(workspace.validationErrors).length}
 						<div class="eq-errors">
 							<ReturnErrors definition={workspace.selectedForm} errors={workspace.validationErrors}
 								{taxpayerHref} fieldLabel={corporateForm ? (id) => corporateFieldLabel(corporateForm, workspace.formValues, id) : undefined}
@@ -234,27 +216,27 @@
 					{/if}
 					<fieldset disabled={busy || readOnly} class="eq-form-controls">
 						<legend class={stylex.attrs(styles.visuallyHidden).class}>BIR form details</legend>
-						{#if incomeForm && editor?.kind === 'income'}
-							{#key incomeForm.code}
-									<editor.Component form={incomeForm} profile={workspace.profile} values={workspace.formValues} errors={workspace.validationErrors} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
+						{#if editor?.kind === 'income'}
+							{#key editor.form.code}
+									<editor.Component form={editor.form} profile={workspace.profile} values={workspace.formValues} errors={workspace.validationErrors} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
-						{:else if corporateForm && editor?.kind === 'corporate'}
+						{:else if editor?.kind === 'corporate'}
 							{#key `${params.formCode}:${recordId ?? ''}`}
-								<editor.Component bind:this={corporateEditor} form={corporateForm} values={workspace.formValues}
+								<editor.Component bind:this={corporateEditor} form={editor.form} values={workspace.formValues}
 									hasProfileBusinessLine={!!workspace.profile.lineOfBusiness?.trim()}
 									profilePsicCode={workspace.profile.psicCode}
 										errors={workspace.validationErrors} {taxpayerHref}
 									onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
-						{:else if workspace.selectedForm.code === '1601EQ'}
-							<Form1601EQ definition={workspace.selectedForm} values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
-						{:else if workspace.selectedForm.code === '0605'}
-							<Form0605Editor values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
-						{:else if workspace.selectedForm.code === '0619E' || workspace.selectedForm.code === '0619F'}
-							<Form0619Editor code={workspace.selectedForm.code} values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
-						{:else if withholdingDefinition && editor?.kind === 'withholding'}
+						{:else if editor?.kind === '1601EQ'}
+							<editor.Component definition={workspace.selectedForm} values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
+						{:else if editor?.kind === '0605'}
+							<editor.Component values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
+						{:else if editor?.kind === '0619'}
+							<editor.Component code={editor.code} values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
+						{:else if editor?.kind === 'withholding'}
 							{#key `${params.formCode}:${recordId ?? ''}`}
-									<editor.Component bind:this={withholdingEditor} definition={withholdingDefinition} values={workspace.formValues} errors={workspace.validationErrors} profile={workspace.profile} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
+									<editor.Component bind:this={withholdingEditor} definition={editor.definition} values={workspace.formValues} errors={workspace.validationErrors} profile={workspace.profile} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
 						{/if}
 					</fieldset>
