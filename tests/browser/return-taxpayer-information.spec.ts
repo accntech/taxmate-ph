@@ -30,7 +30,7 @@ test('all supported returns show their taxpayer information', async ({ page }) =
 	const forms = await page.evaluate(async () => {
 		const root = '/src/lib/forms';
 		const { listForms } = await import(`${root}/index.ts`) as typeof import('../../src/lib/forms');
-		const { getWithholdingPaperLayout } = await import(`${root}/withholding-paper-layout.ts`) as typeof import('../../src/lib/forms/withholding-paper-layout');
+		const { getWithholdingPaperLayout } = await import(`${root}/withholding/withholding-paper-layout.ts`) as typeof import('../../src/lib/forms/withholding/withholding-paper-layout');
 		return listForms().filter(form => form.status === 'ready').map(({ code, category }) => ({
 			code,
 			corporate: category === 'Corporate Income Tax',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateReturn, getReturnExportValues, validateReturnValues } from '../../../lib/forms/form-runtime';
 import { parseLegacyXml, serializeLegacyXml } from '../../../lib/legacy/xml';
-import { annual1701ADetailFields, annual1701ADetailRows, annual1701ARemoveDetail } from '../../../lib/forms/individual-income/annual-1701a-income-detail';
+import { annual1701ADetailFields, annual1701ADetailRows, annual1701ARemoveDetail } from '../../../lib/forms/individual-income/short-returns/annual-1701a-income-detail';
 
 const jointMixed = {
 	'frm1701A:txtYear': '2025',

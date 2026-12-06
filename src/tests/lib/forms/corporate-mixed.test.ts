@@ -245,7 +245,7 @@ it("maps June 2013 activity income and deductions to their numbered description 
     await import("../../../lib/forms/corporate-income");
   const form = getCorporateIncomeForm("1702MX")!;
   const { corporateScheduleReferences } =
-    await import("../../../lib/forms/corporate-income/schedule-references");
+    await import("../../../lib/forms/corporate-income/editor/schedule-references");
   const input = values({
     chkPg2Pt4I30MoreThanOne: "Y",
     totalEXAttach: "1",

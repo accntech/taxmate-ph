@@ -1,5 +1,5 @@
-import { calendarDate, range, rowCount } from '$lib/forms/business-tax/percentage-fields';
-import { currentStockTaxFrom } from '$lib/forms/business-tax/percentage-stock';
+import { calendarDate, range, rowCount } from '$lib/forms/business-tax/percentage/percentage-fields';
+import { currentStockTaxFrom } from '$lib/forms/business-tax/percentage/percentage-stock';
 import { moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 

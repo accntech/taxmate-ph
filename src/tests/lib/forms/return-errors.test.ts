@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { expect, it } from 'vitest';
-import ReturnErrors from '$lib/forms/return-errors.svelte';
+import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
 import { getFormDefinition } from '$lib/forms';
 
 it('routes taxpayer errors to the profile editor when profile controls are omitted', () => {

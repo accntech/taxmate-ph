@@ -10,7 +10,7 @@
 	import { getReturnAccess, hasReturnUpload, isTaxpayerDraft, type CreatedReturn } from '$lib/ebirforms/created-returns';
 	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '$lib/forms/form-runtime';
 	import { getFormDefinition } from '$lib/forms';
-	import { isManualStockReturn } from '$lib/forms/business-tax/percentage-stock';
+	import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';

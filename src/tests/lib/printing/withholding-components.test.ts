@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Component } from 'svelte';
-import { withholdingDefinitions } from '$lib/forms/withholding-definitions';
-import { createWithholdingValues } from '$lib/forms/withholding-rules';
+import { withholdingDefinitions } from '$lib/forms/withholding/withholding-definitions';
+import { createWithholdingValues } from '$lib/forms/withholding/withholding-rules';
 import { initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 
-const components = import.meta.glob('$lib/forms/printing/form-*-print.svelte', { eager:true }) as Record<string,{default:Component<{values:Record<string,string>}>}>;
+const components = import.meta.glob([
+  '$lib/forms/form-0605/form-0605-print.svelte',
+  '$lib/forms/withholding/form-0619/form-*-print.svelte',
+  '$lib/forms/withholding/printing/form-*-print.svelte'
+], { eager:true }) as Record<string,{default:Component<{values:Record<string,string>}>}>;
 
 describe('compiled withholding print components', () => {
  for (const definition of withholdingDefinitions) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '../../../lib/forms/individual-income';
-import { incomeEditorFields } from '../../../lib/forms/individual-income/editor-layout';
+import { incomeEditorFields } from '../../../lib/forms/individual-income/editor/editor-layout';
 
 const fields = () => incomeEditorFields(getIndividualIncomeForm('1701v2018')!);
 const field = (name: string) => fields().find(item => item.id === 'frm1701:' + name)!;

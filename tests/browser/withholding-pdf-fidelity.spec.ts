@@ -18,8 +18,8 @@ for (const code of codes) {
   const result = await page.evaluate(async code => {
    const browserModuleRoot = '/src/lib';
    const catalog = await import(`${browserModuleRoot}/forms/index.ts`);
-   const source = await import(`${browserModuleRoot}/forms/withholding-definitions.ts`);
-   const rules = await import(`${browserModuleRoot}/forms/withholding-rules.ts`);
+   const source = await import(`${browserModuleRoot}/forms/withholding/withholding-definitions.ts`);
+   const rules = await import(`${browserModuleRoot}/forms/withholding/withholding-rules.ts`);
    const reports = await import(`${browserModuleRoot}/printing/return-report.ts`);
    const profile = { id:'0012345670008',tin1:'001',tin2:'234',tin3:'567',branchCode:'0008',rdoCode:'040',taxpayerName:'EXAMPLE WITHHOLDING COMPANY',address:'123 SAMPLE STREET',address2:'SAMPLE CITY',zipCode:'1000',contactNumber:'09171234567',category:'P',email:'example@example.com',lineOfBusiness:'PROFESSIONAL SERVICES',taxpayerClassification:'N' as const };
    const definition = catalog.getFormDefinition(code)!;
@@ -50,7 +50,8 @@ for (const code of codes) {
     values = rules.calculateWithholding(code, values);
    }
    const rendered = await Promise.all(['long','letter','a4'].map(async paper => [paper, await reports.buildReturnReport(definition,values,'Draft',paper as 'long'|'letter'|'a4')]));
-   const component = sourceDefinition ? await import(`${browserModuleRoot}/forms/printing/form-${code.toLowerCase()}-print.svelte`) : null;
+   const printFolder = code === '0605' ? 'form-0605' : code.startsWith('0619') ? 'withholding/form-0619' : 'withholding/printing';
+   const component = sourceDefinition ? await import(`${browserModuleRoot}/forms/${printFolder}/form-${code.toLowerCase()}-print.svelte`) : null;
    const diagnostics = component ? (await import(`${browserModuleRoot}/printing/withholding-print-model.ts`)).createWithholdingPrintModel(code, values, component.printBindings).diagnostics : null;
    return {values, diagnostics, rendered:Object.fromEntries(rendered)};
   }, code);

@@ -158,7 +158,7 @@ describe("quarterly source printing", () => {
     it(`retains ${code} source pages and removes active source behavior`, () => {
       const template = readFileSync(
         new URL(
-          `../../../lib/forms/corporate-income/templates/form-${code}.html`,
+          `../../../lib/forms/corporate-income/printing/templates/form-${code}.html`,
           import.meta.url,
         ),
         "utf8",

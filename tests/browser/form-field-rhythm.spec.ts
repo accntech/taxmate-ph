@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
-import { withholdingDefinitions } from '../../src/lib/forms/withholding-definitions';
+import { withholdingDefinitions } from '../../src/lib/forms/withholding/withholding-definitions';
 
 for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
 	test(`form labels and drawer spacing stay consistent at ${width}px`, async ({ page }, testInfo) => {

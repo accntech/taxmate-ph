@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
-import { incomeEditorFields, incomeEditorRows } from '$lib/forms/individual-income/editor-layout';
-import paper1700 from '$lib/forms/individual-income/templates/form-1700.html?raw';
+import { incomeEditorFields, incomeEditorRows } from '$lib/forms/individual-income/editor/editor-layout';
+import paper1700 from '$lib/forms/individual-income/printing/templates/form-1700.html?raw';
 
 const fields = (code: string) => incomeEditorFields(getIndividualIncomeForm(code)!);
 const field = (code: string, id: string) => fields(code).find(field => field.id === id)!;

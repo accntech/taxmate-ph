@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { getCorporateIncomeForm, corporateEditorPages } from "$lib/forms/corporate-income";
-import { corporateScheduleReferences } from "$lib/forms/corporate-income/schedule-references";
+import { corporateScheduleReferences } from "$lib/forms/corporate-income/editor/schedule-references";
 
 it("links legacy 1702MX activity sales, costs, special deductions, and tax due to their source or destination", () => {
   const prefix = "frm1702MX:";

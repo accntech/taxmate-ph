@@ -9,7 +9,7 @@ test('1601-E prints the special law only while tax relief is Yes', async ({ page
   await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
   const reports = await page.evaluate(async () => {
     const base = '/src/lib';
-    const rules = await import(`${base}/forms/withholding-rules.ts`);
+    const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const catalog = await import(`${base}/forms/index.ts`);
     const print = await import(`${base}/printing/return-report.ts`);
     const values = rules.createWithholdingValues('1601E');

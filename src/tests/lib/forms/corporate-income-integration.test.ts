@@ -3,7 +3,7 @@ import { getFormDefinition, listForms } from '$lib/forms';
 import { createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 import { getManagedTaxpayerValues, getReturnExportValues, getReturnTin, getReturnEmail, getReturnPeriod, validateReturnValues } from '$lib/forms/form-runtime';
 import { calculateCorporateIncome, corporateEditorPages, getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { corporateBackgroundRows } from '$lib/forms/corporate-income/background-layout';
+import { corporateBackgroundRows } from '$lib/forms/corporate-income/editor/background-layout';
 
 const codes = [
 	'1702EX', '1702EXv2018', '1702EXv2018C', '1702MX', '1702MXv2018', '1702MXv2018C',

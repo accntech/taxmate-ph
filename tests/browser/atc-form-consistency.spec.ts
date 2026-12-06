@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { getWithholdingDefinition, withholdingDefinitions } from '../../src/lib/forms/withholding-definitions';
+import { getWithholdingDefinition, withholdingDefinitions } from '../../src/lib/forms/withholding/withholding-definitions';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 
 const atcForms = withholdingDefinitions.filter(definition => [

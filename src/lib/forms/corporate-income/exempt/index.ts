@@ -1,4 +1,4 @@
-import { philippineCalendarDate } from '../../filing-calendar';
+import { philippineCalendarDate } from '../../shared/filing-calendar';
 import { corporateDateIso } from '../dates';
 import type { CorporateField, CorporateForm, CorporatePage, CorporateValues } from '../types';
 import legacyPages from './1702ex-pages.json';

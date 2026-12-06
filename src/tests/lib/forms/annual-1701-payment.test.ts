@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateReturnValues } from '../../../lib/forms/form-runtime';
 import { calculateIndividualIncome, getIndividualIncomeForm, incomeAmountDecimals, incomePaymentFieldIds } from '../../../lib/forms/individual-income';
-import { incomeEditorFields } from '../../../lib/forms/individual-income/editor-layout';
+import { incomeEditorFields } from '../../../lib/forms/individual-income/editor/editor-layout';
 
 const form = getIndividualIncomeForm('1701')!;
 const prefix = 'frm1701:';

@@ -1,5 +1,5 @@
 import type { IndividualTaxpayerType, TaxpayerProfile } from '../../profiles/profile';
-import { jointRevised } from './compensation';
+import { jointRevised } from './form-1700/compensation';
 import { quarterlyIncludesSpouse } from './quarterly';
 
 type IdentityDetails = Omit<TaxpayerProfile, 'spouse'>;

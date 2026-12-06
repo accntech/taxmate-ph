@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getReturnExportValues } from '$lib/forms/form-runtime';
 import {
 	annual1701AElectionPatch, calculate1701A, shortAnnualFieldApplies, validate1701A
-} from '$lib/forms/individual-income/annual-short';
+} from '$lib/forms/individual-income/short-returns/annual-short';
 
 const prefix = 'frm1701A:';
 const values = (fields: Record<string, string>) => Object.fromEntries(

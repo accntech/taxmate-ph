@@ -15,8 +15,8 @@ for (const code of codes) {
   const html=await page.evaluate(async ({code,name})=>{
    const base='/src/lib';
    const catalog=await import(`${base}/forms/index.ts`);
-   const source=await import(`${base}/forms/withholding-definitions.ts`);
-   const rules=await import(`${base}/forms/withholding-rules.ts`);
+   const source=await import(`${base}/forms/withholding/withholding-definitions.ts`);
+   const rules=await import(`${base}/forms/withholding/withholding-rules.ts`);
    const reports=await import(`${base}/printing/return-report.ts`);
    const profile={tin1:'123',tin2:'456',tin3:'789',branchCode:'01234',rdoCode:'047',taxpayerName:name,address:'28 Narra Street',address2:'Makati City',zipCode:'1209',contactNumber:'0285550148',category:'P',email:'Mixed.Case@Example.COM',lineOfBusiness:'Wholesale Trade And Business Services',taxpayerClassification:'N'};
    const d=source.getWithholdingDefinition(code);

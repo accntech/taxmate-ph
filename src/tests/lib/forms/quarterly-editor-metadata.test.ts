@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '../../../lib/forms/individual-income';
-import { incomeChoiceLabel, incomeEditorFields, incomeEditorRows } from '../../../lib/forms/individual-income/editor-layout';
+import { incomeChoiceLabel, incomeEditorFields, incomeEditorRows } from '../../../lib/forms/individual-income/editor/editor-layout';
 
 const fields = (code: '1701Q' | '1701Qv2018') => incomeEditorFields(getIndividualIncomeForm(code)!);
 

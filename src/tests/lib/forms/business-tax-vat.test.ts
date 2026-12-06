@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getBusinessTaxForm, validateBusinessTax } from '$lib/forms/business-tax';
-import { vatForms } from '$lib/forms/business-tax/vat';
+import { vatForms } from '$lib/forms/business-tax/vat/vat';
 
 function form(code: string) {
 	return vatForms.find((item) => item.code === code)!;

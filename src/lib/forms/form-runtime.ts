@@ -1,14 +1,14 @@
 import { businessTaxProfileField, businessTaxProfileValues, createBusinessTaxValues, getBusinessTaxForm, validateBusinessTax } from './business-tax';
 import { calculateCorporateIncome, createCorporateIncomeValues, corporateFields, corporateProfileField, corporateProfileValues, corporateReturnPeriod, getCorporateIncomeForm, validateCorporateIncome } from './corporate-income';
 import { calculateIndividualIncome, createIndividualIncomeValues, exportJuneActivityFields, getIndividualIncomeForm, incomeOutputValues, incomeProfileValues, individualIncomePeriod, validateIndividualIncome, type IncomeProfileOptions } from './individual-income';
-import { exportRevisedActivityFields } from './individual-income/annual-2018-activities';
+import { exportRevisedActivityFields } from './individual-income/form-1701/annual-2018-activities';
 import { incomeIncludesSpouse } from './individual-income/profile-fields';
 import { formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
 import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
-import { calculate1601EQ, validate1601EQ } from './form-1601-eq/form-1601-eq-rules';
-import { create1601EQValues, form1601EQProfileValues } from './form-1601-eq/form-1601-eq-values';
-import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding-definitions';
-import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding-rules';
+import { calculate1601EQ, validate1601EQ } from './withholding/form-1601-eq/form-1601-eq-rules';
+import { create1601EQValues, form1601EQProfileValues } from './withholding/form-1601-eq/form-1601-eq-values';
+import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding/withholding-definitions';
+import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding/withholding-rules';
 
 export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ'): Record<string, string> {
 	const income = getIndividualIncomeForm(code);

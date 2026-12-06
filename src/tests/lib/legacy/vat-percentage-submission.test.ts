@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getWithholdingAtcs } from '$lib/forms/withholding-definitions';
+import { getWithholdingAtcs } from '$lib/forms/withholding/withholding-definitions';
 import { serializeVatPercentageSubmission } from '$lib/legacy/vat-percentage-submission';
 
 const record = (id: string, value: string | number | boolean) => `<div>${id}=${value}${id}=</div>`;

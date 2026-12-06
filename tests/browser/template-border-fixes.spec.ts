@@ -11,7 +11,7 @@ async function exportForm(page: Page, code: string) {
  const html=await page.evaluate(async code=>{
   const base='/src/lib';
   const catalog=await import(`${base}/forms/index.ts`);
-  const rules=await import(`${base}/forms/withholding-rules.ts`);
+  const rules=await import(`${base}/forms/withholding/withholding-rules.ts`);
   const reports=await import(`${base}/printing/return-report.ts`);
   const values=rules.createWithholdingValues(code,{tin1:'123',tin2:'456',tin3:'789',branchCode:'0000',rdoCode:'047',taxpayerName:'Sample Trading Corporation',address:'28 Narra Street',address2:'Makati City',zipCode:'1209',contactNumber:'0285550148',category:'P',email:'sample@example.com',lineOfBusiness:'Wholesale Trade',taxpayerClassification:'N'});
   return reports.buildReturnReport(catalog.getFormDefinition(code),values,'Draft','long');

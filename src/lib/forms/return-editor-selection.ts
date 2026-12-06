@@ -1,27 +1,27 @@
 import { getBusinessTaxForm } from './business-tax';
 import { getCorporateIncomeForm } from './corporate-income';
 import Form0605Editor from './form-0605/form-0605-editor.svelte';
-import Form0619Editor from './form-0619/form-0619-editor.svelte';
-import Form1601EQ from './form-1601-eq/form-1601-eq.svelte';
+import Form0619Editor from './withholding/form-0619/form-0619-editor.svelte';
+import Form1601EQ from './withholding/form-1601-eq/form-1601-eq.svelte';
 import { getIndividualIncomeForm } from './individual-income';
-import { getWithholdingDefinition } from './withholding-definitions';
+import { getWithholdingDefinition } from './withholding/withholding-definitions';
 
 export function selectReturnEditor(code: string) {
 	const businessTaxForm = getBusinessTaxForm(code);
 	if (businessTaxForm) {
-		return import('./business-tax/business-tax-editor.svelte')
+		return import('./business-tax/editor/business-tax-editor.svelte')
 			.then(({ default: Component }) => ({ kind: 'business-tax' as const, form: businessTaxForm, Component }));
 	}
 
 	const corporateForm = getCorporateIncomeForm(code);
 	if (corporateForm) {
-		return import('./corporate-income/corporate-editor.svelte')
+		return import('./corporate-income/editor/corporate-editor.svelte')
 			.then(({ default: Component }) => ({ kind: 'corporate' as const, form: corporateForm, Component }));
 	}
 
 	const incomeForm = getIndividualIncomeForm(code);
 	if (incomeForm) {
-		return import('./individual-income/income-editor.svelte')
+		return import('./individual-income/editor/income-editor.svelte')
 			.then(({ default: Component }) => ({ kind: 'income' as const, form: incomeForm, Component }));
 	}
 
@@ -37,7 +37,7 @@ export function selectReturnEditor(code: string) {
 
 	const definition = getWithholdingDefinition(code);
 	if (definition) {
-		return import('./withholding-editor.svelte')
+		return import('./withholding/withholding-editor.svelte')
 			.then(({ default: Component }) => ({ kind: 'withholding' as const, definition, Component }));
 	}
 

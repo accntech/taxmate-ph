@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { annualFieldApplies, calculateAnnual, validateAnnual } from "../../../lib/forms/individual-income/annual";
+import { annualFieldApplies, calculateAnnual, validateAnnual } from "../../../lib/forms/individual-income/form-1701/annual";
 import { getReturnExportValues, validateReturnValues } from "../../../lib/forms/form-runtime";
 import { getIndividualIncomeForm } from "../../../lib/forms/individual-income";
-import { incomeEditorFields } from "../../../lib/forms/individual-income/editor-layout";
-import { validate1701ScheduleRow } from "../../../lib/forms/individual-income/annual-1701-schedule-validation";
+import { incomeEditorFields } from "../../../lib/forms/individual-income/editor/editor-layout";
+import { validate1701ScheduleRow } from "../../../lib/forms/individual-income/form-1701/annual-1701-schedule-validation";
 
 const p = "frm1701:";
 const values = (fields: Record<string, string>) =>

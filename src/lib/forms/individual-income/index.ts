@@ -2,17 +2,17 @@ import { normalizeCurrencyInput, roundWholePeso, type CurrencyDecimals } from '$
 import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '../../profiles/profile';
 import { isPackagedRdoCode } from '../../profiles/rdo-codes';
 import type { FormDefinition, FormField } from '..';
-import { philippineCalendarDate } from '../filing-calendar';
-import { annualAmountField, annualFieldApplies, calculateAnnual, legacy1701Filing, legacy1701FirstYear, validateAnnual } from './annual';
-import { isRevisedActivityFieldId, revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivityRegimeId, revisedActivitySlots, revisedActivityTemplateId, usesRevisedActivityAttachments } from './annual-2018-activities';
-import { juneActivityCountId, juneActivityFieldId, juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, juneActivitySuffix, juneActivityTemplateId } from './annual-june-activities';
-import { compensationAmountField, calculateCompensation, validateCompensation, isLegacy1700ContactValid, legacy1700DependentClaim, legacy1700FirstYear, legacy1700LastYear, revised1700EmployerAssignment, revised1700EmployerHasEntry, revised1700EmployerRows, revised1700FieldApplies } from './compensation';
+import { philippineCalendarDate } from '../shared/filing-calendar';
+import { annualAmountField, annualFieldApplies, calculateAnnual, legacy1701Filing, legacy1701FirstYear, validateAnnual } from './form-1701/annual';
+import { isRevisedActivityFieldId, revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivityRegimeId, revisedActivitySlots, revisedActivityTemplateId, usesRevisedActivityAttachments } from './form-1701/annual-2018-activities';
+import { juneActivityCountId, juneActivityFieldId, juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, juneActivitySuffix, juneActivityTemplateId } from './form-1701/annual-june-activities';
+import { compensationAmountField, calculateCompensation, validateCompensation, isLegacy1700ContactValid, legacy1700DependentClaim, legacy1700FirstYear, legacy1700LastYear, revised1700EmployerAssignment, revised1700EmployerHasEntry, revised1700EmployerRows, revised1700FieldApplies } from './form-1700/compensation';
 import { quarterlyAmountField, calculateQuarterly, quarterlyIncomeFieldApplies, validateQuarterly } from './quarterly';
-import { incomeEditorFields } from './editor-layout';
-import { annual1701AFilerRate, calculate1701A, calculate1701MS, shortAnnualFieldApplies, validate1701A, validate1701MS } from './annual-short';
-import { annual1701ABaseDetailFields, exportAnnual1701ADetails } from './annual-1701a-income-detail';
+import { incomeEditorFields } from './editor/editor-layout';
+import { annual1701AFilerRate, calculate1701A, calculate1701MS, shortAnnualFieldApplies, validate1701A, validate1701MS } from './short-returns/annual-short';
+import { annual1701ABaseDetailFields, exportAnnual1701ADetails } from './short-returns/annual-1701a-income-detail';
 import { incomeIncludesSpouse, incomePersonalValues, incomeProfileFieldList, incomeSpouseFieldIds, incomeTaxpayerTypeValues, legacy1701ProfileIds } from './profile-fields';
-import importedFields from './templates/fields.json';
+import importedFields from './printing/templates/fields.json';
 
 type Values = Record<string, string>;
 type ProfileKey = keyof TaxpayerProfile;

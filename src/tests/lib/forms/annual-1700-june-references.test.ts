@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '../../../lib/forms/individual-income';
-import { incomeEditorFields } from '../../../lib/forms/individual-income/editor-layout';
-import { june1700References } from '../../../lib/forms/individual-income/annual-1700-june-references';
+import { incomeEditorFields } from '../../../lib/forms/individual-income/editor/editor-layout';
+import { june1700References } from '../../../lib/forms/individual-income/form-1700/annual-1700-june-references';
 
 const p = 'frm1700:';
 const pairs = [

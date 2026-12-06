@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateBusinessTax } from '$lib/forms/business-tax';
-import { percentageForms } from '$lib/forms/business-tax/percentage';
+import { percentageForms } from '$lib/forms/business-tax/percentage/percentage';
 import type { Values } from '$lib/forms/business-tax/types';
 
 const form = (code: string) => percentageForms.find((candidate) => candidate.code === code)!;

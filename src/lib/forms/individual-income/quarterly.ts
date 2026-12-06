@@ -1,6 +1,6 @@
 /** Calculations and filing options for quarterly Form 1701Q. */
-import { philippineCalendarDate } from '../filing-calendar';
-import { hasValidLegacyTinChecksum } from './legacy-tin-check';
+import { philippineCalendarDate } from '../shared/filing-calendar';
+import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
 
 type Values = Record<string, string>;
 const prefix = 'frm1701q:';

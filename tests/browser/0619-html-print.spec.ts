@@ -16,7 +16,7 @@ for (const code of ['0619E', '0619F']) {
 			const html = await page.evaluate(async ({ code, paper }) => {
 				const base = '/src/lib';
 				const catalog = await import(`${base}/forms/index.ts`);
-				const rules = await import(`${base}/forms/withholding-rules.ts`);
+				const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
 				const reports = await import(`${base}/printing/return-report.ts`);
 				const values = rules.createWithholdingValues(code, {
 					tin1: '123', tin2: '456', tin3: '789', branchCode: '0000', rdoCode: '047',

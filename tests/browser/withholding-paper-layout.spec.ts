@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { withholdingDefinitions } from '../../src/lib/forms/withholding-definitions';
+import { withholdingDefinitions } from '../../src/lib/forms/withholding/withholding-definitions';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
 const codes = withholdingDefinitions.map(({ code }) => code).filter(code => !['0605', '0619E', '0619F'].includes(code));

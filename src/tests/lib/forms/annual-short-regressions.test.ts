@@ -5,7 +5,7 @@ import {
 	calculate1701MS,
 	validate1701A,
 	validate1701MS
-} from '../../../lib/forms/individual-income/annual-short';
+} from '../../../lib/forms/individual-income/short-returns/annual-short';
 
 describe('1701A inactive filing selections', () => {
 	it('excludes prior-return and unclaimed foreign credits until their elections apply', () => {

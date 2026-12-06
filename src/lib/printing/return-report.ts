@@ -1,11 +1,11 @@
 import { mount, tick, unmount } from 'svelte';
 import type { FormDefinition } from '$lib/forms';
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { corporatePaperStyles, renderCorporatePaper } from '$lib/forms/corporate-income/paper';
+import { corporatePaperStyles, renderCorporatePaper } from '$lib/forms/corporate-income/printing/paper';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
-import { expandJuneActivityPaper, expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncomePaperStyles, legacy1700PrintStyles, loadIndividualIncomePaper, renderIndividualIncomeValues, renderIncomePrintChoices, visiblePaperPages } from '$lib/forms/individual-income/paper';
-import { renderLegacy1700Print } from '$lib/forms/individual-income/legacy-1700-print';
-import { renderLegacy1701Print } from '$lib/forms/individual-income/legacy-1701-print';
+import { expandJuneActivityPaper, expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncomePaperStyles, legacy1700PrintStyles, loadIndividualIncomePaper, renderIndividualIncomeValues, renderIncomePrintChoices, visiblePaperPages } from '$lib/forms/individual-income/printing/paper';
+import { renderLegacy1700Print } from '$lib/forms/individual-income/form-1700/legacy-1700-print';
+import { renderLegacy1701Print } from '$lib/forms/individual-income/form-1701/legacy-1701-print';
 import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
@@ -556,8 +556,8 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 		@page bir-1701-landscape { size: ${profile.height} ${profile.width}; margin: ${profile.margin}; }
 		.withholding-print-page[data-print-orientation='landscape'] { page: bir-1701-landscape; }
 	` : '';
-	const packagedTax = businessTax?.printLayout === 'workpaper' ? await import('$lib/forms/business-tax/packaged-tax-print') : undefined;
-	const businessTaxPrint = businessTax ? await import('$lib/forms/business-tax/business-tax-print') : undefined;
+	const packagedTax = businessTax?.printLayout === 'workpaper' ? await import('$lib/forms/business-tax/printing/packaged-tax-print') : undefined;
+	const businessTaxPrint = businessTax ? await import('$lib/forms/business-tax/printing/business-tax-print') : undefined;
 	const [PrintComponent, styles] = packagedTax ? [undefined, `${businessTaxPrint!.businessTaxPrintStyles}\n${packagedTax.packagedTaxPrintStyles}`] as const
 		: businessTaxPrint ? [undefined, businessTaxPrint.businessTaxPrintStyles] as const : corporate ? [undefined, corporatePaperStyles] as const : income
 		? [undefined, legacy1700 ? legacy1700PrintStyles : individualIncomePaperStyles] as const

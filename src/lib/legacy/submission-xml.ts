@@ -1,4 +1,4 @@
-import { get1601EQATCs } from '$lib/forms/form-1601-eq/form-1601-eq-atcs';
+import { get1601EQATCs } from '$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs';
 
 /** RDO-copy wire format from the January 2018 1601-EQ installer form.
  * BIR-Form1601EQ.hta:1913-1972 serializes actual DOM control IDs and raw values.

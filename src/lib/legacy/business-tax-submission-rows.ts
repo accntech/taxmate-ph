@@ -1,5 +1,5 @@
-import { monthlyAtcs } from '$lib/forms/business-tax/percentage-atcs';
-import { legacyVatAtcs } from '$lib/forms/business-tax/vat-legacy';
+import { monthlyAtcs } from '$lib/forms/business-tax/percentage/percentage-atcs';
+import { legacyVatAtcs } from '$lib/forms/business-tax/vat/vat-legacy';
 
 type Values = Record<string, string>;
 export type SubmissionRecord = [id: string, value: string | boolean];

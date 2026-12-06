@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/annual-june-auditor';
+import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
 import { calculateReturn } from '$lib/forms/form-runtime';
 
 describe('June 1701 CPA certificate notice', () => {

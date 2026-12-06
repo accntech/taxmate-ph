@@ -4,14 +4,14 @@ import {
 	formatFiveDigitBranchCode, joinRegisteredLines, mapRegisteredLines, registeredAddressLines,
 	registeredNameLines, taxpayerEmailError, type TaxpayerProfile
 } from '$lib/profiles/profile';
-import { capitalTaxForms } from './capital-forms';
-import { legacyDocumentaryMonthly, revisedDocumentaryMonthly } from './documentary-stamp-monthly';
-import { legacyDocumentaryOnce, revisedDocumentaryOnce } from './documentary-stamp-once';
-import { exciseTaxForms } from './excise-forms';
-import { percentageForms } from './percentage';
-import { transferTaxForms } from './transfer-forms';
+import { capitalTaxForms } from './capital/capital-forms';
+import { legacyDocumentaryMonthly, revisedDocumentaryMonthly } from './documentary-stamp/documentary-stamp-monthly';
+import { legacyDocumentaryOnce, revisedDocumentaryOnce } from './documentary-stamp/documentary-stamp-once';
+import { exciseTaxForms } from './excise/excise-forms';
+import { percentageForms } from './percentage/percentage';
+import { transferTaxForms } from './transfer/transfer-forms';
 import { businessTaxRowCount, type BusinessTaxDefinition, type BusinessTaxField, type BusinessTaxSection, type Values } from './types';
-import { vatForms } from './vat';
+import { vatForms } from './vat/vat';
 
 export const businessTaxForms: BusinessTaxDefinition[] = [
 	...vatForms, ...percentageForms,

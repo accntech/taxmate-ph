@@ -24,8 +24,8 @@ for (const { code, expectedPages, paper } of cases) {
 		const html = await page.evaluate(async ({ code, paper }) => {
 			const base = '/src/lib';
 			const catalog = await import(`${base}/forms/index.ts`);
-			const definitions = await import(`${base}/forms/withholding-definitions.ts`);
-			const rules = await import(`${base}/forms/withholding-rules.ts`);
+			const definitions = await import(`${base}/forms/withholding/withholding-definitions.ts`);
+			const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
 			const reports = await import(`${base}/printing/return-report.ts`);
 			const runtime = await import(`${base}/forms/form-runtime.ts`);
 			const profile = {

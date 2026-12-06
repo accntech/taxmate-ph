@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annual1701References } from '../../../lib/forms/individual-income/annual-1701-references';
+import { annual1701References } from '../../../lib/forms/individual-income/form-1701/annual-1701-references';
 
 const p = 'frm1701:';
 const targets = (field: string) => annual1701References('1701v2018', p + field).map(reference => reference.target);

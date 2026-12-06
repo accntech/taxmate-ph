@@ -1,6 +1,6 @@
-import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding-definitions';
+import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding/withholding-definitions';
 import { taxTypeOptions } from '$lib/forms/form-0605/tax-types';
-import { monthlyRemittanceDueDate } from '$lib/forms/withholding-rules';
+import { monthlyRemittanceDueDate } from '$lib/forms/withholding/withholding-rules';
 import { joinRegisteredLines } from '$lib/profiles/profile';
 import { withholdingSubmissionAtcs } from './withholding-submission-atcs';
 import { withholdingControlLayouts } from './withholding-submission-controls';

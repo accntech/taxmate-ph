@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getWithholdingDefinition, withholdingDefinitions, withholdingSchedules, getWithholdingAtcs } from '$lib/forms/withholding-definitions';
-import { createWithholdingValues } from '$lib/forms/withholding-rules';
-import { activeScheduleRows, isReorderableSchedule, nextScheduleDraft, scheduleItemValues, validateScheduleDraft, writeScheduleItems } from '$lib/forms/schedule-items';
+import { getWithholdingDefinition, withholdingDefinitions, withholdingSchedules, getWithholdingAtcs } from '$lib/forms/withholding/withholding-definitions';
+import { createWithholdingValues } from '$lib/forms/withholding/withholding-rules';
+import { activeScheduleRows, isReorderableSchedule, nextScheduleDraft, scheduleItemValues, validateScheduleDraft, writeScheduleItems } from '$lib/forms/shared/editor/schedule-items';
 
 describe('schedule line-item mapping', () => {
 	it('does not treat calculated defaults as committed line items', () => {

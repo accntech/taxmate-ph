@@ -4,7 +4,7 @@ import {
   createWithholdingValues,
   validateWithholding,
   withholdingReturnPeriod,
-} from "$lib/forms/withholding-rules";
+} from "$lib/forms/withholding/withholding-rules";
 import {
   getWithholdingDefinition,
   getWithholdingAtcs,
@@ -13,7 +13,7 @@ import {
   withholdingSchedules,
   withholdingRowCountKey,
   withholdingPriorRemittanceFields,
-} from "$lib/forms/withholding-definitions";
+} from "$lib/forms/withholding/withholding-definitions";
 import legacyScheduleControls from "./fixtures/legacy-withholding-schedule-controls.json";
 
 const calculate = (code: string, v: Record<string, string>) => {

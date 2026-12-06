@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import * as annual from "../../../lib/forms/individual-income/annual";
+import * as annual from "../../../lib/forms/individual-income/form-1701/annual";
 import { validateReturnValues } from "../../../lib/forms/form-runtime";
 import {
   calculate1701A,
   calculate1701MS,
   validate1701A,
   validate1701MS,
-} from "../../../lib/forms/individual-income/annual-short";
+} from "../../../lib/forms/individual-income/short-returns/annual-short";
 const p = "frm1701:";
 const revised = (year: string) => ({
   [p + "txtPg1I1Year"]: year,

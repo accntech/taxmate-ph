@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { expect, it } from 'vitest';
-import ReturnErrors from '$lib/forms/return-errors.svelte';
+import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
 import type { FormDefinition } from '$lib/forms';
 it('directs taxpayer business and classification errors to taxpayer information', () => {
  const definition = { code:'0605', title:'Payment', category:'Withholding Tax', status:'ready', fields:[

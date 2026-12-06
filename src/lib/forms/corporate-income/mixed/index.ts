@@ -5,7 +5,7 @@ import {
   legacyMixedRateOptions,
   legacyMixedSpecialRate,
 } from "./atc";
-import { philippineCalendarDate } from '../../filing-calendar';
+import { philippineCalendarDate } from '../../shared/filing-calendar';
 import { corporateDateIso } from '../dates';
 import { validateLegacyExemptIdentification } from '../exempt/identification';
 import { legacyMixedIdentificationFields } from './identification';

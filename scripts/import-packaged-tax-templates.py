@@ -278,7 +278,7 @@ def sanitize(root, code, source_dir, decoded, artwork):
 
 def import_templates(source_dir, executable):
     decoded = executable.read_bytes().translate(bytes(reversed(range(256))))
-    templates = Path('src/lib/forms/business-tax/packaged-print-templates')
+    templates = Path('src/lib/forms/business-tax/printing/packaged-print-templates')
     templates.mkdir(parents=True, exist_ok=True)
     registry = Path('src/lib/printing/legacy-print-artwork-paths.json')
     revision_prefixes = tuple(FORM_ARTWORK_DIRS.values())

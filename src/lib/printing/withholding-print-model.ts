@@ -5,9 +5,9 @@ import {
   is1602QDecedentWithdrawalInactive,
   withholdingFields,
   withholdingSchedules,
-} from "$lib/forms/withholding-definitions";
-import { getWithholdingSupportingPages } from "$lib/forms/withholding-paper-layout";
-import { calculateWithholding } from "$lib/forms/withholding-rules";
+} from "$lib/forms/withholding/withholding-definitions";
+import { getWithholdingSupportingPages } from "$lib/forms/withholding/withholding-paper-layout";
+import { calculateWithholding } from "$lib/forms/withholding/withholding-rules";
 type Values = Record<string, string>;
 const aliases: Record<string, string> = {
   tinpart1: "txtTIN1",

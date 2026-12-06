@@ -4,7 +4,7 @@ import { createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirform
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
-import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
+import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
 
 const availableForms = listForms().filter(form => form.status === 'ready');

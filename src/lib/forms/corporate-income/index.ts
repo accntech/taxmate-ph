@@ -1,6 +1,6 @@
-import { corporateBackgroundRows, isRegisteredInformationRow } from './background-layout';
+import { corporateBackgroundRows, isRegisteredInformationRow } from './editor/background-layout';
 import { corporateDateIso } from './dates';
-import { corporateOwnerRequired, corporateOwnerSelection, corporateRecordSection, ownerListLabel } from './editor-lists';
+import { corporateOwnerRequired, corporateOwnerSelection, corporateRecordSection, ownerListLabel } from './editor/editor-lists';
 import { exemptForms } from './exempt';
 import { corporateContinuationRowsPerPage } from './continuation-pagination';
 import { mixedForms } from './mixed';
@@ -12,8 +12,8 @@ import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, regist
 import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
 import { psicClassCode } from '$lib/profiles/psic';
 import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-import { philippineCalendarDate } from '../filing-calendar';
-import { externalAuditorLabels } from '../external-auditor';
+import { philippineCalendarDate } from '../shared/filing-calendar';
+import { externalAuditorLabels } from '../shared/external-auditor';
 import type { CorporateField, CorporateForm, CorporatePage, CorporateRow, CorporateSection, CorporateValues } from './types';
 
 const forms = [...exemptForms, ...mixedForms, ...quarterlyForms, ...regularForms];

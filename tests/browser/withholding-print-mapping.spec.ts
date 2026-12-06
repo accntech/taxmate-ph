@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from 'node:child_process';
-import type { WithholdingDefinition } from '../../src/lib/forms/withholding-definitions';
+import type { WithholdingDefinition } from '../../src/lib/forms/withholding/withholding-definitions';
 import { seedWorkspace, taxpayerId } from "./fixtures";
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
@@ -14,8 +14,8 @@ test.beforeEach(async ({ page }) => {
 test('each form with a tax relief description blanks its printed field under No', async ({ page }) => {
   const results = await page.evaluate(async () => {
     const base = '/src/lib';
-    const { withholdingDefinitions } = await import(`${base}/forms/withholding-definitions.ts`);
-    const { createWithholdingValues } = await import(`${base}/forms/withholding-rules.ts`);
+    const { withholdingDefinitions } = await import(`${base}/forms/withholding/withholding-definitions.ts`);
+    const { createWithholdingValues } = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const { createWithholdingPrintModel } = await import(`${base}/printing/withholding-print-model.ts`);
     const results = [];
     for (const definition of withholdingDefinitions as readonly WithholdingDefinition[]) {
@@ -24,7 +24,8 @@ test('each form with a tax relief description blanks its printed field under No'
       const details = definition.sections.flatMap(section => section.fields)
         .find(field => field.showWhen?.field === relief);
       if (!details) continue;
-      const { printBindings } = await import(`${base}/forms/printing/form-${code.toLowerCase()}-print.svelte`);
+      const printFolder = code === '0605' ? 'form-0605' : code.startsWith('0619') ? 'withholding/form-0619' : 'withholding/printing';
+      const { printBindings } = await import(`${base}/forms/${printFolder}/form-${code.toLowerCase()}-print.svelte`);
       const sample = details.options?.[0] ?? { value: 'Sample Treaty', label: 'Sample Treaty' };
       const values = { ...createWithholdingValues(code), [details.id]: sample.value };
       const yes = createWithholdingPrintModel(code, { ...values, [relief]: 'Y' }, printBindings);
@@ -44,7 +45,7 @@ test('each form with a tax relief description blanks its printed field under No'
 test('1601FQ PDF prints the retained tax relief description only under Yes', async ({ page }) => {
   const reports = await page.evaluate(async () => {
     const base = '/src/lib';
-    const { createWithholdingValues } = await import(`${base}/forms/withholding-rules.ts`);
+    const { createWithholdingValues } = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const { getFormDefinition } = await import(`${base}/forms/index.ts`);
     const { buildReturnReport } = await import(`${base}/printing/return-report.ts`);
     const values = {
@@ -68,8 +69,8 @@ test('1601FQ PDF prints the retained tax relief description only under Yes', asy
 test('1601FQ print omits retained schedule entries when no tax was withheld', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const base = '/src/lib';
-    const { createWithholdingValues } = await import(`${base}/forms/withholding-rules.ts`);
-    const { printBindings } = await import(`${base}/forms/printing/form-1601fq-print.svelte`);
+    const { createWithholdingValues } = await import(`${base}/forms/withholding/withholding-rules.ts`);
+    const { printBindings } = await import(`${base}/forms/withholding/printing/form-1601fq-print.svelte`);
     const { createWithholdingPrintModel } = await import(`${base}/printing/withholding-print-model.ts`);
     const values = {
       ...createWithholdingValues('1601FQ'),
@@ -95,9 +96,9 @@ test("ATC rows beyond the original six slots continue in bounded pages without l
   const result = await page.evaluate(async () => {
     const base = "/src/lib";
     const definitions = await import(
-      `${base}/forms/withholding-definitions.ts`
+      `${base}/forms/withholding/withholding-definitions.ts`
     );
-    const rules = await import(`${base}/forms/withholding-rules.ts`);
+    const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const reports = await import(`${base}/printing/return-report.ts`);
     const catalog = await import(`${base}/forms/index.ts`);
     const definition = definitions.getWithholdingDefinition("1601FQ");
@@ -109,7 +110,7 @@ test("ATC rows beyond the original six slots continue in bounded pages without l
       values[definition.prefix + `txtAtcCode${row}`] = atc;
       values[definition.prefix + `txtTaxBase${row}`] = String(1000 + row);
     }
-    const component = await import(`${base}/forms/printing/form-1601fq-print.svelte`);
+    const component = await import(`${base}/forms/withholding/printing/form-1601fq-print.svelte`);
     const model = await import(`${base}/printing/withholding-print-model.ts`);
     return {html: await reports.buildReturnReport(catalog.getFormDefinition('1601FQ'),values,'Draft','long'), diagnostics: model.createWithholdingPrintModel('1601FQ',values,component.printBindings).diagnostics};
   });
@@ -138,8 +139,8 @@ test("unmapped nonempty return fields block export instead of silently disappear
 }) => {
   const error = await page.evaluate(async () => {
     const base = '/src/lib';
-    const rules = await import(`${base}/forms/withholding-rules.ts`);
-    const component = await import(`${base}/forms/printing/form-0605-print.svelte`);
+    const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
+    const component = await import(`${base}/forms/form-0605/form-0605-print.svelte`);
     const print = await import(`${base}/printing/withholding-print-model.ts`);
     try {
       print.createWithholdingPrintModel('0605', {
@@ -157,7 +158,7 @@ test("revised percentage-tax pages show RDO, TIN and complete year within the or
 }) => {
   const result = await page.evaluate(async () => {
     const base = "/src/lib";
-    const rules = await import(`${base}/forms/withholding-rules.ts`);
+    const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const reports = await import(`${base}/printing/return-report.ts`);
     const catalog = await import(`${base}/forms/index.ts`);
     const values = rules.createWithholdingValues("1600PTv2018", {
@@ -216,7 +217,7 @@ test("final withholding print includes populated source Schedule 3 reference row
 }) => {
   const html = await page.evaluate(async () => {
     const base = "/src/lib";
-    const rules = await import(`${base}/forms/withholding-rules.ts`);
+    const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
     const reports = await import(`${base}/printing/return-report.ts`);
     const catalog = await import(`${base}/forms/index.ts`);
     return reports.buildReturnReport(catalog.getFormDefinition('1601FQ'),rules.createWithholdingValues('1601FQ'),'Draft','long');
@@ -235,7 +236,7 @@ test('component export escapes long taxpayer text and clips it at the original f
  const name = 'EXAMPLE & PARTNERS <PRINT TEST> PROFESSIONAL SERVICES CORPORATION';
  const html = await page.evaluate(async name => {
   const base='/src/lib';
-  const rules=await import(`${base}/forms/withholding-rules.ts`);
+  const rules=await import(`${base}/forms/withholding/withholding-rules.ts`);
   const catalog=await import(`${base}/forms/index.ts`);
   const reports=await import(`${base}/printing/return-report.ts`);
   const values=rules.createWithholdingValues('0605', {taxpayerName:name,address:'123 VERY LONG REGISTERED STREET, BUSINESS DISTRICT',address2:'SAMPLE CITY',lineOfBusiness:'PROFESSIONAL SERVICES',tin1:'001',tin2:'234',tin3:'567',branchCode:'0008',rdoCode:'040',zipCode:'1000'});

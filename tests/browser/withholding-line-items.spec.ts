@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { getWithholdingAtcs, getWithholdingDefinition, withholdingDefinitions, type WithholdingSchedule } from '../../src/lib/forms/withholding-definitions';
+import { getWithholdingAtcs, getWithholdingDefinition, withholdingDefinitions, type WithholdingSchedule } from '../../src/lib/forms/withholding/withholding-definitions';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 
 test.beforeEach(async ({ page }) => {

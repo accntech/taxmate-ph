@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { philippineCalendarDate } from '../../src/lib/forms/filing-calendar';
+import { philippineCalendarDate } from '../../src/lib/forms/shared/filing-calendar';
 import { seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 

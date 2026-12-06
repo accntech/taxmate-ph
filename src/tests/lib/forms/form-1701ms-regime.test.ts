@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annual1701MSFilerReady, calculate1701MS, shortAnnualFieldApplies, validate1701MS } from '$lib/forms/individual-income/annual-short';
+import { annual1701MSFilerReady, calculate1701MS, shortAnnualFieldApplies, validate1701MS } from '$lib/forms/individual-income/short-returns/annual-short';
 import { getReturnExportValues } from '$lib/forms/form-runtime';
 
 const code = '1701MS';

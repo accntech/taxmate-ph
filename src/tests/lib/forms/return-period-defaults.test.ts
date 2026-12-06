@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWithholdingValues, calculateWithholding, validateWithholding } from '$lib/forms/withholding-rules';
+import { createWithholdingValues, calculateWithholding, validateWithholding } from '$lib/forms/withholding/withholding-rules';
 import { getManagedTaxpayerValues, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
 import { createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
+import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
 
 const individual = { taxpayerClassification: 'I' } as TaxpayerProfile;

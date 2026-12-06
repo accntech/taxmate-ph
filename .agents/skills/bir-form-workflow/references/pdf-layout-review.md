@@ -21,9 +21,9 @@
 ## Reuse these print paths
 
 - Use `fitSourceFrames`, `fitPages`, and `connectPrintSectionDividers` for source bounds, print scaling, and divider placement. [Return report](../../../../src/lib/printing/return-report.ts)
-- Use the revision's packaged template and shared CSS for frames, header grids, and field layout. [Print templates](../../../../src/lib/forms/business-tax/packaged-print-templates) · [Packaged print styles](../../../../src/lib/forms/business-tax/packaged-tax-print.css)
-- Use `alignPackagedSchedule` and the source schedule styles to preserve imported tracks and fit attachments. [Schedule grid](../../../../src/lib/forms/business-tax/packaged-schedule-grid.ts) · [Workpaper styles](../../../../src/lib/forms/business-tax/return-workpaper.css)
-- Start at `preparePaymentArtwork` in the packaged print flow. Reuse the image renderers and the existing fallback for unplaced values. Keep method labels in the artwork and reserve the fallback for additional saved details. Check asset provenance before adding artwork. [Packaged print flow](../../../../src/lib/forms/business-tax/packaged-tax-print.ts) · [Payment renderers](../../../../src/lib/forms/business-tax/packaged-image-payment-print.ts) · [Artwork paths](../../../../src/lib/printing/legacy-print-artwork-paths.json)
+- Use the revision's packaged template and shared CSS for frames, header grids, and field layout. [Print templates](../../../../src/lib/forms/business-tax/printing/packaged-print-templates) · [Packaged print styles](../../../../src/lib/forms/business-tax/printing/packaged-tax-print.css)
+- Use `alignPackagedSchedule` and the source schedule styles to preserve imported tracks and fit attachments. [Schedule grid](../../../../src/lib/forms/business-tax/printing/packaged-schedule-grid.ts) · [Workpaper styles](../../../../src/lib/forms/business-tax/printing/return-workpaper.css)
+- Start at `preparePaymentArtwork` in the packaged print flow. Reuse the image renderers and the existing fallback for unplaced values. Keep method labels in the artwork and reserve the fallback for additional saved details. Check asset provenance before adding artwork. [Packaged print flow](../../../../src/lib/forms/business-tax/printing/packaged-tax-print.ts) · [Payment renderers](../../../../src/lib/forms/business-tax/printing/packaged-image-payment-print.ts) · [Artwork paths](../../../../src/lib/printing/legacy-print-artwork-paths.json)
 
 ## Verify and hand off
 

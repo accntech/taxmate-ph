@@ -384,9 +384,9 @@ def make_template(code, key, selector, band, count, s, js):
 
 def main(extracted, exe):
     decoded = exe.read_bytes().translate(bytes(reversed(range(256))))
-    dest = BASE / "packaged-schedule-templates"
+    dest = BASE / "printing" / "packaged-schedule-templates"
     dest.mkdir(exist_ok=True)
-    for mapping in sorted(BASE.glob("packaged-*-schedules.json")):
+    for mapping in sorted((BASE / "packaged-data").glob("packaged-*-schedules.json")):
         for code, layouts in json.loads(mapping.read_text()).items():
             if not layouts:
                 continue

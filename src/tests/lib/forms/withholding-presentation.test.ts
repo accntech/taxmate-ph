@@ -1,10 +1,10 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import WithholdingEditor from '$lib/forms/withholding-editor.svelte';
-import type { WithholdingDefinition } from '$lib/forms/withholding-definitions';
-import { getWithholdingDefinition, withholdingDefinitions, withholdingRowCountKey } from '$lib/forms/withholding-definitions';
+import WithholdingEditor from '$lib/forms/withholding/withholding-editor.svelte';
+import type { WithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
+import { getWithholdingDefinition, withholdingDefinitions, withholdingRowCountKey } from '$lib/forms/withholding/withholding-definitions';
 import { initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { createWithholdingValues } from '$lib/forms/withholding-rules';
+import { createWithholdingValues } from '$lib/forms/withholding/withholding-rules';
 
 const definition = {
 	code: '1601E', title: 'Monthly remittance', revision: 'standalone', period: 'month',

@@ -141,8 +141,8 @@ for (const { code, variant } of previewCases) {
 			const base = '/src/lib';
 			const catalog = await import(`${base}/forms/index.ts`) as typeof import('../../src/lib/forms');
 			const income = await import(`${base}/forms/individual-income/index.ts`) as typeof import('../../src/lib/forms/individual-income');
-			const withholding = await import(`${base}/forms/withholding-definitions.ts`) as typeof import('../../src/lib/forms/withholding-definitions');
-			const rules = await import(`${base}/forms/withholding-rules.ts`) as typeof import('../../src/lib/forms/withholding-rules');
+			const withholding = await import(`${base}/forms/withholding/withholding-definitions.ts`) as typeof import('../../src/lib/forms/withholding/withholding-definitions');
+			const rules = await import(`${base}/forms/withholding/withholding-rules.ts`) as typeof import('../../src/lib/forms/withholding/withholding-rules');
 			const runtime = await import(`${base}/forms/form-runtime.ts`) as typeof import('../../src/lib/forms/form-runtime');
 			const report = await import(`${base}/printing/return-report.ts`) as typeof import('../../src/lib/printing/return-report');
 			const incomeForm = income.getIndividualIncomeForm(code);

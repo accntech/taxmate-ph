@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculateAnnual, validateAnnual } from '../../../lib/forms/individual-income/annual';
-import { exportRevisedActivityFields, importRevisedActivityFields, revisedActivitySlots } from '../../../lib/forms/individual-income/annual-2018-activities';
+import { calculateAnnual, validateAnnual } from '../../../lib/forms/individual-income/form-1701/annual';
+import { exportRevisedActivityFields, importRevisedActivityFields, revisedActivitySlots } from '../../../lib/forms/individual-income/form-1701/annual-2018-activities';
 
 const prefix = 'frm1701:';
 const values = (fields: Record<string, string>) =>

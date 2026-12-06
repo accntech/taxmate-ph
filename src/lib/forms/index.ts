@@ -1,7 +1,7 @@
 import { businessTaxFields, businessTaxForms } from './business-tax';
 import { corporateIncomeForms } from './corporate-income';
 import { individualIncomeForms } from './individual-income';
-import { withholdingDefinitions } from './withholding-definitions';
+import { withholdingDefinitions } from './withholding/withholding-definitions';
 export type FormStatus = 'ready' | 'planned';
 
 export type FormField = {

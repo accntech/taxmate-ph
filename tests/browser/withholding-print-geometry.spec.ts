@@ -13,8 +13,8 @@ async function printForm(page: Page, code: string, paper = 'long', hostile = fal
 		if (hostile) { const style = document.createElement('style'); style.textContent = '* { line-height: 3 !important; letter-spacing: 8px !important; } table { border-spacing: 30px !important; }'; document.head.append(style); }
 		const base = '/src/lib';
 		const catalog = await import(`${base}/forms/index.ts`);
-		const definitions = await import(`${base}/forms/withholding-definitions.ts`);
-		const rules = await import(`${base}/forms/withholding-rules.ts`);
+		const definitions = await import(`${base}/forms/withholding/withholding-definitions.ts`);
+		const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
 		const reports = await import(`${base}/printing/return-report.ts`);
 		const values = code === '1601EQ' ? {} : rules.createWithholdingValues(code, {
 			tin1: '001', tin2: '234', tin3: '567', branchCode: '0008', rdoCode: '040',
