@@ -154,6 +154,10 @@
 			<DocumentText {size} color="currentColor" />
 		{:else if id === 'vat-relief'}
 			<BillList {size} color="currentColor" />
+		{:else if id === 'tin-library'}
+			<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+				<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 7 3-2v14m-3 0h6m3-11a3 3 0 0 1 6 0c0 3-6 6-6 9v2h6" />
+			</svg>
 		{:else}
 			<UsersGroupRounded {size} color="currentColor" />
 		{/if}

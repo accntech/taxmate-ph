@@ -9,7 +9,7 @@ import {
 } from '$lib/apps/app-shell';
 
 describe('suite app shell metadata', () => {
-	it('lists eBIRForms as active and the other apps as placeholders', () => {
+	it('lists all three compliance workspaces as active', () => {
 		expect(listSuiteApps()).toEqual([
 			{
 				id: 'ebirforms',
@@ -23,14 +23,14 @@ describe('suite app shell metadata', () => {
 				name: 'VAT Relief',
 				description: 'VAT relief schedules and validation workspace.',
 				href: '/vat-relief',
-				status: 'placeholder'
+				status: 'active'
 			},
 			{
 				id: 'alphalist',
 				name: 'Alphalist',
 				description: 'Withholding tax alphalist preparation workspace.',
 				href: '/alphalist',
-				status: 'placeholder'
+				status: 'active'
 			}
 		]);
 	});
@@ -52,7 +52,8 @@ describe('suite app shell metadata', () => {
 			'home',
 			'ebirforms',
 			'vat-relief',
-			'alphalist'
+			'alphalist',
+			'tin-library'
 		]);
 		expect(listSuiteNavItems()[1]).toMatchObject({
 			id: 'ebirforms',

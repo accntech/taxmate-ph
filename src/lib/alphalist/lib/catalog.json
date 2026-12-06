@@ -1,0 +1,1650 @@
+[
+  {
+    "id": "1601EQ",
+    "group": "QAP",
+    "title": "Expanded withholding tax",
+    "period": "quarter",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Payees subject to withholding",
+        "source": "1601ede.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D2",
+        "title": "Payees exempt from withholding",
+        "source": "1601ede_sched2.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1601FQ",
+    "group": "QAP",
+    "title": "Final withholding tax",
+    "period": "quarter",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Payees subject to final tax",
+        "source": "1601fde.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D2",
+        "title": "Fringe benefits",
+        "source": "1601fde_sched2.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "monetary_value",
+            "label": "Monetary Value",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "fringe_benefit",
+            "label": "Fringe Benefit",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D3",
+        "title": "Exempt payees",
+        "source": "1601fde_sched3.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "status_code",
+            "label": "Status Code",
+            "type": "text",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1621",
+    "group": "QAP",
+    "title": "Tax withheld on withdrawals from a decedent’s deposit",
+    "period": "quarter",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Withdrawals subject to withholding",
+        "source": "1621de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "date_wtheld",
+            "label": "Date withheld",
+            "type": "date",
+            "maxLength": 120
+          },
+          {
+            "key": "date_death",
+            "label": "Date of death",
+            "type": "date",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1600VT",
+    "group": "MAP",
+    "title": "Value-added tax withholding",
+    "period": "month",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Monthly payees",
+        "source": "1600de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "nature_income",
+            "label": "Nature of income payment",
+            "type": "text",
+            "maxLength": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1600PT",
+    "group": "MAP",
+    "title": "Percentage tax withholding",
+    "period": "month",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Monthly payees",
+        "source": "1600ptde.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "nature_income",
+            "label": "Nature of income payment",
+            "type": "text",
+            "maxLength": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1604C",
+    "group": "Annual",
+    "title": "Compensation income",
+    "period": "year",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Employees other than minimum wage earners",
+        "source": "sched1de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_13th_month",
+            "label": "Previous Employer Nontax 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_sss_gsis_oth_cont",
+            "label": "Previous Employer Nontax SSS / GSIS Oth Cont",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_13th_month",
+            "label": "Present Employer Nontax 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_salaries",
+            "label": "Present Employer Nontax Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_sss_gsis_oth_cont",
+            "label": "Present Employer Nontax SSS / GSIS Oth Cont",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_de_minimis",
+            "label": "Previous Employer Nontax De Minimis",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_de_minimis",
+            "label": "Present Employer Nontax De Minimis",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_total_nontax_comp_income",
+            "label": "Previous Employer Total Nontax Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_gross_comp_income",
+            "label": "Previous Employer Nontax Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_gross_comp_income",
+            "label": "Present Employer Nontax Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_salaries",
+            "label": "Previous Employer Nontax Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_total_nontax_comp_income",
+            "label": "Present Employer Total Nontax Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "nontax_basic_sal",
+            "label": "Nontax Basic Sal",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_basic_smw",
+            "label": "Previous Employer Nontax Basic Smw",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_taxable_salaries",
+            "label": "Present Employer Taxable Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_taxable_salaries",
+            "label": "Previous Employer Taxable Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_taxable_13th_month",
+            "label": "Present Employer Taxable 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_taxable_13th_month",
+            "label": "Previous Employer Taxable 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_total_comp",
+            "label": "Present Employer Total Comp",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "gross_comp_income",
+            "label": "Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_total_taxable",
+            "label": "Previous Employer Total Taxable",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_basic_sal",
+            "label": "Tax Basic Sal",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_taxable_basic_salary",
+            "label": "Previous Employer Taxable Basic Salary",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_tax_wthld",
+            "label": "Previous employer · tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "over_wthld",
+            "label": "Over Wthld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "heath_premium",
+            "label": "Health premium",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "exmpn_amt",
+            "label": "Exmpn Amt",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_due",
+            "label": "Tax due",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "amt_wthld_dec",
+            "label": "Withheld in December",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_tax_wthld",
+            "label": "Present employer · tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "net_taxable_comp_income",
+            "label": "Net taxable compensation income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_credit_pera",
+            "label": "Tax Credit Pera",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "exmpn_code",
+            "label": "Exmpn Code",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "factor_used",
+            "label": "Factor Used",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_from",
+            "label": "Employment from",
+            "type": "date",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_to",
+            "label": "Employment to",
+            "type": "date",
+            "maxLength": 120
+          },
+          {
+            "key": "region_num",
+            "label": "Region Num",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "nationality",
+            "label": "Nationality",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "reason_separation",
+            "label": "Reason Separation",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_status",
+            "label": "Employment Status",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "subs_filing",
+            "label": "Substituted filing",
+            "type": "text",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D2",
+        "title": "Minimum wage earners",
+        "source": "sched2de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_13th_month",
+            "label": "Previous Employer Nontax 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_sss_gsis_oth_cont",
+            "label": "Previous Employer Nontax SSS / GSIS Oth Cont",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_13th_month",
+            "label": "Present Employer Nontax 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_salaries",
+            "label": "Present Employer Nontax Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_sss_gsis_oth_cont",
+            "label": "Present Employer Nontax SSS / GSIS Oth Cont",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_de_minimis",
+            "label": "Previous Employer Nontax De Minimis",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_de_minimis",
+            "label": "Present Employer Nontax De Minimis",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_total_nontax_comp_income",
+            "label": "Previous Employer Total Nontax Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_gross_comp_income",
+            "label": "Previous Employer Nontax Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_basic_smw",
+            "label": "Previous Employer Nontax Basic Smw",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_holiday_pay",
+            "label": "Previous Employer Nontax Holiday Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_overtime_pay",
+            "label": "Previous Employer Nontax Overtime Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_night_diff",
+            "label": "Previous Employer Nontax Night Diff",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_gross_comp_income",
+            "label": "Present Employer Nontax Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_basic_smw_day",
+            "label": "Present Employer Nontax Basic Smw Day",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_basic_smw_month",
+            "label": "Present Employer Nontax Basic Smw Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_basic_smw_year",
+            "label": "Present Employer Nontax Basic Smw Year",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_holiday_pay",
+            "label": "Present Employer Nontax Holiday Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_overtime_pay",
+            "label": "Present Employer Nontax Overtime Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_night_diff",
+            "label": "Present Employer Nontax Night Diff",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_nontax_hazard_pay",
+            "label": "Present Employer Nontax Hazard Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_salaries",
+            "label": "Previous Employer Nontax Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_nontax_hazard_pay",
+            "label": "Previous Employer Nontax Hazard Pay",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_total_nontax_comp_income",
+            "label": "Present Employer Total Nontax Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "nontax_basic_sal",
+            "label": "Nontax Basic Sal",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_taxable_salaries",
+            "label": "Present Employer Taxable Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_taxable_salaries",
+            "label": "Previous Employer Taxable Salaries",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_taxable_13th_month",
+            "label": "Present Employer Taxable 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_taxable_13th_month",
+            "label": "Previous Employer Taxable 13th Month",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_total_comp",
+            "label": "Present Employer Total Comp",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "gross_comp_income",
+            "label": "Gross Comp Income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_total_taxable",
+            "label": "Previous Employer Total Taxable",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_basic_sal",
+            "label": "Tax Basic Sal",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "prev_tax_wthld",
+            "label": "Previous employer · tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "over_wthld",
+            "label": "Over Wthld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "heath_premium",
+            "label": "Health premium",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "exmpn_amt",
+            "label": "Exmpn Amt",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_due",
+            "label": "Tax due",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "amt_wthld_dec",
+            "label": "Withheld in December",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "pres_tax_wthld",
+            "label": "Present employer · tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "net_taxable_comp_income",
+            "label": "Net taxable compensation income",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_credit_pera",
+            "label": "Tax Credit Pera",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "exmpn_code",
+            "label": "Exmpn Code",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "factor_used",
+            "label": "Factor Used",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_from",
+            "label": "Employment from",
+            "type": "date",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_to",
+            "label": "Employment to",
+            "type": "date",
+            "maxLength": 120
+          },
+          {
+            "key": "region_num",
+            "label": "Region Num",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "nationality",
+            "label": "Nationality",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "reason_separation",
+            "label": "Reason Separation",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "employment_status",
+            "label": "Employment Status",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "subs_filing",
+            "label": "Substituted filing",
+            "type": "text",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1604E",
+    "group": "Annual",
+    "title": "Expanded withholding tax",
+    "period": "year",
+    "schedules": [
+      {
+        "id": "D3",
+        "title": "Payees subject to withholding",
+        "source": "sched3de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D4",
+        "title": "Payees exempt from withholding",
+        "source": "sched4de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1604F",
+    "group": "Annual",
+    "title": "Final withholding tax",
+    "period": "year",
+    "schedules": [
+      {
+        "id": "D4",
+        "title": "Final tax payees",
+        "source": "sched5de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "status_code",
+            "label": "Status Code",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "address1",
+            "label": "Address1",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "address2",
+            "label": "Address2",
+            "type": "text",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D5",
+        "title": "Fringe benefits",
+        "source": "sched6de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "monetary_value",
+            "label": "Monetary Value",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "fringe_benefit",
+            "label": "Fringe Benefit",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "id": "D6",
+        "title": "Exempt payees",
+        "source": "sched7de.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "status_code",
+            "label": "Status Code",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "address1",
+            "label": "Address1",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "address2",
+            "label": "Address2",
+            "type": "text",
+            "maxLength": 120
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "SAWT",
+    "group": "SAWT",
+    "title": "Summary alphalist of withholding taxes",
+    "period": "month",
+    "schedules": [
+      {
+        "id": "D1",
+        "title": "Withholding tax credits",
+        "source": "sawtde2.scx",
+        "fields": [
+          {
+            "key": "tin",
+            "label": "TIN",
+            "type": "text",
+            "maxLength": 9
+          },
+          {
+            "key": "branch_code",
+            "label": "Branch code",
+            "type": "text",
+            "maxLength": 4
+          },
+          {
+            "key": "registered_name",
+            "label": "Registered name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "last_name",
+            "label": "Last name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "first_name",
+            "label": "First name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "middle_name",
+            "label": "Middle name",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "atc_code",
+            "label": "ATC",
+            "type": "text",
+            "maxLength": 10
+          },
+          {
+            "key": "tax_rate",
+            "label": "Tax rate (%)",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "income_payment",
+            "label": "Income payment",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "actual_amt_wthld",
+            "label": "Actual tax withheld",
+            "type": "amount",
+            "maxLength": 120
+          },
+          {
+            "key": "nature_income",
+            "label": "Nature of income payment",
+            "type": "text",
+            "maxLength": 50
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,119 @@
+/// <reference types="node" />
+import { readFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+import { datFilename, exportDat } from "./dat";
+import type { Entry, Filing, Profile } from "./domain";
+import { referenceRate } from "./reference-rate";
+import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
+import { buildReturnPdf } from "./return-pdf";
+import { submissionDraft } from "./submission";
+
+const profile: Profile = {
+  id: "agent", name: "TEST COMPANY", tin: "012345678", branch: "0001",
+  rdo: "039", classification: "N", address: "Quezon City",
+  phone: "", signatory: "Ada Reyes", firstName: "", middleName: "", lastName: "",
+};
+const filingFor = (code: string, month = 3, amended = false): Filing => ({
+  id: `${code}/${month}/${amended}`, profileId: profile.id, form: code, year: 2026, month, amended,
+});
+function payee(filing: Filing, atc = "WI010", tax = "190.72", schedule = "D1"): Entry {
+  return {
+    id: `${filing.id}/${atc}/${schedule}`, filingId: filing.id, schedule,
+    values: {
+      tin: "012987654", branch_code: "0000", registered_name: "TEST PAYEE",
+      atc_code: atc, tax_rate: filing.form === "1621" ? "6.00" : "5.00",
+      income_payment: "10000.25", actual_amt_wthld: tax, date_death: "2026-02-20",
+      date_wtheld: "2026-03-04",
+    },
+  };
+}
+const template = (code: ReturnCode) => readFile(new URL(`./return-templates/${code}.pdf`, import.meta.url));
+
+describe("Official BIR return sheets", { timeout: 15_000 }, () => {
+  it.each(Object.keys(returnNames) as ReturnCode[])("fills the official PDF for %s", async (code) => {
+    const filing = filingFor(code, code.startsWith("1604") ? 12 : 3);
+    const source = await template(code);
+    const pdf = await PDFDocument.load(await buildReturnPdf(
+      source, code, filing, profile, { filings: [filing], entries: [payee(filing)] },
+      { prefill: true, missingMonthsInactive: true, noTreaty: true },
+    ));
+    expect(pdf.getPageCount()).toBe((await PDFDocument.load(source)).getPageCount());
+    const form = pdf.getForm();
+    expect(form.getTextField("Withholding agent name").getText()).toBe(profile.name);
+    expect(form.getTextField("TIN branch").getText()).toBe("00001");
+    expect(form.getRadioGroup("Amended return").getSelected()).toBe("No");
+    if (code === "1621") {
+      expect(form.getTextField("Schedule 1 total tax withheld").getText()).toBe("190.72");
+      expect(form.getTextField("Estate 1 Estate name").getText()).toBe("TEST PAYEE");
+    } else if (code === "1604C") {
+      expect(form.getTextField("1601-C month 1 tax withheld").getText()).toBeUndefined();
+    } else if (code === "1604E") {
+      expect(form.getTextField("1601-EQ quarter 1 tax withheld").getText()).toBeUndefined();
+    } else if (code === "1604F") {
+      expect(form.getTextField("1601-FQ quarter 1 tax withheld").getText()).toBeUndefined();
+    } else {
+      const total = code === "1601EQ" ? 19 : code === "1601FQ" ? 22 : 18;
+      expect(form.getTextField(`Item ${total} withheld or remitted - centavos`).getText()).toBe("72");
+    }
+  });
+
+  it("uses the selected revision and the amended sibling, and accounts for every ATC on continuation sheets", async () => {
+    const original = filingFor("1601EQ", 1);
+    const revised = filingFor("1601EQ", 1, true);
+    const selected = filingFor("1601EQ", 3);
+    const selectedAmended = filingFor("1601EQ", 3, true);
+    const filings = [original, revised, selected, selectedAmended];
+    const entries = [
+      payee(original, "WI010", "150.00"),
+      payee(revised, "WI010", "100.00"),
+      payee(selectedAmended, "WI010", "999.00"),
+      payee(selected, "WI100", "200.00", "D2"),
+      ...Array.from({ length: 8 }, (_, n) => payee(selected, `WI10${n}`, "5.00")),
+    ];
+    expect(returnPeriod(selected, filings).missing).toEqual([2]);
+    expect(returnAmounts(selected, { filings, entries }).tax).toBe(14000);
+    const source = await template("1601EQ");
+    const build = (confirmed: boolean) => buildReturnPdf(source, "1601EQ", selected, profile,
+      { filings, entries }, { prefill: true, missingMonthsInactive: confirmed });
+    await expect(build(false)).rejects.toThrow(/no activity/);
+    const pdf = await PDFDocument.load(await build(true));
+    expect(pdf.getPageCount()).toBe((await PDFDocument.load(source)).getPageCount() + 1);
+    expect(pdf.getForm().getTextField("Item 19 withheld or remitted - pesos").getText()).toBe("140");
+    expect(pdf.getForm().getTextField("Continuation 1 line 3 ATC").getText()).toBe("WI107");
+  });
+
+  it("keeps an incomplete 1601-FQ editable and requires a relief decision before filling amounts", async () => {
+    const filing = filingFor("1601FQ");
+    const source = await template("1601FQ");
+    const workspace = { filings: [filing], entries: [payee(filing)] };
+    await expect(buildReturnPdf(source, "1601FQ", filing, profile, workspace,
+      { prefill: true, missingMonthsInactive: true })).rejects.toThrow(/treaty/);
+    const pdf = await PDFDocument.load(await buildReturnPdf(source, "1601FQ", filing, profile, workspace, { prefill: false }));
+    expect(pdf.getForm().getTextField("Item 20 withheld or remitted - pesos").getText()).toBeUndefined();
+    expect(pdf.getForm().getRadioGroup("Availing of tax relief").getSelected()).toBeUndefined();
+  });
+});
+
+describe("DAT eSubmission drafts and ATC references", () => {
+  it("keeps the exact checked DAT bytes and original BIR filename in the attachment", () => {
+    const filing = filingFor("1601EQ");
+    const dat = new TextEncoder().encode(exportDat(filing, profile, [payee(filing)]));
+    const draft = submissionDraft(filing, profile, dat);
+    const name = datFilename(filing, profile);
+    expect(draft.filename).toBe(name.replace(".dat", ".eml"));
+    expect(draft.message).toContain("To: esubmission@bir.gov.ph\r\n");
+    expect(draft.message).toContain(`filename="${name}"`);
+    const encoded = draft.message.split(/\r\n\r\n/).at(-1)!.split("\r\n--")[0];
+    expect(Buffer.from(encoded, "base64")).toEqual(Buffer.from(dat));
+    expect(() => submissionDraft(filingFor("1601EQ", 2), profile, dat)).toThrow();
+  });
+
+  it("offers reference rates only for supported form and schedule combinations", () => {
+    expect(referenceRate("1601EQ", "D1", "WI010")).toBe("5.00");
+    expect(referenceRate("1601EQ", "D2", "WI010")).toBeUndefined();
+    expect(referenceRate("1601FQ", "D1", "WI010")).toBeUndefined();
+    expect(referenceRate("1600VT", "D1", "WV010")).toBe("5.00");
+    expect(referenceRate("1621", "D1", "")).toBe("6.00");
+  });
+});

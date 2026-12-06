@@ -1,0 +1,284 @@
+/// <reference types="node" />
+import { readFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+import { buildCertificate, compensationCertificate } from "./certificate-pdf";
+import {
+  importLegacyDetails,
+  importLegacyProfiles,
+  importLegacyRecipients,
+} from "./legacy-dbf";
+import { calculateCompensationTotals } from "./payroll";
+import { exportWorksheet, importWorksheet } from "./worksheets";
+import { buildFilingReport } from "./filing-report";
+import type { Entry, Filing, Profile } from "./domain";
+
+const employer: Profile = {
+  id: "agent",
+  name: "EXAMPLE COMPANY INC",
+  tin: "012345678",
+  branch: "0001",
+  rdo: "039",
+  classification: "N",
+  firstName: "",
+  lastName: "",
+  middleName: "",
+  phone: "",
+  address: "Quezon City",
+  signatory: "Ada Reyes",
+};
+const compensation: Filing = {
+  id: "annual",
+  profileId: employer.id,
+  year: 2025,
+  month: 12,
+  form: "1604C",
+  amended: false,
+};
+const withholding: Filing = {
+  ...compensation,
+  id: "quarter",
+  form: "1601EQ",
+  month: 3,
+};
+const mockEntry = (
+  filing: Filing,
+  schedule: string,
+  values: Entry["values"],
+): Entry => ({
+  id: "employee",
+  filingId: filing.id,
+  schedule,
+  values: {
+    tin: "023456789",
+    branch_code: "0002",
+    first_name: "Julia",
+    last_name: "Santos",
+    ...values,
+  },
+});
+
+function dbf(
+  columns: [string, string, number][],
+  records: Record<string, string>[],
+  deleted: number[] = [],
+) {
+  const headerLength = 32 + 32 * columns.length + 1;
+  const rowLength = 1 + columns.reduce((length, field) => length + field[2], 0);
+  const bytes = Buffer.alloc(headerLength + rowLength * records.length, 0);
+  bytes[0] = 0x30;
+  bytes[29] = 0x03;
+  bytes.writeUInt32LE(records.length, 4);
+  bytes.writeUInt16LE(headerLength, 8);
+  bytes.writeUInt16LE(rowLength, 10);
+  bytes[headerLength - 1] = 0x0d;
+  for (const [index, [name, type, width]] of columns.entries()) {
+    const start = 32 + 32 * index;
+    bytes.write(name, start, 11, "ascii");
+    bytes.write(type, start + 11, 1, "ascii");
+    bytes[start + 16] = width;
+  }
+  for (const [index, record] of records.entries()) {
+    let offset = headerLength + index * rowLength;
+    bytes[offset++] = deleted.includes(index) ? 0x2a : 0x20;
+    for (const [name, , width] of columns) {
+      bytes.write(
+        (record[name] ?? "").padEnd(width, " "),
+        offset,
+        width,
+        "latin1",
+      );
+      offset += width;
+    }
+  }
+  return bytes;
+}
+
+describe("Certificates and payroll", () => {
+  it("calculates both 2316 schedules and applies the December adjustment once", async () => {
+    for (const schedule of ["D1", "D2"]) {
+      const entry = mockEntry(compensation, schedule, {
+        employment_from: "2025-02-01",
+        employment_to: "2025-12-31",
+        tax_basic_sal: schedule === "D1" ? "10000.00" : "0.00",
+        nontax_basic_sal: schedule === "D1" ? "0.00" : "8000.00",
+        pres_nontax_13th_month: "500.50",
+        prev_taxable_salaries: "2000.00",
+        tax_due: "600.00",
+        pres_tax_wthld: "300.00",
+        amt_wthld_dec: "150.00",
+        over_wthld: "40.00",
+        prev_tax_wthld: "75.00",
+        tax_credit_pera: "5.00",
+      });
+      Object.assign(
+        entry.values,
+        calculateCompensationTotals(entry.values, schedule),
+      );
+      const amounts = compensationCertificate(compensation, entry);
+      expect(amounts.presentWithheld).toBe(41000);
+      expect(
+        amounts.previousWithheld + amounts.presentWithheld + amounts.credit,
+      ).toBe(49000);
+      expect(amounts.nonTaxable).toBe(schedule === "D1" ? 50050 : 850050);
+      const template = await readFile(
+        new URL("./certificate-templates/2316.pdf", import.meta.url),
+      );
+      const result = await buildCertificate(
+        template,
+        "2316",
+        compensation,
+        employer,
+        entry,
+        {
+          certificate_address: "Quezon City",
+          certificate_birth_date: "1990-02-15",
+        },
+      );
+      const pdf = await PDFDocument.load(result);
+      expect(pdf.getPageCount()).toBe(1);
+      expect(
+        pdf.getForm().getTextField("Employee Registered Address").getText(),
+      ).toBe("Quezon City");
+      expect(
+        pdf.getForm().getTextField("Employee Birth Date MMDDYYYY").getText(),
+      ).toBe("02151990");
+      expect(
+        pdf.getForm().getRadioGroup("Present Employer Type").getSelected(),
+      ).toBeUndefined();
+    }
+  });
+
+  it("rejects contradictory employee totals before producing a certificate", () => {
+    const entry = mockEntry(compensation, "D1", {
+      tax_basic_sal: "22000.00",
+      pres_total_comp: "23000.00",
+    });
+    expect(() => compensationCertificate(compensation, entry)).toThrow(
+      /saved compensation totals disagree/i,
+    );
+  });
+
+  it("paginates filing reports and retains their filing title", async () => {
+    const records = Array.from({ length: 27 }, () =>
+      mockEntry(compensation, "D1", { tax_basic_sal: "20000.00" }),
+    );
+    const pdf = await PDFDocument.load(
+      await buildFilingReport(compensation, employer, records),
+    );
+    expect(pdf.getPageCount()).toBe(2);
+    expect(pdf.getTitle()).toBe("1604C Alphalist filing report");
+  });
+});
+
+describe("Legacy migration and Excel worksheets", () => {
+  const details: [string, string, number][] = [
+    ["form_type", "C", 6],
+    ["employer_t", "C", 9],
+    ["employer_b", "C", 4],
+    ["retrn_peri", "D", 8],
+    ["schedule_n", "C", 4],
+    ["tin", "C", 9],
+    ["branch_cod", "C", 4],
+    ["last_name", "C", 30],
+    ["atc_code", "C", 5],
+    ["income_pay", "N", 14],
+    ["actual_amt", "N", 14],
+    ["tax_rate", "N", 6],
+  ];
+  const legacy = {
+    form_type: "1601EQ",
+    employer_t: employer.tin,
+    employer_b: "001",
+    retrn_peri: "20250331",
+    schedule_n: "D1",
+    tin: "023456789",
+    branch_cod: "002",
+    last_name: "Muñoz",
+    atc_code: "WI010",
+    income_pay: "10000.12",
+    tax_rate: "5.00",
+    actual_amt: "500.01",
+  };
+
+  it("imports only active DBF rows for the same taxpayer, branch, form and return month", () => {
+    const table = dbf(
+      details,
+      [
+        legacy,
+        { ...legacy, employer_b: "0002" },
+        { ...legacy, retrn_peri: "20250430" },
+        legacy,
+      ],
+      [3],
+    );
+    const records = importLegacyDetails(withholding, employer, table);
+    expect(records).toHaveLength(1);
+    expect(records[0].values).toMatchObject({
+      last_name: "Muñoz",
+      branch_code: "0002",
+      income_payment: "10000.12",
+      actual_amt_wthld: "500.01",
+    });
+    expect(() =>
+      importLegacyDetails(
+        withholding,
+        employer,
+        table.subarray(0, table.length - 1),
+      ),
+    ).toThrow(/incomplete/i);
+  });
+
+  it("imports directory records while retaining existing taxpayer and branch combinations", () => {
+    const fields: [string, string, number][] = [
+      ["tin", "C", 9],
+      ["branch_cod", "C", 4],
+      ["tpclsf", "C", 1],
+      ["registered", "C", 50],
+      ["last_name", "C", 25],
+      ["first_name", "C", 25],
+      ["middle_nam", "C", 25],
+    ];
+    const row = {
+      tin: "023456789",
+      branch_cod: "002",
+      tpclsf: "I",
+      first_name: "Julia",
+      last_name: "Muñoz",
+      birth_date: "19900215",
+      rdo_code: "039",
+      address1: "Quezon City",
+    };
+    const agents = dbf(
+      [...fields, ["rdo_code", "C", 3]],
+      [row, { ...row, tin: employer.tin, branch_cod: employer.branch }],
+    );
+    expect(importLegacyProfiles(agents, [employer])).toMatchObject([
+      { name: "Muñoz, Julia", tin: "023456789", branch: "0002" },
+    ]);
+    const people = dbf(
+      [...fields, ["birth_date", "D", 8], ["address1", "C", 30]],
+      [row, row],
+    );
+    expect(importLegacyRecipients(people, [])).toMatchObject([
+      {
+        values: {
+          certificate_birth_date: "1990-02-15",
+          certificate_address: "Quezon City",
+        },
+      },
+    ]);
+  });
+
+  it("round-trips an Excel worksheet with leading zeroes, centavos and accented names", () => {
+    const entry = importLegacyDetails(
+      withholding,
+      employer,
+      dbf(details, [legacy]),
+    )[0];
+    const sheet = exportWorksheet(withholding, [entry]);
+    const [saved] = importWorksheet(withholding, sheet);
+    expect(saved.schedule).toBe(entry.schedule);
+    expect(saved.values).toMatchObject(entry.values);
+  });
+});

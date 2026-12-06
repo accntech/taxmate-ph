@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 
 import type { TaxpayerProfile } from '$lib/profiles/profile';
 
@@ -22,6 +22,24 @@ export type ProfileStoreClient = {
 export function createProfileStoreClient(
 	call: typeof invoke = invoke
 ): ProfileStoreClient {
+	const hasNativeBridge = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+	if (call === invoke && !isTauri() && !hasNativeBridge && typeof localStorage !== 'undefined') {
+		const key = 'taxmate.taxpayer-profiles.v1';
+		const load = (): SavedTaxpayerProfile[] => {
+			const data: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+			if (!Array.isArray(data)) throw new Error('Saved taxpayer profiles could not be read.');
+			return data;
+		};
+		return {
+			load: async () => load(),
+			save: async profile => {
+				const profiles = load().filter(item => item.id !== profile.id).concat(profile);
+				localStorage.setItem(key, JSON.stringify(profiles));
+				return { profile, path: 'browser storage' };
+			},
+			delete: async id => localStorage.setItem(key, JSON.stringify(load().filter(item => item.id !== id)))
+		};
+	}
 	return {
 		save: (profile) => call<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile }),
 		load: () => call<SavedTaxpayerProfile[]>('list_taxpayer_profiles'),

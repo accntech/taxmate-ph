@@ -9,7 +9,7 @@ export type SuiteApp = {
 };
 
 export type SuiteNavItem = {
-	id: 'home' | SuiteApp['id'];
+	id: 'home' | 'tin-library' | SuiteApp['id'];
 	name: string;
 	shortName: string;
 	stepLabel: string;
@@ -37,14 +37,14 @@ const suiteApps: SuiteApp[] = [
 		name: 'VAT Relief',
 		description: 'VAT relief schedules and validation workspace.',
 		href: '/vat-relief',
-		status: 'placeholder'
+		status: 'active'
 	},
 	{
 		id: 'alphalist',
 		name: 'Alphalist',
 		description: 'Withholding tax alphalist preparation workspace.',
 		href: '/alphalist',
-		status: 'placeholder'
+		status: 'active'
 	}
 ];
 
@@ -74,7 +74,7 @@ const suiteNavItems: SuiteNavItem[] = [
 		stepLabel: 'Validate',
 		description: 'VAT relief schedules and validation workspace.',
 		href: '/vat-relief',
-		status: 'placeholder'
+		status: 'active'
 	},
 	{
 		id: 'alphalist',
@@ -83,9 +83,11 @@ const suiteNavItems: SuiteNavItem[] = [
 		stepLabel: 'Report',
 		description: 'Withholding tax alphalist preparation workspace.',
 		href: '/alphalist',
-		status: 'placeholder'
+		status: 'active'
 	}
 ];
+
+suiteNavItems.push({ id: 'tin-library', name: 'TIN Library', shortName: 'TINs', stepLabel: 'Directory', description: 'Shared taxpayer and counterparty TINs.', href: '/tin-library', status: 'active' });
 
 const fieldKitSteps: FieldKitStep[] = [
 	{ id: 'profile', label: 'Profile', description: 'Select or create the taxpayer record.' },

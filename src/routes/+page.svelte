@@ -65,7 +65,7 @@
 			{/each}
 		</section>
 
-		<section aria-labelledby="planned-heading" class="planned-workspaces">
+		{#if plannedApps.length}<section aria-labelledby="planned-heading" class="planned-workspaces">
 			<div class="section-heading">
 				<h2 id="planned-heading">Planned workspaces</h2>
 				<p>Preview what’s coming to the suite.</p>
@@ -89,6 +89,7 @@
 			</div>
 		</section>
 
+		{/if}
 		<section aria-labelledby="workflow-heading" class="workflow">
 			<h2 id="workflow-heading">Your filing workflow</h2>
 			<ol>

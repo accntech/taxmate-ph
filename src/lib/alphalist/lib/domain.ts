@@ -1,0 +1,333 @@
+import { z } from "zod";
+import catalog from "./catalog.json";
+export type Field = {
+  key: string;
+  label: string;
+  type: string;
+  maxLength: number;
+};
+export type Schedule = {
+  id: string;
+  title: string;
+  source: string;
+  fields: Field[];
+};
+export type Form = {
+  id: string;
+  group: string;
+  title: string;
+  period: string;
+  schedules: Schedule[];
+};
+export const forms: Form[] = catalog;
+export const sawtReturns = [
+  "1700",
+  "1701",
+  "1701Q",
+  "1702",
+  "1702Q",
+  "2550M",
+  "2550Q",
+  "2551M",
+  "2551Q",
+  "2553",
+] as const;
+const id = z.string().min(1).max(100);
+const text = z.string().max(500);
+export const profileSchema = z
+  .object({
+    id,
+    name: text,
+    tin: z.string().regex(/^\d{9}$/),
+    branch: z.string().regex(/^\d{4,5}$/),
+    rdo: z.string().regex(/^\d{2}[\dA-Z]$/),
+    classification: z.enum(["N", "I"]),
+    address: text,
+    signatory: text,
+    phone: text,
+    firstName: text,
+    lastName: text,
+    middleName: text,
+  })
+  .strict()
+  .refine((p) => p.name.trim().length > 0, "Name is required");
+const filingSchema = z
+  .object({
+    id,
+    profileId: id,
+    form: z.string(),
+    year: z.number().int().min(1900).max(2100),
+    month: z.number().int().min(1).max(12),
+    amended: z.boolean(),
+    sawtReturn: z.enum(sawtReturns).optional(),
+  })
+  .strict();
+const valuesSchema = z.record(z.string().max(100), z.string().max(500));
+const entrySchema = z
+  .object({ id, filingId: id, schedule: z.string(), values: valuesSchema })
+  .strict();
+export const workspaceSchema = z
+  .object({
+    version: z.literal(1),
+    profiles: z.array(profileSchema),
+    filings: z.array(filingSchema),
+    entries: z.array(entrySchema),
+    recipients: z.array(z.object({ id, values: valuesSchema }).strict()),
+  })
+  .strict();
+export type Profile = z.infer<typeof profileSchema>;
+export type Filing = z.infer<typeof filingSchema>;
+export type Entry = z.infer<typeof entrySchema>;
+export type Workspace = z.infer<typeof workspaceSchema>;
+export const emptyWorkspace = (): Workspace => ({
+  version: 1,
+  profiles: [],
+  filings: [],
+  entries: [],
+  recipients: [],
+});
+export const uid = () => crypto.randomUUID();
+export const formFor = (f: Filing) => forms.find((x) => x.id === f.form)!;
+export const period = (f: Filing) =>
+  `${String(f.month).padStart(2, "0")}/${f.year}`;
+export const filingLabel = (f: Filing) =>
+  (f.sawtReturn ? `${f.sawtReturn} · ` : "") +
+  (formFor(f).period === "year"
+    ? String(f.year)
+    : formFor(f).period === "quarter"
+      ? `Q${Math.ceil(f.month / 3)} · ${new Date(f.year, f.month - 1, 1).toLocaleString("en", { month: "short" })} ${f.year}`
+      : `${new Date(f.year, f.month - 1, 1).toLocaleString("en", { month: "short" })} ${f.year}`);
+export const displayName = (v: Record<string, string>) =>
+  v.registered_name ||
+  [v.last_name, v.first_name, v.middle_name].filter(Boolean).join(", ");
+export function cents(value: string): number {
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(value || ""))
+    throw new Error(
+      "Use a non-negative amount with at most two decimal places.",
+    );
+  const [whole, fraction = ""] = value.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+export const decimal = (n: number) => (n / 100).toFixed(2);
+export const currency = (n: number) =>
+  new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
+    n / 100,
+  );
+export function calculatedTax(income: string, rate: string): string {
+  const amount = BigInt(cents(income)),
+    basis = BigInt(cents(rate));
+  if (basis > 10000n) throw new Error("Rate must be between 0 and 100.");
+  return decimal(Number((amount * basis + 5000n) / 10000n));
+}
+export function issues(entry: Entry, filing: Filing): string[] {
+  const schema = formFor(filing).schedules.find((s) => s.id === entry.schedule);
+  if (!schema) return ["Unknown schedule"];
+  const v = entry.values,
+    errors: string[] = [];
+  if (
+    schema.fields.some((field) => field.key === "registered_name") &&
+    !displayName(v).trim()
+  )
+    errors.push("Enter a registered name or an individual name.");
+  if (
+    !schema.fields.some((field) => field.key === "registered_name") &&
+    ![v.first_name, v.last_name, v.middle_name].some((name) => name?.trim())
+  )
+    errors.push("Enter an individual name.");
+  if (filing.form === "1621") {
+    if (!v.registered_name?.trim())
+      errors.push("Enter the registered name for Form 1621.");
+    if (!v.date_death || !v.date_wtheld)
+      errors.push("Enter the date of death and the date withheld.");
+    if (v.date_death && v.date_wtheld && v.date_death > v.date_wtheld)
+      errors.push("Date withheld cannot precede the date of death.");
+  }
+  if (!/^\d{9}$/.test(v.tin || "")) errors.push("TIN must contain 9 digits.");
+  if (!/^\d{4}$/.test(v.branch_code || ""))
+    errors.push("Branch code must contain 4 digits.");
+  for (const f of schema.fields) {
+    const value = v[f.key] || "";
+    if (value.length > f.maxLength) errors.push(`${f.label} is too long.`);
+    if (f.type === "amount" && value) {
+      try {
+        const n = cents(value);
+        if (f.key === "tax_rate" && n > 10000)
+          errors.push("Tax rate must not exceed 100%.");
+      } catch {
+        errors.push(
+          `${f.label}: enter a non-negative amount with up to 2 decimals.`,
+        );
+      }
+    }
+    if (
+      f.type === "date" &&
+      value &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        Number.isNaN(Date.parse(value)) ||
+        new Date(value).toISOString().slice(0, 10) !== value)
+    )
+      errors.push(`${f.label}: invalid date.`);
+  }
+  if (
+    schema.fields.some((f) => f.key === "atc_code") &&
+    !/^[A-Z]{2}\d{3}$/.test(v.atc_code || "")
+  )
+    errors.push("ATC must have two letters and three digits.");
+  if (schema.fields.some((f) => f.key === "income_payment")) {
+    try {
+      if (cents(v.income_payment || "0") === 0)
+        errors.push("Income payment must be greater than zero.");
+    } catch {
+      /* field error above */
+    }
+  }
+  if (
+    v.employment_from &&
+    v.employment_to &&
+    v.employment_from > v.employment_to
+  )
+    errors.push("Employment end cannot precede the start.");
+  if (/\r|\n/.test(Object.values(v).join("")))
+    errors.push("Fields cannot contain line breaks.");
+  return errors;
+}
+export function totals(entries: Entry[]) {
+  let income = 0,
+    tax = 0;
+  for (const e of entries) {
+    const v = e.values;
+    const amount = (k: string) => {
+      try {
+        return cents(v[k] || "0");
+      } catch {
+        return 0;
+      }
+    };
+    income +=
+      v.income_payment !== undefined
+        ? amount("income_payment")
+        : amount("net_taxable_comp_income");
+    tax +=
+      v.actual_amt_wthld !== undefined
+        ? amount("actual_amt_wthld")
+        : amount("pres_tax_wthld");
+  }
+  if (!Number.isSafeInteger(income) || !Number.isSafeInteger(tax))
+    throw new Error("Totals exceed supported precision.");
+  return { income, tax };
+}
+export function parseWorkspace(text: string): Workspace {
+  if (text.length > 32 * 1024 * 1024) throw new Error("Backup exceeds 32 MB.");
+  const w = workspaceSchema.parse(JSON.parse(text));
+  for (const list of [w.profiles, w.filings, w.entries, w.recipients])
+    if (new Set(list.map((x) => x.id)).size !== list.length)
+      throw new Error("Backup contains duplicate identifiers.");
+  for (const f of w.filings) {
+    const form = forms.find((x) => x.id === f.form);
+    if (!form || !w.profiles.some((p) => p.id === f.profileId))
+      throw new Error("Backup contains an orphan or unknown filing.");
+    if (form.period === "year" && f.month !== 12)
+      throw new Error("Invalid return period.");
+  }
+  for (const e of w.entries) {
+    const f = w.filings.find((f) => f.id === e.filingId);
+    if (!f || !formFor(f).schedules.some((s) => s.id === e.schedule))
+      throw new Error("Backup contains an orphan or unknown schedule.");
+  }
+  return w;
+}
+const csvCell = (s: string) =>
+  /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [],
+    row: string[] = [];
+  let cell = "",
+    quoted = false,
+    closed = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          quoted = false;
+          closed = true;
+        }
+      } else cell += c;
+      continue;
+    }
+    if (c === '"') {
+      if (cell || closed) throw new Error("Malformed quoted field.");
+      quoted = true;
+      continue;
+    }
+    if (c === "," || c === "\n" || c === "\r") {
+      row.push(cell);
+      cell = "";
+      closed = false;
+      if (c !== ",") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        if (row.some(Boolean)) rows.push([...row]);
+        row.length = 0;
+      }
+      continue;
+    }
+    if (closed) throw new Error("Unexpected text after closing quote.");
+    cell += c;
+  }
+  if (quoted) throw new Error("Unclosed quoted field.");
+  if (cell || row.length) {
+    row.push(cell);
+    if (row.some(Boolean)) rows.push(row);
+  }
+  return rows;
+}
+export function filingFieldKeys(f: Filing) {
+  return [
+    ...new Set(formFor(f).schedules.flatMap((s) => s.fields.map((f) => f.key))),
+  ];
+}
+export function exportCsv(f: Filing, entries: Entry[]) {
+  const keys = filingFieldKeys(f);
+  const safe = (s: string) => (/^[=+@\-\t]/.test(s) ? `'${s}` : s);
+  return (
+    [
+      ["schedule", ...keys],
+      ...entries.map((e) => [
+        e.schedule,
+        ...keys.map((k) => safe(e.values[k] || "")),
+      ]),
+    ]
+      .map((r) => r.map(csvCell).join(","))
+      .join("\r\n") + "\r\n"
+  );
+}
+export function importCsv(f: Filing, text: string): Entry[] {
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ""));
+  if (
+    !header ||
+    header[0] !== "schedule" ||
+    new Set(header).size !== header.length
+  )
+    throw new Error(
+      "Expected the Alphalist CSV template with schedule as the first column.",
+    );
+  const allowed = new Set(filingFieldKeys(f));
+  if (header.slice(1).some((k) => !allowed.has(k)))
+    throw new Error("CSV contains unknown fields for this form.");
+  return rows.map((r, i) => {
+    if (r.length !== header.length)
+      throw new Error(`Row ${i + 2}: incorrect column count.`);
+    const values: Record<string, string> = {};
+    header.slice(1).forEach((key, j) => {
+      const v = r[j + 1];
+      values[key] = /^'[=+@\-\t]/.test(v) ? v.slice(1) : v;
+    });
+    const e = { id: uid(), filingId: f.id, schedule: r[0], values };
+    const error = issues(e, f);
+    if (error.length) throw new Error(`Row ${i + 2}: ${error.join(" ")}`);
+    return e;
+  });
+}

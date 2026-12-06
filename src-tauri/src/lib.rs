@@ -1,3 +1,7 @@
+mod alphalist;
+#[path = "vat-relief.rs"]
+mod vat_relief;
+mod tin_library;
 #[cfg(desktop)]
 mod agent_bridge;
 pub mod pdf_export;
@@ -62,7 +66,9 @@ fn window_ready(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     window_chrome::initialize();
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .manage(alphalist::StorageLock(std::sync::Mutex::new(())))
+        .manage(alphalist::accounts::Session::default());
     #[cfg(desktop)]
     let builder = builder
         .manage(agent_bridge::AgentBridge::default())
@@ -71,9 +77,21 @@ pub fn run() {
             Ok(())
         });
     let app = builder
+        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            alphalist::alphalist_load_workspace,
+            alphalist::alphalist_save_workspace,
+            alphalist::alphalist_open_bir_validator,
+            alphalist::alphalist_legacy_template,
+            #[cfg(target_os = "windows")]
+            alphalist::accounts::alphalist_local_accounts,
+            vat_relief::relief_load_workspace,
+            vat_relief::relief_save_workspace,
+            vat_relief::relief_print_report,
+            tin_library::load_tin_library,
+            tin_library::save_tin_library,
             desktop_platform,
             window_ready,
             window_chrome::window_appearance_sync,

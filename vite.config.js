@@ -15,6 +15,8 @@ export default defineConfig(async ({ mode }) => ({
 	cacheDir: developmentCaches.get(mode),
 	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
 	optimizeDeps: {
+		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
+		include: ['pdf-lib', 'xlsx'],
 		entries: [
 			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',
@@ -47,6 +49,6 @@ export default defineConfig(async ({ mode }) => ({
 		}
 	},
 	test: {
-		include: ['src/tests/**/*.{test,spec}.ts']
+		include: ['src/tests/**/*.{test,spec}.ts', 'src/lib/alphalist/lib/*.test.ts', 'src/lib/vat-relief/*.test.js']
 	}
 }));
