@@ -13,7 +13,7 @@ use windows_sys::Win32::System::Ole::{OleInitialize, OleUninitialize};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect,
     IsWindowVisible, PeekMessageW, RegisterClassW, SendMessageW, SetWindowPos, ShowWindow,
-    TranslateMessage, WindowFromPoint, CW_USEDEFAULT, HTCLIENT, HTCLOSE, HWND_TOPMOST, MSG,
+    TranslateMessage, WindowFromPoint, CW_USEDEFAULT, HTCLIENT, HWND_TOPMOST, MSG,
     PM_REMOVE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_MINIMIZE,
     SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WM_NCHITTEST, WNDCLASSW, WS_CHILD, WS_OVERLAPPEDWINDOW,
     WS_VISIBLE,
@@ -146,7 +146,7 @@ fn check_input(hwnd: HWND, geometry: &CaptionGeometry, stage: &str) {
         assert_eq!(hit, HTCLIENT as isize, "{stage}: header hit at x={x}");
     }
     let (_, hit) = hit_test_at(hwnd, client.right - 24, y);
-    assert_eq!(hit, HTCLOSE as isize, "{stage}: native Close button");
+    assert_eq!(hit, HTCLIENT as isize, "{stage}: custom Close button receives input");
 }
 
 fn sync(
@@ -167,6 +167,10 @@ fn sync(
             "{stage}: native caption button space"
         );
         assert!(geometry.dpi > 0, "{stage}: window DPI");
+        assert!((f64::from(geometry.height) * 96.0 / f64::from(geometry.dpi) - 35.0).abs() <= 1.0,
+            "{stage}: caption matches the 35-DIP app navbar");
+        assert_eq!(chrome.app_window.as_ref().unwrap().TitleBar().unwrap().PreferredHeightOption().unwrap(),
+            super::TitleBarHeightOption::Collapsed, "{stage}: native caption buttons are hidden");
     }
     geometry
 }

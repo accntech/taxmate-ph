@@ -69,6 +69,12 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(alphalist::StorageLock(std::sync::Mutex::new(())))
         .manage(alphalist::accounts::Session::default());
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(
+        tauri_plugin_snap_layout::init()
+            .button_id("window-maximize")
+            .build(),
+    );
     #[cfg(desktop)]
     let builder = builder
         .manage(agent_bridge::AgentBridge::default())

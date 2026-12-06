@@ -69,29 +69,29 @@ export const styles = stylex.create({
   },
   "activeCollapsedNavigation": {
     "backgroundColor": {
-      "default": "var(--accent-soft)",
-      ":hover": "var(--bg-hover)"
+      "default": "var(--bg-hover)",
+      ":hover": "color-mix(in srgb, var(--bg-hover) 94%, var(--fg))"
     },
     "color": {
-      "default": "var(--accent)",
+      "default": "var(--fg)",
       ":hover": "var(--fg)"
     }
   },
   "activeNavigation": {
     "borderColor": {
-      "default": "var(--border)",
+      "default": "transparent",
       ":focus-visible": "var(--accent)"
     },
     "backgroundColor": {
-      "default": "var(--bg-elev)",
-      ":hover": "var(--bg-hover)"
+      "default": "var(--bg-hover)",
+      ":hover": "color-mix(in srgb, var(--bg-hover) 94%, var(--fg))"
     },
     "color": {
       "default": "var(--fg)",
       ":hover": "var(--fg)"
     },
     "boxShadow": {
-      "default": "var(--shadow-ui-sm)",
+      "default": "none",
       ":focus-visible": "0 0 0 3px var(--ring)"
     }
   },

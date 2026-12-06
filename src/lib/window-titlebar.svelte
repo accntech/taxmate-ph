@@ -1,13 +1,75 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
+	import { isTauri } from '@tauri-apps/api/core';
+	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { startWindowChrome } from './window-chrome';
 
 	let { children }: { children: Snippet } = $props();
-	onMount(startWindowChrome);
+	let customCaption = $state(false);
+	let maximized = $state(false);
+	let captionError = $state('');
+
+	async function refreshMaximized() {
+		if (customCaption) maximized = await getCurrentWindow().isMaximized();
+	}
+
+	async function captionAction(action: 'minimize' | 'maximize' | 'close') {
+		captionError = '';
+		try {
+			const appWindow = getCurrentWindow();
+			if (action === 'minimize') await appWindow.minimize();
+			else if (action === 'close') await appWindow.close();
+			else {
+				await appWindow.toggleMaximize();
+				await refreshMaximized();
+			}
+		} catch {
+			captionError = 'Unable to update the window. Please try again.';
+		}
+	}
+
+	onMount(() => {
+		if (!isTauri()) return;
+		let active = true;
+		const updateCaption = () => {
+			customCaption = document.documentElement.hasAttribute('data-windows-titlebar');
+			void refreshMaximized().catch(() => {});
+		};
+		const observer = new MutationObserver(updateCaption);
+		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-windows-titlebar'] });
+		updateCaption();
+		const stopChrome = startWindowChrome();
+		let unlisten: (() => void) | undefined;
+		void getCurrentWindow().onResized(() => { void refreshMaximized().catch(() => {}); })
+			.then(stop => { if (active) unlisten = stop; else stop(); })
+			.catch(() => {});
+		return () => {
+			active = false;
+			observer.disconnect();
+			unlisten?.();
+			stopChrome();
+		};
+	});
 </script>
 
 <header aria-label="Window title bar" data-tauri-drag-region class="window-titlebar">
 	{@render children()}
+	{#if customCaption}
+		<div class="window-controls" aria-label="Window controls">
+			<button type="button" aria-label="Minimize window" title="Minimize" onclick={() => captionAction('minimize')}>
+				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
+			</button>
+			<button id="window-maximize" type="button" aria-label={maximized ? 'Restore window' : 'Maximize window'} title={maximized ? 'Restore' : 'Maximize'} onclick={() => captionAction('maximize')}>
+				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+					{#if maximized}<path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" />{:else}<rect x=".5" y=".5" width="9" height="9" />{/if}
+				</svg>
+			</button>
+			<button type="button" class="close" aria-label="Close window" title="Close" onclick={() => captionAction('close')}>
+				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m.5.5 9 9m0-9-9 9" /></svg>
+			</button>
+		</div>
+	{/if}
+	{#if captionError}<span class="caption-error" role="alert">{captionError}</span>{/if}
 </header>
 
 <style>
@@ -17,10 +79,10 @@
 		inset: 0 0 auto;
 		z-index: 50;
 		align-items: center;
-		height: var(--desktop-titlebar-height, 48px);
+		height: var(--desktop-titlebar-height, 35px);
+		--titlebar-button-size: 24px;
 		padding-left: calc(var(--desktop-titlebar-left-inset, 0px) + 16px);
 		padding-right: calc(var(--desktop-titlebar-right-inset, 0px) + 16px);
-		border-bottom: 1px solid var(--border-soft);
 		background: var(--bg);
 		color: var(--fg);
 		user-select: none;
@@ -37,4 +99,14 @@
 		background: transparent;
 		backdrop-filter: none;
 	}
+
+	.window-titlebar :global([data-app-topbar] svg) { width: 16px; height: 16px; }
+	.window-controls { position: absolute; top: 0; right: 0; display: flex; height: 35px; }
+	.window-controls button { display: grid; place-items: center; width: 46px; height: 100%; color: var(--fg); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+	.window-controls button:hover, .window-controls button:global(.is-hovered) { background: var(--bg-hover); }
+	.window-controls button:active { background: var(--bg-active, var(--bg-hover)); }
+	.window-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+	.window-controls button.close:hover, .window-controls button.close:active { background: #e81123; color: #fff; }
+	.window-controls svg { fill: none; stroke: currentColor; stroke-width: 1; }
+	.caption-error { position: absolute; top: 100%; right: 0; padding: .5rem; background: var(--bg-elev); color: var(--fg); }
 </style>

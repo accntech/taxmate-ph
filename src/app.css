@@ -11,7 +11,7 @@ input:is([type="number"], [type="tel"], [inputmode="numeric"], [inputmode="decim
 
 /* Keep native caption controls outside the sidebar and page navigation. */
 html[data-tauri-platform] {
-	--desktop-titlebar-height: 48px;
+	--desktop-titlebar-height: 35px;
 }
 
 html[data-tauri-platform='windows'],
@@ -30,17 +30,46 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 :root {
-	--app-shell-top: var(--desktop-titlebar-height, 48px);
+	--app-shell-top: var(--desktop-titlebar-height, 35px);
+	--app-frame-border: color-mix(in oklch, var(--border) 45%, transparent);
+}
+
+:root[data-theme='dark'] {
+	--app-frame-border: color-mix(in oklch, var(--border) 25%, transparent);
 }
 
 .app-shell {
+	--app-frame-left: 0px;
 	padding-top: var(--app-shell-top);
+}
+
+/* The page outline also forms the sidebar divider. Keep it anchored while the
+   document scrolls, without adding a second scroll container. */
+.app-shell::after {
+	content: '';
+	position: fixed;
+	inset: var(--app-shell-top) 0 0 var(--app-frame-left);
+	z-index: 31;
+	pointer-events: none;
+	border: 1px solid var(--app-frame-border);
+	border-width: 1px 0 0 1px;
+	border-radius: 12px 0 0 12px;
+	/* Mask only the outer corners, including the light theme's gradient. */
+	box-shadow: 0 0 0 12px var(--bg);
+	clip-path: inset(0);
+	transition: left 190ms var(--ease-sidebar);
 }
 
 .app-shell .sidebar {
 	top: var(--app-shell-top);
 	height: calc(100dvh - var(--app-shell-top));
 	max-height: calc(100dvh - var(--app-shell-top));
+	border-color: var(--app-frame-border);
+	border-radius: 0 12px 12px 0;
+}
+
+.app-shell .sidebar > footer {
+	border-top: 0;
 }
 
 .app-shell > .sidebar + button {
@@ -49,6 +78,59 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 
 .app-main {
 	min-height: calc(100dvh - var(--app-shell-top));
+}
+
+@media screen {
+	html[data-theme='dark'] .app-main {
+		background-color: color-mix(in srgb, var(--bg) 98.5%, white);
+	}
+}
+
+/* Keep the Windows scrollbar out of the native caption area. The body remains
+   the scroll owner so dialogs and the mobile sidebar can use the existing lock. */
+html[data-tauri-platform='windows'] {
+	overflow: hidden;
+}
+
+html[data-tauri-platform='windows'] body {
+	margin-top: var(--app-shell-top);
+	height: calc(100dvh - var(--app-shell-top));
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior-y: none;
+}
+
+html[data-tauri-platform='windows'] .app-shell {
+	min-height: calc(100dvh - var(--app-shell-top));
+	padding-top: 0;
+}
+
+@media (min-width: 48rem) {
+	.app-shell {
+		--app-frame-left: var(--sidebar-w);
+	}
+
+	.app-shell[data-collapsed='true'] {
+		--app-frame-left: var(--sidebar-w-collapsed);
+	}
+
+	.app-shell .sidebar {
+		border-right-width: 0;
+		border-radius: 0;
+	}
+
+	html[data-tauri-platform='windows'] .app-shell .sidebar {
+		/* Sticky offsets are relative to the body scrollport below the titlebar. */
+		top: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app-shell::after { transition: none; }
+}
+
+@media print {
+	.app-shell::after { display: none; }
 }
 
 .skip-link:focus {

@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './layout.styles';
 	import { browser } from '$app/environment';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		listSuiteNavItems,
@@ -19,10 +19,15 @@
 	import UsersGroupRounded from
 		'@solar-icons/svelte/category/users/Linear/UsersGroupRounded.svelte';
 	import Settings from '@solar-icons/svelte/category/settings/Linear/Settings.svelte';
+	import Home2Filled from '@solar-icons/svelte/category/ui/Bold/Home2.svelte';
+	import DocumentTextFilled from '@solar-icons/svelte/category/notes/Bold/DocumentText.svelte';
+	import BillListFilled from '@solar-icons/svelte/category/money/Bold/BillList.svelte';
+	import UsersGroupRoundedFilled from '@solar-icons/svelte/category/users/Bold/UsersGroupRounded.svelte';
+	import SettingsFilled from '@solar-icons/svelte/category/settings/Bold/Settings.svelte';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import WindowTitlebar from '$lib/window-titlebar.svelte';
-	import { Badge, Sidebar, Topbar, type Crumb } from '$lib/components/ui';
+	import { Sidebar, Topbar, type Crumb } from '$lib/components/ui';
 	import { Tooltip } from '$lib/components/ui/tooltip';
 	import { refreshDevStylesheet } from '$lib/components/ui/stylex-dev';
 	import '@fontsource-variable/inter';
@@ -41,6 +46,12 @@
 	let historyPosition = $state(0);
 	let firstHistoryPosition = $state(0);
 	let lastHistoryPosition = $state(0);
+	const windowsScrollPositions = new Map<number, number>();
+	beforeNavigate(() => {
+		if (document.documentElement.dataset.tauriPlatform === 'windows') {
+			windowsScrollPositions.set(historyPosition, document.body.scrollTop);
+		}
+	});
 	afterNavigate((navigation) => {
 		if (navigation.type === 'popstate') {
 			historyPosition += navigation.delta;
@@ -49,6 +60,14 @@
 		} else if (navigation.type !== 'enter' && navigation.from?.url.href !== navigation.to?.url.href) {
 			historyPosition += 1;
 			lastHistoryPosition = historyPosition;
+		}
+		if (document.documentElement.dataset.tauriPlatform === 'windows') {
+			if (navigation.type === 'popstate') {
+				document.body.scrollTop = windowsScrollPositions.get(historyPosition) ?? 0;
+			} else if (navigation.from?.url.pathname !== navigation.to?.url.pathname && !navigation.to?.url.hash) {
+				// Query-only navigation (including return pagination) keeps its scroll.
+				document.body.scrollTop = 0;
+			}
 		}
 	});
 
@@ -146,20 +165,28 @@
 	{/if}
 {/snippet}
 
-{#snippet appIcon(id: SuiteNavItem['id'], size = 18)}
+{#snippet appIcon(id: SuiteNavItem['id'], selected = false, size = 18)}
 	<span class={stylex.attrs(styles.appIcon).class} aria-hidden="true">
 		{#if id === 'home'}
-			<Home2 {size} color="currentColor" />
+			{@const Icon = selected ? Home2Filled : Home2}
+			<Icon {size} color="currentColor" />
 		{:else if id === 'ebirforms'}
-			<DocumentText {size} color="currentColor" />
+			{@const Icon = selected ? DocumentTextFilled : DocumentText}
+			<Icon {size} color="currentColor" />
 		{:else if id === 'vat-relief'}
-			<BillList {size} color="currentColor" />
+			{@const Icon = selected ? BillListFilled : BillList}
+			<Icon {size} color="currentColor" />
 		{:else if id === 'tin-library'}
 			<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-				<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 7 3-2v14m-3 0h6m3-11a3 3 0 0 1 6 0c0 3-6 6-6 9v2h6" />
+				{#if selected}
+					<path fill="currentColor" d="M3.5 7 7 5h1v12h2v2H3.5v-2H6V8l-1.5.9zM12 8a4 4 0 0 1 8 0c0 2.1-1.6 3.7-3.1 5.2-1.3 1.3-2.5 2.5-2.8 3.8H20v2h-8v-1c0-2.8 1.9-4.7 3.5-6.2C16.8 10.4 18 9.2 18 8a2 2 0 0 0-4 0z" />
+				{:else}
+					<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 7 3-2v14m-3 0h6m3-11a3 3 0 0 1 6 0c0 3-6 6-6 9v2h6" />
+				{/if}
 			</svg>
 		{:else}
-			<UsersGroupRounded {size} color="currentColor" />
+			{@const Icon = selected ? UsersGroupRoundedFilled : UsersGroupRounded}
+			<Icon {size} color="currentColor" />
 		{/if}
 	</span>
 {/snippet}
@@ -223,16 +250,13 @@
 								: (isCurrent(item) ? stylex.attrs(styles.navigationRow, styles.expandedNavigation, styles.activeNavigation).class : stylex.attrs(styles.navigationRow, styles.expandedNavigation).class))]}
 							href={item.href}
 						>
-							{@render appIcon(item.id)}
+							{@render appIcon(item.id, isCurrent(item))}
 							<span
 								class={["sidebar-reveal-anim", (sidebarCollapsed ? stylex.attrs(styles.navigationCopy, styles.collapsedLabel).class : stylex.attrs(styles.navigationCopy).class)]}
 							>
 								<span class={stylex.attrs(styles.navigationDetails).class}>
 									<span class={stylex.attrs(styles.navigationHeading).class}>
 										<span class={stylex.attrs(styles.truncatedLabel).class}>{item.name}</span>
-										<Badge tone={item.status === 'placeholder' ? 'neutral' : 'accent'} size="sm">
-											{item.stepLabel}
-										</Badge>
 									</span>
 									<span class={stylex.attrs(styles.navigationDescription).class}>
 										{item.description}
@@ -257,7 +281,11 @@
 								: (onSettings ? stylex.attrs(styles.navigationRow, styles.expandedSettings, styles.activeNavigation).class : stylex.attrs(styles.navigationRow, styles.expandedSettings).class))]}
 						>
 							<span class={stylex.attrs(styles.settingsIcon).class} aria-hidden="true">
-								<Settings size={18} color="currentColor" />
+								{#if onSettings}
+									<SettingsFilled size={18} color="currentColor" />
+								{:else}
+									<Settings size={18} color="currentColor" />
+								{/if}
 							</span>
 							<span
 								class={["sidebar-reveal-anim", (sidebarCollapsed ? stylex.attrs(styles.settingsLabel, styles.collapsedLabel).class : stylex.attrs(styles.settingsLabel).class)]}

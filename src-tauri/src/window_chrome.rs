@@ -19,9 +19,10 @@ fn geometry(value: native::CaptionGeometry) -> Geometry {
     let dip = |pixels| f64::from(pixels) * 96.0 / f64::from(value.dpi);
     Geometry {
         extended: true,
-        height: dip(value.height),
+        // The custom caption uses logical dimensions even at fractional DPI.
+        height: 35.0,
         left_inset: dip(value.left_inset),
-        right_inset: dip(value.right_inset),
+        right_inset: 138.0,
     }
 }
 
@@ -110,7 +111,19 @@ pub async fn window_chrome_sync(
         }
         Ok(receiver.await.unwrap_or_default())
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        let _ = dark;
+        let (sender, receiver) = tokio::sync::oneshot::channel();
+        let native_window = window.clone();
+        window.run_on_main_thread(move || {
+            let result = if fullscreen { Ok(()) } else { macos::center_traffic_lights(&native_window) };
+            let _ = sender.send(result);
+        }).map_err(|error| error.to_string())?;
+        receiver.await.map_err(|error| error.to_string())??;
+        Ok(Geometry { extended: !fullscreen, height: 35.0, left_inset: 88.0, right_inset: 0.0 })
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = (dark, fullscreen);
         Ok(Geometry::default())
@@ -138,3 +151,6 @@ pub fn window_chrome_pointer_enter(window: tauri::WebviewWindow) -> Result<(), S
 
 #[cfg(target_os = "windows")]
 mod native;
+
+#[cfg(target_os = "macos")]
+mod macos;

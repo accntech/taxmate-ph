@@ -19,10 +19,6 @@
         "minWidth": 360,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": {
-          "x": 16,
-          "y": 26
-        },
         "backgroundColor": "#f5f7f3"
       }
     ],

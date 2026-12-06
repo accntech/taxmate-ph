@@ -22,7 +22,7 @@ function readNativeAppearance(root: HTMLElement, platform: string) {
 let lifecycleGeneration = 0;
 
 /** Owns the Windows caption lifecycle; unsupported hosts retain their standard frame. */
-function startWindowsChrome(): () => void {
+async function startWindowsChrome(): Promise<() => void> {
   if (
     !isTauri() ||
     document.documentElement.dataset.tauriPlatform !== "windows"
@@ -183,6 +183,7 @@ function startWindowsChrome(): () => void {
     })
     .catch(clear);
   requestSync();
+  await running;
 
   return () => {
     active = false;
@@ -226,8 +227,10 @@ export function startWindowChrome(): () => void {
     const current = ++revision;
     try {
       const fullscreen = await appWindow.isFullscreen();
-      if (active && current === revision)
+      if (active && current === revision) {
         root.toggleAttribute("data-tauri-fullscreen", fullscreen);
+        await invoke("window_chrome_sync", { dark: root.dataset.theme === "dark", fullscreen });
+      }
     } catch {
       // Keep the reserved traffic-light space when native state is unavailable.
     }
@@ -238,6 +241,11 @@ export function startWindowChrome(): () => void {
       const platform = await invoke<string>("desktop_platform");
       if (!active || !["macos", "windows", "linux"].includes(platform)) return;
       root.dataset.tauriPlatform = platform;
+      if (platform === "windows") {
+        stopWindows = await startWindowsChrome();
+        if (!active) { stopWindows(); return; }
+      }
+      if (platform === "macos") await syncMacFullscreen();
       // Allow the mounted shell and platform insets to reach layout before reveal.
       // A hidden native window need not deliver animation frames, so do not wait
       // for requestAnimationFrame here.
@@ -272,7 +280,6 @@ export function startWindowChrome(): () => void {
       });
       syncAppearance();
       if (platform === "windows") {
-        stopWindows = startWindowsChrome();
         return;
       }
       if (platform !== "macos") return;

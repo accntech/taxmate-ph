@@ -169,18 +169,20 @@ impl Chrome {
             // Record the attempted extension so failures partway through also reset.
             self.extended = true;
             bar.SetExtendsContentIntoTitleBar(true)?;
-            bar.SetPreferredHeightOption(TitleBarHeightOption::Tall)?;
+            // The app draws 35-DIP caption buttons to match VS Code. Keep the
+            // native resize frame, but remove the SDK's fixed-height buttons.
+            bar.SetPreferredHeightOption(TitleBarHeightOption::Collapsed)?;
         }
         if self.dark_theme != Some(dark) {
             apply_caption_colors(&bar, dark)?;
             self.dark_theme = Some(dark);
         }
 
-        let height = bar.Height()?;
-        let left_inset = bar.LeftInset()?;
-        let right_inset = bar.RightInset()?;
         // SAFETY: the HWND has been validated and belongs to the calling thread.
         let dpi = unsafe { GetDpiForWindow(hwnd) };
+        let height = (35.0 * f64::from(dpi) / 96.0).round() as i32;
+        let left_inset = 0;
+        let right_inset = (138.0 * f64::from(dpi) / 96.0).round() as i32;
         if dpi == 0 || height <= 0 || left_inset < 0 || right_inset < 0 {
             return Err(Error::new(
                 HRESULT(E_UNEXPECTED),
@@ -189,10 +191,10 @@ impl Chrome {
         }
 
         let client = client_rect(hwnd)?;
-        let width = client.right - client.left - left_inset - right_inset;
+        let width = client.right - client.left;
         let input = InputNonClientPointerSource::GetForWindowId(app_window.Id()?)?;
         if width > 0 {
-            // Let WebView2 receive header input. Windows owns the caption buttons.
+            // WebView2 owns navigation and the custom caption buttons.
             input.SetRegionRects(
                 NonClientRegionKind::Passthrough,
                 &[RectInt32 {

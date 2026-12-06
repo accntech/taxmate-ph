@@ -6,6 +6,7 @@ async function configure(page: Page, platform: string, extended = true, theme = 
 	await page.addInitScript(({ platform, extended, deviceTheme }) => {
 		const state = { fullscreen: false, nativeTheme: null as 'light' | 'dark' | null, deviceTheme, calls: [] as { command: string; args: Record<string, unknown> }[] };
 		const queries = new Set<MediaQueryList>();
+		let maximized = false;
 		const matchesDark = () => (state.nativeTheme ?? state.deviceTheme) === 'dark';
 		function notify(before: boolean) {
 			if (deviceTheme && before !== matchesDark()) {
@@ -48,7 +49,9 @@ async function configure(page: Page, platform: string, extended = true, theme = 
 						notify(before);
 					}
 					if (command === 'plugin:window|is_fullscreen') return state.fullscreen;
-					if (command === 'window_chrome_sync') return { extended, height: 48, leftInset: 0, rightInset: 138 };
+					if (command === 'plugin:window|is_maximized') return maximized;
+					if (command === 'plugin:window|toggle_maximize') { maximized = !maximized; return; }
+					if (command === 'window_chrome_sync') return { extended, height: 35, leftInset: 0, rightInset: 138 };
 					if (command === 'list_taxpayer_profiles' || command === 'list_submitted_returns') return [];
 					if (command === 'plugin:event|listen') return 1;
 					return undefined;
@@ -93,7 +96,7 @@ for (const platform of ['macos', 'windows', 'linux']) {
 		}).toBeLessThanOrEqual(0);
 		await page.keyboard.press('Tab');
 		await expect(skip).toBeFocused();
-		await expect.poll(async () => (await skip.boundingBox())!.y).toBeGreaterThanOrEqual(48);
+		await expect.poll(async () => (await skip.boundingBox())!.y).toBeGreaterThanOrEqual(35);
 		await page.keyboard.press('Enter');
 		await expect(page.locator('main')).toBeFocused();
 	});
@@ -111,9 +114,11 @@ for (const platform of ['macos', 'windows', 'linux']) {
 		await expect(sidebar.getByText('Local compliance workspace', { exact: true })).toHaveCount(0);
 		for (const width of [800, 390]) {
 			await page.setViewportSize({ width, height: 700 });
-			await expect.poll(async () => (await bar.boundingBox())?.height).toBe(48);
+			await expect.poll(async () => (await bar.boundingBox())?.height).toBe(35);
 			const toggle = (await bar.getByRole('button', { name: 'Toggle sidebar', exact: true }).boundingBox())!;
 			expect(toggle.x).toBeGreaterThanOrEqual(platform === 'macos' ? 88 : 16);
+			expect(toggle.height).toBe(24);
+			expect(toggle.width).toBe(24);
 			expect(toggle.x + toggle.width).toBeLessThanOrEqual(width - (platform === 'windows' ? 138 : 16));
 			const navbar = bar;
 			await expect.poll(async () => (await navbar.boundingBox())!.x).toBe(0);
@@ -129,7 +134,7 @@ for (const platform of ['macos', 'windows', 'linux']) {
 			(window as unknown as { __chromeTest: { fullscreen: boolean } }).__chromeTest.fullscreen = true;
 			document.dispatchEvent(new Event('fullscreenchange'));
 		});
-		await expect.poll(async () => (await bar.boundingBox())?.height).toBe(48);
+		await expect.poll(async () => (await bar.boundingBox())?.height).toBe(35);
 		if (platform === 'macos') await expect(bar).toHaveCSS('padding-left', '16px');
 	});
 }
@@ -137,8 +142,116 @@ for (const platform of ['macos', 'windows', 'linux']) {
 test('Windows SDK failure keeps a usable header with standard frame spacing', async ({ page }) => {
 	await configure(page, 'windows', false);
 	await page.goto('/');
-	await expect(page.getByRole('banner', { name: 'Window title bar' })).toHaveCSS('height', '48px');
+	await expect(page.getByRole('banner', { name: 'Window title bar' })).toHaveCSS('height', '35px');
 	await expect(page.locator('html')).not.toHaveAttribute('data-windows-titlebar');
+	await expect(page.getByRole('button', { name: 'Close window', exact: true })).toHaveCount(0);
+});
+
+test('Windows caption buttons match the 35px navbar and control the window', async ({ page }, testInfo) => {
+	await configure(page, 'windows', true, 'dark');
+	await page.goto('/settings');
+	const bar = page.getByRole('banner', { name: 'Window title bar' });
+	const minimize = page.getByRole('button', { name: 'Minimize window', exact: true });
+	const maximize = page.getByRole('button', { name: 'Maximize window', exact: true });
+	const close = page.getByRole('button', { name: 'Close window', exact: true });
+	await expect(close).toBeVisible();
+	await expect(maximize).toHaveAttribute('id', 'window-maximize');
+	await maximize.hover();
+	const hoverBackground = await maximize.evaluate(button => getComputedStyle(button).backgroundColor);
+	await page.mouse.move(100, 100);
+	await maximize.evaluate(button => button.classList.add('is-hovered'));
+	await expect(maximize).toHaveCSS('background-color', hoverBackground);
+	await maximize.evaluate(button => button.classList.remove('is-hovered'));
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 700 });
+		for (const button of [minimize, maximize, close]) {
+			const bounds = (await button.boundingBox())!;
+			expect(bounds.height).toBe(35);
+			expect(bounds.width).toBe(46);
+			expect(bounds.y).toBe(0);
+		}
+		expect((await close.boundingBox())!.x + 46).toBe(width);
+		await page.screenshot({ path: testInfo.outputPath(`compact-windows-${width}.png`), animations: 'disabled' });
+	}
+	await minimize.click();
+	await maximize.click();
+	const restore = page.getByRole('button', { name: 'Restore window', exact: true });
+	await expect(restore).toBeVisible();
+	await restore.click();
+	await expect(maximize).toBeVisible();
+	await page.keyboard.press('Tab');
+	await expect(close).toBeFocused();
+	await expect(close).toHaveCSS('outline-style', 'solid');
+	await page.keyboard.press('Enter');
+	const commands = await page.evaluate(() => (window as unknown as { __chromeTest: { calls: { command: string }[] } }).__chromeTest.calls.map(call => call.command));
+	expect(commands.filter(command => ['plugin:window|minimize', 'plugin:window|toggle_maximize', 'plugin:window|close'].includes(command)))
+		.toEqual(['plugin:window|minimize', 'plugin:window|toggle_maximize', 'plugin:window|toggle_maximize', 'plugin:window|close']);
+	await expect(bar).toHaveCSS('height', '35px');
+});
+
+test('macOS positions traffic lights before reveal and after fullscreen', async ({ page }) => {
+	await configure(page, 'macos');
+	await page.goto('/');
+	const calls = () => page.evaluate(() => (window as unknown as { __chromeTest: { calls: { command: string; args: Record<string, unknown> }[] } }).__chromeTest.calls);
+	await expect.poll(async () => (await calls()).some(call => call.command === 'window_ready')).toBe(true);
+	const startup = await calls();
+	expect(startup.findIndex(call => call.command === 'window_chrome_sync')).toBeLessThan(startup.findIndex(call => call.command === 'window_ready'));
+	for (const fullscreen of [true, false]) {
+		await page.evaluate(fullscreen => {
+			(window as unknown as { __chromeTest: { fullscreen: boolean } }).__chromeTest.fullscreen = fullscreen;
+			document.dispatchEvent(new Event('fullscreenchange'));
+		}, fullscreen);
+		await expect.poll(async () => (await calls()).filter(call => call.command === 'window_chrome_sync').at(-1)?.args.fullscreen).toBe(fullscreen);
+	}
+});
+
+test('Windows scrolls below the navbar and restores scroll after navigation', async ({ page }, testInfo) => {
+	await configure(page, 'windows');
+	await page.goto('/settings');
+	const bar = page.getByRole('banner', { name: 'Window title bar' });
+	await expect(page.locator('html')).toHaveAttribute('data-windows-titlebar');
+	for (const theme of ['light', 'dark']) {
+		await page.getByRole('radio', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).check();
+		for (const width of [1440, 390]) {
+			await page.setViewportSize({ width, height: 700 });
+			await page.evaluate(() => document.body.scrollTo(0, 0));
+			await page.screenshot({ path: testInfo.outputPath(`windows-scroll-${theme}-${width}.png`), animations: 'disabled' });
+			const bounds = (await bar.boundingBox())!;
+			expect(bounds.width).toBe(width);
+			expect((await page.locator('body').boundingBox())!.y).toBe(bounds.y + bounds.height);
+			await page.mouse.move(width - 40, 550);
+			await page.mouse.wheel(0, 500);
+			await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(0);
+			expect(await page.evaluate(() => window.scrollY)).toBe(0);
+			expect((await bar.boundingBox())!.y).toBe(0);
+			if (width >= 768) expect((await page.locator('.sidebar').boundingBox())!.y).toBe(bounds.height);
+			await page.evaluate(() => document.body.scrollTo(0, 0));
+		}
+	}
+	await page.setViewportSize({ width: 1440, height: 700 });
+	await page.evaluate(() => document.body.scrollTo(0, 400));
+	await page.getByRole('link', { name: 'TaxMate PH home', exact: true }).click();
+	await expect(page).toHaveURL('/');
+	await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(0);
+	await page.goBack();
+	await expect(page).toHaveURL('/settings');
+	await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(400);
+	await page.getByRole('button', { name: 'Reset preferences', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Reset preferences?' })).toBeVisible();
+	const scrollTop = await page.evaluate(() => document.body.scrollTop);
+	await page.mouse.move(1400, 550);
+	await page.mouse.wheel(0, 500);
+	expect(await page.evaluate(() => document.body.scrollTop)).toBe(scrollTop);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Reset preferences?' })).not.toBeVisible();
+	await expect(page.locator('body')).toHaveCSS('overflow-y', 'auto');
+	const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
+	await skip.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('main')).toBeFocused();
+	await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(0);
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(0);
 });
 
 test('macOS native appearance follows the selected app theme', async ({ page }) => {
@@ -191,7 +304,7 @@ test('browser preview uses the same single navigation row without caption insets
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Toggle sidebar', exact: true })).toBeVisible();
 	await expect(page.getByRole('banner', { name: 'Window title bar' })).toBeVisible();
-	await expect(page.locator('.sidebar')).toHaveCSS('top', '48px');
+	await expect(page.locator('.sidebar')).toHaveCSS('top', '35px');
 });
 
 test('macOS scroll backing follows palette changes within light mode', async ({ page }) => {

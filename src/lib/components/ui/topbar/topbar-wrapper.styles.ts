@@ -32,8 +32,8 @@ export const wrapperStyles = stylex.create({
   },
   "menuButton": {
     "display": "grid",
-    "width": "calc(var(--spacing) * 8)",
-    "height": "calc(var(--spacing) * 8)",
+    "width": "var(--titlebar-button-size, 32px)",
+    "height": "var(--titlebar-button-size, 32px)",
     "placeItems": "center",
     "borderRadius": "var(--radius-md)",
     "borderStyle": "var(--sx-border-style)",
