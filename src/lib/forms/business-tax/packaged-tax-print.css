@@ -1,0 +1,2013 @@
+.packaged-print-page {
+	width: 846px;
+	color: #000;
+	background: #fff;
+	font: 12px Arial, Helvetica, sans-serif;
+}
+
+.packaged-print-page #formPaper,
+.packaged-print-page [data-package-root] {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.packaged-print-page #formPaper {
+	border-width: 1px;
+}
+
+.packaged-print-page[data-packaged-code='1800']:is([data-source-page='2'], [data-source-page='3']) #formPaper {
+	border-width: 0;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] #formPaper {
+	border: 3px solid #000;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] .tblForm {
+	border-collapse: collapse;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] .tblFormTd {
+	border: 1px solid #333;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] .tblFormTdPart {
+	border: 2px solid #000;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] input[type='text'] {
+	border: 1px solid #333;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] div[align='right']:has(> font > :is(
+	[id='frm1704:txt17B'], [id='frm1704:txt18'], [id='frm1704:txt21B']
+)) {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 3px;
+	white-space: nowrap;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='1'] div[align='right'] > font:has(> :is(
+	[id='frm1704:txt17B'], [id='frm1704:txt18'], [id='frm1704:txt21B']
+)) {
+	min-width: 0;
+}
+
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707'])[data-package-page='form'] {
+	width: 1002px;
+}
+
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707'])[data-source-page='1'] #mainContent > table,
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707'])[data-source-page='1'] #mainContent > table > tbody > tr > td > table {
+	width: 100%;
+}
+
+/* Adjacent section tables do not collapse borders across their own boundaries. */
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707'])[data-source-page='1'] .tblForm :is(.tblFormTd, .tblFormTdPart) {
+	border: 0;
+	border-block-start: 1px solid #333;
+}
+
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707'])[data-source-page='1'] .tblForm :is(.tblFormTd, .tblFormTdPart):not(:last-child) {
+	border-inline-end: 1px solid #333;
+}
+
+/* The image supplies both Part III rules. Extend its coordinate layer to the frame. */
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707']) .packaged-legacy-payment-artwork {
+	width: calc(100% + 4px);
+	margin-inline: -2px;
+}
+
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707']) .packaged-legacy-payment-artwork > img {
+	width: 100%;
+	height: auto;
+}
+
+.packaged-legacy-tax-amount {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+}
+
+.packaged-legacy-tax-amount > font {
+	flex: 0 0 26px;
+}
+
+.donor-legacy-computation .packaged-legacy-tax-amount {
+	display: inline-flex;
+}
+
+.donor-legacy-computation .packaged-legacy-tax-amount input {
+	appearance: none;
+	border: 1px solid #333;
+}
+
+.packaged-transfer-payment-artwork > img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.packaged-print-page[data-packaged-code='1801'] .packaged-transfer-payment-artwork {
+	margin-block-start: 8px;
+}
+
+.tblForm1801:has(.estate-legacy-declaration) {
+	width: 100%;
+}
+
+.tblForm1801 :is(.estate-legacy-declaration, .packaged-transfer-payment-artwork) {
+	width: calc(100% + 2px);
+	margin-inline-start: -2px;
+}
+
+.estate-legacy-total-payable > td {
+	padding-block: 5px;
+}
+
+.estate-legacy-declaration td,
+.estate-legacy-validation td {
+	padding-block-start: 6px;
+}
+
+.packaged-print-page:is([data-packaged-code='1706'], [data-packaged-code='1707']) :is(
+	.packaged-legacy-tax-amount input, [id$=':txtSurcharge'], [id$=':txtInterest'], [id$=':txtCompromise']
+) {
+	appearance: none;
+	border: 1px solid #333;
+}
+
+.packaged-legacy-payment-artwork {
+	position: relative;
+	width: 990px;
+	margin-inline: auto;
+}
+
+.packaged-legacy-payment-artwork > img {
+	display: block;
+}
+
+.packaged-print-page:is(
+	[data-packaged-code='1706'][data-source-page='1'],
+	[data-packaged-code='1707'][data-source-page='1'],
+	[data-packaged-code='1707v2018'],
+	[data-packaged-code='1707v2021'],
+	[data-packaged-code='1707Av2021'][data-source-page='1'],
+	[data-packaged-code='1800'][data-source-page='1'],
+	[data-packaged-code='1800v2018'],
+	[data-packaged-code='1801v2018'],
+	[data-packaged-code='2000'],
+	[data-packaged-code='2000OT'],
+	[data-packaged-code='2000v2018'],
+	[data-packaged-code='2000OTv2018'],
+	[data-packaged-code='2200Av2020'],
+	[data-packaged-code='2200ANv2018'],
+	[data-packaged-code='2200Cv2018'],
+	[data-packaged-code='2200AN']:is([data-source-page='1'], [data-source-page='2']),
+	[data-packaged-code='1801']:is([data-source-page='1'], [data-source-page='2'])
+) #formPaper,
+.return-workpaper:is([data-workpaper-code='1801v2018'], [data-workpaper-code='2200AN']):has(> .packaged-source-schedule) {
+	position: relative;
+	border: 3px solid transparent;
+}
+
+.packaged-print-page:is(
+	[data-packaged-code='1706'][data-source-page='1'],
+	[data-packaged-code='1707'][data-source-page='1'],
+	[data-packaged-code='1707v2018'],
+	[data-packaged-code='1707v2021'],
+	[data-packaged-code='1707Av2021'][data-source-page='1'],
+	[data-packaged-code='1800'][data-source-page='1'],
+	[data-packaged-code='1800v2018'],
+	[data-packaged-code='1801v2018'],
+	[data-packaged-code='2000'],
+	[data-packaged-code='2000OT'],
+	[data-packaged-code='2000v2018'],
+	[data-packaged-code='2000OTv2018'],
+	[data-packaged-code='2200Av2020'],
+	[data-packaged-code='2200ANv2018'],
+	[data-packaged-code='2200Cv2018'],
+	[data-packaged-code='2200AN']:is([data-source-page='1'], [data-source-page='2']),
+	[data-packaged-code='1801']:is([data-source-page='1'], [data-source-page='2'])
+) #formPaper::after,
+.return-workpaper:is([data-workpaper-code='1801v2018'], [data-workpaper-code='2200AN']):has(> .packaged-source-schedule)::after {
+	/* Paint the whole frame above the logo and row backgrounds, on the same edges. */
+	position: absolute;
+	inset: -3px;
+	z-index: 1;
+	border: 3px solid #000;
+	pointer-events: none;
+	content: '';
+}
+
+.packaged-print-page:is([data-packaged-code='1707v2018'], [data-packaged-code='1707v2021'])[data-source-page='1'] [data-package-root='Page1Content'] > table,
+.packaged-print-page[data-packaged-code='1707v2021'][data-source-page='2'] [data-package-root='Page2Content'] > table {
+	width: 100% !important;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'][data-source-page='2'] .FormHeader {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'][data-source-page='1'] td:has(> input[id^='frm1707:txtPg1P2I']) {
+	padding-inline-end: 4px;
+}
+
+.packaged-print-page .stock-first-page-heading {
+	width: 100%;
+	table-layout: fixed;
+	border-block: 1px solid #000;
+}
+
+.packaged-print-page:is([data-packaged-code='2000'], [data-packaged-code='2000OT']) {
+	width: 858px;
+}
+
+.packaged-print-page:is([data-packaged-code='2000'], [data-packaged-code='2000OT'][data-source-page='1']) :is(
+	#Content > table, #Content > table > tbody > tr > td > table,
+	.tblFormTdPart1801 > table, .tblFormTd1801 > table[width='718'],
+	.documentary-legacy-computation > tbody > tr > td > table
+) {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2000'] .tblForm1801 {
+	border-collapse: collapse;
+}
+
+.packaged-print-page[data-packaged-code='2000'] .tblFormTd1801 {
+	border-top: 1px solid #999;
+	padding-block: 1px;
+}
+
+.packaged-print-page[data-packaged-code='2000'] .tblFormTd1801:not(:last-child) {
+	border-inline-end: 1px solid #999;
+}
+
+.packaged-print-page[data-packaged-code='2000'] .tblFormTdPart1801 {
+	border-block: 1px solid #333;
+	background: #ededed;
+}
+
+.packaged-print-page[data-packaged-code='2000OT'][data-source-page='1'] .tblFormTdPart {
+	border-block: 1px solid #333;
+}
+
+.packaged-print-page[data-packaged-code='2000OT'][data-source-page='1'] .tblFormTdPart > table {
+	width: 100%;
+}
+
+.documentary-property-schedule > tbody > tr > td > table {
+	width: 100%;
+}
+
+.documentary-property-schedule .tblFormTdPart {
+	padding-block: 4px;
+	border-bottom: 1px solid #333;
+}
+
+.documentary-property-heading {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	padding-inline: 12px;
+}
+
+.documentary-property-heading > div {
+	text-align: center;
+}
+
+.documentary-property-valuation {
+	table-layout: fixed;
+}
+
+.documentary-property-valuation > :is(tbody, thead) > tr > td {
+	padding-block: 3px;
+}
+
+.documentary-property-valuation :is(table[width='511'], table[width='512']) td {
+	width: calc(100% / 3);
+}
+
+.documentary-property-valuation table[width='512'] font:has(> input) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding-inline-end: 6px;
+}
+
+.documentary-property-valuation table[width='512'] input {
+	flex: 1;
+	min-width: 0;
+}
+
+:is(.documentary-legacy-computation, .documentary-monthly-computation)
+	.spacePadder:has(> :is(input, .documentary-legacy-rate-box)) {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	padding-inline-end: 4px;
+}
+
+.packaged-print-page[data-packaged-code='2000OT'] .documentary-legacy-computation
+	.spacePadder > :is(input, .documentary-legacy-rate-box) {
+	box-sizing: border-box;
+	flex: none;
+	width: 11em;
+}
+
+.documentary-legacy-rate-box > input {
+	display: block;
+}
+
+.packaged-print-page:is([data-packaged-code='2000v2018'], [data-packaged-code='2000OTv2018'])[data-source-page='1']
+	[data-package-root='Page1Content'] > table > tbody > tr > td > table,
+.documentary-monthly-computation table[width='740'],
+.packaged-print-page[data-packaged-code='2200AN']:is([data-source-page='1'], [data-source-page='2']) {
+	width: 856px;
+}
+
+.excise-legacy-automobile-schedule {
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.excise-legacy-automobile-schedule :is(td, th) {
+	padding: 2px 3px;
+	overflow-wrap: normal;
+}
+
+.excise-legacy-automobile-schedule input[type='text'] {
+	display: block;
+	margin: 0;
+}
+
+.excise-legacy-automobile-schedule [id='frm2200AN:sched1Atc0'] {
+	text-align: center;
+}
+
+.excise-legacy-front,
+.excise-legacy-heading,
+.excise-legacy-front table[width='850'],
+.excise-legacy-computation,
+.excise-legacy-penalties {
+	width: 100%;
+}
+
+.excise-legacy-front,
+.excise-legacy-heading,
+.excise-legacy-computation,
+.excise-legacy-penalties {
+	table-layout: fixed;
+}
+
+.excise-legacy-heading {
+	border-bottom: 1px solid #000;
+}
+
+.excise-legacy-penalty-label {
+	padding-inline-start: 3ch;
+	text-align: center;
+}
+
+.excise-legacy-computation .spacePadder:has(> input) {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	padding-inline-end: 4px;
+}
+
+.excise-legacy-computation .spacePadder > input {
+	flex: 0 1 10em;
+	min-width: 0;
+	text-align: right;
+}
+
+.excise-legacy-amount-heading {
+	width: 10em;
+	margin-inline: auto 4px;
+	text-align: center;
+}
+
+.excise-legacy-front .packaged-legacy-payment-artwork {
+	width: 100%;
+	margin-top: 4px;
+}
+
+.excise-legacy-front .packaged-legacy-payment-artwork > img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.excise-legacy-validation td {
+	padding: 3px 4px 0;
+}
+
+.packaged-print-page[data-packaged-code='2200ANv2018'][data-source-page='1']
+	[data-package-root='Page1'] > table {
+	table-layout: fixed;
+}
+
+.packaged-print-page[data-packaged-code='2200ANv2018'][data-source-page='1']
+	[data-package-root='Page1'] > table > tbody > tr > td > table {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200ANv2018'][data-source-page='2'] .transfer-revised-heading {
+	border-block-start-color: transparent;
+}
+
+.packaged-print-page[data-packaged-code='2200ANv2018'][data-source-page='2']
+	[data-package-root='Page2'] > table {
+	table-layout: fixed;
+}
+
+.excise-automobile-schedule {
+	table-layout: fixed;
+}
+
+.packaged-print-page .excise-automobile-schedule input[type='text'] {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	min-width: 0;
+	padding-block: 0;
+}
+
+.excise-automobile-computation {
+	table-layout: fixed;
+}
+
+.excise-automobile-computation input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	text-align: right;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020'] {
+	width: 926px;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020'][data-source-page='1']
+	[data-package-root='Page1Content'] > table,
+.excise-alcohol-computation {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.excise-alcohol-computation {
+	table-layout: fixed;
+}
+
+.excise-alcohol-computation input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	text-align: right;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020'][data-source-page='1']
+	:is([id='frm2200Av2020:txtDateMonth'], [id='frm2200Av2020:txtDateDay']) {
+	width: 2.5em;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020'][data-source-page='1'] [id='frm2200Av2020:txtDateYear'] {
+	width: 3.5em;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020']:is([data-source-page='2'], [data-source-page='3']) .transfer-revised-heading {
+	border-block-start-color: transparent;
+}
+
+.packaged-print-page[data-packaged-code='2200Av2020'] :is(#scheduleOne, #scheduleOneContinuation) {
+	width: 100%;
+	table-layout: fixed;
+}
+
+:is(#scheduleOne, #scheduleOneContinuation) .excise-alcohol-schedule {
+	table-layout: fixed;
+	border-collapse: collapse;
+	font-size: 12px;
+	line-height: 1;
+}
+
+.excise-alcohol-schedule :is(td, th) {
+	padding-block: 0;
+}
+
+.excise-alcohol-schedule p {
+	margin-block: 2px;
+}
+
+:is(#scheduleOne, #scheduleOneContinuation) .excise-alcohol-schedule input[type='text']:not(.defaultTb) {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	height: 1em;
+	padding: 0 2px;
+	border: 0;
+	appearance: none;
+	background: transparent;
+	font-size: inherit;
+	line-height: 1;
+	text-align: right;
+}
+
+.documentary-monthly-declaration td > table {
+	width: 100%;
+}
+
+.documentary-monthly-declaration td > table {
+	table-layout: fixed;
+}
+
+.documentary-monthly-declaration input[type='text'] {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.packaged-print-page:is([data-packaged-code='2000v2018'], [data-packaged-code='2000OTv2018'])[data-source-page='2'] .transfer-revised-heading {
+	border-block-start-color: transparent;
+}
+
+.packaged-print-page:is([data-packaged-code='2000v2018'], [data-packaged-code='2000OTv2018'])[data-source-page='2']
+	[data-package-root='Page2Content'] > table > tbody > tr > td > table,
+.documentary-monthly-atc > tbody > tr > td > table {
+	width: 100%;
+}
+
+.documentary-monthly-atc > tbody > tr > td {
+	width: 50%;
+	vertical-align: top;
+}
+
+.documentary-monthly-atc :is(td, th) {
+	line-height: 1.05;
+}
+
+.documentary-monthly-atc,
+.documentary-monthly-atc-band {
+	border: 2px solid #000;
+}
+
+.documentary-monthly-atc-band :is(td, th) {
+	padding-inline: 2px;
+	border-color: #000;
+}
+
+/* The page frame supplies the outside rules of the final ATC table. */
+.documentary-monthly-atc {
+	border-inline-color: transparent;
+	border-bottom-color: transparent;
+}
+
+.documentary-monthly-atc > tbody > tr > td:first-child .documentary-monthly-atc-band,
+.documentary-monthly-atc > tbody > tr > td:first-child .documentary-monthly-atc-band :is(td, th):first-child {
+	border-left-color: transparent;
+}
+
+.documentary-monthly-atc > tbody > tr > td:last-child .documentary-monthly-atc-band,
+.documentary-monthly-atc > tbody > tr > td:last-child .documentary-monthly-atc-band :is(td, th):last-child {
+	border-right-color: transparent;
+}
+
+.documentary-monthly-atc > tbody > tr > td:first-child .documentary-monthly-atc-band,
+.documentary-monthly-atc > tbody > tr > td:first-child .documentary-monthly-atc-band tr:last-child > td {
+	border-bottom-color: transparent;
+}
+
+.documentary-monthly-identity,
+.documentary-monthly-schedule {
+	table-layout: fixed;
+}
+
+.documentary-monthly-schedule :is(input[type='text'], select, .packaged-print-choice),
+.documentary-monthly-identity [id='frm2000:txtPg2TaxpayerName'] {
+	box-sizing: border-box;
+	width: 100% !important;
+}
+
+.documentary-monthly-schedule :is(tbody, tfoot) td,
+.documentary-monthly-identity td {
+	padding-inline: 3px;
+}
+
+.documentary-monthly-schedule tbody td:first-child {
+	padding-inline: 0;
+}
+
+.documentary-monthly-schedule input[type='checkbox'] {
+	display: block;
+	width: 11px;
+	height: 11px;
+	margin: 0 auto;
+}
+
+.documentary-monthly-schedule input[type='text'] {
+	padding-block: 0;
+}
+
+.documentary-monthly-schedule :is(select, .packaged-print-choice) {
+	text-align: center;
+}
+
+.documentary-monthly-schedule input:is([id*='txtReceipt'], [id*='txtBank']) {
+	text-align: left !important;
+}
+
+.documentary-monthly-schedule input:is([id*='Date'], [id*='RCOCode']) {
+	text-align: center !important;
+}
+
+.documentary-monthly-schedule tfoot th {
+	padding-inline: 4px;
+	font-weight: normal;
+	text-align: left;
+}
+
+.documentary-legacy-computation :is(table[width='511'], table[width='512']) {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.documentary-legacy-computation table[width='511'] td {
+	text-align: center;
+}
+
+.documentary-legacy-computation table[width='512'] input {
+	width: 8em;
+}
+
+.packaged-print-page[data-packaged-code='2000'] [id='frm2000:txt12C'] {
+	width: 8em;
+}
+
+.packaged-print-page:is([data-packaged-code='2000'], [data-packaged-code='2000OT'][data-source-page='1'])
+	:is(.packaged-legacy-payment-artwork, .packaged-legacy-payment-artwork > img) {
+	width: 100%;
+}
+
+.packaged-print-page .stock-first-page-heading td {
+	vertical-align: middle;
+	border-top: 0;
+}
+
+.packaged-print-page .stock-first-page-heading td:last-child {
+	border-right: 0;
+}
+
+.stock-first-page-heading td:nth-child(2) {
+	padding-inline: 4px;
+}
+
+.stock-first-page-heading img,
+.stock-barcode-caption {
+	display: block;
+	margin-inline: auto;
+}
+
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] {
+	width: 1012px;
+}
+
+.packaged-print-page[data-packaged-code='1801v2018'] {
+	width: 926px;
+}
+
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1']
+	[data-package-root='Page1Content'] > table > tbody > tr > td > table[width='800'],
+.donor-revised-filing {
+	width: 100%;
+}
+
+.donor-revised-filing > tbody > tr > td > table {
+	width: 100%;
+}
+
+.donor-revised-filing :is([id='frm1800v2018:txtMonth'], [id='frm1800v2018:txtDate']) {
+	box-sizing: border-box;
+	width: 2em;
+	border: 1px solid #333;
+	text-align: center;
+}
+
+.transfer-revised-masthead {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: end;
+	padding: 4px;
+}
+
+.transfer-revised-heading td {
+	padding-block: 4px;
+}
+
+.transfer-revised-heading img {
+	height: auto;
+}
+
+.donor-revised-computation {
+	width: 100%;
+}
+
+.donor-revised-computation td:has(> :is(input, #appDonorsTaxRate)) {
+	padding-inline-end: 4px;
+	text-align: right;
+}
+
+.donor-revised-computation #appDonorsTaxRate {
+	font-size: 12px;
+}
+
+.estate-revised-computation > tbody > tr > td:last-child:has(> input[type='text']) {
+	padding-inline-end: 4px;
+}
+
+.estate-revised-computation > tbody > tr > td:last-child > input[type='text'] {
+	display: block;
+	width: min(100%, 13em);
+	margin-inline-start: auto;
+	text-align: right;
+}
+
+.donor-revised-gift-computation {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.donor-revised-gift-computation td {
+	vertical-align: middle;
+}
+
+.donor-revised-gift-computation td:has(> :is(input, #lessExemptGift)) {
+	padding-inline-end: 4px;
+}
+
+.donor-revised-gift-computation :is(input, #lessExemptGift) {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	font: 12px Arial, Helvetica, sans-serif;
+}
+
+.donor-revised-gift-computation #lessExemptGift {
+	padding-inline-end: 3px;
+	text-align: right;
+}
+
+.donor-revised-schedule {
+	table-layout: fixed;
+}
+
+.donor-revised-schedule td:has(> input[type='text']) {
+	padding-inline: 3px;
+	vertical-align: middle;
+}
+
+.donor-revised-schedule input[type='text'] {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+.donor-revised-schedule :is(#tblSchedB1, #tblSchedB2) td:first-child {
+	padding-inline: 0;
+}
+
+.donor-revised-schedule :is(#tblSchedB1, #tblSchedB2) input[type='checkbox'] {
+	display: block;
+	width: 11px;
+	height: 11px;
+	margin: 0 auto;
+}
+
+.annual-stock-front > table,
+.annual-stock-profile-row,
+.annual-stock-profile-row input,
+.annual-stock-front [id='frm1707Av2021:txtI8RegisteredName'] {
+	width: 100%;
+}
+
+.annual-stock-profile-row {
+	table-layout: fixed;
+}
+
+.annual-stock-computation {
+	width: 100%;
+}
+
+.annual-stock-computation .tdAmount:has(> input) {
+	text-align: right;
+}
+
+.annual-stock-schedule {
+	table-layout: fixed;
+}
+
+.annual-stock-schedule td {
+	position: relative;
+	padding-inline: 16px 4px;
+}
+
+/* Keep the date column on the same track in Schedule 2's two-column band. */
+.annual-stock-schedule td:first-child:nth-last-child(2) {
+	box-sizing: border-box;
+	width: calc(100% / 3);
+}
+
+.annual-stock-schedule td > b:has(+ input) {
+	position: absolute;
+	inset-inline-start: 3px;
+}
+
+.annual-stock-schedule td > :is(input, .packaged-print-wrapped-value) {
+	box-sizing: border-box;
+	width: 100%;
+	vertical-align: middle;
+}
+
+.annual-stock-schedule td > .packaged-print-wrapped-value {
+	border: 1px inset #ddd;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.annual-stock-rates {
+	width: 100%;
+	margin-block-start: 8px;
+	table-layout: fixed;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+
+.annual-stock-rates th {
+	border-block: 1px solid #000;
+}
+
+.annual-stock-rates :is(th, td):first-child {
+	width: 66%;
+	border-inline-end: 1px solid #000;
+}
+
+.annual-stock-rates th,
+.annual-stock-rates td:last-child {
+	text-align: center;
+}
+
+.annual-stock-rates tbody tr:last-child td {
+	padding-block-end: 12px;
+}
+
+.annual-stock-rates td:first-child {
+	padding-inline-start: 10%;
+}
+
+.annual-stock-rates .annual-stock-rate-subtype td:first-child {
+	padding-inline-start: calc(10% + 19px);
+}
+
+.annual-stock-rates td b {
+	display: inline-block;
+	width: 23px;
+}
+
+.stock-first-page-heading img {
+	max-width: 100%;
+	object-fit: contain;
+}
+
+.stock-barcode-caption {
+	font-size: 10px;
+	text-align: center;
+}
+
+.stock-2018-filing-items {
+	table-layout: fixed;
+}
+
+.stock-2018-filing-items input[type='text'],
+.stock-2018-filing-items .packaged-print-choice {
+	box-sizing: border-box;
+	height: 18px;
+	padding: 1px 2px;
+	border: 2px inset #767676;
+	background: #fff;
+	font: 12px Arial, Helvetica, sans-serif;
+	text-align: center;
+	vertical-align: middle;
+}
+
+.stock-2018-transaction-date-values .packaged-print-choice {
+	display: inline-flex;
+	width: 25px;
+	align-items: center;
+	justify-content: center;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'][data-source-page='1'] :is(
+	.tblFormTd, .tblFormTdPart, .BorderTD, .RowSubTableBorder
+) {
+	border-color: #000;
+}
+
+.packaged-stock-payment-artwork {
+	position: relative;
+}
+
+.packaged-stock-payment-artwork > img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.packaged-stock-payment-item,
+.packaged-stock-payment-value {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	white-space: nowrap;
+}
+
+.packaged-stock-payment-item {
+	background: #fff;
+	font: bold 9px/1 Arial, Helvetica, sans-serif;
+}
+
+.packaged-stock-payment-value {
+	padding-inline: 3px;
+}
+
+.packaged-print-page:is([data-packaged-code='2200Mv2018'], [data-packaged-code='2200Pv2020'])
+	tr.part4:not([data-package-payment]) > td > table[border='1'] {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] #sched1TableCont td table {
+	width: 100%;
+}
+
+/* The source form or raster already supplies the outer rules. */
+.packaged-print-page ~ .pdf-form-border,
+.return-workpaper:has(> .packaged-source-schedule) ~ .pdf-form-border {
+	display: none;
+}
+
+.packaged-print-page [data-package-payment][hidden] {
+	display: none !important;
+}
+
+.packaged-print-page :is(select[id^='drpATCCode'], select[id='frm2200AN:lstTaxTreaty']) {
+	visibility: hidden;
+}
+
+.packaged-print-page .tblForm {
+	width: 100%;
+}
+
+.packaged-print-page :is(.tblFormTd, .tblFormTdPart, .BorderTD) {
+	border: 1px solid #999;
+}
+
+.packaged-print-page :is(.tblFormTdPart, .ContentHeader, .modalColumnHeader) {
+	background: #ededed;
+	font-weight: bold;
+}
+
+.packaged-print-page fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.packaged-print-page :is(td, th) {
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+/* Preserve the item references in the source’s narrow label columns. */
+.packaged-print-page td[width='8']:has(> font:only-child),
+.packaged-print-page td[width='11']:has(> font) {
+	width: auto;
+	min-width: 1.5em;
+}
+
+.packaged-print-page td[width='11']:has(> font + font) {
+	white-space: nowrap;
+}
+
+.packaged-print-page[data-packaged-code='1801'] td[width='88']:has(+ td input) {
+	min-width: 8em;
+}
+
+.packaged-print-page :is(input, select, textarea) {
+	font-family: inherit;
+}
+
+.packaged-print-page .packaged-print-choice {
+	display: inline-block;
+}
+
+.packaged-print-page .packaged-signatory:not(:empty) {
+	display: block;
+	font-weight: bold;
+}
+
+.packaged-print-page .imgClass:has(.packaged-signatory) {
+	display: block !important;
+}
+
+.packaged-print-page .packaged-print-number {
+	text-align: right !important;
+	font-variant-numeric: tabular-nums;
+}
+
+.packaged-print-page .packaged-print-wrapped-value {
+	display: block;
+	min-height: 1.2em;
+	padding: 2px 4px;
+	white-space: normal;
+	overflow-wrap: break-word;
+	text-align: left;
+	font-size: 12px;
+	line-height: 1.2;
+}
+
+/* The legacy tax computation rows are separate tables inside the same form grid. */
+.packaged-print-page table:not(:has(table)):has(input[id^='frm1707:txtPg1P2I' i]),
+.packaged-print-page table.RowSubTable:has(> tbody > tr > td.ContentRight > input[id*=':txtPg1P3I' i]) {
+	width: 100%;
+}
+
+.packaged-print-page td.ContentRight:has(> input[id*=':txtPg1P3I' i]) {
+	width: 30%;
+}
+
+.packaged-print-page :is(
+	input[id^='frm1707:txtPg1P2I' i],
+	td.ContentRight > input[id*=':txtPg1P3I' i],
+	[data-packaged-code='2200Av2020']:where(:not([data-source-page='1'])) .tblForm.rightInput .packaged-print-number
+) {
+	display: block;
+	width: min(100%, 13em);
+	margin-inline-start: auto;
+}
+
+.packaged-print-page .stock-tax-rate {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	white-space: nowrap;
+}
+
+.packaged-print-page .stock-tax-rate input {
+	width: 4em;
+}
+
+.packaged-print-page[data-packaged-code='2000OTv2018'][data-source-page='2'] :is(
+	input[id^='frm2000OT:sched1A:txtLoc' i],
+	input[id^='frm2000OT:sched1B:txtNameOfCorpStock' i],
+	input[id^='frm2000OT:sched1B:txtStockCertNo' i],
+	input[id='frm2000OT:Sched2:txtOthers']
+) {
+	text-align: left !important;
+}
+
+.packaged-print-page[data-packaged-code='2000OTv2018'][data-source-page='2'] table:has(> :is(#tblSched1A, #tblSched1A1, #tblSched1B)) {
+	border-collapse: collapse;
+}
+
+.packaged-print-page[data-packaged-code='2000OTv2018'][data-source-page='2']
+	:is(#tblSched1A, #tblSched1A1, #tblSched1B, table:has(> #tblSched1A1) tfoot) td:has(> input[type='text']) {
+	padding-inline: 3px;
+}
+
+.packaged-print-page[data-packaged-code='2000OTv2018'][data-source-page='2']
+	:is(#tblSched1A, #tblSched1A1, #tblSched1B, table:has(> #tblSched1A1) tfoot) input[type='text'] {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2000OTv2018'][data-source-page='2'] .tblFormTdPart {
+	padding-block: 3px;
+}
+
+.documentary-once-taxable-base {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.documentary-once-taxable-base tr > td:last-child > input {
+	box-sizing: border-box;
+	width: 74%;
+}
+
+.packaged-print-page:is(
+	[data-packaged-code='1704'], [data-packaged-code='1800v2018'],
+	[data-packaged-code='1801v2018'],
+	[data-packaged-code='2000v2018'], [data-packaged-code='2000OTv2018'],
+	[data-packaged-code='2200ANv2018']
+) :is(#formPaper > table, #formPaper > div > table) {
+	width: 100%;
+}
+
+.packaged-print-page:is([data-packaged-code='1707v2018'], [data-packaged-code='1707v2021']) #Part4to5 > div > table {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='1707v2021'][data-source-page='1'] table:has(> :is(#tblSeller, #tblBuyer)) {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.packaged-print-page[data-packaged-code='1707v2021'][data-source-page='1'] :is(#tblSeller, #tblBuyer) input[type='text'] {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+.packaged-print-page[data-packaged-code='1707v2021'][data-source-page='1'] :is(.xxsmall, .xxsmallItalic, span[style^='font-size: 8px']) {
+	font-size: 12px !important;
+	line-height: 1.2;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'] #Part4to5 td[style*='width: 56%'] > span:nth-of-type(3)::before {
+	content: '\A';
+	white-space: pre;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'] #Part4to5 td[style*='width: 36%'] > span + span {
+	display: block;
+}
+
+.packaged-print-page[data-package-page='schedule'] #formPaper > div > br:first-child,
+.packaged-print-page[data-package-page='schedule'] #formPaper > div > br + br {
+	display: none;
+}
+
+.packaged-print-page[data-packaged-code='1704'][data-source-page='2'] #formPaper > div > table,
+.packaged-print-page:is([data-packaged-code='1707'], [data-packaged-code='1800'])[data-package-page='schedule'] #formPaper > div > div,
+.packaged-print-page:is([data-packaged-code='2200AN'], [data-packaged-code='2200M'], [data-packaged-code='2200P'])[data-package-page='schedule'] #formPaper > div > table {
+	width: 100% !important;
+}
+
+.packaged-print-page:is([data-packaged-code='2200AN'], [data-packaged-code='2200M'], [data-packaged-code='2200P'])[data-package-page='schedule'] input[type='text'] {
+	width: 100%;
+	min-width: 0;
+}
+
+.packaged-print-page[data-packaged-code='1707'][data-source-page='2'] #tblSched2 {
+	table-layout: fixed;
+}
+
+#tblSched2 [id='frm1707:totalAmount'] {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+.packaged-print-page :is(#tblSched1, #tblSched1X) td:first-child:not([colspan]) {
+	min-width: 4.5em;
+}
+
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] table[style*='table-layout: fixed'] table td {
+	white-space: nowrap;
+}
+
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] :is(font[size='1'], table[style*='font-size:10px'][style*='table-layout: fixed'] > tbody > tr > td[colspan='4']) {
+	font-size: 12.5px;
+	line-height: 1.2;
+}
+
+.packaged-print-page[data-packaged-code='1801v2018'][data-source-page='2'] .transfer-revised-heading {
+	border-block-start-color: transparent;
+}
+
+.packaged-print-page[data-packaged-code='1801v2018'][data-source-page='2'] table.tblForm td > font[size='1'] {
+	font-size: 12px;
+	line-height: 1.2;
+}
+
+.packaged-print-page[data-packaged-code='1801v2018'][data-source-page='2'] :is(table.rightInput, table[id^='tbl_']) {
+	table-layout: fixed;
+}
+
+.packaged-print-page[data-packaged-code='1801v2018'][data-source-page='2']
+	:is(table.rightInput, table[id^='tbl_']) input[type='text']:not(.defaultTb) {
+	display: block;
+	box-sizing: border-box;
+	width: calc(100% - 4px);
+	margin-inline: auto;
+	padding-block: 0;
+	text-align: right;
+}
+
+.packaged-print-page[data-packaged-code='1800v2018'] input[id*='particular' i]:not(.packaged-print-number) {
+	text-align: left !important;
+}
+
+.excise-cosmetic-front,
+.excise-cosmetic-front > tbody > tr > td > table,
+.excise-cosmetic-computation {
+	width: 100%;
+}
+
+.excise-cosmetic-barcode-caption {
+	font-size: 11px;
+}
+
+.excise-cosmetic-front :is(.tblForm, .RowSubTable, .RowSubTableBorder) {
+	border-collapse: collapse;
+}
+
+.excise-cosmetic-front input:is(.excise-cosmetic-place, .excise-cosmetic-address),
+.packaged-print-page[data-packaged-code='2200Cv2018'] .excise-cosmetic-computation td.ContentRight > input[id*=':txtPg1P3I' i] {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+}
+
+.excise-cosmetic-front .excise-cosmetic-validation {
+	border-top: 1px solid #000;
+	height: 42px;
+	vertical-align: top;
+}
+
+.excise-cosmetic-validation td {
+	padding: 3px;
+	vertical-align: top;
+}
+
+.packaged-print-page[data-packaged-code='2200Cv2018'] .FormHeader td:first-child .FormHeader1 {
+	white-space: nowrap;
+}
+
+.packaged-print-page:is([data-packaged-code='2200Av2020'], [data-packaged-code='2200Tv2020']) th[width='5%'] {
+	width: 8%;
+}
+
+.packaged-print-page #inserted {
+	width: 100%;
+	margin-top: 8px;
+}
+
+.packaged-print-page #inserted td {
+	padding-inline: 5px;
+}
+
+.packaged-print-page #inserted tr:first-child td[colspan='2'] {
+	padding-block: 5px;
+	text-align: center;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.packaged-print-page #inserted tr:first-child td[colspan='2'] :is(div, font, span) {
+	color: inherit;
+	font: inherit;
+}
+
+.packaged-print-page .titlecol:has(+ #inserted) {
+	margin-top: 8px;
+	text-align: center;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.packaged-print-page .titlecol:has(+ #inserted) > div {
+	font: inherit;
+}
+
+#scheduleOneContinuation #inserted {
+	table-layout: fixed;
+	margin-top: 0;
+}
+
+#scheduleOneContinuation #inserted td[colspan='2'] {
+	text-align: center;
+}
+
+#scheduleOneContinuation #inserted :is(.firstcol, .secondcol) {
+	vertical-align: top;
+	padding: 3px 6px;
+	line-height: 1.12;
+}
+
+#scheduleOneContinuation #inserted :is(ol, ul) {
+	margin-block: 4px;
+	padding-inline-start: 24px;
+}
+
+#scheduleOneContinuation #inserted ol > br {
+	display: none;
+}
+
+#scheduleOneContinuation #inserted li + li {
+	margin-top: 2px;
+}
+
+[data-package-root='Page2Content'] > .excise-cosmetic-schedule-heading,
+.business-tax-print-form .excise-cosmetic-schedule-heading td {
+	border-top: 0;
+}
+
+.excise-cosmetic-schedule-identity {
+	display: grid;
+	grid-template-columns: 2fr 3fr;
+	border-bottom: 1px solid #000;
+}
+
+.excise-cosmetic-schedule-identity > div {
+	padding: 2px 4px;
+}
+
+.excise-cosmetic-schedule-identity > div + div {
+	border-left: 1px solid #000;
+}
+
+.excise-cosmetic-schedule-identity input {
+	box-sizing: border-box;
+}
+
+.excise-cosmetic-schedule-identity label + input {
+	display: block;
+	width: 100%;
+}
+
+.excise-cosmetic-schedule-part,
+.excise-cosmetic-schedule caption {
+	margin: 0;
+	padding: 3px 4px;
+	border-bottom: 1px solid #000;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.excise-cosmetic-schedule-part {
+	text-align: center;
+}
+
+.excise-cosmetic-schedule caption {
+	text-align: left;
+}
+
+.excise-cosmetic-schedule {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.excise-cosmetic-schedule :is(th, td) {
+	padding: 2px 3px;
+}
+
+.excise-cosmetic-schedule thead :is(th, td) {
+	border: 1px solid #000;
+	font-size: 12px;
+	line-height: 1.12;
+}
+
+.excise-cosmetic-schedule :is(thead, tbody) tr > :first-child {
+	border-left: 0;
+}
+
+.excise-cosmetic-schedule :is(thead, tbody) tr > :last-child {
+	border-right: 0;
+}
+
+.excise-cosmetic-schedule thead tr:first-child > th {
+	border-top: 0;
+}
+
+.excise-cosmetic-schedule thead tr:not(:first-child) th {
+	font-weight: 400;
+}
+
+.excise-cosmetic-schedule :is(tbody, tfoot) input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	text-align: right;
+}
+
+.excise-cosmetic-schedule tfoot {
+	border-block: 1px solid #000;
+}
+
+.excise-cosmetic-schedule tfoot th {
+	text-align: left;
+}
+
+.excise-cosmetic-guidelines {
+	padding: 5px 7px;
+	font-size: 13.5px;
+	line-height: 1.2;
+}
+
+.excise-cosmetic-guidelines h2,
+.excise-cosmetic-guidelines-subtitle {
+	margin: 0;
+	text-align: center;
+}
+
+.excise-cosmetic-guidelines h2 {
+	font-size: 16px;
+}
+
+.excise-cosmetic-guidelines-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	margin-top: 5px;
+}
+
+.excise-cosmetic-guidelines-columns :is(h3, p) {
+	margin: 0 0 3px;
+	font-size: inherit;
+}
+
+.packaged-print-page[data-package-page^='image'] {
+	width: 850px;
+	height: 1300px;
+}
+
+.packaged-print-page[data-package-page^='image'] #formPaper {
+	position: relative;
+	width: 850px;
+	height: 1300px;
+	border: 0;
+	overflow: hidden;
+}
+
+.packaged-print-page .packaged-image-coordinate-layer {
+	position: absolute;
+	width: 850px;
+	height: 1300px;
+}
+
+.packaged-print-page .packaged-image-coordinate-layer > div {
+	font: 13px Arial, Helvetica, sans-serif;
+}
+
+.packaged-print-page .packaged-image-coordinate-layer .packaged-print-number {
+	display: inline-block;
+	white-space: nowrap;
+}
+
+.packaged-print-page .packaged-payment-cover {
+	position: absolute;
+	background: #fff;
+}
+
+.packaged-inline-continuation {
+	margin-top: 14px;
+	padding: 0;
+	border: 0;
+}
+
+.packaged-print-page .packaged-stock-columns {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.packaged-print-page .packaged-stock-columns input {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.stock-installment-rate {
+	position: relative;
+	display: block;
+	margin-inline-start: auto;
+}
+
+.packaged-print-page[data-packaged-code='1707v2021'] .packaged-stock-columns :is(
+	.stock-installment-rate,
+	[id='frm1707:txtPg2P4Sch1I4NumInstallments'],
+	[id='frm1707:txtPg2P4Sch1I8DateCollection']
+) {
+	width: 88px;
+}
+
+.stock-installment-rate > span {
+	position: absolute;
+	inset-inline-end: 3px;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.packaged-print-page .stock-installment-rate > input[data-business-tax-print-field] {
+	padding-inline-end: 16px;
+}
+
+.packaged-print-page[data-packaged-code='1707v2018'][data-source-page='2'] .FormHeader1 + .FormHeader2 {
+	display: block;
+}
+
+.packaged-stock-designation:not(:empty) {
+	display: block;
+	font-size: 0.9em;
+}
+
+.packaged-stock-corporation-type:not(:empty) {
+	margin-inline-start: 0.3em;
+	white-space: nowrap;
+}
+
+.packaged-stock-corporation-type:not(:empty)::before { content: '('; }
+.packaged-stock-corporation-type:not(:empty)::after { content: ')'; }
+
+/* The 7.9.6.2 petroleum print action narrows its interactive 1,800 px schedule. */
+.packaged-print-page[data-packaged-code='2200Pv2020'][data-source-page='2'] {
+	width: 1000px;
+}
+
+.packaged-print-page[data-packaged-code='2200Pv2020'] #schedule1 {
+	width: 1000px !important;
+}
+
+.packaged-print-page[data-packaged-code='2200Pv2020'] #schedule1 input {
+	max-width: 100%;
+	min-width: 0;
+	font-size: 10px;
+}
+
+.packaged-print-page[data-packaged-code='2200Pv2020'] [id='frm2200P:sched1Table'] {
+	width: 100%;
+}
+
+.packaged-print-page:is([data-packaged-code='2200P'], [data-packaged-code='2200Pv2020']) #formPaper,
+.return-workpaper[data-workpaper-code='2200P']:has(> .packaged-source-schedule) {
+	position: relative;
+	border: 3px solid transparent;
+}
+
+.packaged-print-page:is([data-packaged-code='2200P'], [data-packaged-code='2200Pv2020']) #formPaper::after,
+.return-workpaper[data-workpaper-code='2200P']:has(> .packaged-source-schedule)::after {
+	position: absolute;
+	inset: -3px;
+	z-index: 1;
+	border: 3px solid #000;
+	pointer-events: none;
+	content: '';
+}
+
+.petroleum-legacy-return,
+.petroleum-legacy-return > tbody > tr > td > table,
+.petroleum-legacy-locations,
+.petroleum-legacy-computation,
+.petroleum-revised-return,
+.petroleum-revised-return > tbody > tr > td > table,
+.petroleum-revised-return table.tblForm,
+.petroleum-revised-return #part3,
+.packaged-print-page[data-packaged-code='2200Pv2020'] #schedule1,
+.petroleum-revised-schedule {
+	width: 100% !important;
+}
+
+.petroleum-legacy-heading {
+	table-layout: fixed;
+}
+
+.petroleum-legacy-locations,
+.petroleum-revised-locations {
+	table-layout: fixed;
+}
+
+.petroleum-legacy-locations td,
+.petroleum-revised-locations td {
+	padding: 1px 3px;
+}
+
+.petroleum-legacy-locations input,
+.petroleum-revised-locations input {
+	display: block;
+	width: 100%;
+	min-width: 0;
+}
+
+.petroleum-legacy-computation tr > td:last-child > .spacePadder {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	font-size: 0;
+}
+
+.petroleum-legacy-computation tr > td:last-child > .spacePadder input {
+	width: 80%;
+}
+
+.petroleum-legacy-computation tr:first-child > td:last-child > div {
+	margin-inline-start: auto;
+	width: 80%;
+}
+
+.packaged-print-page[data-packaged-code='2200Pv2020'] #part3 td.ContentRight > input {
+	display: block;
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200Pv2020'][data-source-page='2'] .petroleum-revised-heading,
+.packaged-print-page[data-packaged-code='2200Pv2020'][data-source-page='2'] .petroleum-revised-heading td {
+	border-top: 0;
+}
+
+.petroleum-machine-validation {
+	width: 100%;
+	min-height: 48px;
+	border-top: 1px solid #000;
+	text-align: left;
+}
+
+.petroleum-machine-validation td {
+	padding: 3px 4px;
+	vertical-align: top;
+}
+
+.petroleum-legacy-schedule {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.petroleum-legacy-schedule caption {
+	padding: 3px 4px;
+	border-bottom: 1px solid #000;
+	text-align: left;
+	font-weight: 700;
+}
+
+.petroleum-legacy-schedule :is(td, th) {
+	padding: 2px 1px;
+	border: 1px solid #000;
+	font-size: 11px;
+	line-height: 1.12;
+}
+
+.petroleum-legacy-schedule :is(td, th):first-child {
+	border-inline-start: 0;
+}
+
+.petroleum-legacy-schedule :is(td, th):last-child {
+	border-inline-end: 0;
+}
+
+.petroleum-legacy-schedule thead tr:first-child > th {
+	border-top: 0;
+}
+
+.petroleum-legacy-schedule thead {
+	background-color: #ededed;
+}
+
+.petroleum-legacy-schedule thead th[scope='col'] {
+	font-weight: 400;
+}
+
+.petroleum-legacy-schedule tfoot th {
+	padding-inline: 4px;
+	text-align: left;
+}
+
+.return-workpaper[data-workpaper-code='2200P'] .packaged-source-schedule :is(th, td) {
+	padding-inline: 1px;
+	overflow-wrap: normal;
+}
+
+.return-workpaper[data-workpaper-code='2200P'] .packaged-source-schedule > h2 {
+	border-top: 0;
+}
+
+.return-workpaper[data-workpaper-code='2200P'] .packaged-source-schedule thead :is(th, td) {
+	text-align: center;
+	font-size: 11px;
+	line-height: 1.12;
+}
+
+.packaged-print-page[data-packaged-code='2200T'] .packaged-image-coordinate-layer > img {
+	/* Keep the frame and barcode inside the raster registration marks. */
+	clip-path: inset(20px 30px 38px 34px);
+}
+
+.packaged-print-page[data-packaged-code='2200T'][data-source-page='2'] .packaged-image-coordinate-layer {
+	margin-block-start: -32px;
+	transform-origin: 10px 0;
+	transform: scaleX(0.9968);
+}
+
+.packaged-print-page[data-packaged-code='2200T'][data-source-page='2'] .packaged-image-coordinate-layer > img {
+	clip-path: inset(54px 28px 53px 34px);
+}
+
+.packaged-print-page[data-packaged-code='2200S'][data-source-page='2'] .packaged-image-coordinate-layer {
+	margin-inline-start: -2px;
+}
+
+.return-workpaper[data-workpaper-code='2200S']:has(> .packaged-source-schedule) {
+	width: 850px !important;
+	padding-inline: 31px 36px;
+	border: 0;
+}
+
+.return-workpaper[data-workpaper-code='2200S'] .packaged-source-schedule {
+	border: 1px solid #000;
+}
+
+.return-workpaper[data-workpaper-code='2200S'] .packaged-source-schedule > h2 {
+	padding-block: 3px;
+	border-width: 0 0 1px;
+	text-align: center;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] {
+	width: 926px;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] #formPaper {
+	position: relative;
+	border: 3px solid transparent;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] #formPaper::after {
+	position: absolute;
+	inset: -3px;
+	z-index: 1;
+	border: 3px solid #000;
+	pointer-events: none;
+	content: '';
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020']
+	:is([data-package-root] > table, [data-package-root] > table > tbody > tr > td > table) {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020']:not([data-source-page='1']) .excise-tobacco-heading {
+	border-top: 0;
+}
+
+.excise-tobacco-annex {
+	justify-self: end;
+	align-self: center;
+	margin-inline-end: 5px;
+	padding: 5px 8px;
+	border: 1px solid #000;
+	font-weight: 700;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] :is(.excise-tobacco-location, .excise-tobacco-taxpayer) {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+.excise-tobacco-location-grid {
+	width: 100%;
+	table-layout: fixed;
+	font-size: 12px;
+}
+
+.excise-tobacco-location-grid label,
+.excise-tobacco-location-grid input {
+	display: block;
+}
+
+.excise-tobacco-computation {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.excise-tobacco-computation input {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	text-align: right;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] :is([id$=':txtDateMonth'], [id$=':txtDateDay']) {
+	width: 2.5em;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] [id$=':txtDateYear'] {
+	width: 3.5em;
+}
+
+.excise-tobacco-schedule {
+	table-layout: fixed;
+	border-collapse: collapse;
+	border-inline: 0;
+	font-size: 12px;
+	line-height: 1;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020']:not([data-source-page='1'])
+	[data-package-root] > table > tbody > tr > td {
+	padding: 0;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'][data-source-page='2'] .excise-tobacco-schedule {
+	border-bottom: 0;
+}
+
+.excise-tobacco-schedule :is(th, td) {
+	padding-block: 0;
+}
+
+.excise-tobacco-schedule p {
+	margin-block: 2px;
+}
+
+.excise-tobacco-schedule .excise-tobacco-schedule-description {
+	margin-inline-start: 20px;
+	text-indent: -12px;
+}
+
+.excise-tobacco-schedule input[type='text']:not(.defaultTb) {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	height: 1em;
+	padding: 0 2px;
+	border: 0 !important;
+	background: transparent;
+	font-size: inherit;
+	line-height: 1;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] #inserted :is(.firstcol, .secondcol) {
+	vertical-align: top;
+	padding: 3px 6px;
+	line-height: 1.15;
+}
+
+.packaged-print-page[data-packaged-code='2200Tv2020'] #inserted :is(ol, ul) {
+	margin-block: 4px;
+	padding-inline-start: 20px;
+}
+
+.packaged-print-page:is([data-packaged-code='2200M'], [data-packaged-code='2200Mv2018']) #formPaper {
+	position: relative;
+	border: 3px solid transparent;
+}
+
+.packaged-print-page:is([data-packaged-code='2200M'], [data-packaged-code='2200Mv2018']) #formPaper::after {
+	position: absolute;
+	inset: -3px;
+	z-index: 1;
+	border: 3px solid #000;
+	pointer-events: none;
+	content: '';
+}
+
+.excise-mineral-front,
+.excise-mineral-front > tbody > tr > td > table,
+.excise-mineral-front .tblForm,
+.excise-mineral-front table[width='735'],
+.excise-mineral-front :is(input.excise-mineral-place, td.ContentRight > input[id*=':txtPg1P3I']),
+.excise-mineral-taxpayer {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.excise-mineral-front .excise-mineral-place,
+.excise-mineral-taxpayer {
+	display: block;
+}
+
+.excise-mineral-front .excise-mineral-computation td:last-child .spacePadder {
+	white-space: nowrap;
+}
+
+.excise-mineral-front .excise-mineral-computation :is(td:last-child > div, td:last-child > .spacePadder) {
+	text-align: right;
+}
+
+.excise-mineral-front td.ContentRight > input[id^='frm2200M:txtPg1P3I' i] {
+	display: block;
+	width: 100%;
+}
+
+.excise-mineral-front .excise-legacy-validation {
+	border-top: 1px solid #000;
+	text-align: left;
+	font-size: 12px;
+}
+
+.excise-mineral-schedule-heading {
+	border-top: 0;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] :is(#sched1Table, #sched1TableCont, #sched1Table td > table) {
+	width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] :is(#sched1Table, #sched1TableCont),
+.packaged-print-page[data-packaged-code='2200M'][data-source-page='2'] .tblSched1_2200M {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.packaged-print-page[data-packaged-code='2200M'][data-source-page='2'] .tblSched1_2200M td {
+	padding: 2px;
+	overflow-wrap: normal;
+}
+
+.excise-mineral-summary {
+	padding: 4px;
+	font-size: 12px;
+}
+
+.return-workpaper:is([data-workpaper-code='2200M'], [data-workpaper-code='2200Mv2018']):has(> .packaged-source-schedule) {
+	border: 3px solid #000;
+}
+
+.return-workpaper:is([data-workpaper-code='2200M'], [data-workpaper-code='2200Mv2018']) .packaged-source-schedule :is(td, th) {
+	overflow-wrap: normal;
+	word-break: normal;
+	padding-inline: 2px;
+}
+
+.return-workpaper:is([data-workpaper-code='2200M'], [data-workpaper-code='2200Mv2018']) .packaged-source-schedule > h2 {
+	text-align: center;
+	text-wrap: balance;
+	margin: 0;
+}
+
+p.excise-mineral-summary {
+	margin: 0;
+	border-bottom: 1px solid #000;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] :is(#sched1Table, #sched1TableCont) input:not([data-package-static]) {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] #sched1TableCont > tbody > tr > td:last-child:has(> table) {
+	padding-inline: 0;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] #sched1TableCont > tbody > tr > td:last-child > table {
+	border-collapse: collapse;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] #sched1TableCont td:has(> :is([id^='frm2200M:txtSched1_TotalTaxDue'], [id='frm2200M:TotalExciseTaxDue'])) {
+	padding-inline: 2px;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] #sched1TableCont :is([id^='frm2200M:txtSched1_TotalTaxDue'], [id='frm2200M:TotalExciseTaxDue']) {
+	display: block;
+	width: 100% !important;
+	text-align: right !important;
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] .excise-mineral-front table:has(> tbody > tr > td.RowSubTable > table > tbody > tr > td.ContentRight) {
+	width: 100%;
+}
+
+.excise-mineral-adjustments {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.excise-mineral-adjustments td:last-child {
+	padding-right: 12px;
+}
+
+.excise-mineral-adjustments input[id^='frm2200M:txtTax'] {
+	width: min(75%, 10em);
+}
+
+.packaged-print-page[data-packaged-code='2200Mv2018'] .excise-mineral-schedule-heading,
+.packaged-print-page[data-packaged-code='2200Mv2018'] .excise-mineral-schedule-heading td {
+	border-top: 0;
+}
+
+.packaged-print-page[data-packaged-code='2200M'][data-source-page='2'] .modalColumnHeader > td {
+	font-size: 11px;
+}
+
+.return-workpaper[data-workpaper-code='2200M'] .packaged-schedule-table td {
+	font-size: 11px;
+}
+
+.packaged-print-page[data-packaged-code='2200M'][data-source-page='2'] [data-package-root] >
+	.tblSched1_2200M:first-child,
+.packaged-print-page[data-packaged-code='2200M'][data-source-page='2'] [data-package-root] >
+	.tblSched1_2200M:first-child .modalHeader > td {
+	border-top: 0;
+}

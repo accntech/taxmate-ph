@@ -1,0 +1,138 @@
+<!-- eBIRForms 7.9.6.2 BIR-Form2200Cv2018.hta SHA256 210c946a820241c2acaeb899a9635a798fa445cdae45c02eb0071c8d8df041bb -->
+<template data-band="0" data-section="Schedule 1 — Cosmetic procedures performed" data-source-row="HTA" data-source-selector="#Part4to5"><table class="RowSubTable, tblForm" data-package-header="" style="width: 100%"><thead><tr>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<span class="smallBold">COSMETIC PROCEDURES PERFORMED</span>
+</td>
+<td align="center" style="width: 40%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<span class="smallBold">GROSS RECEIPTS</span>
+</td>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid;">
+<span class="smallBold">AMOUNT COLLECTED</span>
+</td>
+</tr></thead></table><table class="RowSubTable, tblForm" data-package-header="" style="width: 100%"><thead><tr>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<table>
+<td style="width: 33%;border-right: #000000 1px solid;">
+<span class="small">Non-Invasive</span>
+</td>
+<td style="width: 66%;">
+<span class="small">Invasive</span>
+</td>
+</table>
+</td>
+<td align="center" style="width: 40%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<table>
+<td style="width: 25%;border-right: #000000 1px solid;">
+<span class="small">Non-Invasive</span>
+</td>
+<td style="width: 75%;">
+<span class="small">Invasive</span>
+</td>
+</table>
+</td>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid">
+</td>
+</tr></thead></table><table class="RowSubTable, tblForm" data-package-header="" style="width: 100%"><thead><tr>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<table>
+<td style="width: 33%;border-right: #000000 1px solid;">
+<span class="small">Exempt</span>
+<span class="xsmall">(A)</span>
+</td>
+<td style="width: 33%;border-right: #000000 1px solid;">
+<span class="small">Excisable</span>
+<span class="xsmall">(B)</span>
+</td>
+<td style="width: 33%;">
+<span class="small">Non-Excisable</span>
+<span class="xsmall">(C)</span>
+</td>
+</table>
+</td>
+<td align="center" style="width: 40%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<table>
+<td style="width: 25%;border-right: #000000 1px solid;">
+<span class="small">Net of VAT</span>
+<span class="xsmall">(D)</span>
+</td>
+<td style="width: 25%;border-right: #000000 1px solid;">
+<span class="small">Excisable (Net of VAT and EXCISE)</span>
+<span class="xsmall">(E)</span>
+</td>
+<td style="width: 25%;border-right: #000000 1px solid;">
+<span class="small">Excisable (VAT Exempt)</span>
+<span class="xsmall">(F)</span>
+</td>
+<td style="width: 25%;">
+<span class="small">Non-Excisable(Net of VAT)</span>
+<span class="xsmall">(G)</span>
+</td>
+</table>
+</td>
+<td align="center" style="width: 30%;border-bottom: #000000 1px solid; border-right: #000000 1px solid;">
+<table>
+<td style="width: 33%;border-right: #000000 1px solid;">
+<span class="small">Excise Tax</span>
+<span class="xsmall">H=[(E+F) </span>
+<span class="xsmall">x </span>
+<span class="xsmall" id="exciseTaxColumnH" value=""></span>
+<span class="xsmall">]</span>
+<span class="xsmall">(H)</span>
+</td>
+<td style="width: 33%;border-right: #000000 1px solid;">
+<span class="small">VAT</span>
+<span class="xsmall">I=[(D+E+G+H)</span>
+<span class="xsmall"> x</span>
+<span class="xsmall" id="vatColumnI" value=""></span>
+<span class="xsmall">]</span>
+<span class="xsmall">(I)</span>
+</td>
+<td style="width: 33%;">
+<span class="small">Total Amount Billed</span>
+<span class="xsmall">J=(Sum of D to I)</span>
+<span class="xsmall">(J)</span>
+</td>
+</table>
+</td>
+</tr></thead></table><table data-package-table=""><tbody><tr data-package-row="">
+<td data-package-column="0" style="width: 10%;">
+<input id="frm2200C:CPPexmpt1" name="frm2200C:CPPexmpt1" style="width: 90%; text-align: center; font-size: 8pt" type="text"/>
+</td>
+<td data-package-column="1" style="width: 10%;">
+<input id="frm2200C:CPPexcise1" name="frm2200C:CPPexcise1" style="width: 90%; text-align: center; font-size: 8pt" type="text"/>
+</td>
+<td data-package-column="2" style="width: 10%;">
+<input id="frm2200C:CPPnonexcise1" name="frm2200C:CPPnonexcise1" style="width: 90%; text-align: center; font-size: 8pt" type="text"/>
+</td>
+<td data-package-column="3" style="width: 10%;">
+<input id="frm2200C:GRnetVat1" name="frm2200C:GRnetVat1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="4" style="width: 10%;">
+<input id="frm2200C:GRexciseNet1" name="frm2200C:GRexciseNet1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="5" style="width: 10%;">
+<input id="frm2200C:GRexciseExmpt1" name="frm2200C:GRexciseExmpt1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="6" style="width: 10%;">
+<input id="frm2200C:GRnonexcise1" name="frm2200C:GRnonexcise1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="7" style="width: 10%;">
+<input id="frm2200C:ACexcise1" name="frm2200C:ACexcise1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="8" style="width: 10%;">
+<input id="frm2200C:ACvat1" name="frm2200C:ACvat1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td data-package-column="9" style="width: 10%;">
+<input id="frm2200C:ACtotAmountBill1" name="frm2200C:ACtotAmountBill1" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+</tr></tbody></table><table data-package-footer="" style="border-bottom: #000000 1px solid;"><tfoot><tr>
+<td style="width: 500px;">
+<span class="small">TOTAL EXCISE TAX DUE </span>
+<a class="xsmallItalic">(To Part III, Item 16)</a>
+</td>
+<td data-package-total="9" data-package-total-field="frm2200C:ACexciseTotal" style="width: 80px;">
+<input id="frm2200C:ACexciseTotal" name="frm2200C:ACexciseTotal" style="width: 90%; text-align: center; font-size: 8pt" type="text" value="0.00"/>
+</td>
+<td style="width: 132px;">
+</td>
+</tr></tfoot></table></template>

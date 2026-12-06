@@ -57,6 +57,49 @@ fn validates_business_tax_pdf_requests() {
 }
 
 #[test]
+fn validates_expanded_tax_workpaper_requests() {
+    for code in [
+        "1704",
+        "1706",
+        "1707",
+        "1707v2018",
+        "1707v2021",
+        "1707A",
+        "1707Av2021",
+        "1800",
+        "1800v2018",
+        "1801",
+        "1801v2018",
+        "2000",
+        "2000v2018",
+        "2000OT",
+        "2000OTv2018",
+        "2200A",
+        "2200Av2020",
+        "2200AN",
+        "2200ANv2018",
+        "2200Cv2018",
+        "2200M",
+        "2200Mv2018",
+        "2200P",
+        "2200Pv2020",
+        "2200S",
+        "2200T",
+        "2200Tv2020",
+    ] {
+        let request = PdfExportRequest {
+            form_code: code.into(),
+            paper_size: "letter".into(),
+            html: "<!doctype html><html><body>TaxMate return workpaper</body></html>".into(),
+            suggested_filename: format!("{code}.pdf"),
+            output_path: None,
+            job_id: None,
+        };
+        assert!(validate_export_request(&request).is_ok(), "{code}");
+    }
+}
+
+#[test]
 fn validate_export_request_rejects_unsupported_paper_size() {
     let request = PdfExportRequest {
         form_code: "1601EQ".into(),

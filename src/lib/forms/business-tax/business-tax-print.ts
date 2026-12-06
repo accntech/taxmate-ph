@@ -156,30 +156,36 @@ export function fitBusinessTaxValues(surface: HTMLElement): void {
 	const minimumCodeSizePt = 6.5;
 	const context = document.createElement('canvas').getContext('2d');
 	if (!context) return;
-	for (const input of surface.querySelectorAll<HTMLInputElement>('input[data-business-tax-print-field]')) {
-		if (!input.value) continue;
-		const frame = input.closest<HTMLElement>('.withholding-print-page');
+	const fields = surface.querySelectorAll<HTMLElement>(
+		'input[data-business-tax-print-field], ' +
+		'[data-workpaper-code="2200M"] .packaged-source-schedule td > .workpaper-number'
+	);
+	for (const field of fields) {
+		const input = field instanceof HTMLInputElement ? field : undefined;
+		const text = input?.value ?? field.textContent ?? '';
+		if (!text) continue;
+		const frame = field.closest<HTMLElement>('.withholding-print-page');
 		const zoom = Number(frame?.style.getPropertyValue('--withholding-page-scale')) || 1;
-		const style = getComputedStyle(input);
-		const width = input.getBoundingClientRect().width / zoom;
+		const style = getComputedStyle(field);
+		const width = field.getBoundingClientRect().width / zoom;
 		const insets = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
 			.reduce((total, inset) => total + parseFloat(inset), 0);
-		const value = style.textTransform === 'uppercase' ? input.value.toUpperCase() : input.value;
+		const value = style.textTransform === 'uppercase' ? text.toUpperCase() : text;
 		const originalSize = parseFloat(style.fontSize);
 		const available = width - insets - 1;
 		if (available <= 0) continue;
 
 		// Keep profile codes readable when a shorter paper size scales down the page.
-		const kind = input.dataset.printValueKind;
+		const kind = field.dataset.printValueKind;
 		const minimumSize = kind === 'code' || kind === 'branch' ? minimumCodeSizePt / (0.75 * zoom) : 0;
 		const size = Math.max(originalSize, minimumSize);
-		context.font = `${style.fontWeight} ${size}px Arial`;
+		context.font = `${style.fontWeight} ${size}px ${input ? 'Arial' : style.fontFamily}`;
 		const textWidth = context.measureText(value).width;
 		const fittedSize = textWidth > available ? size * available / textWidth : size;
 		if (fittedSize !== originalSize) {
 			// Hold the box in place when it is sized by character count.
-			if (!input.closest('.business-tax-print-cell-line')) input.style.width = style.width;
-			input.style.fontSize = `${fittedSize}px`;
+			if (input && !input.closest('.business-tax-print-cell-line')) input.style.width = style.width;
+			field.style.fontSize = `${fittedSize}px`;
 		}
 	}
 }

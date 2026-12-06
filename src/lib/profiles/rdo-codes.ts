@@ -31,7 +31,8 @@ const compatibilityCodes = [
 	'123', '124', '125', '126', '127', '132', '43A', '43B'
 ];
 
-const acceptedCodes: ReadonlySet<string> = new Set([...regionalDistrictCodes, ...compatibilityCodes]);
+export const packagedRdoCodes: readonly string[] = [...regionalDistrictCodes, ...compatibilityCodes];
+const acceptedCodes: ReadonlySet<string> = new Set(packagedRdoCodes);
 
 export function isPackagedRdoCode(code: string): boolean {
 	return acceptedCodes.has(code);

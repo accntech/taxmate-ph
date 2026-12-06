@@ -11,15 +11,17 @@
 	import { getWithholdingDefinition } from './withholding-definitions';
 	import { compareFormItems, type TaxpayerItemKey } from './withholding-paper-layout';
 
-	let { formCode, values, profile, taxpayerHref, itemNumbers, extraItems = [], extraField }: {
+	let { formCode, values, profile, taxpayerHref, title, itemNumbers, extraItems = [], extraField }: {
 		formCode: string;
 		values: Record<string, string>;
 		profile: TaxpayerProfile;
 		taxpayerHref: string;
+		title?: string;
 		itemNumbers?: Partial<Record<TaxpayerItemKey, string>>;
-		extraItems?: { id: string; item: string }[];
+		extraItems?: { id: string; item: string; group?: string }[];
 		extraField?: Snippet<[string]>;
 	} = $props();
+	const instanceId = $props.id();
 
 	const legacyFields: Partial<Record<keyof TaxpayerProfile, string>> = {
 		tin1: 'frm1601EQ:txtTIN1', tin2: 'frm1601EQ:txtTIN2', tin3: 'frm1601EQ:txtTIN3',
@@ -78,10 +80,12 @@
 		contactNumber: 'Contact number', email: 'Email address', birthDate: 'Date of birth', civilStatus: 'Civil status', psocCode: 'Occupation code (PSOC)', lineOfBusiness: 'Line of business / occupation'
 	};
 
-	const groupedExtras = $derived(extraItems.reduce<{ key: string; item: string; fieldIds: string[] }[]>((rows, { id, item }) => {
+	const groupedExtras = $derived(extraItems.reduce<{ key: string; item: string; fieldIds: string[]; group?: string }[]>((rows, { id, item, group }) => {
 		const row = (income || businessTax) && rows.find(row => row.item === item);
-		if (row) row.fieldIds.push(id);
-		else rows.push({ key: id, item, fieldIds: [id] });
+		if (row) {
+			row.fieldIds.push(id);
+			row.group ??= group;
+		} else rows.push({ key: id, item, fieldIds: [id], group });
 		return rows;
 	}, []));
 	const legacyPsoc = $derived(values['frm1700:txtPg1Pt1I7Psoc'] ??
@@ -141,7 +145,7 @@
 
 <section class={['eq-section taxpayer-information', { paper, payment, remittance, 'mapped-paper': !!itemNumbers, 'income-profile': !!income, 'legacy-1700': legacy1700, 'revised-1700': revised1700 }]} aria-label="Taxpayer information">
 	<header class="eq-section-header">
-		<h2>{paper ? 'Part I · Background Information' : 'Taxpayer information'}</h2>
+		<h2>{title ?? (paper ? 'Part I · Background Information' : 'Taxpayer information')}</h2>
 		<ButtonLink href={taxpayerHref} variant="ghost" size="icon" aria-label="Edit taxpayer information" title="Edit taxpayer information">
 			<span class="edit-icon"><Icon icon={glyphs.pencil} /></span>
 		</ButtonLink>
@@ -150,9 +154,13 @@
 		<div class="profile-grid">
 			{#each paperRows as row (row.key)}
 				{#if row.fieldIds && extraField && !row.label}
+					{@const group = 'group' in row ? row.group : undefined}
+					{@const groupId = group && businessTax?.submission === 'local-only' ? `${instanceId}-${row.key}-group` : undefined}
 					<div class="profile-extra" class:grouped={row.fieldIds.length > 1} data-income-item={income ? row.item : undefined}>
 						<span class="taxpayer-item" aria-hidden="true">{row.item}</span>
-						<div class="profile-extra-controls" style:--extra-column-count={row.fieldIds.length}>
+						<div class="profile-extra-controls" style:--extra-column-count={row.fieldIds.length}
+							role={groupId ? 'group' : undefined} aria-labelledby={groupId}>
+							{#if group}<p id={groupId} class="profile-extra-group">{group}</p>{/if}
 							{#each row.fieldIds as id (id)}{@render extraField(id)}{/each}
 						</div>
 					</div>
@@ -247,6 +255,7 @@
 	}
 	.profile-extra.grouped { flex-basis: 100%; }
 	.profile-extra-controls { display: grid; min-width: 0; gap: .75rem; }
+	.profile-extra-group { grid-column: 1 / -1; margin: 0; font-size: var(--form-label-size); font-weight: 650; }
 	@container paper-form (min-width: 36rem) {
 		.profile-extra-controls { grid-template-columns: repeat(var(--extra-column-count, 1), minmax(0, 1fr)); }
 	}

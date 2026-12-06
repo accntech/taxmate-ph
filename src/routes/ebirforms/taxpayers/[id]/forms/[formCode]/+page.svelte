@@ -222,6 +222,7 @@
 							<ReturnErrors definition={workspace.selectedForm} errors={workspace.validationErrors}
 								{taxpayerHref} fieldLabel={corporateForm ? (id) => corporateFieldLabel(corporateForm, workspace.formValues, id)
 									: editor?.kind === 'business-tax' ? (id) => businessTaxFields(editor.form, workspace.formValues).find(field => field.id === id)?.label
+										?? editor.form.sections.find(section => section.repeat?.countKey === id)?.title.replace(/^\d+\s+·\s+/, '')
 									: undefined}
 								onreveal={corporateEditor?.revealField ?? withholdingEditor?.revealField ?? businessTaxEditor?.revealField} />
 						</div>

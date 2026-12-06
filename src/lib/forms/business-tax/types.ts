@@ -6,9 +6,11 @@ export type Values = Record<string, string>;
 export type BusinessTaxEditorReference = { label: string; visible?: (values: Values) => boolean } & ({ fieldId: string } | { sectionTitle: string });
 
 export type BusinessTaxAmountLayout = {
+	widePairedAmounts?: boolean;
 	columns: string[];
 	rows?: (string | null)[][];
 	descriptionFields?: Record<string, string>;
+	disclosure?: { label: string; fieldIds: string[] };
 };
 
 export type BusinessTaxField = {
@@ -26,7 +28,27 @@ export type BusinessTaxField = {
 	editorWide?: boolean;
 	editorPlaceholder?: string;
 	editorInlineDescription?: boolean;
+	editorLabel?: string;
+	editorHelp?: string | ((values: Values) => string | undefined);
+	editorGroup?: string;
+	editorRowGroup?: string;
+	editorRowColumns?: number;
+	editorIdentityItem?: string;
+	editorPair?: boolean;
+	editorMultiline?: boolean;
+	editorTin?: true | { label: string; segmentIds: string[] };
+	editorTinOwner?: string;
+	editorMonthYearValue?: boolean;
+	editorRequired?: boolean;
+	editorPending?: (values: Values) => boolean;
+	editorOptions?: (value: string, values: Values) => NonNullable<BusinessTaxField['options']>;
+	editorCombo?: boolean;
+	editorDisabled?: (values: Values) => boolean;
+	editorPatch?: (value: string, values: Values) => Values;
+	editorSummaryValue?: (values: Values) => string | undefined;
+	editorCalendarYear?: (values: Values) => boolean;
 	editorDateSegments?: DateSegmentIds;
+	editorDateLabel?: string;
 	editorMonthYear?: {
 		monthId: string;
 		label: string;
@@ -39,6 +61,7 @@ export type BusinessTaxField = {
 export type BusinessTaxSection = {
 	title: string;
 	page?: string;
+	printKeepTogetherFrom?: string;
 	fields: BusinessTaxField[];
 	rows?: BusinessTaxField[][];
 	columns?: string[];
@@ -49,21 +72,40 @@ export type BusinessTaxSection = {
 	};
 	editorTotals?: BusinessTaxField[];
 	editorInlineDetails?: { ownerId: string; itemLabel: string };
-	editorDrawer?: { title: string; amount: string };
+	editorDrawer?: {
+		title: string;
+		amount?: string;
+		itemLabel?: string;
+		summaryFields?: string[];
+		emptyMessage?: string;
+		fixedSlots?: boolean;
+	};
+	editorDescription?: string | ((values: Values) => string | undefined);
+	editorDisclosure?: boolean;
+	editorIdentityHeading?: boolean;
 	editorHidden?: boolean;
 	visible?: (values: Values) => boolean;
 	// Keep the section heading in the editor even when its entry controls do not apply.
 	editorContentsVisible?: (values: Values) => boolean;
 	editorInactiveMessage?: (values: Values) => string;
-	repeat?: { countKey: string; initial: number; max?: number; printRows: number; row: (index: number) => BusinessTaxField[] };
+	repeat?: {
+		countKey: string;
+		initial: number;
+		max?: number;
+		printRows: number;
+		editorContinuation?: boolean;
+		row: (index: number) => BusinessTaxField[];
+	};
 };
 
 export type BusinessTaxDefinition = {
 	code: string;
+	formNumber?: string;
 	title: string;
-	category: 'Value-Added Tax' | 'Percentage Tax';
+	category: 'Value-Added Tax' | 'Percentage Tax' | 'Capital Gains Tax' | 'Income Tax' | 'Transfer Tax' | 'Documentary Stamp Tax' | 'Excise Tax';
 	revision: string;
 	submission?: 'local-only';
+	printLayout?: 'workpaper';
 	sections: BusinessTaxSection[];
 	editorHeader: { title?: string; subtitle: string };
 	editorReferences?: Record<string, BusinessTaxEditorReference | BusinessTaxEditorReference[]>;

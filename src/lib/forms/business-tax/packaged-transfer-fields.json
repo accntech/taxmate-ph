@@ -1,0 +1,536 @@
+{
+  "1800": {
+    "frm1800:txtRDOCode": [
+      "rdoSelect"
+    ],
+    "frm1800:amendedRtn=Y": [
+      "frm1800:amendedRtn_1"
+    ],
+    "frm1800:amendedRtn=N": [
+      "frm1800:amendedRtn_2"
+    ],
+    "frm1800:rdTreaty=Y": [
+      "frm1800:rdTreaty:_1"
+    ],
+    "frm1800:rdTreaty=N": [
+      "frm1800:rdTreaty:_2"
+    ],
+    "frm1800:opt37=R": [
+      "frm1800:opt37:_1"
+    ],
+    "frm1800:opt37=I": [
+      "frm1800:opt37:_2"
+    ]
+  },
+  "1800v2018": {
+    "frm1800v2018:txtTIN1": [
+      "frm1800v2018:txtTIN1",
+      "frm1800v2018:txtPg2TIN1"
+    ],
+    "frm1800v2018:txtTIN2": [
+      "frm1800v2018:txtTIN2",
+      "frm1800v2018:txtPg2TIN2"
+    ],
+    "frm1800v2018:txtTIN3": [
+      "frm1800v2018:txtTIN3",
+      "frm1800v2018:txtPg2TIN3"
+    ],
+    "frm1800v2018:txtBranchCode": [
+      "frm1800v2018:txtBranchCode",
+      "frm1800v2018:txtPg2BranchCode"
+    ],
+    "frm1800v2018:txtDonorName": [
+      "frm1800v2018:txtDonorName",
+      "frm1800v2018:txtPg2TaxpayerName"
+    ],
+    "frm1800v2018:scheduleA:1:particulars": [
+      "frm1800v2018:schedA:txtParticulars0"
+    ],
+    "frm1800v2018:scheduleA:1:fmv": [
+      "frm1800v2018:schedA:txtFairMarketValue0"
+    ],
+    "frm1800v2018:scheduleB:1:title": [
+      "frm1800v2018:schedB1:txtOCT0"
+    ],
+    "frm1800v2018:scheduleB:1:taxDeclaration": [
+      "frm1800v2018:schedB1:txtTaxDecNo0"
+    ],
+    "frm1800v2018:scheduleB:1:location": [
+      "frm1800v2018:schedB1:txtLocation0"
+    ],
+    "frm1800v2018:scheduleB:1:lot": [
+      "frm1800v2018:schedB1:txtLotImprovement0"
+    ],
+    "frm1800v2018:scheduleB:1:classification": [
+      "frm1800v2018:schedB1:txtClassification0"
+    ],
+    "frm1800v2018:scheduleB:1:area": [
+      "frm1800v2018:schedB2:txtArea0"
+    ],
+    "frm1800v2018:scheduleB:1:declaredValue": [
+      "frm1800v2018:schedB2:txtFTD0"
+    ],
+    "frm1800v2018:scheduleB:1:zonalValue": [
+      "frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue0"
+    ],
+    "frm1800v2018:scheduleB:1:fmv": [
+      "frm1800v2018:schedB2:txtFairMarketValue0"
+    ],
+    "frm1800v2018:scheduleA:2:particulars": [
+      "frm1800v2018:schedA:txtParticulars1"
+    ],
+    "frm1800v2018:scheduleA:2:fmv": [
+      "frm1800v2018:schedA:txtFairMarketValue1"
+    ],
+    "frm1800v2018:scheduleB:2:title": [
+      "frm1800v2018:schedB1:txtOCT1"
+    ],
+    "frm1800v2018:scheduleB:2:taxDeclaration": [
+      "frm1800v2018:schedB1:txtTaxDecNo1"
+    ],
+    "frm1800v2018:scheduleB:2:location": [
+      "frm1800v2018:schedB1:txtLocation1"
+    ],
+    "frm1800v2018:scheduleB:2:lot": [
+      "frm1800v2018:schedB1:txtLotImprovement1"
+    ],
+    "frm1800v2018:scheduleB:2:classification": [
+      "frm1800v2018:schedB1:txtClassification1"
+    ],
+    "frm1800v2018:scheduleB:2:area": [
+      "frm1800v2018:schedB2:txtArea1"
+    ],
+    "frm1800v2018:scheduleB:2:declaredValue": [
+      "frm1800v2018:schedB2:txtFTD1"
+    ],
+    "frm1800v2018:scheduleB:2:zonalValue": [
+      "frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue1"
+    ],
+    "frm1800v2018:scheduleB:2:fmv": [
+      "frm1800v2018:schedB2:txtFairMarketValue1"
+    ],
+    "frm1800v2018:scheduleA:3:particulars": [
+      "frm1800v2018:schedA:txtParticulars2"
+    ],
+    "frm1800v2018:scheduleA:3:fmv": [
+      "frm1800v2018:schedA:txtFairMarketValue2"
+    ],
+    "frm1800v2018:scheduleB:3:title": [
+      "frm1800v2018:schedB1:txtOCT2"
+    ],
+    "frm1800v2018:scheduleB:3:taxDeclaration": [
+      "frm1800v2018:schedB1:txtTaxDecNo2"
+    ],
+    "frm1800v2018:scheduleB:3:location": [
+      "frm1800v2018:schedB1:txtLocation2"
+    ],
+    "frm1800v2018:scheduleB:3:lot": [
+      "frm1800v2018:schedB1:txtLotImprovement2"
+    ],
+    "frm1800v2018:scheduleB:3:classification": [
+      "frm1800v2018:schedB1:txtClassification2"
+    ],
+    "frm1800v2018:scheduleB:3:area": [
+      "frm1800v2018:schedB2:txtArea2"
+    ],
+    "frm1800v2018:scheduleB:3:declaredValue": [
+      "frm1800v2018:schedB2:txtFTD2"
+    ],
+    "frm1800v2018:scheduleB:3:zonalValue": [
+      "frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue2"
+    ],
+    "frm1800v2018:scheduleB:3:fmv": [
+      "frm1800v2018:schedB2:txtFairMarketValue2"
+    ],
+    "frm1800v2018:scheduleA:4:particulars": [
+      "frm1800v2018:schedA:txtParticulars3"
+    ],
+    "frm1800v2018:scheduleA:4:fmv": [
+      "frm1800v2018:schedA:txtFairMarketValue3"
+    ],
+    "frm1800v2018:scheduleB:4:title": [
+      "frm1800v2018:schedB1:txtOCT3"
+    ],
+    "frm1800v2018:scheduleB:4:taxDeclaration": [
+      "frm1800v2018:schedB1:txtTaxDecNo3"
+    ],
+    "frm1800v2018:scheduleB:4:location": [
+      "frm1800v2018:schedB1:txtLocation3"
+    ],
+    "frm1800v2018:scheduleB:4:lot": [
+      "frm1800v2018:schedB1:txtLotImprovement3"
+    ],
+    "frm1800v2018:scheduleB:4:classification": [
+      "frm1800v2018:schedB1:txtClassification3"
+    ],
+    "frm1800v2018:scheduleB:4:area": [
+      "frm1800v2018:schedB2:txtArea3"
+    ],
+    "frm1800v2018:scheduleB:4:declaredValue": [
+      "frm1800v2018:schedB2:txtFTD3"
+    ],
+    "frm1800v2018:scheduleB:4:zonalValue": [
+      "frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue3"
+    ],
+    "frm1800v2018:scheduleB:4:fmv": [
+      "frm1800v2018:schedB2:txtFairMarketValue3"
+    ],
+    "frm1800v2018:scheduleA:5:particulars": [
+      "frm1800v2018:schedA:txtParticulars4"
+    ],
+    "frm1800v2018:scheduleA:5:fmv": [
+      "frm1800v2018:schedA:txtFairMarketValue4"
+    ],
+    "frm1800v2018:scheduleB:5:title": [
+      "frm1800v2018:schedB1:txtOCT4"
+    ],
+    "frm1800v2018:scheduleB:5:taxDeclaration": [
+      "frm1800v2018:schedB1:txtTaxDecNo4"
+    ],
+    "frm1800v2018:scheduleB:5:location": [
+      "frm1800v2018:schedB1:txtLocation4"
+    ],
+    "frm1800v2018:scheduleB:5:lot": [
+      "frm1800v2018:schedB1:txtLotImprovement4"
+    ],
+    "frm1800v2018:scheduleB:5:classification": [
+      "frm1800v2018:schedB1:txtClassification4"
+    ],
+    "frm1800v2018:scheduleB:5:area": [
+      "frm1800v2018:schedB2:txtArea4"
+    ],
+    "frm1800v2018:scheduleB:5:declaredValue": [
+      "frm1800v2018:schedB2:txtFTD4"
+    ],
+    "frm1800v2018:scheduleB:5:zonalValue": [
+      "frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue4"
+    ],
+    "frm1800v2018:scheduleB:5:fmv": [
+      "frm1800v2018:schedB2:txtFairMarketValue4"
+    ],
+    "frm1800v2018:txtRDOCode": [
+      "rdoSelect"
+    ],
+    "frm1800v2018:taxAgentNumber": [
+      "txtTaxAgentNo"
+    ],
+    "frm1800v2018:taxAgentIssue": [
+      "txtDateIssue"
+    ],
+    "frm1800v2018:taxAgentExpiry": [
+      "txtDateExpiry"
+    ],
+    "frm1800v2018:AmendedRtn=Y": [
+      "frm1800v2018:AmendedRtn_1"
+    ],
+    "frm1800v2018:AmendedRtn=N": [
+      "frm1800v2018:AmendedRtn_2"
+    ],
+    "frm1800v2018:TaxTreatyYN=Y": [
+      "frm1800v2018:TaxTreatyYN_Y"
+    ],
+    "frm1800v2018:TaxTreatyYN=N": [
+      "frm1800v2018:TaxTreatyYN_N"
+    ],
+    "frm1800v2018:DonorTaxRate": [
+      "appDonorsTaxRate"
+    ],
+    "frm1800v2018:ExemptGift": [
+      "lessExemptGift"
+    ]
+  },
+  "1801": {
+    "frm1801:txtRdoCode": [
+      "rdoSelect"
+    ],
+    "frm1801:amendedRtn=Y": [
+      "frm1801:amendedRtn_1"
+    ],
+    "frm1801:amendedRtn=N": [
+      "frm1801:amendedRtn_2"
+    ],
+    "frm1801:optTreaty=Y": [
+      "frm1801:optTreaty:_1"
+    ],
+    "frm1801:optTreaty=N": [
+      "frm1801:optTreaty:_2"
+    ],
+    "frm1801:Notice=Y": [
+      "frm1801:Notice:_1"
+    ],
+    "frm1801:Notice=N": [
+      "frm1801:Notice:_2"
+    ],
+    "frm1801:Judicially=Y": [
+      "frm1801:Judicially:_1"
+    ],
+    "frm1801:Judicially=N": [
+      "frm1801:Judicially:_2"
+    ],
+    "frm1801:Return=Y": [
+      "frm1801:Return:_1"
+    ],
+    "frm1801:Return=N": [
+      "frm1801:Return:_2"
+    ],
+    "frm1801:PayTax=Y": [
+      "frm1801:PayTax:_1"
+    ],
+    "frm1801:PayTax=N": [
+      "frm1801:PayTax:_2"
+    ]
+  },
+  "1801v2018": {
+    "frm1801v2018:tinA_1": [
+      "frm1801v2018:tinA_1",
+      "frm1801v2018:tinA_2"
+    ],
+    "frm1801v2018:tinB_1": [
+      "frm1801v2018:tinB_1",
+      "frm1801v2018:tinB_2"
+    ],
+    "frm1801v2018:tinC_1": [
+      "frm1801v2018:tinC_1",
+      "frm1801v2018:tinC_2"
+    ],
+    "frm1801v2018:branchCode_1": [
+      "frm1801v2018:branchCode_1",
+      "frm1801v2018:branchCode_2"
+    ],
+    "frm1801v2018:registeredName_1": [
+      "frm1801v2018:registeredName_1",
+      "frm1801v2018:registeredName_2"
+    ],
+    "frm1801v2018:txtRdoCode": [
+      "rdoSelect"
+    ],
+    "frm1801v2018:frequency=Monthly": [
+      "frm1801v2018:freq_Mon"
+    ],
+    "frm1801v2018:frequency=Quarterly": [
+      "frm1801v2018:freq_Qtr"
+    ],
+    "frm1801v2018:frequency=Semiannual": [
+      "frm1801v2018:freq_Semi"
+    ],
+    "frm1801v2018:frequency=Other": [
+      "frm1801v2018:freq_Other"
+    ],
+    "frm1801v2018:taxNum": [
+      "frm1801v2018taxkNum"
+    ],
+    "frm1801v2018:amendedRtn=Y": [
+      "frm1801v2018:amendedRtn_1"
+    ],
+    "frm1801v2018:amendedRtn=N": [
+      "frm1801v2018:amendedRtn_2"
+    ],
+    "frm1801v2018:categoryNonResident=Y": [
+      "frm1801v2018:categoryNonResident_1"
+    ],
+    "frm1801v2018:categoryNonResident=N": [
+      "frm1801v2018:categoryNonResident_2"
+    ],
+    "frm1801v2018:optTreaty=Y": [
+      "frm1801v2018:optTreaty_1"
+    ],
+    "frm1801v2018:optTreaty=N": [
+      "frm1801v2018:optTreaty_2"
+    ],
+    "frm1801v2018:fileGranted=Y": [
+      "frm1801v2018:fileGranted_1"
+    ],
+    "frm1801v2018:fileGranted=N": [
+      "frm1801v2018:fileGranted_2"
+    ],
+    "frm1801v2018:instGranted=Y": [
+      "frm1801v2018:instGranted_1"
+    ],
+    "frm1801v2018:instGranted=N": [
+      "frm1801v2018:instGranted_2"
+    ],
+    "frm1801v2018:settled=Y": [
+      "frm1801v2018:settled_1"
+    ],
+    "frm1801v2018:settled=N": [
+      "frm1801v2018:settled_2"
+    ],
+    "frm1801v2018:extGranted=Y": [
+      "frm1801v2018:extGranted_1"
+    ],
+    "frm1801v2018:extGranted=N": [
+      "frm1801v2018:extGranted_2"
+    ]
+  },
+  "2000": {
+    "frm2000:txtRDOCode": [
+      "rdoSelect"
+    ],
+    "frm2000:AmendedRtn=Y": [
+      "frm2000:AmendedRtn_1"
+    ],
+    "frm2000:AmendedRtn=N": [
+      "frm2000:AmendedRtn_2"
+    ]
+  },
+  "2000v2018": {
+    "frm2000:txtTIN1": [
+      "frm2000:txtTIN1",
+      "frm2000:txtPg2TIN1"
+    ],
+    "frm2000:txtTIN2": [
+      "frm2000:txtTIN2",
+      "frm2000:txtPg2TIN2"
+    ],
+    "frm2000:txtTIN3": [
+      "frm2000:txtTIN3",
+      "frm2000:txtPg2TIN3"
+    ],
+    "frm2000:txtBranchCode": [
+      "frm2000:txtBranchCode",
+      "frm2000:txtPg2BranchCode"
+    ],
+    "frm2000:txtTaxpayerName": [
+      "frm2000:txtTaxpayerName",
+      "frm2000:txtPg2TaxpayerName"
+    ],
+    "frm2000:txtRDOCode": [
+      "rdoSelect"
+    ],
+    "frm2000:optParty=1": [
+      "frm2000:optParty_1"
+    ],
+    "frm2000:optParty=2": [
+      "frm2000:optParty_2"
+    ],
+    "frm2000:optParty=3": [
+      "frm2000:optParty_3"
+    ],
+    "frm2000:AmendedRtn=Y": [
+      "frm2000:AmendedRtn_1"
+    ],
+    "frm2000:AmendedRtn=N": [
+      "frm2000:AmendedRtn_2"
+    ],
+    "frm2000:optMode=Mode1": [
+      "frm2000:optMode_1"
+    ],
+    "frm2000:optMode=Mode2": [
+      "frm2000:optMode_2"
+    ],
+    "frm2000:optMode=Mode3": [
+      "frm2000:optMode_3"
+    ]
+  },
+  "2000OT": {
+    "frm2000OT:txtRDOCode": [
+      "rdoSelect"
+    ],
+    "frm2000OT:txtSched1B": [
+      "frm2000OT:txtSched1A"
+    ],
+    "frm2000OT:txtSched2B": [
+      "frm2000OT:txtSched1B"
+    ],
+    "frm2000OT:txtSched1A": [
+      "frm2000OT:txtSched2A"
+    ],
+    "frm2000OT:txtSched2A": [
+      "frm2000OT:txtSched2B"
+    ],
+    "frm2000OT:NatureOfTrans=capital": [
+      "frm2000OT:NatureOfTrans_1"
+    ],
+    "frm2000OT:NatureOfTrans=ordinary": [
+      "frm2000OT:NatureOfTrans_2"
+    ],
+    "frm2000OT:NatureOfTrans=shares": [
+      "frm2000OT:NatureOfTrans_3"
+    ],
+    "frm2000OT:ClassRealProp=1": [
+      "frm2000OT:ClassRealProp_1"
+    ],
+    "frm2000OT:ClassRealProp=2": [
+      "frm2000OT:ClassRealProp_2"
+    ],
+    "frm2000OT:ClassRealProp=3": [
+      "frm2000OT:ClassRealProp_3"
+    ],
+    "frm2000OT:ClassRealProp=4": [
+      "frm2000OT:ClassRealProp_4"
+    ],
+    "frm2000OT:ClassRealProp=5": [
+      "frm2000OT:ClassRealProp_5"
+    ],
+    "frm2000OT:ClassRealProp=6": [
+      "frm2000OT:ClassRealProp_6"
+    ],
+    "frm2000OT:ClassRealProp=7": [
+      "frm2000OT:ClassRealProp_7"
+    ],
+    "frm2000OT:AmendedRtn=Y": [
+      "frm2000OT:AmendedRtn_1"
+    ],
+    "frm2000OT:AmendedRtn=N": [
+      "frm2000OT:AmendedRtn_2"
+    ],
+    "frm2000OT:opt21=1": [
+      "frm2000OT:opt21:_1"
+    ],
+    "frm2000OT:opt21=2": [
+      "frm2000OT:opt21:_2"
+    ]
+  },
+  "2000OTv2018": {
+    "frm2000OT:txtTIN1": [
+      "frm2000OT:txtTIN1",
+      "frm2000OT:txtPg2TIN1"
+    ],
+    "frm2000OT:txtTIN2": [
+      "frm2000OT:txtTIN2",
+      "frm2000OT:txtPg2TIN2"
+    ],
+    "frm2000OT:txtTIN3": [
+      "frm2000OT:txtTIN3",
+      "frm2000OT:txtPg2TIN3"
+    ],
+    "frm2000OT:txtBranchCode": [
+      "frm2000OT:txtBranchCode",
+      "frm2000OT:txtPg2BranchCode"
+    ],
+    "frm2000OT:txtTaxpayerName": [
+      "frm2000OT:txtTaxpayerName",
+      "frm2000OT:txtPg2TaxpayerName"
+    ],
+    "frm2000OT:optParty=1": [
+      "frm2000OT:optParty_1"
+    ],
+    "frm2000OT:optParty=2": [
+      "frm2000OT:optParty_2"
+    ],
+    "frm2000OT:rbTransNature=shares": [
+      "frm2000OT:rbTransNature_1"
+    ],
+    "frm2000OT:rbTransNature=capital": [
+      "frm2000OT:rbTransNature_2"
+    ],
+    "frm2000OT:rbTransNature=ordinary": [
+      "frm2000OT:rbTransNature_3"
+    ],
+    "frm2000OT:AmendedRtn=Y": [
+      "frm2000OT:AmendedRtn_1"
+    ],
+    "frm2000OT:AmendedRtn=N": [
+      "frm2000OT:AmendedRtn_2"
+    ],
+    "frm2000OT:ATC=DO102": [
+      "frm2000OT:ATC_1"
+    ],
+    "frm2000OT:ATC=DO122": [
+      "frm2000OT:ATC_2"
+    ],
+    "frm2000OT:ATC=DO125": [
+      "frm2000OT:ATC_3"
+    ]
+  }
+}

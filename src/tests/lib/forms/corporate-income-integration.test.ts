@@ -395,15 +395,24 @@ describe('corporate income returns', () => {
 	it.each(listForms().map(form => form.code))('carries registered continuations into new and reopened %s export values', code => {
 		const profile = { ...initialProfile, taxpayerName2: 'Name continuation two', taxpayerName3: 'Name continuation three', address2: 'Address continuation two', address3: 'Address continuation three' };
 		const draft = createInitialFormValues(profile, code);
-		const reopened = { ...draft, ...getManagedTaxpayerValues(code, profile, 'Draft', draft) };
+		const saved = code === '1801' ? { ...draft, 'frm1801:txtAddress': 'Saved executor address' } : draft;
+		const reopened = { ...saved, ...getManagedTaxpayerValues(code, profile, 'Draft', saved) };
 		for (const values of [draft, reopened]) {
 			const exported = Object.values(getReturnExportValues(code, values)).join(' ');
 			expect(exported).toContain('Name continuation two');
 			expect(exported).toContain('Name continuation three');
-			if (code !== '1701MS') {
+			// Estate return addresses are entered for the executor or the decedent's residence at death.
+			if (code === '1801' || code === '1801v2018') {
+				expect(exported).not.toContain('Address continuation two');
+				expect(exported).not.toContain('Address continuation three');
+			} else if (code !== '1701MS') {
 				expect(exported).toContain('Address continuation two');
 				expect(exported).toContain('Address continuation three');
 			}
+		}
+		if (code === '1801') {
+			expect(getReturnExportValues(code, draft)['frm1801:txtAddress']).toBe('');
+			expect(getReturnExportValues(code, reopened)['frm1801:txtAddress']).toBe('Saved executor address');
 		}
 	});
 

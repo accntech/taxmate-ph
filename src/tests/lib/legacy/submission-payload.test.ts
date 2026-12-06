@@ -23,8 +23,14 @@ const businessTaxPeriods: Record<string, Record<string, string>> = {
 
 describe('direct eBIRForms submission coverage', () => {
 	it('has an installer payload encoder for all catalog revisions that support electronic filing', () => {
-		const missing = availableForms.filter(form => !supportsLegacySubmission(form.code));
+		const missing = availableForms.filter(form => form.submission !== 'local-only' && !supportsLegacySubmission(form.code));
 		expect(missing.map(form => form.code)).toEqual([]);
+	});
+
+	it('keeps preparation-only revisions out of the live sender', () => {
+		const local = availableForms.filter(form => form.submission === 'local-only');
+		expect(local).toHaveLength(27);
+		expect(local.some(form => supportsLegacySubmission(form.code))).toBe(false);
 	});
 
 	it.each(availableForms.map(form => form.code).filter(supportsLegacySubmission))('builds a package from the editor value model for %s', code => {

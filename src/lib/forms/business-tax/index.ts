@@ -4,18 +4,28 @@ import {
 	formatFiveDigitBranchCode, joinRegisteredLines, mapRegisteredLines, registeredAddressLines,
 	registeredNameLines, taxpayerEmailError, type TaxpayerProfile
 } from '$lib/profiles/profile';
+import { capitalTaxForms } from './capital-forms';
+import { legacyDocumentaryMonthly, revisedDocumentaryMonthly } from './documentary-stamp-monthly';
+import { legacyDocumentaryOnce, revisedDocumentaryOnce } from './documentary-stamp-once';
+import { exciseTaxForms } from './excise-forms';
 import { percentageForms } from './percentage';
+import { transferTaxForms } from './transfer-forms';
 import { businessTaxRowCount, type BusinessTaxDefinition, type BusinessTaxField, type BusinessTaxSection, type Values } from './types';
 import { vatForms } from './vat';
 
-export const businessTaxForms = [...vatForms, ...percentageForms];
+export const businessTaxForms: BusinessTaxDefinition[] = [
+	...vatForms, ...percentageForms,
+	...[...capitalTaxForms, ...transferTaxForms, legacyDocumentaryMonthly, revisedDocumentaryMonthly,
+		legacyDocumentaryOnce, revisedDocumentaryOnce, ...exciseTaxForms]
+		.map(form => ({ ...form, printLayout: 'workpaper' as const }))
+];
 
 export function getBusinessTaxForm(code: string): BusinessTaxDefinition | undefined {
 	return businessTaxForms.find(form => form.code === code);
 }
 
 export function businessTaxFormNumber(code: string): string {
-	return code === '2551' ? '2551Q' : code.replace(/v\d{4}$/, '');
+	return getBusinessTaxForm(code)?.formNumber ?? (code === '2551' ? '2551Q' : code.replace(/v\d{4}$/, ''));
 }
 
 export function businessTaxSectionRows(section: BusinessTaxSection, values: Values = {}): BusinessTaxField[][] {
@@ -65,13 +75,20 @@ export function createBusinessTaxValues(form: BusinessTaxDefinition, profile: Ta
 	return form.calculate({ ...defaults, ...businessTaxProfileValues(form, profile) });
 }
 
+export function getWorkpaperDraftDefaults(code: string, values: Values): Values {
+	const form = getBusinessTaxForm(code);
+	if (form?.printLayout !== 'workpaper') return {};
+	return Object.fromEntries(businessTaxFields(form, values).flatMap(field => field.defaultValue !== undefined && !Object.hasOwn(values, field.id)
+		? [[field.id, field.defaultValue]] : []));
+}
+
 export function validateBusinessTax(form: BusinessTaxDefinition, values: Values): Values {
 	const calculated = form.calculate(values);
 	const errors: Values = {};
 	for (const field of visibleBusinessTaxEditorSections(form, calculated).flatMap(section => businessTaxSectionFields(section, calculated))) {
 		if (field.computed || field.visible?.(calculated) === false) continue;
 		const value = calculated[field.id]?.trim() ?? '';
-		if (!value && field.required) errors[field.id] = 'Enter a value.';
+		if (!value && field.required && !field.editorDisabled?.(calculated)) errors[field.id] = 'Enter a value.';
 		else if (value && field.type === 'money' && normalizeCurrencyInput(value, !!field.allowNegative) === null) errors[field.id] = 'Enter a valid amount.';
 		else if (value && field.type === 'decimal' && !/^\d+(?:\.\d+)?$/.test(value)) errors[field.id] = 'Enter a valid number.';
 		else if (value && field.type === 'number' && !/^\d+$/.test(value)) errors[field.id] = 'Enter a whole number.';

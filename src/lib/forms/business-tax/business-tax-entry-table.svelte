@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { Button } from '$lib/components/ui';
 	import type { BusinessTaxField } from './types';
 
-	let { title, columns, rows, numberedAmounts = false, totalId, scheduleTotal, rowAction, control, references, descriptionFields, detailRows }: {
+	let { title, columns, rows, numberedAmounts = false, widePairedAmounts = false, totalId, scheduleTotal, rowAction, control, references, descriptionFields, detailRows, disclosure }: {
 		title: string;
 		columns: string[];
 		rows: (BusinessTaxField | undefined)[][];
 		numberedAmounts?: boolean;
+		widePairedAmounts?: boolean;
 		totalId?: string;
 		scheduleTotal?: BusinessTaxField;
 		rowAction?: Snippet<[number]>;
@@ -14,8 +16,11 @@
 		references?: Snippet<[BusinessTaxField[]]>;
 		descriptionFields?: Record<string, BusinessTaxField>;
 		detailRows?: Snippet<[BusinessTaxField[], number]>;
+		disclosure?: { label: string; fieldIds: string[]; active: boolean };
 	} = $props();
 
+	let showDisclosure = $state(false);
+	const disclosureOpen = $derived(showDisclosure || disclosure?.active === true);
 	const itemPattern = /^(\d+[A-Z]?)\s+/;
 	const scheduleItemPattern = /^Item (\d+[A-Z]?)\s+/;
 	const scheduleTotalItem = $derived(scheduleTotal?.label.match(itemPattern)?.[1]);
@@ -67,7 +72,8 @@
 {#snippet table()}
 	<!-- Keep table semantics when schedule rows become a grid on mobile. -->
 	<table class={['paper-return-table', 'business-entry-table', {
-		'paired-amounts': pairedAmounts, 'single-amount': numberedAmounts && !pairedAmounts, 'atc-schedule': atcSchedule, 'unnumbered-amounts': numberedAmounts && !showItemNumbers
+		'paired-amounts': pairedAmounts, 'wide-paired-amounts': pairedAmounts && widePairedAmounts,
+		'single-amount': numberedAmounts && !pairedAmounts, 'atc-schedule': atcSchedule, 'unnumbered-amounts': numberedAmounts && !showItemNumbers
 	}]} aria-label={title}
 		role={responsiveRows ? 'table' : undefined} style:--schedule-min-width={`${scheduleMinWidth}rem`}>
 		<colgroup>
@@ -102,12 +108,25 @@
 				{@const descriptionField = fields[0] && descriptionFields?.[fields[0].id]}
 				{@const inlineDescription = descriptionField?.editorInlineDescription || descriptionField?.computed}
 				{@const scheduleItem = row[0]?.label.match(scheduleItemPattern)?.[1]}
-				<tr role={responsiveRows ? 'row' : undefined} class={{ 'tax-total': fields.some(field => field.id === totalId), 'with-description': descriptionField, 'inline-description': inlineDescription, 'computed-description': descriptionField?.computed }}>
+				{@const inDisclosure = disclosure && fields.some(field => disclosure.fieldIds.includes(field.id))}
+				{#if disclosure && fields.some(field => field.id === disclosure.fieldIds[0]) && !disclosure.active}
+					<tr>
+						<td class="amount-disclosure" colspan={columns.length + 1 + Number(showItemNumbers)}>
+							<Button type="button" size="sm" variant="secondary" aria-expanded={disclosureOpen}
+								onclick={() => { showDisclosure = !showDisclosure; }}>{disclosure.label}</Button>
+						</td>
+					</tr>
+				{/if}
+				<!-- Keep field elements stable while folding rows out of keyboard and screen reader navigation. -->
+				<tr hidden={!!inDisclosure && !disclosureOpen} role={responsiveRows ? 'row' : undefined} class={{ 'tax-total': fields.some(field => field.id === totalId), 'with-description': descriptionField, 'inline-description': inlineDescription, 'computed-description': descriptionField?.computed }}>
 					{#if numberedAmounts && fields.length === 1 && fields[0].type !== 'money'}
 						{#if showItemNumbers}
 							<td role={responsiveRows ? 'cell' : undefined} class="item-number">{@render itemNumber(itemNumbers)}</td>
 						{/if}
-						<td role={responsiveRows ? 'cell' : undefined} class="full-row-control" colspan={columns.length + 1}>{@render control(fields[0], false, itemNumbers.length > 0)}</td>
+						<td role={responsiveRows ? 'cell' : undefined} class="full-row-control" colspan={columns.length + 1}>
+							{@render control(fields[0], false, itemNumbers.length > 0)}
+							{#if references}{@render references(fields)}{/if}
+						</td>
 					{:else}
 						{#if numberedAmounts}
 							{#if showItemNumbers}
@@ -116,11 +135,11 @@
 							<th scope="row" role={responsiveRows ? 'rowheader' : undefined} class="item-description">
 								{#if inlineDescription && descriptionField}
 									<div class="inline-description-content">
-										<span>{fields[0]?.label.replace(itemPattern, '')}</span>
+										<span>{fields[0]?.editorLabel ?? fields[0]?.label.replace(itemPattern, '')}</span>
 										<div class="description-field">{@render control(descriptionField, false, true)}</div>
 									</div>
 								{:else}
-									{fields[0]?.label.replace(itemPattern, '')}
+									{fields[0]?.editorLabel ?? fields[0]?.label.replace(itemPattern, '')}
 									{#if descriptionField}
 										<div class="description-field">{@render control(descriptionField, false, true)}</div>
 									{/if}
@@ -142,7 +161,7 @@
 						{#if rowAction}<td role={responsiveRows ? 'cell' : undefined} class="schedule-row-action">{@render rowAction(index)}</td>{/if}
 					{/if}
 				</tr>
-				{#if detailRows}{@render detailRows(fields, visibleColumns.length + 1 + Number(showItemNumbers))}{/if}
+				{#if detailRows && (!inDisclosure || disclosureOpen)}{@render detailRows(fields, visibleColumns.length + 1 + Number(showItemNumbers))}{/if}
 			{/each}
 			{#if scheduleTotal && !totalOutsideTable}
 				<tr class="tax-total" role={responsiveRows ? 'row' : undefined}>
@@ -182,8 +201,10 @@
 <style>
 	.business-entry-table .summary-number { width: 3rem; }
 	.business-entry-table .row-number { width: 2.5rem; }
-	.business-entry-table.paired-amounts .summary-number { width: 5.25rem; }
-	.business-entry-table { --summary-amount-width: 11rem; }
+	.business-entry-table.paired-amounts .summary-number { width: var(--paired-item-width); }
+	.business-entry-table { --summary-amount-width: 11rem; --paired-item-width: 5.25rem; }
+	.business-entry-table.wide-paired-amounts { --paired-item-width: 6rem; }
+	.business-entry-table.wide-paired-amounts .item-number { white-space: nowrap; }
 	.business-entry-table .summary-amount { width: var(--summary-amount-width); }
 	@container paper-form (width < 21rem) {
 		.business-entry-table:not(.paired-amounts) { --summary-amount-width: 8.5rem; }
@@ -191,9 +212,14 @@
 	@container paper-form (width >= 36rem) {
 		.business-entry-table:not(.paired-amounts) { --summary-amount-width: 13rem; }
 	}
+	@container paper-form (width >= 44rem) {
+		.business-entry-table.wide-paired-amounts { --summary-amount-width: 13rem; }
+	}
 	.business-entry-table .atc-column { width: 36%; }
 	.business-entry-table .action-column { width: 6.5rem; }
 	.business-entry-table .full-row-control :global([data-slot="form-item"]) { max-inline-size: 26rem; }
+	.business-entry-table .amount-disclosure { padding: .5rem .875rem; }
+	.business-entry-table tr[hidden] { display: none; }
 	.business-entry-table thead th { white-space: normal; }
 	.business-entry-table thead th:first-child { white-space: nowrap; }
 	.business-entry-table .item-number { font-variant-numeric: tabular-nums; }
@@ -305,7 +331,7 @@
 		:is(.paired-amounts, .atc-schedule) tbody { display: block; }
 		.paired-amounts tbody tr {
 			display: grid;
-			grid-template-columns: 5.25rem minmax(0, 1fr) 5.25rem minmax(0, 1fr);
+			grid-template-columns: repeat(2, var(--paired-item-width) minmax(0, 1fr));
 			border-block-end: 1px solid var(--border);
 		}
 		.paired-amounts tbody tr > * { min-inline-size: 0; border-block-end: 0; }

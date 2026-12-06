@@ -1,0 +1,617 @@
+{
+  "1704": {},
+  "1706": {},
+  "1707": {
+    "Schedule 1 · Description of shares of stock": {
+      "source": "#tblSched1",
+      "title": "Schedule 1 Description of Shares of Stock (attach additional sheets, if necessary)",
+      "omitEditorGutters": true,
+      "columns": [
+        {
+          "label": "Name of Corporate Stock",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 43
+        },
+        {
+          "label": "Stock Certificate No.",
+          "fields": [
+            "Stock certificate number"
+          ],
+          "width": 21
+        },
+        {
+          "label": "No. of Shares",
+          "fields": [
+            "Number of shares"
+          ],
+          "width": 13
+        },
+        {
+          "label": "Taxable Base Selling Price or FMV whichever is higher",
+          "fields": [
+            "Taxable base"
+          ],
+          "width": 23
+        }
+      ]
+    },
+    "Schedule 2 · Cost and allowable expenses": {
+      "source": "#modalSched2",
+      "title": "Schedule 2 Schedule of Cost and Other Allowable Expenses",
+      "columns": [
+        {
+          "label": "Particulars",
+          "fields": [
+            "Particulars"
+          ]
+        },
+        {
+          "label": "Amount",
+          "fields": [
+            "Amount"
+          ]
+        }
+      ]
+    }
+  },
+  "1707v2018": {
+    "6 · Sellers": {
+      "source": "#tblSeller",
+      "title": "Seller’s Name",
+      "columns": [
+        {
+          "label": "Seller’s Name",
+          "fields": [
+            "Name"
+          ],
+          "width": 28
+        },
+        {
+          "label": "Seller’s Registered Address",
+          "fields": [
+            "Registered address"
+          ],
+          "width": 52
+        },
+        {
+          "label": "Seller’s Taxpayer Identification Number",
+          "fields": [
+            "Taxpayer identification number",
+            "TIN"
+          ],
+          "width": 20
+        }
+      ]
+    },
+    "7 · Buyers": {
+      "source": "#tblBuyer",
+      "title": "Buyer’s Name",
+      "columns": [
+        {
+          "label": "Buyer’s Name",
+          "fields": [
+            "Name"
+          ],
+          "width": 28
+        },
+        {
+          "label": "Buyer’s Registered Address",
+          "fields": [
+            "Registered address"
+          ],
+          "width": 52
+        },
+        {
+          "label": "Buyer’s Taxpayer Identification Number",
+          "fields": [
+            "Taxpayer identification number",
+            "TIN"
+          ],
+          "width": 20
+        }
+      ]
+    },
+    "Schedule 2 · Description of shares of stock": {
+      "source": "#Pg2Pt4S2Pop",
+      "title": "Schedule 2 – Description of Shares of Stocks",
+      "columns": [
+        {
+          "label": "",
+          "rowNumber": true,
+          "fields": [],
+          "rowNumberPrefix": "D.",
+          "width": 5
+        },
+        {
+          "label": "( a ) Name of Corporate Stock",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 80
+        },
+        {
+          "label": "( b ) No. of Shares",
+          "fields": [
+            "Number of shares"
+          ],
+          "width": 20
+        },
+        {
+          "label": "( c ) Stock Certificate No.",
+          "fields": [
+            "Stock certificate number"
+          ],
+          "width": 30
+        },
+        {
+          "label": "( d ) Taxable Base Selling Price",
+          "fields": [
+            "Taxable base"
+          ],
+          "width": 30
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Name of corporate stock",
+          "Number of shares",
+          "Stock certificate number"
+        ],
+        "sum": [
+          "Taxable base"
+        ]
+      },
+      "bands": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          4
+        ]
+      ]
+    },
+    "Schedule 3 · Cost and allowable expenses": {
+      "source": "#Pg2Pt4S3Pop",
+      "title": "Schedule 3 – Schedule of Cost and Other Allowable Expenses",
+      "columns": [
+        {
+          "label": "",
+          "rowNumber": true,
+          "fields": [],
+          "rowNumberPrefix": "D.",
+          "width": 5
+        },
+        {
+          "label": "( a ) Particular",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 62
+        },
+        {
+          "label": "( b ) Amount",
+          "fields": [
+            "Amount"
+          ],
+          "width": 38
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Particulars"
+        ],
+        "sum": [
+          "Amount"
+        ]
+      }
+    }
+  },
+  "1707v2021": {
+    "6 · Sellers": {
+      "source": "#tblSeller",
+      "title": "Seller’s Name",
+      "columns": [
+        {
+          "label": "Seller’s Name",
+          "fields": [
+            "Name"
+          ],
+          "width": 28
+        },
+        {
+          "label": "Seller’s Registered Address",
+          "fields": [
+            "Registered address"
+          ],
+          "width": 52
+        },
+        {
+          "label": "Seller’s Taxpayer Identification Number",
+          "fields": [
+            "Taxpayer identification number",
+            "TIN"
+          ],
+          "width": 20
+        }
+      ]
+    },
+    "7 · Buyers": {
+      "source": "#tblBuyer",
+      "title": "Buyer’s Name",
+      "columns": [
+        {
+          "label": "Buyer’s Name",
+          "fields": [
+            "Name"
+          ],
+          "width": 28
+        },
+        {
+          "label": "Buyer’s Registered Address",
+          "fields": [
+            "Registered address"
+          ],
+          "width": 52
+        },
+        {
+          "label": "Buyer’s Taxpayer Identification Number",
+          "fields": [
+            "Taxpayer identification number",
+            "TIN"
+          ],
+          "width": 20
+        }
+      ]
+    },
+    "Schedule 2 · Description of shares of stock": {
+      "source": "#Pg2Pt4S2Pop",
+      "title": "Schedule 2 – Description of Shares of Stocks",
+      "columns": [
+        {
+          "label": "",
+          "rowNumber": true,
+          "fields": [],
+          "rowNumberPrefix": "D.",
+          "width": 5
+        },
+        {
+          "label": "( a ) Name of Corporate Stock",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 80
+        },
+        {
+          "label": "( b ) No. of Shares",
+          "fields": [
+            "Number of shares"
+          ],
+          "width": 20
+        },
+        {
+          "label": "( c ) Stock Certificate No.",
+          "fields": [
+            "Stock certificate number"
+          ],
+          "width": 30
+        },
+        {
+          "label": "( d ) Taxable Base Selling Price",
+          "fields": [
+            "Taxable base"
+          ],
+          "width": 30
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Name of corporate stock",
+          "Number of shares",
+          "Stock certificate number"
+        ],
+        "sum": [
+          "Taxable base"
+        ]
+      },
+      "bands": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          4
+        ]
+      ]
+    },
+    "Schedule 3 · Cost and allowable expenses": {
+      "source": "#Pg2Pt4S3Pop",
+      "title": "Schedule 3 – Schedule of Cost and Other Allowable Expenses",
+      "columns": [
+        {
+          "label": "",
+          "rowNumber": true,
+          "fields": [],
+          "rowNumberPrefix": "D.",
+          "width": 5
+        },
+        {
+          "label": "( a ) Particular",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 62
+        },
+        {
+          "label": "( b ) Amount",
+          "fields": [
+            "Amount"
+          ],
+          "width": 38
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Particulars"
+        ],
+        "sum": [
+          "Amount"
+        ]
+      }
+    }
+  },
+  "1707A": {
+    "Schedule 1 · Transactions resulting in gains": {
+      "source": "#divModalSched1",
+      "title": "Schedule 1 List of Transactions Resulting to Gain",
+      "columns": [
+        {
+          "label": "Date of Transaction (MM/DD/YYYY) (A)",
+          "fields": [
+            "Transaction date"
+          ],
+          "width": 15,
+          "numberBeforeValue": true
+        },
+        {
+          "label": "Name of Corporate Stock (B)",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Selling Price (c)",
+          "fields": [
+            "Selling price"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Cost (d)",
+          "fields": [
+            "Cost"
+          ],
+          "width": 14
+        },
+        {
+          "label": "Capital Gains (e)",
+          "fields": [
+            "Capital gain"
+          ],
+          "width": 14
+        },
+        {
+          "label": "Tax Paid (f)",
+          "fields": [
+            "Tax paid"
+          ],
+          "width": 14
+        }
+      ],
+      "rollup": {
+        "slot": 7,
+        "others": [
+          "Name of corporate stock"
+        ],
+        "sum": [
+          "Selling price",
+          "Cost",
+          "Capital gain",
+          "Tax paid"
+        ],
+        "blank": [
+          "Transaction date"
+        ]
+      }
+    },
+    "Schedule 2 · Transactions resulting in losses": {
+      "source": "#divModalSched2",
+      "title": "Schedule 2 List of Transactions Resulting to Loss",
+      "columns": [
+        {
+          "label": "Date of Transaction (MM/DD/YYYY) (a)",
+          "fields": [
+            "Transaction date"
+          ],
+          "width": 15,
+          "numberBeforeValue": true
+        },
+        {
+          "label": "Name of Corporate Stock (b)",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Selling Price/ Fair Market Value (c)",
+          "fields": [
+            "Selling price"
+          ],
+          "width": 22
+        },
+        {
+          "label": "Cost (d)",
+          "fields": [
+            "Cost"
+          ],
+          "width": 20
+        },
+        {
+          "label": "Capital Loss (e)",
+          "fields": [
+            "Capital loss"
+          ],
+          "width": 19
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Name of corporate stock"
+        ],
+        "sum": [
+          "Selling price",
+          "Cost",
+          "Capital loss"
+        ],
+        "blank": [
+          "Transaction date"
+        ]
+      }
+    }
+  },
+  "1707Av2021": {
+    "Schedule 1 · Transactions resulting in gains": {
+      "source": "#divModalSched1",
+      "title": "Schedule 1 List of Transactions Resulting to Gain",
+      "columns": [
+        {
+          "label": "Date of Transaction (MM/DD/YYYY) (A)",
+          "fields": [
+            "Transaction date"
+          ],
+          "width": 15,
+          "numberBeforeValue": true
+        },
+        {
+          "label": "Name of Corporate Stock (B)",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Selling Price (C)",
+          "fields": [
+            "Selling price"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Cost (D)",
+          "fields": [
+            "Cost"
+          ],
+          "width": 14
+        },
+        {
+          "label": "Capital Gains (E = C-D)",
+          "fields": [
+            "Capital gain"
+          ],
+          "width": 14
+        },
+        {
+          "label": "Tax Paid (F)",
+          "fields": [
+            "Tax paid"
+          ],
+          "width": 14
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Name of corporate stock"
+        ],
+        "sum": [
+          "Selling price",
+          "Cost",
+          "Capital gain",
+          "Tax paid"
+        ],
+        "blank": [
+          "Transaction date"
+        ]
+      }
+    },
+    "Schedule 2 · Transactions resulting in losses": {
+      "source": "#divModalSched2",
+      "title": "Schedule 2 List of Transactions Resulting to Loss",
+      "columns": [
+        {
+          "label": "Date of Transaction (MM/DD/YYYY) (A)",
+          "fields": [
+            "Transaction date"
+          ],
+          "width": 15,
+          "numberBeforeValue": true
+        },
+        {
+          "label": "Name of Corporate Stock (B)",
+          "fields": [
+            "Name of corporate stock"
+          ],
+          "width": 16
+        },
+        {
+          "label": "Selling Price (C)",
+          "fields": [
+            "Selling price"
+          ],
+          "width": 22
+        },
+        {
+          "label": "Cost (D)",
+          "fields": [
+            "Cost"
+          ],
+          "width": 20
+        },
+        {
+          "label": "Capital Loss (E = C-D)",
+          "fields": [
+            "Capital loss"
+          ],
+          "width": 19
+        }
+      ],
+      "rollup": {
+        "slot": 4,
+        "others": [
+          "Name of corporate stock"
+        ],
+        "sum": [
+          "Selling price",
+          "Cost",
+          "Capital loss"
+        ],
+        "blank": [
+          "Transaction date"
+        ]
+      }
+    }
+  }
+}

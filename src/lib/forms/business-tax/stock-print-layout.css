@@ -156,22 +156,22 @@
 	display: block;
 }
 
-.stock-2018 .stock-transaction-date {
+.stock-transaction-date {
 	width: 100%;
 	font-size: 12px;
 }
 
-.stock-2018 .stock-transaction-date td:last-child {
+.stock-transaction-date td:last-child {
 	width: 112px;
 	text-align: center;
 	white-space: nowrap;
 }
 
-.stock-2018 .stock-transaction-date [id$="I1Day"] {
+.stock-transaction-date [id$="I1Day"] {
 	width: 25px;
 }
 
-.stock-2018 .stock-transaction-date [id$="I1Year"] {
+.stock-transaction-date [id$="I1Year"] {
 	width: 41px;
 }
 

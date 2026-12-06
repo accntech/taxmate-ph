@@ -2,10 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { getFormDefinition, listForms } from '$lib/forms';
 
 describe('form metadata', () => {
-	it('lists all 52 selectable versions and preserves the first migrated form', () => {
-		expect(listForms()).toHaveLength(52);
+	it('lists all 79 selectable versions and preserves the first migrated form', () => {
+		const forms = listForms();
+		expect(forms).toHaveLength(79);
+		expect(new Set(forms.map(form => form.code)).size).toBe(79);
 		expect(listForms()[0].code).toBe('1601EQ');
 		expect(listForms().every(form => form.status === 'ready')).toBe(true);
+	});
+
+	it.each([
+		'1704', '1706', '1707', '1707v2018', '1707v2021', '1707A', '1707Av2021',
+		'1800', '1800v2018', '1801', '1801v2018', '2000', '2000v2018', '2000OT', '2000OTv2018',
+		'2200A', '2200Av2020', '2200AN', '2200ANv2018', '2200Cv2018', '2200M', '2200Mv2018',
+		'2200P', '2200Pv2020', '2200S', '2200T', '2200Tv2020'
+	])('exposes a preparation definition and registered TIN for %s', code => {
+		const form = getFormDefinition(code);
+		expect(form).toMatchObject({ code, status: 'ready', submission: 'local-only' });
+		expect(form?.fields.some(field => field.profileKey === 'tin1')).toBe(true);
 	});
 
 	it.each([

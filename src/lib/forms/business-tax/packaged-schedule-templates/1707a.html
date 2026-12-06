@@ -1,0 +1,153 @@
+<!-- eBIRForms 7.9.6.2 BIR-Form1707A.hta SHA256 d341576fb15043a5626799fc9ec12be1e1f3fb135f947732544aa2c4e0e4f078 -->
+<template data-band="0" data-section="Schedule 1 · Transactions resulting in gains" data-source-row="tblModalSched1Iteration.append" data-source-selector="#divModalSched1"><table class="RowSubTable tblForm" data-package-header="" id="tblModalSched1Header" style="width:900px; text-align:center; font-size: 12px;"><thead><tr>
+<td class="tdschedTitle tblForm" colspan="7">
+<table>
+<tr>
+<td>
+<span style="padding-right: 100px;"><b>Schedule 1</b></span>
+</td>
+<td>
+<b>List of Transactions Resulting to Gain</b>
+</td>
+</tr>
+</table>
+</td>
+</tr><tr class="tblForm">
+<td class="tdBorderRight" style="width: 15%;">
+<span align="left" class="xsmall" style="text-align: left;">
+                                    Date of Transaction                                                                    
+                                    <br/>
+                                    (MM/DD/YYYY)                                                            
+                                </span>
+<br/>
+<span style="text-align: center;"><b>(A)</b></span>
+</td>
+<td class="tdBorderRight" style="width: 16%;">
+<b>Name of Corporate Stock
+                                    <br/>
+<br/>
+                                    (B)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 16%;">
+<b>Selling Price
+                                    <br/>
+<br/>
+                                    (c)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 14%;">
+<b>Cost
+                                    <br/>
+<br/>
+                                    (d)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 14%;">
+<b>Capital Gains
+                                    <br/>
+<br/>
+                                    (e)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 14%;">
+<b>Tax Paid
+                                    <br/>
+<br/>
+                                    (f)
+                                </b>
+</td>
+<td>
+</td>
+</tr></thead></table><table class="tblForm" data-package-table="" id="tblModalSched1Iteration" style="width:900px; text-align:center; font-size: 12px;"><tbody><tr data-package-row=""> <td class="tdBorderRight" data-package-column="0" style="width: 15%;"><span><b>. </b></span> <input class="txtDate" id="frm1707A:txtS1C1DateOfTransaction_" name="frm1707A:txtS1C1DateOfTransaction_" type="text"/> </td> <td class="tdBorderRight" data-package-column="1" style="width: 16%;"> <input class="txtCorporate" id="frm1707A:txtS1C2NameOfCorporateStock_" name="frm1707A:txtS1C2NameOfCorporateStock_" type="text"/> </td> <td class="tdBorderRight tdAmount" data-package-column="2" style="width: 16%;"> <input class="schedAmount" id="frm1707A:txtS1C3SellingPrice_" name="frm1707A:txtS1C3SellingPrice_" type="text" value="0.00"/> </td> <td class="tdBorderRight tdAmount" data-package-column="3" style="width: 14%;"> <input class="schedAmount" id="frm1707A:txtS1C4Cost_" name="frm1707A:txtS1C4Cost_" type="text" value="0.00"/> </td> <td class="tdBorderRight tdAmount" data-package-column="4" style="width: 14%;"> <input class="schedAmount schedCap" id="frm1707A:txtS1C5CapitalGains_" name="frm1707A:txtS1C5CapitalGains_" type="text" value="0.00"/> </td> <td class="tdBorderRight tdAmount" data-package-column="5" style="width: 14%;"> <input class="schedAmount" id="frm1707A:txtS1C6TaxPaid_" name="frm1707A:txtS1C6TaxPaid_" type="text" value="0.00"/> </td> <td>  </td></tr></tbody></table><table class="RowSubTable tblForm tblCalcHeader" data-package-footer="" id="tblModalSched1TotalTable" style="width:900px; text-align:center; font-size: 12px;"><tfoot><tr class="modalSubtotal">
+<td style="width: 15%;">
+</td>
+<td align="left" style="width: 16%;">
+<b>Subotal</b>
+</td>
+<td class="tdBorderRight tdAmount" data-package-total="2" data-package-total-field="frm1707A:txtS1ModalTotalSellingPrice" style="width: 16%;">
+<input class="schedAmount" id="frm1707A:txtS1ModalTotalSellingPrice" name="frm1707A:txtS1ModalTotalSellingPrice" type="text"/>
+</td>
+<td class="tdBorderRight tdAmount" data-package-total="3" data-package-total-field="frm1707A:txtS1ModalTotalCost" style="width: 14%;">
+<input class="schedAmount" id="frm1707A:txtS1ModalTotalCost" name="frm1707A:txtS1ModalTotalCost" type="text"/>
+</td>
+<td class="tdBorderRight tdAmount" data-package-total="4" data-package-total-field="frm1707A:txtS1ModalTotalCapitalGains" style="width: 14%;">
+<input class="schedAmount" id="frm1707A:txtS1ModalTotalCapitalGains" name="frm1707A:txtS1ModalTotalCapitalGains" type="text"/>
+</td>
+<td class="tdAmount" data-package-total="5" data-package-total-field="frm1707A:txtS1ModalTotalTaxPaid" style="width: 14%;">
+<input class="schedAmount" id="frm1707A:txtS1ModalTotalTaxPaid" name="frm1707A:txtS1ModalTotalTaxPaid" type="text"/>
+</td>
+<td>
+</td>
+</tr></tfoot></table></template>
+<template data-band="0" data-section="Schedule 2 · Transactions resulting in losses" data-source-row="tblModalSched2Iteration.append" data-source-selector="#divModalSched2"><table class="RowSubTable tblForm tblCalcHeader" data-package-header="" id="tblModalSched2Header" style="width: 99%; text-align:center; font-size: 12px;"><thead><tr>
+<td class="tdschedTitle tblForm" colspan="6">
+<table>
+<tr>
+<td>
+<span style="padding-right: 100px;"><b>Schedule 2</b></span>
+</td>
+<td>
+<b>List of Transactions Resulting to Loss</b>
+</td>
+</tr>
+</table>
+</td>
+</tr><tr class="RowSubTable, tblForm">
+<td class="tdBorderRight" style="width: 15%;">
+<span class="xsmall" style="text-align: left;">Date of Transaction
+                                <br/>
+                                (MM/DD/YYYY)                                                            
+                                <br/>
+</span>
+<span style="text-align: center;"><b>(a)</b></span>
+</td>
+<td class="tdBorderRight" style="width: 16%;">
+<b>Name of Corporate Stock
+                                    <br/>
+<br/>
+                                    (b)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 22%;">
+<b>Selling Price/
+                                    <br/>
+                                    Fair Market Value
+                                    <br/>
+                                    (c)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 20%;">
+<b>Cost
+                                    <br/>
+<br/>
+                                    (d)
+                                </b>
+</td>
+<td class="tdBorderRight" style="width: 19%;">
+<b>Capital Loss
+                                    <br/>
+<br/>
+                                    (e)
+                                </b>
+</td>
+<td>
+</td>
+</tr></thead></table><table class="tblForm" data-package-table="" id="tblModalSched2Iteration" style="width:99%; text-align:center; font-size: 12px;"><tbody><tr data-package-row=""> <td class="tdBorderRight" data-package-column="0" style="width: 15%;"><span><b>. </b></span> <input class="txtDate" id="frm1707A:txtS2C1DateOfTransaction_" name="frm1707A:txtS2C1DateOfTransaction_" type="text"/> </td> <td class="tdBorderRight" data-package-column="1" style="width: 16%;"> <input class="txtCorporate" id="frm1707A:txtS2C2NameOfCorporateStock_" name="frm1707A:txtS2C2NameOfCorporateStock_" type="text"/> </td> <td class="tdBorderRight tdAmount" data-package-column="2" style="width: 22%;"> <input class="schedAmount" id="frm1707A:txtS2C3SellingPrice_" name="frm1707A:txtS2C3SellingPrice_" type="text" value="0.00"/> </td> <td class="tdBorderRight tdAmount" data-package-column="3" style="width: 20%;"> <input class="schedAmount" id="frm1707A:txtS2C4Cost_" name="frm1707A:txtS2C4Cost_" type="text" value="0.00"/> </td> <td class="tdBorderRight tdAmount" data-package-column="4" style="width: 19%;"> <input class="schedAmount schedCap" id="frm1707A:txtS2C5CapitalLoss_" name="frm1707A:txtS2C5CapitalLoss_" type="text" value="0.00"/> </td> <td>  </td></tr></tbody></table><table class="RowSubTable, tblForm" data-package-footer="" id="tblModalSched2TotalTable" style="width:99%; text-align:center; font-size: 12px;"><tfoot><tr class="modalSubtotal">
+<td style="width: 15%;">
+</td>
+<td align="left" style="width: 16%;">
+<b>Subtotal</b>
+</td>
+<td class="tdBorderRight tdAmount" data-package-total="2" data-package-total-field="frm1707A:txtS2ModalTotalSellingPrice" style="width: 22%;">
+<input class="schedAmount" id="frm1707A:txtS2ModalTotalSellingPrice" name="frm1707A:txtS2ModalTotalSellingPrice" type="text"/>
+</td>
+<td class="tdBorderRight tdAmount" data-package-total="3" data-package-total-field="frm1707A:txtS2ModalTotalCost" style="width: 20%;">
+<input class="schedAmount" id="frm1707A:txtS2ModalTotalCost" name="frm1707A:txtS2ModalTotalCost" type="text"/>
+</td>
+<td class="tdAmount" data-package-total="4" data-package-total-field="frm1707A:txtS2ModalTotalCapitalLoss" style="width: 19%;">
+<input class="schedAmount" id="frm1707A:txtS2ModalTotalCapitalLoss" name="frm1707A:txtS2ModalTotalCapitalLoss" type="text"/>
+</td>
+<td>
+</td>
+</tr></tfoot></table></template>

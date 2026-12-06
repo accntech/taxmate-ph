@@ -57,6 +57,17 @@ describe('taxpayer scoped return workspace', () => {
   expect(workspace.createdReturns).toHaveLength(0);
   expect(workspace.openReturn('unknown')).toBe(false);
  });
+ it('restores missing preparation defaults without replacing a saved blank', async () => {
+  const id = 'older-manual-draft';
+  saved.set('ebirforms-created-returns-v1', JSON.stringify({ version: 1, archivedTaxpayerIds: [], returns: [{
+   id, taxpayerId: initialProfile.id, formCode: '2000', returnPeriod: '', status: 'Draft', updatedAt: 1,
+   finalFlag: '0', values: { 'frm2000:optSection': '' }
+  }] }));
+  await workspace.loadCreatedReturns();
+  expect(workspace.openReturn(id)).toBe(true);
+  expect(workspace.formValues['frm2000:AmendedRtn']).toBe('N');
+  expect(workspace.formValues['frm2000:optSection']).toBe('');
+ });
  it('persists archive and restore metadata across reloads', async () => {
   expect(typeof workspace.archiveTaxpayerProfile).toBe('function');
   await workspace.loadCreatedReturns();

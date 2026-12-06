@@ -6,7 +6,7 @@ import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { expandJuneActivityPaper, expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncomePaperStyles, legacy1700PrintStyles, loadIndividualIncomePaper, renderIndividualIncomeValues, renderIncomePrintChoices, visiblePaperPages } from '$lib/forms/individual-income/paper';
 import { renderLegacy1700Print } from '$lib/forms/individual-income/legacy-1700-print';
 import { renderLegacy1701Print } from '$lib/forms/individual-income/legacy-1701-print';
-import { getBusinessTaxForm } from '$lib/forms/business-tax';
+import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
@@ -248,7 +248,10 @@ function printContentBoxes(page: HTMLElement): DOMRect[] {
 	// Relative positioning groups in the 2013 artwork can extend past the
 	// image even though the actual printed fields fit on the artwork.
 	const contents = page.classList.contains('legacy-1701-ocr') ? 'img, [data-legacy-print-id]'
-		: page.classList.contains('corporate-ocr') ? 'img, [data-corporate-field]' : '*';
+		: page.classList.contains('corporate-ocr') ? 'img, [data-corporate-field]'
+			: page.dataset.packagePage?.startsWith('image')
+				? '.packaged-image-coordinate-layer > img, [data-packaged-artwork-slice], [data-packaged-field]'
+				: '*';
 	return [...page.querySelectorAll(contents)].map(child => child.getBoundingClientRect()).filter(child => child.width > 0);
 }
 
@@ -341,9 +344,9 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 	const height = printLengthInPixels(profile.height) - 2 * margins[0] - 0.5;
 	const landscapeWidth = printLengthInPixels(profile.height) - 2 * (margins[1] ?? margins[0]);
 	const landscapeHeight = printLengthInPixels(profile.width) - 2 * margins[0] - 0.5;
-	const chromeBand = 0.36 * 96;
 	const footerDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 	const pages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')];
+	let frontPageWidth = 0;
 	for (const [index, page] of pages.entries()) {
 		const bounds = page.getBoundingClientRect();
 		const children = printContentBoxes(page);
@@ -351,9 +354,37 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		const landscape = artwork && page.dataset.sourcePage === '12';
 		const pageWidth = landscape ? landscapeWidth : width;
 		const pageHeight = landscape ? landscapeHeight : height;
+		const compactAlcoholArtwork = page.dataset.packagedCode === '2200A' && page.dataset.packagePage?.startsWith('image');
+		const chromeBand = compactAlcoholArtwork ? 18 : 0.36 * 96;
 		const contentHeight = pageHeight - chromeBand * 2;
+		// Match the printed frames even when the source pages have different widths.
+		const matchFrontPageWidth = page.dataset.packagedCode === '1704'
+			|| page.dataset.packagedCode === '1707' || page.dataset.packagedCode === '1707v2018'
+			|| page.dataset.packagedCode === '1707v2021' || page.dataset.packagedCode === '1707Av2021'
+			|| page.dataset.packagedCode === '1800'
+			|| page.dataset.packagedCode === '1800v2018' || page.dataset.packagedCode === '1801'
+			|| page.dataset.packagedCode === '1801v2018' || page.dataset.packagedCode === '2000v2018'
+			|| page.dataset.packagedCode === '2000OT' || page.dataset.packagedCode === '2000OTv2018'
+			|| page.dataset.packagedCode === '2200Av2020' || page.dataset.packagedCode === '2200AN'
+			|| page.dataset.packagedCode === '2200ANv2018' || page.dataset.packagedCode === '2200Cv2018'
+			|| page.dataset.packagedCode === '2200M' || page.dataset.packagedCode === '2200Mv2018'
+			|| page.dataset.packagedCode === '2200P' || page.dataset.packagedCode === '2200Pv2020'
+			|| page.dataset.packagedCode === '2200Tv2020' || page.dataset.packagedCode === '2200S';
+		const sourceScheduleContinuation = page.querySelector(':scope > .packaged-source-schedule');
+		const paper = sourceScheduleContinuation ? page : matchFrontPageWidth ? page.querySelector('#formPaper') : null;
+		const matchScheduleWidth = page.dataset.sourcePage === '2'
+			|| ((page.dataset.packagedCode === '1800' || page.dataset.packagedCode === '2200Av2020'
+				|| page.dataset.packagedCode === '2200Tv2020') && page.dataset.sourcePage === '3');
+		const preferredScale = paper && frontPageWidth && (sourceScheduleContinuation || matchScheduleWidth)
+			? frontPageWidth / paper.getBoundingClientRect().width : Number(profile.scale);
 		const sourceWidth = Math.max(artwork ? bounds.width : page.scrollWidth, ...children.map(child => child.right - bounds.left), bounds.width, 1);
 		const sourceHeight = Math.max(artwork ? bounds.height : page.scrollHeight, ...children.map(child => child.bottom - bounds.top), bounds.height, 1);
+		// These dense tables measure shorter after zoom. Try the front-page scale
+		// first and let the mounted fit check below shrink it if the content actually overflows.
+		const heightScale = (page.dataset.packagedCode === '1801v2018' || page.dataset.packagedCode === '2000v2018'
+			|| page.dataset.packagedCode === '2200Av2020' || page.dataset.packagedCode === '2200Tv2020')
+			&& matchScheduleWidth && frontPageWidth > 0
+			? preferredScale : contentHeight / sourceHeight;
 		const frame = document.createElement('section');
 		frame.className = 'withholding-print-page';
 		frame.dataset.sourcePage = page.dataset.sourcePage;
@@ -362,7 +393,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.style.setProperty('--withholding-page-height', `${pageHeight}px`);
 		frame.style.setProperty('--withholding-chrome-band', `${chromeBand}px`);
 		frame.style.setProperty('--withholding-source-width', `${sourceWidth}px`);
-		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, contentHeight / sourceHeight, Number(profile.scale))));
+		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, heightScale, preferredScale)));
 		page.before(frame);
 		frame.append(page);
 		const header = document.createElement('div');
@@ -383,7 +414,8 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.append(header, footer);
 		// Layout zoom can change table row rounding and line wrapping. Fit the
 		// final mounted geometry, rather than assuming scaled source dimensions.
-		for (let attempt = 0; attempt < 6; attempt++) {
+		const packaged = page.classList.contains('packaged-print-page');
+		for (let attempt = 0; attempt < (packaged ? 16 : 6); attempt++) {
 			const box = page.getBoundingClientRect();
 			const descendants = printContentBoxes(page);
 			const actualWidth = Math.max(box.width, ...descendants.map(child => child.right - box.left));
@@ -391,7 +423,10 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			const correction = Math.min((pageWidth - 0.5) / actualWidth, (contentHeight - 0.5) / actualHeight, 1);
 			if (correction >= 1) break;
 			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
-			frame.style.setProperty('--withholding-page-scale', String(scale * correction));
+			frame.style.setProperty('--withholding-page-scale', String(scale * (packaged ? Math.min(correction, 0.99) : correction)));
+		}
+		if (matchFrontPageWidth && paper && page.dataset.sourcePage === '1') {
+			frontPageWidth = paper.getBoundingClientRect().width;
 		}
 		if (centerBusinessTaxPages && !page.querySelector('#formPaper')) {
 			const box = page.getBoundingClientRect();
@@ -416,7 +451,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		}
 	}
 	// Use the most constrained original page's fit throughout the return.
-	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > .withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr)')].flatMap(content => {
+	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > :is(.withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr, .packaged-print-page), .packaged-print-page[data-packaged-code="2200Tv2020"])')].flatMap(content => {
 		const paper = content.querySelector<HTMLElement>('#formPaper, .corporate-source-frame')
 			?? (content.matches('.corporate-source-sheet') ? content : null);
 		return paper ? [{ frame: content.parentElement!, content, paper }] : [];
@@ -521,8 +556,10 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 		@page bir-1701-landscape { size: ${profile.height} ${profile.width}; margin: ${profile.margin}; }
 		.withholding-print-page[data-print-orientation='landscape'] { page: bir-1701-landscape; }
 	` : '';
+	const packagedTax = businessTax?.printLayout === 'workpaper' ? await import('$lib/forms/business-tax/packaged-tax-print') : undefined;
 	const businessTaxPrint = businessTax ? await import('$lib/forms/business-tax/business-tax-print') : undefined;
-	const [PrintComponent, styles] = businessTaxPrint ? [undefined, businessTaxPrint.businessTaxPrintStyles] as const : corporate ? [undefined, corporatePaperStyles] as const : income
+	const [PrintComponent, styles] = packagedTax ? [undefined, `${businessTaxPrint!.businessTaxPrintStyles}\n${packagedTax.packagedTaxPrintStyles}`] as const
+		: businessTaxPrint ? [undefined, businessTaxPrint.businessTaxPrintStyles] as const : corporate ? [undefined, corporatePaperStyles] as const : income
 		? [undefined, legacy1700 ? legacy1700PrintStyles : individualIncomePaperStyles] as const
 		: await Promise.all([getWithholdingPrintComponent(definition.code), getWithholdingPrintStyles(definition.code)]);
 	onProgress?.(1, 'Embedding print assets');
@@ -544,7 +581,13 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 	let component: ReturnType<typeof mount> | undefined;
 	try {
 		const calculated = calculateReturn(definition.code, values);
-		if (businessTax && businessTaxPrint) {
+		if (businessTax && packagedTax) {
+			const [vertical, horizontal = vertical] = profile.margin.split(/\s+/).map(printLengthInPixels);
+			await document.fonts.load('13px Arimo');
+			await packagedTax.renderPackagedTaxPaper(surface, businessTax, calculated,
+				printLengthInPixels(profile.width) - 2 * horizontal - 2,
+				printLengthInPixels(profile.height) - 2 * vertical - 2 * 0.36 * 96 - 12);
+		} else if (businessTax && businessTaxPrint) {
 			await businessTaxPrint.renderBusinessTaxPaper(surface, businessTax, calculated);
 		} else if (corporate) {
 			await renderCorporatePaper(surface, corporate, calculated);
@@ -605,7 +648,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			}
 			fitSourceFrames(surface);
 		}
-		const title = `BIR Form ${businessTax ? `${businessTax.code === '2551' ? '2551Q' : businessTax.code.replace(/v\d+$/, '')} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
+		const title = `BIR Form ${businessTax ? `${businessTaxFormNumber(businessTax.code)} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
 		fitPages(surface, profile, status, title, Boolean(businessTax));
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
@@ -614,6 +657,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 		businessTaxPrint?.fitBusinessTaxValues(surface);
 		connectPrintSectionDividers(surface);
 		alignVisibleFormBorders(surface, profile);
+		packagedTax?.fitPackagedImageTextToFrame(surface);
 		return buildPrintHtml({
 			title,
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },

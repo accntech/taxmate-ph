@@ -1,9 +1,10 @@
 # BIR return submission dataflow
 
 TaxMate prepares returns locally. **Prepare locally** writes two XML copies on the
-device. **Send to BIR** enables the experimental legacy SFTP path for revisions
-with an installer-format encoder. The encoder tests cover the ready revisions
-in the TaxMate catalog. Live BIR acceptance and Windows ANSI byte parity remain
+device for revisions with an installer-format encoder. **Send to BIR** enables
+the experimental legacy SFTP path for those revisions. The encoder tests cover
+52 catalog revisions. The other 27 support draft preparation, validation, and
+PDF workpapers. Live BIR acceptance and Windows ANSI byte parity remain
 unverified. [Serializer coverage tests](../src/tests/lib/legacy/submission-payload.test.ts),
 [installer reference and verification limits](../README.md#pdfs-and-filing).
 

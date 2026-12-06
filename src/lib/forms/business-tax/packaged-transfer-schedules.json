@@ -1,0 +1,1104 @@
+{
+  "1800": {
+    "Schedule A – Personal properties": {
+      "source": "#tblSchedA",
+      "title": "Schedule A   Description of Donated Personal Property",
+      "columns": [
+        {
+          "label": "Particulars",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 45
+        },
+        {
+          "label": "Stranger",
+          "fields": [
+            "Stranger"
+          ],
+          "width": 25,
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "Relative",
+          "fields": [
+            "Relative"
+          ],
+          "width": 25,
+          "group": "Fair Market Value"
+        }
+      ]
+    },
+    "Schedule B – Real properties": {
+      "source": "#tblSchedB",
+      "title": "Schedule B   Description of Donated Real Property",
+      "columns": [
+        {
+          "label": "Classification",
+          "fields": [
+            "Classification"
+          ],
+          "width": 15
+        },
+        {
+          "label": "Area",
+          "fields": [
+            "Area (sq. m.)"
+          ],
+          "width": 15
+        },
+        {
+          "label": "Location",
+          "fields": [
+            "Location"
+          ],
+          "width": 20
+        },
+        {
+          "label": "TCT/OCT/CCT / Tax Declaration No. for Untitled Real Property",
+          "fields": [
+            "Tax declaration number"
+          ],
+          "width": 15
+        },
+        {
+          "label": "Stranger",
+          "fields": [
+            "Stranger"
+          ],
+          "width": 15,
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "Relative",
+          "fields": [
+            "Relative"
+          ],
+          "width": 15,
+          "group": "Fair Market Value"
+        }
+      ]
+    }
+  },
+  "1801": {
+    "Schedule 1 – Real properties excluding the family home": {
+      "source": "#tblSched1",
+      "title": "Schedule 1 - REAL PROPERTIES",
+      "columns": [
+        {
+          "label": "OCT/TCT CCT No.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ],
+          "width": 3
+        },
+        {
+          "label": "Tax Declaration No. (TD)",
+          "fields": [
+            "Tax declaration number"
+          ],
+          "width": 10
+        },
+        {
+          "label": "LOCATION",
+          "fields": [
+            "Location"
+          ],
+          "width": 15
+        },
+        {
+          "label": "CLASS",
+          "fields": [
+            "Classification"
+          ],
+          "width": 10
+        },
+        {
+          "label": "AREA",
+          "fields": [
+            "Area (sq. m.)"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Zonal Value (ZV) FMV per BIR",
+          "fields": [
+            "BIR zonal value"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Fair Market Value (FMV) per TD",
+          "fields": [
+            "Fair market value"
+          ],
+          "width": 10
+        },
+        {
+          "label": "CONJUGAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "width": 15,
+          "group": "FMV whichever is higher"
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "width": 15,
+          "group": "FMV whichever is higher"
+        }
+      ]
+    },
+    "Schedule 1 – Family home": {
+      "source": "#tblSched1X",
+      "title": "Schedule 1 - FAMILY HOME",
+      "columns": [
+        {
+          "label": "OCT/TCT CCT No.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ],
+          "width": 3
+        },
+        {
+          "label": "Tax Declaration No. (TD)",
+          "fields": [
+            "Tax declaration number"
+          ],
+          "width": 10
+        },
+        {
+          "label": "LOCATION",
+          "fields": [
+            "Location"
+          ],
+          "width": 15
+        },
+        {
+          "label": "CLASS",
+          "fields": [
+            "Classification"
+          ],
+          "width": 10
+        },
+        {
+          "label": "AREA",
+          "fields": [
+            "Area (sq. m.)"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Zonal Value (ZV) FMV per BIR",
+          "fields": [
+            "BIR zonal value"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Fair Market Value (FMV) per TD",
+          "fields": [
+            "Fair market value"
+          ],
+          "width": 10
+        },
+        {
+          "label": "CONJUGAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "width": 15
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "width": 15
+        }
+      ]
+    },
+    "Schedule 2 – Shares of stock": {
+      "source": "#tblSched2",
+      "title": "PERSONAL PROPERTIES Schedule 2 - SHARES OF STOCKS",
+      "columns": [
+        {
+          "label": "Name of Corp.",
+          "fields": [
+            "Name of corporation"
+          ],
+          "width": 25
+        },
+        {
+          "label": "Stock Cert. No.",
+          "fields": [
+            "Stock certificate number"
+          ],
+          "width": 15
+        },
+        {
+          "label": "No. of Shares",
+          "fields": [
+            "Number of shares"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Fair Market Value per Share",
+          "fields": [
+            "Fair market or book value per share"
+          ],
+          "width": 15
+        },
+        {
+          "label": "CONJUGAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "width": 15,
+          "group": "Total Fair Market Value"
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "width": 15,
+          "group": "Total Fair Market Value"
+        }
+      ]
+    },
+    "Schedule 3 – Other personal properties": {
+      "source": "#tblSched3",
+      "title": "Schedule 3 - OTHER PERSONAL PROPERTIES",
+      "columns": [
+        {
+          "label": "Particulars",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 55
+        },
+        {
+          "label": "Exclusive",
+          "fields": [
+            "Exclusive"
+          ],
+          "width": 20,
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "Conjugal/Communal",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "width": 20,
+          "group": "Fair Market Value"
+        }
+      ]
+    },
+    "Schedule 4 – Taxable transfers": {
+      "source": "#tblSched4",
+      "title": "Schedule 4 - TAXABLE TRANSFERS",
+      "columns": [
+        {
+          "label": "Particulars",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 55
+        },
+        {
+          "label": "Exclusive",
+          "fields": [
+            "Exclusive"
+          ],
+          "width": 20,
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "Conjugal/Communal",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "width": 20,
+          "group": "Fair Market Value"
+        }
+      ]
+    }
+  },
+  "2000": {
+    "Schedule 1 · Documentary stamps consumed": {
+      "source": "#tblSched1ATC",
+      "title": "Schedule 1   Details of Transactions – Details of Documentary Stamp Tax Consumptions for Replenishment or Loading in the DST Metering Machine",
+      "columns": [
+        {
+          "label": "(A) From (mm/yyyy)",
+          "fields": [
+            "Inclusive month from (MM/YYYY)"
+          ],
+          "width": 150,
+          "group": "Inclusive Dates of Transaction"
+        },
+        {
+          "label": "(B) To (mm/yyyy)",
+          "fields": [
+            "Inclusive month to (MM/YYYY)"
+          ],
+          "width": 150,
+          "group": "Inclusive Dates of Transaction"
+        },
+        {
+          "label": "ATC",
+          "width": 60,
+          "fields": [
+            "ATC"
+          ]
+        },
+        {
+          "label": "Tax Base",
+          "width": 118,
+          "fields": [
+            "Tax base"
+          ]
+        },
+        {
+          "label": "Tax Rate",
+          "width": 90,
+          "fields": [
+            "Tax rate"
+          ]
+        },
+        {
+          "label": "Tax Due",
+          "width": 115,
+          "fields": [
+            "Tax due"
+          ]
+        }
+      ]
+    }
+  },
+  "1800v2018": {
+    "12 Donees": {
+      "source": "[id=\"frm1800v2018:txtDoneeNameA\"]",
+      "title": "12  Donee’s Name (Attach additional sheet/s, if necessary)",
+      "columns": [
+        {
+          "label": "Donee's Name",
+          "fields": [
+            "Donee name"
+          ],
+          "width": 550
+        },
+        {
+          "label": "Donee's Tax Identification Number",
+          "fields": [
+            "Donee TIN"
+          ],
+          "width": 250
+        }
+      ]
+    },
+    "Part V – Schedule A. Personal properties": {
+      "source": "#tblSchedA",
+      "title": "Schedule A – Description of Donated Personal Property",
+      "columns": [
+        {
+          "label": "PARTICULARS",
+          "fields": [
+            "Particulars"
+          ],
+          "width": 72
+        },
+        {
+          "label": "FAIR MARKET VALUE",
+          "fields": [
+            "Fair market value"
+          ],
+          "width": 25
+        }
+      ]
+    },
+    "Part V – Schedule B. Real properties": {
+      "source": "#tblSchedB1, #tblSchedB2",
+      "title": "Schedule B – Description of Donated Real Property",
+      "columns": [
+        {
+          "label": "OCT/TCT/CCT NO.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ],
+          "width": 15
+        },
+        {
+          "label": "TAX DECLARATION NO. (TD)",
+          "fields": [
+            "Tax declaration number"
+          ],
+          "width": 20
+        },
+        {
+          "label": "LOCATION",
+          "fields": [
+            "Location"
+          ],
+          "width": 30
+        },
+        {
+          "label": "LOT/IMPROVEMENT",
+          "fields": [
+            "Lot or improvement"
+          ],
+          "width": 15
+        },
+        {
+          "label": "*CLASSIFICATION",
+          "fields": [
+            "Classification"
+          ],
+          "width": 20
+        },
+        {
+          "label": "AREA",
+          "fields": [
+            "Area (sq. m.)"
+          ],
+          "width": 25
+        },
+        {
+          "label": "FAIR MARKET VALUE (FMV) PER TD",
+          "fields": [
+            "Value per tax declaration"
+          ],
+          "width": 27
+        },
+        {
+          "label": "FMV PER BIR (ZONAL VALUE)",
+          "fields": [
+            "BIR zonal value"
+          ],
+          "width": 27
+        },
+        {
+          "label": "FAIR MARKET VALUE whichever is higher",
+          "fields": [
+            "Fair market value"
+          ],
+          "width": 21
+        }
+      ],
+      "bands": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          5,
+          6,
+          7,
+          8
+        ]
+      ],
+      "bandTitles": [
+        "Schedule B – Description of Donated Real Property",
+        "Schedule B – Continuation of the Description of Donated Real Property"
+      ],
+      "bandSources": [
+        "#tblSchedB1",
+        "#tblSchedB2"
+      ]
+    }
+  },
+  "1801v2018": {
+    "Schedule 1 – Real properties excluding the family home": {
+      "source": "#tbl_RealProp, #tbl_RealProp_2",
+      "title": "Schedule 1 - Details of Property (REAL PROPERTIES) (Attach additional sheet/s if necessary)",
+      "columns": [
+        {
+          "label": "OCT/TCT/CCT No.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ]
+        },
+        {
+          "label": "Tax Declaration (TD) No.",
+          "fields": [
+            "Tax declaration number"
+          ]
+        },
+        {
+          "label": "Location",
+          "fields": [
+            "Location"
+          ]
+        },
+        {
+          "label": "Lot/Improvement",
+          "fields": [
+            "Lot or improvement"
+          ]
+        },
+        {
+          "label": "Area",
+          "fields": [
+            "Area (sq. m.)"
+          ]
+        },
+        {
+          "label": "*Classification",
+          "fields": [
+            "Classification"
+          ]
+        },
+        {
+          "label": "Fair Market Value (FMV) per TD",
+          "fields": [
+            "Value per tax declaration"
+          ]
+        },
+        {
+          "label": "FMV per BIR (Zonal Value)",
+          "fields": [
+            "BIR zonal value"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "FMV whichever is higher"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "FMV whichever is higher"
+        }
+      ],
+      "bands": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          6,
+          7,
+          8,
+          9
+        ]
+      ],
+      "bandTitles": [
+        "Schedule 1 - Details of Property (REAL PROPERTIES) (Attach additional sheet/s if necessary)",
+        "Schedule 1 - Details of Property (REAL PROPERTIES) (continuation)"
+      ],
+      "bandSources": [
+        "#tbl_RealProp",
+        "#tbl_RealProp_2"
+      ]
+    },
+    "Schedule 1A – Family home": {
+      "source": "#tbl_Fam",
+      "title": "Schedule 1A - Details of Family Home",
+      "columns": [
+        {
+          "label": "OCT/TCT/CCT No.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ]
+        },
+        {
+          "label": "Tax Declaration (TD) No.",
+          "fields": [
+            "Tax declaration number"
+          ]
+        },
+        {
+          "label": "Location",
+          "fields": [
+            "Location"
+          ]
+        },
+        {
+          "label": "Area",
+          "fields": [
+            "Area (sq. m.)"
+          ]
+        },
+        {
+          "label": "*Classification",
+          "fields": [
+            "Classification"
+          ]
+        },
+        {
+          "label": "Fair Market Value (FMV) per TD",
+          "fields": [
+            "Value per tax declaration"
+          ]
+        },
+        {
+          "label": "FMV per BIR (Zonal Value)",
+          "fields": [
+            "BIR zonal value"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "Fair Market Value"
+        }
+      ]
+    },
+    "Schedule 2 – Shares of stock": {
+      "source": "#tbl_Stock",
+      "title": "Schedule 2 - Personal Properties (SHARES OF STOCK) (Attach additional sheet/s if necessary)",
+      "columns": [
+        {
+          "label": "Name of Corporation",
+          "fields": [
+            "Name of corporation"
+          ]
+        },
+        {
+          "label": "Classification Listed/Not Listed",
+          "fields": [
+            "Listed or unlisted"
+          ]
+        },
+        {
+          "label": "Stock Certificate No.",
+          "fields": [
+            "Stock certificate number"
+          ]
+        },
+        {
+          "label": "No. of Shares",
+          "fields": [
+            "Number of shares"
+          ]
+        },
+        {
+          "label": "Fair Market Value / Book Value per share",
+          "fields": [
+            "Fair market or book value per share"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "Total Fair Market Value / Book Value"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "Total Fair Market Value / Book Value"
+        }
+      ]
+    },
+    "Schedule 2A – Other personal properties": {
+      "source": "#tbl_Other",
+      "title": "Schedule 2A - Other Personal Properties (Attach additional sheet/s if necessary)",
+      "columns": [
+        {
+          "label": "Particulars",
+          "fields": [
+            "Particulars"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "Fair Market Value"
+        }
+      ]
+    },
+    "Schedule 3 – Taxable transfers": {
+      "source": "#tbl_Transfer",
+      "title": "Schedule 3 - Taxable Transfers (Attach additional sheet/s if necessary)",
+      "columns": [
+        {
+          "label": "Particulars (If Cash in Bank, indicate bank name and bank account number)",
+          "fields": [
+            "Particulars"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "Fair Market Value"
+        }
+      ]
+    },
+    "Schedule 4 – Business interests": {
+      "source": "#tbl_Business",
+      "title": "Schedule 4 - Business Interest such as Net Equity and others not classified above (Attach additional sheet/s if necessary)",
+      "columns": [
+        {
+          "label": "Trade Name or Business Name",
+          "fields": [
+            "Trade or business name"
+          ]
+        },
+        {
+          "label": "Registered Address",
+          "fields": [
+            "Registered address"
+          ]
+        },
+        {
+          "label": "RDO Code",
+          "fields": [
+            "RDO code"
+          ]
+        },
+        {
+          "label": "EXCLUSIVE",
+          "fields": [
+            "Exclusive"
+          ],
+          "group": "Fair Market Value"
+        },
+        {
+          "label": "CONJUGAL/COMMUNAL",
+          "fields": [
+            "Conjugal or communal"
+          ],
+          "group": "Fair Market Value"
+        }
+      ]
+    }
+  },
+  "2000v2018": {
+    "Schedule 1 · Computation of taxes due for the month": {
+      "source": "#tblSched1",
+      "title": "Schedule 1 - Summary of Computation of Taxes Due for the Month",
+      "columns": [
+        {
+          "label": "ATC",
+          "fields": [
+            "ATC"
+          ],
+          "width": 15
+        },
+        {
+          "label": "Tax Base",
+          "fields": [
+            "Tax base"
+          ],
+          "width": 20
+        },
+        {
+          "label": "Tax Rate",
+          "fields": [
+            "Tax rate"
+          ],
+          "width": 40
+        },
+        {
+          "label": "Tax Due",
+          "fields": [
+            "Tax due"
+          ],
+          "width": 25
+        }
+      ]
+    },
+    "Schedule 2 · Constructive affixture for the month": {
+      "source": "#tblSched2",
+      "title": "Schedule 2 - Summary of Constructive Affixture for the Month",
+      "columns": [
+        {
+          "label": "Payment Date/s (MM/DD/YYYY)",
+          "fields": [
+            "Payment date"
+          ],
+          "width": 30
+        },
+        {
+          "label": "Revenue Official Receipt No. (if payment is made to RCO)",
+          "fields": [
+            "Payment reference or receipt number"
+          ],
+          "width": 40
+        },
+        {
+          "label": "Amount Paid",
+          "fields": [
+            "Amount"
+          ],
+          "width": 30
+        }
+      ]
+    },
+    "Schedule 3 · DST payments or purchases for the month": {
+      "source": "#tblSched3",
+      "title": "Schedule 3 - Summary of DST Payments/Purchases for the Month",
+      "columns": [
+        {
+          "label": "Payment Date/s (MM/DD/YYYY)",
+          "fields": [
+            "Payment date"
+          ],
+          "width": 30
+        },
+        {
+          "label": "Payment Reference No, (if paid thru eFPS)/Revenue Official Receipt No. (if payment is made to RCO)",
+          "fields": [
+            "Payment reference or receipt number"
+          ],
+          "width": 40
+        },
+        {
+          "label": "Amount Paid",
+          "fields": [
+            "Amount"
+          ],
+          "width": 30
+        }
+      ]
+    },
+    "Schedule 4 · Collections on sales of loose stamps": {
+      "source": "#tblSched4",
+      "title": "Schedule 4 - Summary of Remittance from Collection on Sale of Loose Documentary Stamps",
+      "columns": [
+        {
+          "label": "RCO Code",
+          "width": 15,
+          "fields": [
+            "Revenue collection officer code"
+          ]
+        },
+        {
+          "label": "Remittance Date/s (MM/DD/YYYY)",
+          "width": 15,
+          "fields": [
+            "Remittance date"
+          ]
+        },
+        {
+          "label": "Authorized Agent Bank",
+          "width": 15,
+          "fields": [
+            "Bank or agency"
+          ]
+        },
+        {
+          "label": "Amount Remitted",
+          "width": 25,
+          "fields": [
+            "Amount"
+          ]
+        },
+        {
+          "label": "From",
+          "fields": [
+            "Serial number from"
+          ],
+          "width": 15,
+          "group": "Inclusive Numbers of Loose Stamps"
+        },
+        {
+          "label": "To",
+          "fields": [
+            "Serial number to"
+          ],
+          "width": 15,
+          "group": "Inclusive Numbers of Loose Stamps"
+        }
+      ]
+    }
+  },
+  "2000OT": {},
+  "2000OTv2018": {
+    "Schedule 1.A · Real property and fair market value": {
+      "source": "#tblSched1A, #tblSched1A1",
+      "title": "1.A - Real Property",
+      "columns": [
+        {
+          "label": "",
+          "fields": [],
+          "rowNumber": true,
+          "width": 5
+        },
+        {
+          "label": "OCT/TCT/CCT No.",
+          "fields": [
+            "OCT, TCT or CCT number"
+          ],
+          "width": 15
+        },
+        {
+          "label": "Tax Declaration No. (TD)",
+          "fields": [
+            "Tax declaration number"
+          ],
+          "width": 20
+        },
+        {
+          "label": "Location",
+          "fields": [
+            "Property location"
+          ],
+          "width": 60
+        },
+        {
+          "label": "Lot / Improvement",
+          "fields": [
+            "Property type"
+          ],
+          "width": 15
+        },
+        {
+          "label": "*Classification",
+          "fields": [
+            "Classification"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Area (sq.m.)",
+          "fields": [
+            "Area in square meters"
+          ],
+          "width": 10
+        },
+        {
+          "label": "Fair Market Value (FMV) per TD (Column 1)",
+          "fields": [
+            "Fair market value per tax declaration"
+          ],
+          "width": 20
+        },
+        {
+          "label": "FMV per BIR (Zonal Value) (Column 2)",
+          "fields": [
+            "Fair market value per BIR zonal value"
+          ],
+          "width": 20
+        },
+        {
+          "label": "Fair Market Value (whichever is higher between Columns 1 & 2)",
+          "fields": [
+            "Fair market value"
+          ],
+          "width": 20
+        }
+      ],
+      "bands": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          0,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      ],
+      "bandTitles": [
+        "1.A - Real Property",
+        "Continuation of Schedule 1.A"
+      ],
+      "bandSources": [
+        "#tblSched1A",
+        "#tblSched1A1"
+      ]
+    },
+    "Schedule 1.B · Unlisted shares sold": {
+      "source": "#tblSched1B",
+      "title": "1.B - Shares of Stock",
+      "columns": [
+        {
+          "label": "(a)",
+          "fields": [
+            "Name of issuing corporation"
+          ],
+          "width": 35,
+          "group": "Name of Corporate Stock"
+        },
+        {
+          "label": "(b)",
+          "fields": [
+            "Number of shares sold"
+          ],
+          "width": 12,
+          "group": "Number of Shares Sold"
+        },
+        {
+          "label": "(c)",
+          "fields": [
+            "Stock certificate number"
+          ],
+          "width": 12,
+          "group": "Stock Certificate Number"
+        },
+        {
+          "label": "(d)",
+          "fields": [
+            "Par value"
+          ],
+          "width": 16,
+          "group": "Par Value of Shares (for shares of stock with par value)"
+        },
+        {
+          "label": "(e)",
+          "fields": [
+            "DST paid on original issue"
+          ],
+          "width": 25,
+          "group": "DST Paid Upod Original Issue of Shares of Stock Sold (for shares of stock without par value)"
+        }
+      ]
+    }
+  }
+}

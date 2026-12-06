@@ -1,0 +1,46 @@
+.packaged-image-coordinate-layer [data-packaged-field$='Region'] {
+	letter-spacing: normal !important;
+}
+
+.packaged-image-fitted-text {
+	display: inline-block;
+	white-space: nowrap;
+	transform-origin: left top;
+	font-size: 8.5px !important;
+	line-height: 9px;
+	vertical-align: top;
+}
+
+.packaged-image-coordinate-layer div:has(> #txtSched1TaxpayerName) {
+	width: 494px !important;
+}
+
+.packaged-print-page[data-package-page='image'] :is(#formPaper, .packaged-image-coordinate-layer) {
+	height: 1300px;
+}
+
+.packaged-print-page[data-packaged-code='2200A'][data-source-page='1'] .packaged-image-coordinate-layer > img {
+	/* Hide the registration marks outside the frame without moving the artwork. */
+	clip-path: inset(21px 31px 36.5px 28.5px);
+}
+
+.packaged-print-page[data-packaged-code='2200A'][data-source-page='2'] .packaged-image-coordinate-layer {
+	/* Match the barcode's top edge to page 1 while keeping the schedule fields on the image. */
+	margin-block-start: -37.5px;
+}
+
+.packaged-print-page[data-packaged-code='2200A'][data-source-page='2'] .packaged-image-coordinate-layer > img {
+	clip-path: inset(58px 30px 72px 28px);
+}
+
+.packaged-image-payment-value {
+	position: absolute;
+	display: flex;
+	align-items: flex-start;
+	box-sizing: border-box;
+	padding-inline: 1px;
+	font-family: Arial, sans-serif;
+	font-weight: 700;
+	line-height: 1;
+	white-space: nowrap;
+}

@@ -352,6 +352,10 @@
   }
 
   function handleClosedKeydown(e: KeyboardEvent, action: KeyboardListAction) {
+    if (canClear && (e.key === "Delete" || e.key === "Backspace")) {
+      clearSelection(e);
+      return;
+    }
     if (closedOpenActions.includes(action)) {
       e.preventDefault();
       toggleOpen();
@@ -592,6 +596,7 @@
         aria-required={ariaRequired}
         aria-describedby={describedBy}
         aria-invalid={invalid || ariaInvalid || false}
+        aria-keyshortcuts={canClear ? "Delete Backspace" : undefined}
         data-invalid={invalid ? "true" : undefined}
       >
         {#if triggerSnippet && selectedOption}

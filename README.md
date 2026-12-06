@@ -16,9 +16,9 @@
 </p>
 
 Manage taxpayer profiles, reuse details across returns, and keep draft and final
-copies by reporting period. Prepare 52 revisions of payment, withholding,
-individual and corporate income tax, VAT, and percentage tax forms. Eligible
-returns can use the legacy eBIRForms submission workflow.
+copies by reporting period. Prepare 79 revisions of payment, withholding,
+income tax, VAT, percentage tax, transfer tax, documentary stamp tax, and
+excise tax forms. Eligible returns can use the legacy eBIRForms submission workflow.
 
 ![Form 1601-EQ editor showing taxpayer details, an ATC line item, and calculated tax withheld](.github/assets/return-editor.png)
 
@@ -89,7 +89,7 @@ passwords in the device credential store, and review the submission log.
 
 ## Supported BIR forms
 
-The catalog includes 52 revisions. Confirm the revision and filing channel for
+The catalog includes 79 revisions. Confirm the revision and filing channel for
 your return period in the [BIR forms directory](https://www.bir.gov.ph/bir-forms).
 
 ### Payment and monthly remittance forms
@@ -157,6 +157,28 @@ your return period in the [BIR forms directory](https://www.bir.gov.ph/bir-forms
 | 2551Q | Quarterly percentage tax return | February 2002 and January 2018 |
 | 2552 | Percentage tax return for transactions involving shares of stock | July 1999 and January 2018 (ENCS) |
 | 2553 | Percentage tax return for tax payable under special laws | July 1999 |
+
+### Capital gains, transfer, documentary stamp, and excise tax
+
+These revisions support draft preparation, validation, and local PDF export using the corresponding eBIRForms 7.9.6.2 print templates.
+
+| Form | Purpose | Available revisions |
+| --- | --- | --- |
+| 1704 | Improperly accumulated earnings tax | June 2003 |
+| 1706 | Capital gains on real property | July 1999 |
+| 1707 | Capital gains on unlisted shares | July 1999, January 2018, and April 2021 |
+| 1707-A | Annual capital gains on unlisted shares | June 2001 and April 2021 |
+| 1800 | Donor's tax | July 1999 and January 2018 |
+| 1801 | Estate tax | July 2003 and January 2018 |
+| 2000 | Documentary stamp tax | June 2006 and January 2018 |
+| 2000-OT | Documentary stamp tax on one-time transactions | June 2006 and January 2018 |
+| 2200-A | Excise tax on alcohol products | April 2014 and January 2020 |
+| 2200-AN | Excise tax on automobiles and non-essential goods | October 2002 and January 2018 |
+| 2200-C | Excise tax on cosmetic procedures | January 2018 |
+| 2200-M | Excise tax on mineral products | October 2002 and January 2018 |
+| 2200-P | Excise tax on petroleum products | September 2005 and January 2020 |
+| 2200-S | Excise tax on sweetened beverages | January 2018 |
+| 2200-T | Excise tax on tobacco products | April 2014 and January 2020 |
 
 ## PDFs and filing
 

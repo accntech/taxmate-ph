@@ -1,0 +1,278 @@
+.return-workpaper {
+	box-sizing: border-box;
+	padding: 14px 18px 16px;
+	border: 1px solid #252525;
+	color: #171717;
+	background: #fff;
+	font: 13px/1.3 'Arimo', Arial, Helvetica, sans-serif;
+	overflow-wrap: anywhere;
+}
+
+.return-workpaper > header {
+	padding-bottom: 9px;
+	border-bottom: 2px solid #252525;
+}
+
+.return-workpaper :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.return-workpaper h1 { margin-block: 4px; font-size: 20px; line-height: 1.15; }
+.return-workpaper[data-workpaper-code='1707'] h1 { font-size: 16px; }
+.return-workpaper:has(> .packaged-source-schedule) {
+	width: 846px !important;
+	padding: 0;
+	border-color: #000;
+	color: #000;
+	font: 12px Arial, Helvetica, sans-serif;
+}
+
+.return-workpaper:has(> .packaged-source-schedule) > header {
+	display: none;
+}
+
+.return-workpaper[data-workpaper-code='1800']:has(> .packaged-source-schedule) {
+	border: 0;
+}
+
+.return-workpaper[data-workpaper-code='1801']:has(> .packaged-source-schedule) {
+	border-width: 3px;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018']:has(> .packaged-source-schedule) {
+	width: 926px !important;
+}
+
+.return-workpaper[data-workpaper-code='2200AN']:has(> .packaged-source-schedule) {
+	width: 856px !important;
+}
+
+.return-workpaper[data-workpaper-code='2200AN'] .packaged-source-schedule > h2 {
+	padding: 4px 6px;
+	border-inline: 0;
+	border-top: 0;
+	text-align: center;
+	text-wrap: balance;
+}
+
+.return-workpaper[data-workpaper-code='2200AN'] .packaged-source-schedule :is(th, td) {
+	padding: 2px 3px;
+}
+
+.return-workpaper[data-workpaper-code='2200AN'] .packaged-source-schedule .modalColumnHeader > :is(th, td) {
+	padding-inline: 1px;
+	background: #ededed;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-source-schedule > h2 {
+	padding: 4px 6px;
+	border-inline: 0;
+	border-top: 0;
+	font-weight: normal;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-source-schedule .modalColumnHeader {
+	background: #ededed;
+}
+
+.return-workpaper header p:first-child { font-weight: 700; }
+.return-workpaper header p + p { margin-top: 3px; }
+.return-workpaper > section { margin-top: 9px; }
+.return-workpaper h2 { padding: 4px 7px; background: #ededed; font-size: 13px; }
+.return-workpaper section > p { padding: 5px 7px; }
+
+.workpaper-field, .workpaper-amounts {
+	display: grid;
+	grid-template-columns: 2.7em minmax(0, 1fr) minmax(0, .7fr);
+	gap: 7px;
+	padding: 2px 7px;
+	border-bottom: 1px solid #b8b8b8;
+}
+
+.workpaper-amounts {
+	grid-template-columns: 2.7em minmax(0, 1.7fr) repeat(var(--workpaper-columns), minmax(0, 1fr));
+}
+
+.workpaper-amounts-head { font-weight: 700; }
+.workpaper-amounts > :nth-child(n+3) { text-align: right; }
+
+.workpaper-number { text-align: right; font-variant-numeric: tabular-nums; }
+.workpaper-total { font-weight: 700; }
+.workpaper-record { margin-block: 4px; padding: 4px 7px; border: 1px solid #b8b8b8; }
+.workpaper-record h3 { font-size: 12px; }
+.workpaper-record > dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 12px; margin-top: 3px; }
+.workpaper-record-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.workpaper-record-primary > div { display: flex; align-items: baseline; gap: 8px; }
+.workpaper-record dt { color: #333; font-size: 11px; }
+.workpaper-record dd:has(.workpaper-number) { text-align: right; }
+
+.return-workpaper .packaged-schedule-table {
+	width: 100% !important;
+	table-layout: auto;
+	border-collapse: collapse;
+	font-size: 11px;
+	line-height: 1.25;
+}
+
+.return-workpaper .packaged-schedule-grid {
+	width: 100% !important;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.packaged-schedule-table thead tr[hidden] {
+	display: none !important;
+}
+
+.packaged-schedule-table thead :is(td, th) {
+	overflow-wrap: anywhere;
+	word-break: normal;
+	hyphens: auto;
+}
+
+.packaged-schedule-table td.packaged-schedule-nested {
+	padding: 0;
+}
+
+.packaged-schedule-table .packaged-schedule-nested > :not(table) {
+	display: block;
+	padding: 3px 4px;
+}
+
+.packaged-schedule-table[id="frm2200P:sched1Table"] thead :is(td, th):not(.packaged-schedule-nested),
+.packaged-schedule-table[id="frm2200P:sched1Table"] thead .packaged-schedule-nested > :not(table) {
+	padding-inline: 2px;
+	font-size: 10px;
+}
+
+.packaged-schedule-grid + .packaged-schedule-grid {
+	margin-top: -1px;
+}
+
+.packaged-schedule-identifier {
+	padding-inline: 1px !important;
+	text-align: center !important;
+	white-space: nowrap;
+}
+
+.packaged-schedule-table .packaged-schedule-description {
+	text-align: left !important;
+}
+
+.packaged-schedule-table :is(input, select, textarea) {
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.return-workpaper .packaged-schedule-band + .packaged-schedule-band {
+	margin-top: 8px;
+}
+
+.packaged-schedule-table caption {
+	padding: 5px 4px;
+	text-align: left;
+	font-weight: bold;
+}
+
+.packaged-schedule-table :is(th, td) {
+	padding: 3px 4px;
+	border: 1px solid #666;
+	vertical-align: top;
+}
+
+.packaged-schedule-table th {
+	background: #ededed;
+	vertical-align: middle;
+}
+
+.packaged-schedule-table td > .workpaper-number {
+	display: block;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-schedule-table td.workpaper-number {
+	padding-inline: 2px;
+}
+
+.packaged-schedule-table .workpaper-number {
+	white-space: nowrap;
+}
+
+.packaged-schedule-table :is(tfoot, .packaged-schedule-extra) {
+	background: #f5f5f5;
+}
+
+.return-workpaper > .packaged-source-schedule {
+	margin: 0;
+}
+
+.packaged-source-schedule > h2 {
+	padding: 0 3px;
+	border: 1px solid #000;
+	background: #fff;
+	font: inherit;
+	font-weight: 700;
+}
+
+.packaged-source-schedule .packaged-schedule-table {
+	margin-top: -1px;
+	font: inherit;
+}
+
+.packaged-source-schedule :is(th, td) {
+	padding: 1px 3px;
+	border-color: #000;
+	vertical-align: middle;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-source-schedule td {
+	padding: 3px 5px;
+	border-color: #999;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-source-schedule thead tr:last-child td:nth-child(2) {
+	white-space: nowrap;
+}
+
+.return-workpaper[data-workpaper-code='1801'] .packaged-source-schedule tfoot td {
+	border-top: 2px solid #333;
+}
+
+.packaged-source-schedule :is(th, tfoot) {
+	background: #fff;
+}
+
+.packaged-source-schedule .packaged-schedule-table [data-package-total] {
+	background: #dcdcdc !important;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018'] .packaged-source-schedule .packaged-schedule-band + .packaged-schedule-band {
+	margin-top: 0;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018'] .packaged-source-schedule td {
+	padding: 1px 2px;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018'] .packaged-source-schedule font[size='1'] {
+	font-size: 12px;
+	line-height: 1.2;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018'] .packaged-source-schedule [data-package-total] {
+	background: #fff !important;
+}
+
+.return-workpaper[data-workpaper-code='1801v2018'] .packaged-source-schedule td > [data-workpaper-field] {
+	display: block;
+	margin-inline: 1px;
+	padding-inline: 2px;
+	border: 1px inset #aaa;
+}
+
+.packaged-schedule-field {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	gap: 2px 8px;
+}
+
+.packaged-schedule-extra .packaged-schedule-field {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+	font-size: 10px;
+}

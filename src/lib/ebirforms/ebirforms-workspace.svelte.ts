@@ -8,6 +8,7 @@ import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-field
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
+import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
 import { settings } from '$lib/settings.svelte';
@@ -297,7 +298,8 @@ class EbirformsWorkspace {
 		this.activeReturnId = id;
 		this.selectedForm = form;
 		this.formValues = getReturnAccess(record) === 'editable'
-			? { ...record.values, ...getManagedTaxpayerValues(form.code, this.profile, record.status, record.values) }
+			? { ...getWorkpaperDraftDefaults(form.code, record.values), ...record.values,
+				...getManagedTaxpayerValues(form.code, this.profile, record.status, record.values) }
 			: { ...record.values };
 		this.#openedValues = JSON.stringify(this.formValues);
 		this.finalFlag = record.finalFlag;

@@ -1,0 +1,1175 @@
+{
+	"2200A": {
+		"Schedule 1 — Removals and excise tax due": {
+			"title": "SCHEDULE 1 SUMMARY OF REMOVALS AND EXCISE TAX DUE ON ALCOHOL PRODUCTS CHARGEABLE AGAINST PAYMENT",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity",
+						"Calculated taxable basis"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200Av2020": {
+		"Schedule 1 — Removals and excise tax due": {
+			"title": "Schedule 1 - Summary of Removals and Excise Tax Due on Alcohol Products Chargeable Against Payment",
+			"source": "#Page2Content",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		},
+		"Schedule 1 — Additional fermented liquor": {
+			"title": "Schedule 1 - continuation",
+			"source": "#Page3Content",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200AN": {
+		"Schedule 1 — Automobile and non-essential goods removals": {
+			"title": "SCHEDULE 1 SUMMARY OF REMOVALS AND EXCISE TAX DUE ON AUTOMOBILES AND NON-ESSENTIAL PRODUCTS CHARGEABLE AGAINST PAYMENTS",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Types of Automobiles",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Net Manufacturer's/Importer's Price Bracket",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Tax Rate",
+					"fields": [
+						"Applicable rate (%)",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200ANv2018": {
+		"Schedule 1A — Automobile removals": {
+			"title": "Schedule 1A - Summary of Removals and Excise Tax Due on Automobiles Chargeable Against Payment",
+			"source": "#Page2 table:has([id=\"frm2200ANv2018:txtXG021Exempt1\"])",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Types of Automobiles",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Net Manufacturer's/Importer's Price Bracket",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Tax Rate",
+					"fields": [
+						"Applicable rate (%)",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		},
+		"Schedule 1B — Non-essential goods removals": {
+			"title": "Schedule 1B - Summary of Removals and Excise Tax Due on Non-Essential Goods Chargeable Against Payment",
+			"source": "#Page2 table:has([id=\"frm2200ANv2018:txtXG100Exempt1\"])",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Name of Item/Product",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Rate",
+					"fields": [
+						"Applicable rate (%)",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable units"
+					],
+					"group": "Number of Units"
+				},
+				{
+					"label": "Exempt/Underbond",
+					"fields": [
+						"Exempt or underbond selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable selling price or market value"
+					],
+					"group": "Total Selling Price/Market Value"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		},
+		"Schedule 1C — Consolidated excise tax due": {
+			"title": "Schedule 1C - TOTAL EXCISE TAX DUE – Automobiles and Non-Essential Goods (Sum of Schedule 1A and 1B) (To Part III, Item 16)",
+			"source": "#Page2 table:has([id=\"frm2200ANv2018:txtXG100Exempt1\"])",
+			"columns": [
+				{
+					"label": "Schedule 1C - TOTAL EXCISE TAX DUE – Automobiles and Non-Essential Goods (Sum of Schedule 1A and 1B) (To Part III, Item 16)",
+					"fields": [
+						"Total automobile and non-essential goods excise tax"
+					]
+				}
+			]
+		}
+	},
+	"2200Cv2018": {
+		"Schedule 1 — Cosmetic procedures performed": {
+			"title": "Schedule 1 - Summary of Cosmetic Procedures Performed",
+			"source": "#Part4to5",
+			"capacity": 10,
+			"columns": [
+				{
+					"label": "Exempt (A)",
+					"fields": [
+						"A Non-invasive procedures"
+					],
+					"group": "Cosmetic Procedures Performed – Non-Invasive"
+				},
+				{
+					"label": "Excisable (B)",
+					"fields": [
+						"B Excisable invasive procedures"
+					],
+					"group": "Cosmetic Procedures Performed – Invasive"
+				},
+				{
+					"label": "Non-Excisable (C)",
+					"fields": [
+						"C Non-excisable invasive procedures"
+					],
+					"group": "Cosmetic Procedures Performed – Invasive"
+				},
+				{
+					"label": "Net of VAT (D)",
+					"fields": [
+						"D Non-invasive receipts net of VAT"
+					],
+					"group": "Gross Receipts – Non-Invasive"
+				},
+				{
+					"label": "Excisable (Net of VAT and EXCISE) (E)",
+					"fields": [
+						"E Excisable receipts net of VAT and excise"
+					],
+					"group": "Gross Receipts – Invasive"
+				},
+				{
+					"label": "Excisable (VAT Exempt) (F)",
+					"fields": [
+						"F Excisable receipts exempt from VAT"
+					],
+					"group": "Gross Receipts – Invasive"
+				},
+				{
+					"label": "Non-Excisable (Net of VAT) (G)",
+					"fields": [
+						"G Non-excisable receipts net of VAT"
+					],
+					"group": "Gross Receipts – Invasive"
+				},
+				{
+					"label": "Excise Tax (H)",
+					"fields": [
+						"H Excise tax due"
+					],
+					"group": "Amount Collected"
+				},
+				{
+					"label": "VAT (I)",
+					"fields": [
+						"I VAT"
+					],
+					"group": "Amount Collected"
+				},
+				{
+					"label": "Total Amount Billed (J)",
+					"fields": [
+						"J Total amount billed"
+					],
+					"group": "Amount Collected"
+				}
+			]
+		}
+	},
+	"2200M": {
+		"Schedule 1 — Mineral removals": {
+			"title": "SCHEDULE 1: SUMMARY OF REMOVALS AND EXCISE TAX DUE ON MINERAL PRODUCTS CHARGEABLE AGAINST PAYMENTS",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Place of Removal",
+					"fields": [
+						"Place of removal for this product"
+					]
+				},
+				{
+					"label": "Taxable (A)",
+					"fields": [
+						"A Taxable volume"
+					],
+					"group": "Volume of Mineral Removed"
+				},
+				{
+					"label": "Exempt (B)",
+					"fields": [
+						"B Exempt volume"
+					],
+					"group": "Volume of Mineral Removed"
+				},
+				{
+					"label": "Taxable (C)",
+					"fields": [
+						"C Provisional taxable market value"
+					],
+					"group": "Provisional – Actual/Fair Market Value"
+				},
+				{
+					"label": "Exempt (D)",
+					"fields": [
+						"D Provisional exempt market value"
+					],
+					"group": "Provisional – Actual/Fair Market Value"
+				},
+				{
+					"label": "Tax Rate (E)",
+					"fields": [
+						"E Applicable rate",
+						"Applicable rate override"
+					],
+					"group": "Provisional"
+				},
+				{
+					"label": "Tax Due (F)",
+					"fields": [
+						"F Tax due on provisional value"
+					],
+					"group": "Provisional"
+				},
+				{
+					"label": "Taxable (G)",
+					"fields": [
+						"G Final taxable market value"
+					],
+					"group": "Final – Actual/Fair Market Value"
+				},
+				{
+					"label": "Exempt (H)",
+					"fields": [
+						"H Final exempt market value"
+					],
+					"group": "Final – Actual/Fair Market Value"
+				},
+				{
+					"label": "Tax Rate (I)",
+					"fields": [
+						"I Rate on final value (%)"
+					],
+					"group": "Final"
+				},
+				{
+					"label": "Tax Due (J)",
+					"fields": [
+						"J Tax due on final value"
+					],
+					"group": "Final"
+				},
+				{
+					"label": "Tax Due Adjustment per Final Value (K)",
+					"fields": [
+						"K Adjustment per final value"
+					]
+				},
+				{
+					"label": "Total Tax Due (L) = (F + J + K)",
+					"fields": [
+						"L Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200Mv2018": {
+		"Schedule 1 — Mineral removals": {
+			"title": "Schedule 1 - Summary of Removals and Excise Tax Due on Mineral Products Chargeable Againts Payment",
+			"source": "#schedule1, #sched1TableCont",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Place of Removal",
+					"fields": [
+						"Place of removal for this product"
+					]
+				},
+				{
+					"label": "Taxable (A)",
+					"fields": [
+						"A Taxable volume"
+					],
+					"group": "Volume of Mineral Removed/Imported (MT)"
+				},
+				{
+					"label": "Exempt (B)",
+					"fields": [
+						"B Exempt volume"
+					],
+					"group": "Volume of Mineral Removed/Imported (MT)"
+				},
+				{
+					"label": "Taxable (C)",
+					"fields": [
+						"C Locally extracted taxable market value"
+					],
+					"group": "Locally Extracted – Actual/Fair Market Value"
+				},
+				{
+					"label": "Exempt (D)",
+					"fields": [
+						"D Locally extracted exempt market value"
+					],
+					"group": "Locally Extracted – Actual/Fair Market Value"
+				},
+				{
+					"label": "Tax Rate (E)",
+					"fields": [
+						"E Applicable rate",
+						"Applicable rate override"
+					],
+					"group": "Locally Extracted"
+				},
+				{
+					"label": "Tax Due (F)",
+					"fields": [
+						"F Tax due on locally extracted minerals"
+					],
+					"group": "Locally Extracted"
+				},
+				{
+					"label": "Taxable (G)",
+					"fields": [
+						"G BOC taxable value net of excise and VAT"
+					],
+					"group": "Imported – Value Used by BOC in Determining Tariff and Customs Duties, Net of Excise Tax and VAT"
+				},
+				{
+					"label": "Exempt (H)",
+					"fields": [
+						"H BOC exempt value net of excise and VAT"
+					],
+					"group": "Imported – Value Used by BOC in Determining Tariff and Customs Duties, Net of Excise Tax and VAT"
+				},
+				{
+					"label": "Tax Rate (I)",
+					"fields": [
+						"I Rate on BOC value (%)"
+					],
+					"group": "Imported"
+				},
+				{
+					"label": "Tax Due (J)",
+					"fields": [
+						"J Tax due on BOC value"
+					],
+					"group": "Imported"
+				},
+				{
+					"label": "Tax Due Adjustment per Final Value (K)",
+					"fields": [
+						"K Adjustment per final value"
+					]
+				},
+				{
+					"label": "Total Tax Due",
+					"fields": [
+						"L Excise tax due"
+					]
+				}
+			],
+			"bands": [
+				[
+					0,
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					7,
+					8
+				],
+				[
+					0,
+					1,
+					9,
+					10,
+					11,
+					12,
+					13,
+					14
+				]
+			],
+			"bandTitles": [
+				"Schedule 1 - Summary of Removals and Excise Tax Due on Mineral Products Chargeable Againts Payment",
+				"Schedule 1 - Continuation"
+			],
+			"bandSources": [
+				"#schedule1",
+				"#sched1TableCont"
+			]
+		}
+	},
+	"2200P": {
+		"Schedule 1 — Petroleum removals": {
+			"title": "SCHEDULE 1 SUMMARY OF REMOVALS AND EXCISE TAX DUE ON PETROLEUM PRODUCTS CHARGEABLE AGAINST PAYMENTS",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Rate",
+					"fields": [
+						"Applicable rate per unit",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Place of Removal",
+					"fields": [
+						"Place of removal for this product"
+					]
+				},
+				{
+					"label": "Locally Manufactured/Produced",
+					"fields": [
+						"Locally manufactured or produced"
+					],
+					"group": "Taxable"
+				},
+				{
+					"label": "Imported",
+					"fields": [
+						"Imported"
+					],
+					"group": "Taxable"
+				},
+				{
+					"label": "Total Taxable Removals",
+					"fields": [
+						"Total taxable removals"
+					]
+				},
+				{
+					"label": "Tax-Paid Imported Stocks",
+					"fields": [
+						"Tax-paid imported stocks"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Underbond",
+					"fields": [
+						"Underbond"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Exports",
+					"fields": [
+						"Exports"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Others (Under Special Law or International Agreement)",
+					"fields": [
+						"Other tax-free or exempt removals"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Total Tax-Paid/Exempt/Conditional Tax-Free Removals",
+					"fields": [
+						"Total tax-paid, exempt, or conditional tax-free removals"
+					]
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200Pv2020": {
+		"Schedule 1 — Petroleum removals": {
+			"title": "Schedule 1 - Summary of Removals and Excise Tax Due on Petroleum Products Chargeable Againts Payment",
+			"source": "[id=\"frm2200P:sched1Table\"]",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Rate",
+					"fields": [
+						"Applicable rate per unit",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Place of Removal",
+					"fields": [
+						"Place of removal for this product"
+					]
+				},
+				{
+					"label": "Locally Manufactured/Produced",
+					"fields": [
+						"Locally manufactured or produced"
+					],
+					"group": "Taxable"
+				},
+				{
+					"label": "Imported",
+					"fields": [
+						"Imported"
+					],
+					"group": "Taxable"
+				},
+				{
+					"label": "Total Taxable Removals",
+					"fields": [
+						"Total taxable removals"
+					]
+				},
+				{
+					"label": "Tax-Paid Imported Stocks",
+					"fields": [
+						"Tax-paid imported stocks"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Underbond",
+					"fields": [
+						"Underbond"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Exports",
+					"fields": [
+						"Exports"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Others (Under Special Law or International Agreement)",
+					"fields": [
+						"Other tax-free or exempt removals"
+					],
+					"group": "Tax-Paid/Exempt/Conditional Tax Free"
+				},
+				{
+					"label": "Total Tax-Paid/Exempt/Conditional Tax-Free Removals",
+					"fields": [
+						"Total tax-paid, exempt, or conditional tax-free removals"
+					]
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200S": {
+		"Schedule 1 — Removals of sweetened beverages": {
+			"title": "SCHEDULE 1 SUMMARY OF REMOVALS AND EXCISE TAX DUE ON SWEETENED BEVERAGES CHARGEABLE AGAINST PAYMENT",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate per litre",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Sales Value (in Peso)",
+					"fields": [
+						"Sales value"
+					]
+				},
+				{
+					"label": "Volume of Removals",
+					"fields": [
+						"Volume removed in litres"
+					]
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200T": {
+		"Schedule 1 — Removals and excise tax due": {
+			"title": "SCHEDULE 1 SUMMARY OF REMOVALS AND EXCISE TAX DUE ON TOBACCO PRODUCTS CHARGEABLE AGAINST PAYMENT",
+			"source": "#modalSched1",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	},
+	"2200Tv2020": {
+		"Schedule 1 — Removals and excise tax due": {
+			"title": "Schedule 1 - Summary of Removals and Excise Tax Due on Tobacco Products Chargeable Against Payment",
+			"source": "#Page2Content",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		},
+		"Schedule 1 — Vapor products and inspection fees": {
+			"title": "Schedule 1 - continuation",
+			"source": "#Page3Content",
+			"columns": [
+				{
+					"label": "ATC",
+					"fields": [
+						"ATC",
+						"Specify the other code"
+					]
+				},
+				{
+					"label": "Description",
+					"fields": [
+						"Product description",
+						"Specify the other product"
+					],
+					"width": 2.5
+				},
+				{
+					"label": "Tax Bracket/ Unit of Measure",
+					"fields": [
+						"Unit of measure or price bracket",
+						"Specify the other unit or price bracket"
+					],
+					"width": 1.4
+				},
+				{
+					"label": "Applicable Tax Rate",
+					"fields": [
+						"Applicable rate",
+						"Applicable rate override"
+					]
+				},
+				{
+					"label": "Export/Exempt",
+					"fields": [
+						"Export or exempt value",
+						"Export or exempt quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Taxable",
+					"fields": [
+						"Taxable value",
+						"Taxable quantity"
+					],
+					"group": "Tax Base (Value/Volume of Removal)"
+				},
+				{
+					"label": "Basic Excise Tax Due",
+					"fields": [
+						"Excise tax due"
+					]
+				}
+			]
+		}
+	}
+}
