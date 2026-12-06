@@ -1,4 +1,4 @@
-// Tax types selectable for Form 0605.
+// Selector order determines the numbered TaxTypeCode controls in the 0605 payload.
 const taxTypes = [
 	['CG', 'Capital Gains Tax – Real Property'],
 	['CS', 'Capital Gains Tax – Stocks'],
@@ -38,7 +38,8 @@ const taxTypes = [
 	['XS', 'Excise Tax – Specific'],
 	['XT', 'Excise Tax – Tobacco'],
 	['XV', 'Excise Tax – Ad Valorem'],
-	['XC', 'Excise Tax – Services on Invasive Cosmetic Procedures']
+	['XC', 'Excise Tax – Services on Invasive Cosmetic Procedures'],
+	['MA', 'Micro Taxpayer Abatement']
 ];
 
 export const taxTypeOptions = taxTypes.map(([code, name]) => ({ value: code, label: code, secondary: name }));

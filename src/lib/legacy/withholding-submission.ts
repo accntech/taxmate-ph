@@ -9,16 +9,8 @@ type Values = Record<string, string>;
 type WireValue = string | boolean;
 type Payload = { xml: string; returnPeriod: string; formCode: string };
 
-const form0605Atcs = [
-	'FP010 FP020 FP030 FP040 FP042 FP050 FP051 FP060 FP070 FP071 FP090 FP100 FP110 FP120 FP130 FP140 FP141 FP150 FP160 FP170 FP180 FP190 FP930',
-	'II011 II012 II013 MC010 MC020 MC030 MC031 MC040 MC050 MC060 MC090 MC180 MC190 MC200 MC210 MC220 MC230 MC240 VM160',
-	'XA010 XA020 XA031 XA032 XA033 XA040 XA051 XA052 XA053 XA061 XA062 XA070 XA080 XA090',
-	'XB010 XB020 XB030 XB040 XB050 XB060 XB070 XB080 XB090 XB100 XC010',
-	'XG020 XG030 XG040 XG050 XG060 XG070 XG080 XG090 XG100 XG110 XG120',
-	'XM010 XM020 XM030 XM040 XM050 XM051 XP010 XP020 XP030 XP040 XP060 XP070 XP080 XP090 XP100 XP110 XP120 XP130 XP131 XP140 XP150 XP160 XP170 XP180 XP190',
-	'XT010 XT020 XT030 XT040 XT050 XT060 XT070 XT080 XT090 XT100 XT110 XT120 XT130 DS010 IC080',
-	'PT010 PT040 PT041 PT060 PT070 PT090 PT140 PT150 PT160 PT170 PT180 PT105 PT101 PT102 PT103 PT104 PT113 PT114 PT115 PT120 PT130 PT132 EXB10 WV110'
-].join(' ').split(' ');
+// The package numbers these selector controls in catalog order.
+const form0605Atcs = getWithholdingAtcs('0605').map(record => record.code);
 
 const interestAndCompensationRadios: Readonly<Record<string, string>> = {
 	AmendedRtn: 'optAmend', j_id217: 'optAmend', TaxWithheld: 'optWithheld',
@@ -165,8 +157,7 @@ export function serializeWithholdingSubmission(
 		assign('txtAddress', joinRegisteredLines([field('txtAddress'), field('txtAddress2')]));
 		sourceRecords.txtATCCode = field('txtATCCode');
 		sourceRecords.txtTaxTypeCode = field('txtTaxTypeCode');
-		const taxTypes = taxTypeOptions.slice(0, 37); // Original taxTypeCodeCount.
-		if (field('txtTaxTypeCode') && !taxTypes.some(({ value }) => value === field('txtTaxTypeCode'))) {
+		if (field('txtTaxTypeCode') && !taxTypeOptions.some(({ value }) => value === field('txtTaxTypeCode'))) {
 			throw new Error('Choose a 0605 tax type present in the installer selector.');
 		}
 		if (field('txtATCCode') && !form0605Atcs.includes(field('txtATCCode'))) {
@@ -174,7 +165,7 @@ export function serializeWithholdingSubmission(
 		}
 		generated['@tbllistAtcCode'] = form0605Atcs.map((atc, index) =>
 			[`AtcCode${index + 1}`, atc === field('txtATCCode')]);
-		generated['@tbllistTaxTypeCode'] = taxTypes.map(({ value }, index) =>
+		generated['@tbllistTaxTypeCode'] = taxTypeOptions.map(({ value }, index) =>
 			[`TaxTypeCode${index + 1}`, value === field('txtTaxTypeCode')]);
 		returnPeriod = date.month + date.day + date.year + timestamp(now);
 		radioSource = name => {

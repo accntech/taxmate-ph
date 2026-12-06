@@ -91,6 +91,12 @@ describe("packaged withholding arithmetic", () => {
     expect(valid["frm0605:txtTaxTypeCode"]).toBeUndefined();
   });
 
+  it.each(["MC350", "MC351"])("accepts Form 0605 abatement ATC %s with tax type MA", (atc) => {
+    const errors = validateWithholding("0605", { "frm0605:txtATCCode": atc, "frm0605:txtTaxTypeCode": "MA" });
+    expect(errors["frm0605:txtATCCode"]).toBeUndefined();
+    expect(errors["frm0605:txtTaxTypeCode"]).toBeUndefined();
+  });
+
   it.each(["0619E", "0619F"])("limits the %s due date by year", (code) => {
     const now = new Date("2026-12-05T16:00:00Z");
     const id = getWithholdingDefinition(code)!.prefix + "dueDate";

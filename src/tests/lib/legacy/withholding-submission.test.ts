@@ -53,6 +53,16 @@ describe('withholding installer payloads', () => {
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex')).toBe(sha256);
 	});
 
+	it.each([['MC350', 143], ['MC351', 144]] as const)('encodes 0605 abatement ATC %s and MA at their packaged positions', (atc, index) => {
+		const result = serializeWithholdingSubmission('0605', {
+			'frm0605:txtATCCode': atc, 'frm0605:txtTaxTypeCode': 'MA'
+		});
+		expect(result?.xml).toContain(record('txtATCCode', atc));
+		expect(result?.xml).toContain(record('txtTaxTypeCode', 'MA'));
+		expect(result?.xml).toContain(record('AtcCode' + index, true));
+		expect(result?.xml).toContain(record('TaxTypeCode40', true));
+	});
+
 	it('uses split dates and a Manila timestamp for a fresh 0605', () => {
 		const result = serializeWithholdingSubmission('0605', {
 			'frm0605:date': '2025-12-31', 'frm0605:dueDate': '2026-01-20',

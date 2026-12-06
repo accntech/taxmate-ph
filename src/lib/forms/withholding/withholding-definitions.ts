@@ -5447,6 +5447,20 @@ export const withholdingAtcRecords: readonly {
     category: "",
   },
   {
+    form: "0605",
+    code: "MC350",
+    description: "ONE-TIME ABATEMENT OF TAXES AND/OR PENALTIES FOR MICRO TAXPAYERS (INDIVIDUAL)",
+    rate: "",
+    category: "",
+  },
+  {
+    form: "0605",
+    code: "MC351",
+    description: "ONE-TIME ABATEMENT OF TAXES AND/OR PENALTIES FOR MICRO TAXPAYERS (CORPORATION)",
+    rate: "",
+    category: "",
+  },
+  {
     form: "1601FQ",
     code: "WI202",
     description:
