@@ -425,7 +425,7 @@ test('monthly VAT sends the calculated eBIRForms payload through the existing fi
 			formCode: '2550M',
 			mode: 'legacy_sftp',
 			history: { amended: true, amountDue: '1000.00' },
-			rdoFilename: '00123456700008-2550M-102026.xml',
+			rdoFilename: '00123456300008-2550M-102026.xml',
 			rdoXml: expect.stringMatching(/<div>frm2550m:txtTax26=1,?000\.00frm2550m:txtTax26=<\/div>/)
 		}
 	});
@@ -532,7 +532,7 @@ for (const { code, suffix, total, values } of stockSubmissionCases) {
 		await expect.poll(() => page.evaluate(() => Reflect.get(window, 'stockSubmission'))).toMatchObject({
 			request: {
 				formCode: code, mode: 'legacy_sftp', history: { amountDue: '600.00' },
-				rdoFilename: `00123456700008-${code}-06302025${suffix}.xml`,
+				rdoFilename: `00123456300008-${code}-06302025${suffix}.xml`,
 				rdoXml: expect.stringContaining(`<div>${total}=600.00${total}=</div>`)
 			}
 		});

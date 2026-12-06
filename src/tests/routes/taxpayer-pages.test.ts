@@ -14,8 +14,8 @@ describe('taxpayer list navigation', () => {
 	});
 	it('offers editing and forms for the saved taxpayer', () => {
 		const { body } = render(TaxpayerList);
-		expect(body).toContain('href="/ebirforms/taxpayers/1234567890000/edit"');
-		expect(body).toContain('href="/ebirforms/taxpayers/1234567890000/forms"');
+		expect(body).toContain('href="/ebirforms/taxpayers/1234567880000/edit"');
+		expect(body).toContain('href="/ebirforms/taxpayers/1234567880000/forms"');
 	});
 });
 

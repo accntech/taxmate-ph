@@ -53,6 +53,23 @@ it('preserves 1701 eligibility amounts through draft save and reopen', async () 
  expect(workspace.currentReturnStatus).toBe('Draft');
 });
 
+it.each([
+ ['1701A', 'frm1701A:txt47A', 'frm1701A:txt53A', {
+  'frm1701A:optTaxType': 'S', 'frm1701A:optATC': 'II015'
+ }],
+ ['1701MS', 'frm1701MS:txtSalesRevenuesFeesANo19a', 'frm1701MS:txtSalesRevenuesFeesANo19a', {
+  'frm1701MS:sourceOfIncomeTaxpayer': '1', 'frm1701MS:txtTaxpayerNo12a': '3'
+ }]
+] as const)('preserves pre-rounding eligibility amounts through %s draft save and reopen', async (code, sales, errorField, elections) => {
+ const id = workspace.createReturn(initialProfile.id, code)!;
+ workspace.updateFormValues({ ...elections, [sales]: '3000000.49' });
+ expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+ expect(workspace.openReturn(id)).toBe(true);
+ expect(workspace.formValues[sales]).toBe('3000000.49');
+ expect(await workspace.markFinalCopy()).toBe(false);
+ expect(workspace.validationErrors[errorField]).toMatch(/3,000,000/);
+});
+
 it('keeps exact-boundary 1701 eligibility stable when validating twice and rounds the filing XML', () => {
  workspace.profiles = [{
   ...initialProfile, address: '123 Example Street', zipCode: '1000',

@@ -17,7 +17,7 @@ async function printForm(page: Page, code: string, paper = 'long', hostile = fal
 		const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
 		const reports = await import(`${base}/printing/return-report.ts`);
 		const values = code === '1601EQ' ? {} : rules.createWithholdingValues(code, {
-			tin1: '001', tin2: '234', tin3: '567', branchCode: '0008', rdoCode: '040',
+			tin1: '001', tin2: '234', tin3: '563', branchCode: '0008', rdoCode: '040',
 			taxpayerName: name, lineOfBusiness: 'PROFESSIONAL SERVICES', taxpayerClassification: 'I', address: '123 TEST STREET', address2: '',
 			zipCode: '1000', contactNumber: '09171234567', category: 'P', email: 'test@example.com'
 		});

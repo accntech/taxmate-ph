@@ -1,5 +1,24 @@
 import { expect, it } from 'vitest';
-import { calculateReturn, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues } from '$lib/forms/form-runtime';
+import { getFormDefinition, listForms } from '$lib/forms';
+import { calculateReturn, createInitialFormValues, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
+
+it.each(listForms().map(form => form.code))('validates the primary taxpayer TIN on saved %s returns', (code) => {
+ const profile = {
+  id: '12345678800000', tin1: '123', tin2: '456', tin3: '788', branchCode: '00000',
+  rdoCode: '040', taxpayerName: 'Example taxpayer', address: 'Example St.', address2: '',
+  zipCode: '1000', contactNumber: '09171234567', category: 'P', email: 'example@example.com'
+ };
+ const values = createInitialFormValues(profile, code);
+ const fields = getFormDefinition(code)!.fields;
+ const tinIds = [1, 2, 3].map(part => fields.find(field => field.profileKey === 'tin' + part ||
+  new RegExp(':txtTIN' + part + '$', 'i').test(field.id))!.id);
+ expect(tinIds.map(id => values[id])).toEqual(['123', '456', '788']);
+ expect(validateReturnValues(code, values)[tinIds[0]]).toBeUndefined();
+ for (const invalidTin of [['123', '456', '789'], ['222', '222', '222'], ['999', '999', '999'], ['000', '000', '000']]) {
+  const restored = { ...values, ...Object.fromEntries(tinIds.map((id, index) => [id, invalidTin[index]])) };
+  expect(validateReturnValues(code, restored)[tinIds[0]]).toBeTruthy();
+ }
+});
 it('does not misrepresent annual remittances as an amount due', () => {
  expect(getReturnAmount('1604C', { 'frm1604c:txtSched1Total': '10000.00' })).toBeUndefined();
  expect(getReturnAmount('0619E', { 'frm0619E:txtTax18': '8300.00' })).toBe('8300.00');

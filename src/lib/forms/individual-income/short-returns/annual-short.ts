@@ -1,6 +1,6 @@
 import { msSpecialDeductionId, msSpecialDeductionIndices } from './annual-1701ms-special-deductions';
 import { incomeIncludesSpouse } from '../profile-fields';
-import { currencyInputError, roundWholePeso } from '$lib/components/ui/currency-input/currency';
+import { currencyInputError, normalizeCurrencyInput, roundWholePeso } from '$lib/components/ui/currency-input/currency';
 import { annual1701ABaseDetailFields, annual1701ADetailAmount, annual1701ADetailFields, annual1701ADetailRows, annual1701AVisibleDetailRows } from './annual-1701a-income-detail';
 import { has1701MSOverpayment, is1701MSOverpaymentSelected, overpaymentOptions1701MS, validate1701MSOverpayment } from './form-1701ms-overpayment';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
@@ -21,6 +21,8 @@ const number = (value = '') => Number(value.replaceAll(',', '').replace(/%$/, ''
 const isChecked = (value: string) => ['Y', '1', 'true', 'on'].includes(value);
 const regularMsAtc: Record<string, string> = { '1': 'II012', '2': 'II013', '3': 'II014' };
 const eightPercentMsAtc: Record<string, string> = { '1': 'II015', '2': 'II016', '3': 'II017' };
+const eightPercentLimitCents = 300_000_000;
+const cents = (value = '') => Math.round(Number(normalizeCurrencyInput(value, true)) * 100);
 const annual1701ACreditDependencies: Record<string, readonly string[] | undefined> = {
 	'frm1701A:optAmendedReturn': ['frm1701A:txt61A', 'frm1701A:txt61B'],
 	'frm1701A:optForeignTaxCredits': ['frm1701A:txtForeignTaxNumber', 'frm1701A:txt62A'],
@@ -30,6 +32,11 @@ const annual1701ACreditDependencies: Record<string, readonly string[] | undefine
 export function annual1701ARateForAtc(atc: string | undefined): 'G' | 'E' | undefined {
 	if (atc === 'II012' || atc === 'II014') return 'G';
 	if (atc === 'II015' || atc === 'II017') return 'E';
+}
+
+export function isShortAnnualEligibilityInput(code: string, id: string): boolean {
+	if (code === '1701A') return /^frm1701A:(?:txt(?:47|48|50|51)[AB]|txtmodalPartIVB_\d+C[23])$/.test(id);
+	return code === '1701MS' && /^frm1701MS:txt(?:SalesRevenuesFeesANo19|OtherNonOperatingIncomeNo20)[ab]$/.test(id);
 }
 
 export function annual1701AAtcOptions(taxpayerType: string | undefined): readonly string[] {
@@ -299,7 +306,7 @@ export function calculate1701MS(values: Values): Values {
 	return next;
 }
 
-export function validate1701A(values: Values): Values {
+export function validate1701A(values: Values, sourceValues = values): Values {
 	const errors: Values = {};
 	const field = (item: string) => key('1701A', item);
 	const value = (item: string) => values[field(item)]?.trim() ?? '';
@@ -323,6 +330,7 @@ export function validate1701A(values: Values): Values {
 		}
 	}
 	const computed = calculate1701A(values);
+	const detailRows = annual1701ADetailRows('51', sourceValues);
 	for (const person of joint ? ['A', 'B'] : ['A']) {
 		const atcId = person === 'A' ? 'optATC' : 'optSpouseATC';
 		const atc = value(atcId);
@@ -332,7 +340,15 @@ export function validate1701A(values: Values): Values {
 				? 'Select an ATC that matches the taxpayer type.'
 				: 'Select a valid ATC.';
 		}
-		if (rate === 'E' && number(computed[field('txt53' + person)]) > 3000000) errors[field('txt53' + person)] = 'Income above ₱3,000,000 is ineligible for the 8% rate.';
+		if (rate === 'E') {
+			const filer = person === 'A' ? 'taxpayer' : 'spouse';
+			const otherIncome = detailRows.length
+				? detailRows.reduce((total, row) => total + cents(row[filer]), 0)
+				: cents(sourceValues[field('txt51' + person)]);
+			const income = cents(sourceValues[field('txt47' + person)]) - cents(sourceValues[field('txt48' + person)])
+				+ cents(sourceValues[field('txt50' + person)]) + otherIncome;
+			if (income > eightPercentLimitCents) errors[field('txt53' + person)] = 'Income above ₱3,000,000 is ineligible for the 8% rate.';
+		}
 		if (rate === 'E' && (number(value('txt54' + person)) < 0 || number(value('txt54' + person)) > 250000)) errors[field('txt54' + person)] = 'Enter an amount between zero and ₱250,000.';
 		const installment = 'txt23' + person;
 		const deferred = number(value(installment));
@@ -348,6 +364,10 @@ export function validate1701A(values: Values): Values {
 			for (const person of active) {
 				const amountError = currencyInputError(row[person]);
 				if (amountError) errors[fields[person]] = amountError;
+				else if (item === '51') {
+					const source = sourceValues[fields[person]] ?? row[person];
+					if (/\.\d{3,}$/.test(source.trim())) errors[fields[person]] = 'Enter an amount with up to two decimal places.';
+				}
 			}
 			const hasDescription = !!row.description.trim();
 			const hasPositiveAmount = active.some(person => annual1701ADetailAmount(row[person]) > 0);
@@ -363,7 +383,7 @@ export function validate1701A(values: Values): Values {
 	return errors;
 }
 
-export function validate1701MS(values: Values): Values {
+export function validate1701MS(values: Values, sourceValues = values): Values {
 	const errors: Values = {};
 	const field = (item: string) => key('1701MS', item);
 	const value = (item: string) => values[field(item)]?.trim() ?? '';
@@ -398,7 +418,9 @@ export function validate1701MS(values: Values): Values {
 		if (source && !msHasBusiness(source) && !(spouse && source === '4')) errors[sourceField] = 'Select a valid income source.';
 		if (!rate && msHasBusiness(source) && values[regimeField]) errors[regimeField] = 'Select a valid tax regime.';
 		if (rate === '2' && !annual1701MSFilerReady(values, spouse)) errors[method] = 'Select the method of deduction.';
-		if (rate === '3' && number(computed[field('txtTotalIncomeNo21' + person)]) > 3000000) {
+		const eightPercentIncome = cents(sourceValues[field('txtSalesRevenuesFeesANo19' + person)])
+			+ cents(sourceValues[field('txtOtherNonOperatingIncomeNo20' + person)]);
+		if (rate === '3' && eightPercentIncome > eightPercentLimitCents) {
 			errors[field('txtSalesRevenuesFeesANo19' + person)] = 'Income above ₱3,000,000 is ineligible for the 8% rate.';
 		}
 		if (rate === '4' || rate === '5') {

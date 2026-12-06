@@ -52,7 +52,7 @@ describe('TIN checks from the packaged Validate handlers', () => {
 		expect(errors).toHaveProperty(base + '1', expect.stringMatching(/check digit/));
 	});
 
-	it('skips checksums for an inactive spouse and for the main taxpayer in the return', () => {
+	it('checks the main taxpayer without checking the inactive spouse', () => {
 		const base = 'frm1701q:txtSpouseTIN';
 		const errors = validateReturnValues('1701Qv2018', {
 			'income:useSavedSpouse': 'N',
@@ -60,6 +60,6 @@ describe('TIN checks from the packaged Validate handlers', () => {
 			...tinParts('frm1701q:txtTIN', '001234564'),
 		});
 		expect(errors).not.toHaveProperty(base + '1');
-		expect(errors).not.toHaveProperty('frm1701q:txtTIN1');
+		expect(errors).toHaveProperty('frm1701q:txtTIN1', expect.stringMatching(/check digit/));
 	});
 });

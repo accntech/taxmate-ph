@@ -9,6 +9,8 @@ import { calculate1601EQ, validate1601EQ } from './withholding/form-1601-eq/form
 import { create1601EQValues, form1601EQProfileValues } from './withholding/form-1601-eq/form-1601-eq-values';
 import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding/withholding-definitions';
 import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding/withholding-rules';
+import { getFormDefinition } from './index';
+import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
 
 export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ'): Record<string, string> {
 	const income = getIndividualIncomeForm(code);
@@ -54,6 +56,17 @@ export function getReturnExportValues(code: string, values: Record<string, strin
 }
 
 export function validateReturnValues(code: string, values: Record<string, string>): Record<string, string> {
+ const errors = validateFormValues(code, values);
+ const fields = getFormDefinition(code)?.fields;
+ const tinFields = ['tin1', 'tin2', 'tin3'].map(key => fields?.find(field => field.profileKey === key)?.id);
+ const tin = tinFields.map(id => id ? values[id]?.trim() ?? '' : '');
+ if (tinFields[0] && tin.every(part => /^\d{3}$/.test(part)) && !hasValidLegacyTinChecksum(tin.join(''))) {
+  errors[tinFields[0]] ??= 'Check the nine-digit TIN. Its check digit is invalid.';
+ }
+ return errors;
+}
+
+function validateFormValues(code: string, values: Record<string, string>): Record<string, string> {
  if (code === '1601EQ') return validate1601EQ(values);
  const income = getIndividualIncomeForm(code);
  if (income) return validateIndividualIncome(income, values);

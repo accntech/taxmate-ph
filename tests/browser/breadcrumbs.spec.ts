@@ -10,7 +10,7 @@ test('return breadcrumbs navigate through the taxpayer hierarchy', async ({ page
  await expect(nav).not.toContainText('TaxMate');
  await expect(nav.locator('[aria-current="page"]')).toHaveText('Tax Returns');
  const taxpayer = nav.locator(`a[href="/ebirforms/taxpayers/${taxpayerId}"]`);
- await expect(taxpayer).toHaveText('001-234-567-0008');
+ await expect(taxpayer).toHaveText('001-234-563-0008');
  await expect(nav).not.toContainText('Example Services Corporation');
  await page.screenshot({ path: testInfo.outputPath('tax-returns-breadcrumbs.png') });
  await taxpayer.click();

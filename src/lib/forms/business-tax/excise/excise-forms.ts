@@ -4,7 +4,7 @@ import {
 import { exciseLocationFields } from './excise-locations';
 import { makeExciseSchedules, type ExciseScheduleKind } from './excise-schedules';
 import { moneyValue, type BusinessTaxDefinition, type BusinessTaxField, type Values } from '../types';
-import { calculation, validDate, vatPaymentDetails } from '../vat/vat-fields';
+import { calculation, todayInManila, validDate, vatPaymentDetails } from '../vat/vat-fields';
 
 type ExciseRevision = {
 	code: string;
@@ -33,6 +33,15 @@ const revisions: ExciseRevision[] = [
 	{ code: '2200T', formNumber: '2200-T', revision: 'April 2014 (ENCS)', product: 'Tobacco Products', schedule: 'tobacco', firstTaxItem: 18, identity: 'legacy-business', payPenaltiesChoice: true },
 	{ code: '2200Tv2020', formNumber: '2200-T', revision: 'January 2020 (ENCS)', product: 'Tobacco, Heated Tobacco and Vapor Products', schedule: 'tobacco', firstTaxItem: 16, identity: 'revised', paymentDetails: true },
 ];
+
+const earliestReturnDates: Record<string, string> = {
+	'2200Av2020': '2020-01-01',
+	'2200ANv2018': '2018-01-01',
+	'2200Cv2018': '2018-01-01',
+	'2200Mv2018': '2018-01-01',
+	'2200Pv2020': '2020-01-01',
+	'2200Tv2020': '1904-01-01'
+};
 
 type FieldId = (name: string) => string;
 
@@ -177,9 +186,17 @@ function exciseForm(revision: ExciseRevision): BusinessTaxDefinition {
 	function validate(values: Values): Values {
 		const errors = schedules.validate(values);
 		const date = values[filingDate] ?? '';
+		const firstDate = earliestReturnDates[code] ?? '1900-01-01';
 		if (!validDate(date)) errors[filingDate] = 'Enter a valid return date.';
+		else if (date < firstDate) errors[filingDate] = `Enter a return date on or after ${firstDate}.`;
+		else if (date > todayInManila()) errors[filingDate] = 'Enter a return date on or before today.';
 		if (currentPayment(values) && !schedules.hasEntries(values)) {
 			errors[manner] = 'Add the applicable entries in Schedule 1 for payment on actual removal or service.';
+		}
+		if (values[manner] === 'deposit' && moneyValue(values[summary.deposit]) <= 0) {
+			errors[summary.deposit] = 'Enter a positive advance deposit.';
+		} else if (code === '2200Av2020' && values[manner] && moneyValue(values[summary.carry]) > 0) {
+			errors[summary.deposit] = 'Enter a payment or deposit that covers the amount still payable.';
 		}
 		return errors;
 	}

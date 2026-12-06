@@ -82,7 +82,7 @@ test('the formatted filer TIN stays on one line at 390 and 320 pixels', async ({
 	const tin = page.locator('.business-tax-paper [data-profile-key="tin"] dd').first();
 	for (const width of [390, 320]) {
 		await page.setViewportSize({ width, height: 844 });
-		await expect(tin).toContainText('001-234-567-00008');
+		await expect(tin).toContainText('001-234-563-00008');
 		const geometry = await tin.evaluate(element => {
 			const range = document.createRange();
 			range.selectNodeContents(element);

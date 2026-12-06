@@ -285,8 +285,8 @@ test('submits 0619E directly with its installer filename and payload', async ({ 
  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testSubmissionArgs'))).toMatchObject({
   request: {
    formCode: '0619E', mode: 'legacy_sftp', fetchDispatcher: true,
-   returnFilename: '00123456700008-0619E-202601.xml',
-   rdoFilename: '00123456700008-0619E-012026.xml',
+   returnFilename: '00123456300008-0619E-202601.xml',
+   rdoFilename: '00123456300008-0619E-012026.xml',
    rdoXml: expect.stringContaining('<div>frm0619E:optAmend:N=truefrm0619E:optAmend:N=</div>')
   }
  });

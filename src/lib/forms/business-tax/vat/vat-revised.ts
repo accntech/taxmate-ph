@@ -309,6 +309,12 @@ function validate(values: Values): Values {
 	}
 	const from = values[periodFrom];
 	const to = values[periodTo];
+	for (const i of rowIndices(values, countKey('3'))) {
+		const income = values['txtIncomePayment3' + i];
+		const creditId = 'txtTotalTaxWithHeld3' + i;
+		if (income?.trim() && moneyValue(income) === 0 && moneyValue(values[creditId]) > 0)
+			errors[creditId] = 'Enter the income payment that supports this withholding credit.';
+	}
 	for (const [section, startBase, endBase] of [['3', 'txtDateCovered3', 'txtDateCovered3To'], ['4', 'txtDate4', 'txtDate4To']]) {
 		for (const i of rowIndices(values, countKey(section))) {
 			const start = values[startBase + i];

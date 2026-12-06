@@ -60,7 +60,7 @@
 {/snippet}
 
 {#snippet amount(id: string, title: string, person: Annual1701ADetailPerson)}
-	<CurrencyInput decimals={0} {id}
+	<CurrencyInput decimals={0} preserveCentavos={item === '51'} {id}
 		aria-label={`${title} amount${people.length > 1 ? ` · ${person === 'spouse' ? 'Spouse' : 'Taxpayer'}` : ''}`}
 		value={values[id] ?? ''} error={errors[id]} onchange={(next) => setField(id, next)} />
 {/snippet}

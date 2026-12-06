@@ -91,6 +91,27 @@ describe("packaged withholding arithmetic", () => {
     expect(valid["frm0605:txtTaxTypeCode"]).toBeUndefined();
   });
 
+  it.each(["0619E", "0619F"])("limits the %s due date by year", (code) => {
+    const now = new Date("2026-12-05T16:00:00Z");
+    const id = getWithholdingDefinition(code)!.prefix + "dueDate";
+    for (const date of ["2017-12-31", "2027-01-01"])
+      expect(validateWithholding(code, { [id]: date }, now)[id], date).toBeTruthy();
+    for (const date of ["2018-01-01", "2026-12-31"])
+      expect(validateWithholding(code, { [id]: date }, now)[id], date).toBeUndefined();
+  });
+
+  it.each(["1604C", "1604Ev2018", "1604F"])("limits %s remittance dates to 2018 through today in Manila", (code) => {
+    const now = new Date("2026-12-05T16:00:00Z");
+    const schedules = getWithholdingDefinition(code)!.schedules;
+    for (const schedule of schedules) {
+      const id = schedule.rows[0].fields.find(field => field.type === "date")!.id;
+      for (const date of ["2017-12-31", "2026-12-07"])
+        expect(validateWithholding(code, { [id]: date }, now)[id], id + " " + date).toBeTruthy();
+      for (const date of ["2018-01-01", "2026-12-06"])
+        expect(validateWithholding(code, { [id]: date }, now)[id], id + " " + date).toBeUndefined();
+    }
+  });
+
   it("requires positive scheduled tax if Form 1603-Q reports withholding", () => {
     const values = { "frm1603Q:optWithheld": "Y", "frm1603Q:Sched1:txtValue2": "0.01" };
     expect(validateWithholding("1603Qv2018", values)["frm1603Q:optWithheld"]).toBeTruthy();

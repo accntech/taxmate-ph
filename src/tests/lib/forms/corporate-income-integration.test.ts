@@ -369,7 +369,9 @@ describe('corporate income returns', () => {
 		const values = createInitialFormValues(profile, code);
 		const fields = getFormDefinition(code)!.fields;
 		expect(fields.some(field => field.profileKey === 'taxpayerName' && values[field.id] === profile.taxpayerName)).toBe(true);
-		expect(getReturnTin(code, values, initialProfile)).toEqual({ tin1: '007', tin2: '456', tin3: '789', branchCode: '00012' });
+	expect(getReturnTin(code, values, initialProfile)).toEqual({
+		tin1: '007', tin2: profile.tin2, tin3: profile.tin3, branchCode: '00012'
+	});
 		expect(getReturnEmail(code, values, initialProfile)).toBe('corp@example.com');
 		expect(getReturnPeriod(code, values)).toMatch(/^\d{4}/);
 	});

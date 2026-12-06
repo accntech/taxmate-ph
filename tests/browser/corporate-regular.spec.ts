@@ -465,7 +465,7 @@ test('regular CREATE native print binds populated amounts, two-digit year and de
   const { getReturnExportValues } = await import(`${base}/forms/form-runtime.ts`);
   const { buildReturnReport } = await import(`${base}/printing/return-report.ts`);
   const { corporateFields, getCorporateIncomeForm } = await import(`${base}/forms/corporate-income/index.ts`);
-  const profile = { id: '00123456700008', tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047', taxpayerName: 'SAMPLE LEDGER CORPORATION', address: '42 Narra Street', address2: 'Test City', zipCode: '1000', contactNumber: '0285550148', email: 'corp@example.test', taxpayerClassification: 'N', category: 'P' };
+  const profile = { id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008', rdoCode: '047', taxpayerName: 'SAMPLE LEDGER CORPORATION', address: '42 Narra Street', address2: 'Test City', zipCode: '1000', contactNumber: '0285550148', email: 'corp@example.test', taxpayerClassification: 'N', category: 'P' };
   const values = getReturnExportValues('1702RTv2018C', { ...createInitialFormValues(profile, '1702RTv2018C'),
    'frm1702RT:txtPg1I2Year':'2025', 'frm1702RT:txtPg1Pt1I10':'01/01/2010',
    'frm1702RT:rdoPg1Pt1I13ItemizedDeduction':'frm1702RT:rdoPg1Pt1I13ItemizedDeduction',

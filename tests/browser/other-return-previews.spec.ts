@@ -128,7 +128,7 @@ for (const { code, variant } of previewCases) {
 		await page.routeWebSocket('**/*', socket => socket.close());
 		const profile = {
 			id: taxpayerId,
-			tin1: '001', tin2: '234', tin3: '567', branchCode: '0008', rdoCode: '047',
+			tin1: '001', tin2: '234', tin3: '563', branchCode: '0008', rdoCode: '047',
 			taxpayerName: code.startsWith('17') ? 'SANTOS, ALEXANDRA, REYES' : 'EXAMPLE PROFESSIONAL SERVICES AND TRADING',
 			address: '28 Narra Street, Barangay San Lorenzo', address2: 'Makati City', zipCode: '1209',
 			contactNumber: '0285550148', category: 'P' as const, email: 'alex.santos@example.test',

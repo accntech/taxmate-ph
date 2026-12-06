@@ -23,6 +23,11 @@ describe('currency input', () => {
   const body = render(UI.CurrencyInput, { props: { value: '10,00.00', error: 'Enter a tax base greater than zero.' } }).body;
   expect(body.includes('Enter an amount such as 1,234.56')).toBe(true);
  });
+ it('can display centavos without adding decimals to whole-peso amounts', () => {
+  const props = { decimals: 0, preserveCentavos: true } as const;
+  expect(render(UI.CurrencyInput, { props: { ...props, value: '3000000.01' } }).body).toContain('value="3,000,000.01"');
+  expect(render(UI.CurrencyInput, { props: { ...props, value: '3000000.00' } }).body).toContain('value="3,000,000"');
+ });
 });
 
 

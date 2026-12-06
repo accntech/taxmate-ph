@@ -4,7 +4,7 @@ import {
 	scheduleField, transferAmendmentOutput, transferPeriod, transferSchedule, transferSlots, validateTransferDate, validateTransferRows, yesNoField,
 	type FieldId
 } from './transfer-fields';
-import { businessTaxRowCount, moneyValue, type BusinessTaxDefinition } from '../types';
+import { businessTaxRowCount, counterpartyTinDigits, moneyValue, type BusinessTaxDefinition } from '../types';
 
 // RA 8424, Section 99 rates for pre-TRAIN donations.
 const deedBands = [
@@ -374,11 +374,17 @@ function revisedDonor(): BusinessTaxDefinition {
 				...validateTransferRows(values, personalSection, realSection)
 			};
 			let namedDonee = false;
+			const donorTin = ['txtTIN1', 'txtTIN2', 'txtTIN3'].map(part => values[key(part)]?.trim() ?? '').join('');
 			for (const row of range(businessTaxRowCount(values, doneeRows, 5))) {
 				const index = doneeIndex(row);
 				const name = key('txtDoneeName' + index);
+				const tinId = key('txtDoneeTIN' + index);
 				namedDonee ||= Boolean(values[name]?.trim());
-				if (values[key('txtDoneeTIN' + index)]?.trim() && !values[name]?.trim()) errors[name] = 'Enter the donee’s name.';
+				if (!values[tinId]?.trim()) continue;
+				if (!values[name]?.trim()) errors[name] = 'Enter the donee’s name.';
+				const tin = counterpartyTinDigits(values[tinId]);
+				if (!tin) errors[tinId] = 'Enter 9 TIN digits and the branch code if applicable.';
+				else if (tin.slice(0, 9) === donorTin) errors[tinId] = 'The donee TIN must differ from the donor TIN.';
 			}
 			if (!namedDonee) errors[key('txtDoneeNameA')] ??= 'Enter at least one donee.';
 			for (const item of deductions) {

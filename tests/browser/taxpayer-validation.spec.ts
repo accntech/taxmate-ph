@@ -124,7 +124,7 @@ test('preserves a legacy profile identity and its three-digit branch', async ({ 
  await seedWorkspace(page, 'light', 'loaded', { branchCode: '008' });
  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
  const tin = page.getByRole('textbox', { name: 'TIN and branch code', exact: true });
- await expect(tin).toHaveValue('001-234-567-008');
+ await expect(tin).toHaveValue('001-234-563-008');
  await page.evaluate(() => {
   const native = (window as any).__TAURI_INTERNALS__;
   const invoke = native.invoke;
@@ -153,13 +153,20 @@ test('saves a new taxpayer with all five branch digits', async ({ page }) => {
  });
  await page.getByRole('textbox', { name: 'Taxpayer name', exact: true }).fill('Five Digit Taxpayer');
  const tin = page.getByRole('textbox', { name: 'TIN and branch code', exact: true });
+ await page.getByRole('textbox', { name: 'RDO code', exact: true }).fill('040');
+ const save = page.getByRole('button', { name: 'Save profile', exact: true });
  await tin.fill('00123456712345');
  await tin.blur();
- await expect(tin).toHaveValue('001-234-567-12345');
- await page.getByRole('textbox', { name: 'RDO code', exact: true }).fill('040');
- await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+ await save.click();
+ await expect(tin).toBeFocused();
+ await expect(page.getByText('Check the nine-digit TIN. Its check digit is invalid.')).toBeVisible();
+
+ await tin.fill('00123456312345');
+ await tin.blur();
+ await expect(tin).toHaveValue('001-234-563-12345');
+ await save.click();
  await expect(page).toHaveURL('/ebirforms/taxpayers');
- await expect(page.getByText('001-234-567-12345', { exact: true })).toBeVisible();
+ await expect(page.getByText('001-234-563-12345', { exact: true })).toBeVisible();
 });
 
 test('rejects a TIN change that would overwrite another taxpayer', async ({ page }) => {
@@ -170,7 +177,7 @@ test('rejects a TIN change that would overwrite another taxpayer', async ({ page
   native.invoke = async (command: string, args: unknown) => {
    if (command === 'list_taxpayer_profiles') {
     const [profile] = await invoke(command, args);
-    return [profile, { ...profile, id: '0022345670008', tin1: '002', taxpayerName: 'Second Taxpayer' }];
+    return [profile, { ...profile, id: '0022345620008', tin1: '002', tin3: '562', taxpayerName: 'Second Taxpayer' }];
    }
    return invoke(command, args);
   };
@@ -179,9 +186,9 @@ test('rejects a TIN change that would overwrite another taxpayer', async ({ page
  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
  const tin = page.getByRole('textbox', { name: 'TIN and branch code', exact: true });
  await tin.focus();
- await tin.fill('00223456700008');
+ await tin.fill('00223456200008');
  await tin.blur();
- await expect(tin).toHaveValue('002-234-567-00008');
+ await expect(tin).toHaveValue('002-234-562-00008');
  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
 
  await expect(tin).toHaveAttribute('aria-invalid', 'true');

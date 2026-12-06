@@ -180,7 +180,7 @@ function isValidYear(year: number): boolean {
 	return Number.isInteger(year) && year >= 2000 && year <= 9999;
 }
 
-function todayInManila(): string {
+export function todayInManila(): string {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
 	}).formatToParts(new Date());

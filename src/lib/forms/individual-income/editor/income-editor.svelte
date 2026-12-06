@@ -19,7 +19,7 @@
 	import { annual1701ReferenceOwner, annual1701References } from '../form-1701/annual-1701-references';
 	import { january1700References } from '../form-1700/annual-1700-january-references';
 	import { june1700References } from '../form-1700/annual-1700-june-references';
-	import { annual1701AAtcOptions, annual1701AElectionPatch, annual1701AFilerRate, annual1701MSFilerReady, annual1701MSFilerRegime, shortAnnualFieldApplies } from '../short-returns/annual-short';
+	import { annual1701AAtcOptions, annual1701AElectionPatch, annual1701AFilerRate, annual1701MSFilerReady, annual1701MSFilerRegime, isShortAnnualEligibilityInput, shortAnnualFieldApplies } from '../short-returns/annual-short';
 	import Annual1701AIncomeDetail from '../short-returns/annual-1701a-income-detail.svelte';
 	import Annual2018Attachments from '../form-1701/annual-2018-attachments.svelte';
 	import IncomeRecords from './income-records.svelte';
@@ -897,8 +897,9 @@
 {/snippet}
 
 {#snippet signedScheduleAmount(field: IncomeEditorField, label: string)}
-	<CurrencyInput {decimals} allowNegative id={field.id} aria-label={label}
-		value={calculated[field.id] ?? ''} error={errors[field.id]}
+	{@const preserveCentavos = isShortAnnualEligibilityInput(form.code, field.id)}
+	<CurrencyInput {decimals} {preserveCentavos} allowNegative id={field.id} aria-label={label}
+		value={(preserveCentavos ? values : calculated)[field.id] ?? ''} error={errors[field.id]}
 		onchange={(value) => setValue(field.id, value)} />
 {/snippet}
 
@@ -1228,7 +1229,8 @@
 							{:else}
 								{#each people as person (person)}
 									{@const field = row.fields.find(field => isScheduleValue(field) && (field.person ?? 'taxpayer') === person)}
-									{@const value = field ? calculated[field.id] ?? '' : ''}
+									{@const preserveCentavos = field ? isShortAnnualEligibilityInput(form.code, field.id) : false}
+									{@const value = field ? (preserveCentavos ? values : calculated)[field.id] ?? '' : ''}
 									{@const inputLabel = `Item ${item} ${label.toLowerCase()} amount${joint ? ` · ${person === 'spouse' ? 'Spouse' : 'Taxpayer'}` : ''}`}
 									{@const readOnly = field && (computed.has(field.id) || msSpecialDeductionSchedules.some(schedule => schedule.aggregateId === field.id))}
 									<td class={['summary-value', { 'summary-input': field && !readOnly }]}>
@@ -1246,7 +1248,7 @@
 										{:else if /loss|overpayment|net income per books/i.test(label) || /^[(-]/.test(value)}
 											{@render signedScheduleAmount(field, inputLabel)}
 										{:else}
-											<CurrencyInput {decimals} id={field.id} aria-label={inputLabel}
+											<CurrencyInput {decimals} {preserveCentavos} id={field.id} aria-label={inputLabel}
 												{value} error={errors[field.id]} onchange={(next) => setValue(field.id, next)} />
 										{/if}
 									</td>
@@ -1526,8 +1528,10 @@
 	{:else if kind === 'date' || isDate(field)}
 		<DateInput {id} {label} value={asIsoDate(value)} {error} onchange={(next) => setValue(id, asSourceDate(next))} />
 	{:else if kind === 'money'}
-		<CurrencyInput {decimals} {id} label={draft?.label ?? field.shortLabel ?? label} aria-label={!draft && field.shortLabel ? label : undefined}
-			allowNegative={draft ? allowsSignedScheduleAmount(id) : /Loss|Adjustment|Prior.*Income/i.test(label)} {value} {error} onchange={draft?.change ?? ((next) => setValue(id, next))} />
+		{@const preserveCentavos = isShortAnnualEligibilityInput(form.code, id)}
+		<CurrencyInput {decimals} {preserveCentavos} {id} label={draft?.label ?? field.shortLabel ?? label} aria-label={!draft && field.shortLabel ? label : undefined}
+			allowNegative={draft ? allowsSignedScheduleAmount(id) : /Loss|Adjustment|Prior.*Income/i.test(label)}
+			value={preserveCentavos ? values[id] ?? '' : value} {error} onchange={draft?.change ?? ((next) => setValue(id, next))} />
 	{:else}
 		<Input {id} label={draft?.label ?? label} {value} {error} required={addressRequired || employerName} inputmode={id === form.year || /Psoc/i.test(id) || /TIN[123]|BranchCode|ZipCode/i.test(id) ? 'numeric' : undefined}
 			maxlength={id === 'frm1700:txtPg1Pt2I32GovID' ? (idType === 'CTC' ? 8 : 17) : field.maxLength ?? undefined} oninput={(event) => draft ? draft.change(event.currentTarget.value) : setValue(id, event.currentTarget.value)} />

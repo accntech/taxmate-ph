@@ -11,7 +11,7 @@ const list = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const filingYear = (page: Page) => page.getByRole('group', { name: 'Filing period', exact: true })
 	.getByRole('spinbutton', { name: 'Year', exact: true });
 const fixture = {
-	tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047',
+	tin1: '001', tin2: '234', tin3: '563', branchCode: '00008', rdoCode: '047',
 	taxpayerName: 'SANTOS, ALEX, REYES', address: '28 Narra Street', address2: 'Makati City',
 	zipCode: '1209', contactNumber: '0285550148', email: 'alex.santos@example.test',
 	taxpayerClassification: 'I' as const, psocCode: '0110'
@@ -316,7 +316,7 @@ for (const code of ['1701Q', '1701Qv2018']) {
 		await seedWorkspace(page, 'light', 'loaded', { ...fixture, branchCode: '078' });
 		await page.goto(`${list}/${code}?new=true`);
 		const information = page.getByRole('region', { name: 'Taxpayer information', exact: true });
-		const tin = information.getByText('001-234-567-078', { exact: true });
+		const tin = information.getByText('001-234-563-078', { exact: true });
 		await expect(tin).toBeVisible({ timeout: 60_000 });
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(/\/forms$/);

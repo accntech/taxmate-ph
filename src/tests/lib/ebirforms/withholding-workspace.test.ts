@@ -174,8 +174,8 @@ it('uses five branch digits in both live 1601EQ submission copies', async () => 
  const [request] = submit.mock.calls[0];
  expect(parseLegacyXml(request.xml)[branch]).toBe('00123');
  expect(parseLegacyXml(request.rdoXml)[branch]).toBe('00123');
- expect(request.returnFilename).toContain('12345678900123-');
- expect(request.tin).toBe('123456789');
+ expect(request.returnFilename).toContain('12345678800123-');
+ expect(request.tin).toBe('123456788');
  expect(workspace.createdReturns.find(record => record.id === id)?.values[branch]).toBe('00123');
  expect(workspace.currentReturnStatus).toBe('Submitted');
  expect(workspace.formValues[branch]).toBe('00123');

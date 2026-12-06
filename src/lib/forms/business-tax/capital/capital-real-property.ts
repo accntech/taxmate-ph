@@ -1,9 +1,10 @@
+import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
 import {
-	addDateError, answer, buyerFields, dateField, fieldIds, finishTax, overpaymentField, paymentDetails,
+	addPastDateError, answer, buyerFields, dateField, fieldIds, finishTax, overpaymentField, paymentDetails,
 	penaltyFields, previousTax, sellerFields, signatorySections, taxRelief, transactionHeader
 } from './capital-fields';
 import { amount, choice, count, exportVisible, option, section, textField, total, type Values } from '../percentage/percentage-fields';
-import { moneyString, moneyValue, type BusinessTaxDefinition } from '../types';
+import { counterpartyTinDigits, moneyString, moneyValue, type BusinessTaxDefinition } from '../types';
 
 // July 1999 ENCS, items 17–36 and Schedule 1. https://lawphil.net/administ/bir/frms/income/1706.pdf
 const id = fieldIds('1706');
@@ -184,11 +185,26 @@ export const realPropertyForm: BusinessTaxDefinition = {
 	},
 	validate(values) {
 		const errors: Values = {};
-		addDateError(errors, values, id('transactionDate'));
-		if (installment(values)) addDateError(errors, values, id('collectionDate'));
-		const tin = values[id('buyerTin')];
-		if (tin?.trim() && !/^\d{9}(?:\d{3}|\d{5})?$/.test(tin.replace(/[ -]/g, '')))
+		const saleDate = id('transactionDate');
+		const collectionDate = id('collectionDate');
+		addPastDateError(errors, values, saleDate, '1904-01-01');
+		if (installment(values)) {
+			addPastDateError(errors, values, collectionDate);
+			const sale = values[saleDate]?.trim();
+			const collection = values[collectionDate]?.trim();
+			if (sale && collection && !errors[saleDate] && !errors[collectionDate] && collection < sale)
+				errors[collectionDate] = 'Enter a collection date on or after the transaction date.';
+			const count = id('installmentCount');
+			if (values[count]?.trim() && moneyValue(values[count]) <= 0) errors[count] = 'Enter at least one installment.';
+		}
+		const tin = counterpartyTinDigits(values[id('buyerTin')]);
+		const sellerTin = ['tin1', 'tin2', 'tin3'].map(part => values[id(part)]?.trim() ?? '').join('');
+		if (values[id('buyerTin')]?.trim() && !tin)
 			errors[id('buyerTin')] = 'Enter 9 TIN digits and the branch code if applicable.';
+		else if (tin && tin.slice(0, 9) === sellerTin)
+			errors[id('buyerTin')] = 'The buyer and seller must have different TINs.';
+		const rdo = values[id('buyerRdo')]?.trim();
+		if (rdo && !isPackagedRdoCode(rdo)) errors[id('buyerRdo')] = 'Enter a supported buyer RDO code.';
 		if (reinvest(values) && moneyValue(values[id('reinvestedProceeds')]) > moneyValue(values[id('sellingPrice')]))
 			errors[id('reinvestedProceeds')] = 'Enter an amount no greater than the gross proceeds.';
 		return errors;

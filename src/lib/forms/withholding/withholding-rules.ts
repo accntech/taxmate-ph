@@ -595,8 +595,13 @@ export function validateWithholding(
       !f.options.some((o) => o.value === v)
     )
       errors[f.id] = "Choose an option from the list.";
-    if (v && f.type === "date" && !validDate(v))
-      errors[f.id] = "Enter a valid calendar date.";
+    if (v && f.type === "date") {
+      if (!validDate(v))
+        errors[f.id] = "Enter a valid calendar date.";
+      else if ((code === "0619E" || code === "0619F") && f.id === p + "dueDate" &&
+        (v < "2018-01-01" || v > `${currentYear}-12-31`))
+        errors[f.id] = `Enter a due date in a year from 2018 to ${currentYear}.`;
+    }
     if (f.profileKey && v) {
       if (["tin1", "tin2", "tin3"].includes(f.profileKey) && !/^\d{3}$/.test(v))
         errors[f.id] = "Enter exactly three TIN digits.";
@@ -739,6 +744,10 @@ export function validateWithholding(
               errors[f.id] = "Enter tax withheld greater than zero.";
           } else if (!(values[f.id] ?? "").trim()) {
             errors[f.id] = `${f.label} is required for this remittance.`;
+          } else if (f.type === "date" && !errors[f.id] && ["1604C", "1604Ev2018", "1604F"].includes(code)) {
+            const remitted = values[f.id].trim();
+            if (remitted < "2018-01-01" || remitted > today)
+              errors[f.id] = "Enter a remittance date from January 1, 2018 through today.";
           }
         }
       }

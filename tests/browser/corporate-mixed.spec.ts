@@ -552,10 +552,10 @@ test("CREATE prints populated special activity schedules and their consolidated 
       `${base}/printing/return-report.ts`
     );
     const profile = {
-      id: "00123456700008",
+      id: "00123456300008",
       tin1: "001",
       tin2: "234",
-      tin3: "567",
+      tin3: "563",
       branchCode: "00008",
       rdoCode: "047",
       taxpayerName: "SAMPLE LEDGER CORPORATION",

@@ -1,5 +1,5 @@
 import {
-	addDateError, dateField, endOfMonth, fieldIds, finishTax, graduatedShareTax, overpaymentField, paymentDetails,
+	addDateError, addPastDateError, dateField, endOfMonth, fieldIds, finishTax, graduatedShareTax, overpaymentField, paymentDetails,
 	penaltyFields, previousTax, refundApplication, schedule, sellerFields, signatorySections, stockAtcs, taxRelief,
 	validIsoDate, yearEndFields
 } from './capital-fields';
@@ -164,17 +164,17 @@ function annualShares(code: AnnualCode): BusinessTaxDefinition {
 		},
 		validate(values) {
 			const errors: Values = {};
-			const yearEnded = values[id('yearEnded')];
-			addDateError(errors, values, id('yearEnded'));
+			const yearEnded = values[id('yearEnded')]?.trim();
+			addPastDateError(errors, values, id('yearEnded'));
 			if (values[id('atc')] === 'II030' && values[id('periodKind')] === 'F')
 				errors[id('periodKind')] = 'Individuals must use a calendar year.';
-			if (yearEnded && validIsoDate(yearEnded) && legacy && yearEnded > '2021-03-31')
+			if (yearEnded && !errors[id('yearEnded')] && legacy && yearEnded > '2021-03-31')
 				errors[id('yearEnded')] = 'Select the April 2021 revision for later year-ends.';
-			else if (yearEnded && validIsoDate(yearEnded) && !legacy && yearEnded < '2021-04-01')
+			else if (yearEnded && !errors[id('yearEnded')] && !legacy && yearEnded < '2021-04-01')
 				errors[id('yearEnded')] = 'Select the earlier revision for year-ends before April 2021.';
-			else if (yearEnded && values[id('periodKind')] === 'C' && !yearEnded.endsWith('-12-31'))
+			else if (yearEnded && !errors[id('yearEnded')] && values[id('periodKind')] === 'C' && !yearEnded.endsWith('-12-31'))
 				errors[id('yearEnded')] = 'A calendar year ends on December 31.';
-			else if (yearEnded && validIsoDate(yearEnded) && values[id('periodKind')] === 'F' && yearEnded.slice(5, 7) === '12')
+			else if (yearEnded && !errors[id('yearEnded')] && values[id('periodKind')] === 'F' && yearEnded.slice(5, 7) === '12')
 				errors[id('yearEnded')] = 'Use a calendar year for a December year-end.';
 			if (!rowCount(values, id('gainsRows'), 0) && !rowCount(values, id('lossesRows'), 0))
 				errors[id('capitalGains')] = 'Add at least one transaction in Schedule 1 or Schedule 2.';

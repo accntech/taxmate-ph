@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { TaxpayerProfileInput } from '../../src/lib/profiles/profile';
 import type { CreatedReturn } from '../../src/lib/ebirforms/created-returns';
 
-export const taxpayerId = '0012345670008';
+export const taxpayerId = '0012345630008';
 export const formPath = `/ebirforms/taxpayers/${taxpayerId}/forms/1601EQ?return=review-return`;
 export const captureTestPdfs = process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1';
 
@@ -38,7 +38,7 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 	await page.addInitScript(({ taxpayerId, theme, profileState, profileOverrides, returns, persistProfile, uiAgent, defaultReturnValues }) => {
 		localStorage.setItem('taxmate-ph-theme', theme);
 		const profile = {
-			id: taxpayerId, tin1: '001', tin2: '234', tin3: '567', branchCode: '0008',
+			id: taxpayerId, tin1: '001', tin2: '234', tin3: '563', branchCode: '0008',
 			rdoCode: '040', taxpayerName: 'Example Services Corporation',
 			address: '123 Example Street', address2: 'Example City', zipCode: '0123',
 			contactNumber: '09171234567', category: 'P', email: 'example@example.com', ...profileOverrides

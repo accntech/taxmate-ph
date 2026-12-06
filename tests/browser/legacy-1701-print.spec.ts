@@ -39,7 +39,7 @@ test('June 2013 Form 1701 uses the active HTA artwork and prints entered values'
 		const { buildReturnReport } = await import(`${base}/printing/return-report.ts`);
 		const form = getIndividualIncomeForm('1701');
 		const values = createIndividualIncomeValues(form, {
-			tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047',
+			tin1: '001', tin2: '234', tin3: '563', branchCode: '00008', rdoCode: '047',
 			taxpayerName: 'SANTOS, ALEX, REYES', birthDate: '1984-02-29', address: '28 Narra Street',
 			contactNumber: '0285550148', email: 'alex.santos@example.test', taxpayerClassification: 'I',
 			tradeName: 'Santos Advisory', psicCode: '69200'

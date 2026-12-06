@@ -67,7 +67,7 @@ test('a different taxpayer TIN does not replace the original identity in a suspe
 	await year.fill('2027');
 	await year.blur();
 	await page.getByRole('link', { name: 'Edit taxpayer information' }).click();
-	await page.getByRole('textbox', { name: 'TIN and branch code' }).fill('0022345670008');
+	await page.getByRole('textbox', { name: 'TIN and branch code' }).fill('0022345620008');
 	await page.getByRole('textbox', { name: 'Taxpayer name', exact: true }).fill('Different taxpayer');
 	await page.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page).toHaveURL(formPath);

@@ -132,6 +132,12 @@ export function businessTaxRowCount(values: Values, countKey: string, initial: n
 	return Number.isSafeInteger(count) ? Math.max(initial, Math.min(count, max)) : initial;
 }
 
+export function counterpartyTinDigits(value: string | undefined): string {
+	const tin = value?.trim() ?? '';
+	if (/^\d{9}(?:\d{3}|\d{5})?$/.test(tin)) return tin;
+	return /^\d{3}[ -]\d{3}[ -]\d{3}(?:[ -](?:\d{3}|\d{5}))?$/.test(tin) ? tin.replace(/[ -]/g, '') : '';
+}
+
 export function moneyValue(value: string | undefined): number {
 	const text = value?.trim().replaceAll(',', '').replace(/^\((.+)\)$/, '-$1') ?? '';
 	if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return 0;

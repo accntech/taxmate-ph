@@ -4,6 +4,7 @@ import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/form-1701/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/form-1701/annual-activity-calculations';
 import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
+import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/short-returns/annual-short';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
@@ -35,10 +36,10 @@ import {
 } from '$lib/tauri/submission';
 
 export const initialProfile: TaxpayerProfile = {
-	id: '1234567890000',
+	id: '1234567880000',
 	tin1: '123',
 	tin2: '456',
-	tin3: '789',
+	tin3: '788',
 	branchCode: '00000',
 	rdoCode: '040',
 	taxpayerName: 'Sample Taxpayer',
@@ -312,6 +313,11 @@ class EbirformsWorkspace {
 
 	#calculateWorkingReturn(formCode: string): Record<string, string> {
 		const calculated = calculateReturn(formCode, this.formValues);
+		if (formCode === '1701A' || formCode === '1701MS') {
+			for (const [id, value] of Object.entries(this.formValues)) {
+				if (isShortAnnualEligibilityInput(formCode, id)) calculated[id] = value;
+			}
+		}
 		if (formCode === '1701v2018') {
 			// Keep eligibility inputs that can carry centavos in an imported draft.
 			for (const item of ['26A', '27A', '26B', '27B']) {

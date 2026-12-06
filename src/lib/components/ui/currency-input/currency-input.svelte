@@ -3,13 +3,14 @@
 	import { wrapperStyles } from './currency-input-wrapper.styles';
 	import type { ComponentProps } from 'svelte';
 	import Input from '../input/input.svelte';
-	import { commitCurrencyInput, currencyInputError, formatCurrencyInput, type CurrencyDecimals } from './currency';
+	import { commitCurrencyInput, currencyInputError, formatCurrencyInput, normalizeCurrencyInput, type CurrencyDecimals } from './currency';
 
 	let {
 		value = $bindable(''),
 		label = '',
 		error = '',
 		decimals = 2,
+		preserveCentavos = false,
 		allowNegative = false,
 		onchange,
 		onfocus,
@@ -23,16 +24,21 @@
 		label?: string;
 		error?: string;
 		decimals?: CurrencyDecimals;
+		preserveCentavos?: boolean;
 		allowNegative?: boolean;
 		onchange?: (value: string) => void;
 	} & Omit<ComponentProps<typeof Input>, 'value' | 'onchange' | 'type' | 'inputmode' | 'leading' | 'trailing'> = $props();
 
 	let draft = $state<string | null>(null);
-	const display = $derived(draft ?? formatCurrencyInput(value, decimals, allowNegative));
+	const inputDecimals = $derived(preserveCentavos ? 2 : decimals);
+	const displayDecimals = $derived(
+		preserveCentavos && !Number.isInteger(Number(normalizeCurrencyInput(value, allowNegative))) ? 2 : decimals
+	);
+	const display = $derived(draft ?? formatCurrencyInput(value, displayDecimals, allowNegative));
 	const formatError = $derived(currencyInputError(value, allowNegative));
 
 	function update(next: string) {
-		value = commitCurrencyInput(next, decimals, allowNegative);
+		value = commitCurrencyInput(next, inputDecimals, allowNegative);
 		onchange?.(value);
 	}
 
@@ -56,7 +62,7 @@
 		onfocus={(event) => {
 			if (!readonly) {
 				// Select the ungrouped amount for replacement.
-				draft = commitCurrencyInput(value, decimals, allowNegative);
+				draft = commitCurrencyInput(value, inputDecimals, allowNegative);
 				const input = event.currentTarget;
 				input.value = draft;
 				queueMicrotask(() => input.select());

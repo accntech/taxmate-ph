@@ -54,7 +54,7 @@ for (const { status, paperSize } of cases) {
 		expect(request.html).toContain('765.44');
 		expect(request.html).toContain('data:image/png;base64,');
 		expect(request.html).not.toContain('Return details');
-		expect(request.suggestedFilename).toBe('00123456700008-1601EQ-2026Q2.pdf');
+		expect(request.suggestedFilename).toBe('00123456300008-1601EQ-2026Q2.pdf');
 		expect(request.paperSize).toBe(paperSize);
 		const paperInset = paperSize === 'a4' ? 10 / 25.4 : 0.45;
 		const paperWidth = paperSize === 'a4' ? 210 / 25.4 : 8.5;

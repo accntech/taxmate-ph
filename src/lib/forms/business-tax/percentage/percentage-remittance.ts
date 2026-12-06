@@ -28,6 +28,7 @@ import {
 	type Values
 } from './percentage-fields';
 import { businessTaxQuarterOptions, moneyString, moneyValue, type BusinessTaxDefinition } from '../types';
+import { todayInManila } from '../vat/vat-fields';
 
 type Code = '2551' | '2551Qv2018' | '2551M' | '2553';
 
@@ -399,6 +400,8 @@ function remittance(code: Code): BusinessTaxDefinition {
 			errors[endMonth] = 'Choose the month in which the fiscal year ends.';
 		const end = quarterEnd(v, year, endMonth, qtr);
 		if (revised && end && end.getUTCFullYear() < 2018) errors[year] = 'The January 2018 revision applies from 2018.';
+		if (!monthly && end && end.toISOString().slice(0, 10) > todayInManila())
+			errors[qtr] = 'Choose a quarter that has already ended.';
 		if (monthly && v[id('txtNo3Year')]) {
 			if (Number(v[id('txtNo3Year')]) >= 2018)
 				errors[id('txtNo3Year')] =

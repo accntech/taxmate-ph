@@ -45,6 +45,22 @@ test('exposes installment guidance and shows tax credits on the page selected in
 	await expect(page.getByRole('region', { name: /tax credits and payments/i })).toBeVisible();
 });
 
+test('keeps centavos for the 8% eligibility check after saving and reopening', async ({ page }) => {
+	await page.getByRole('combobox', { name: 'Alphanumeric tax code (ATC)', exact: true }).selectOption('II015');
+	await goToReturnPage(page, 2);
+	const sales = page.locator(id('txt47A'));
+	await sales.fill('3000000.01');
+	await sales.blur();
+	await page.getByRole('button', { name: 'Validate', exact: true }).click();
+	await expect(page.getByRole('alert')).toContainText('Income above ₱3,000,000 is ineligible for the 8% rate.');
+	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await page.getByRole('link', { name: /Edit BIR Form 1701A/ }).click();
+	await goToReturnPage(page, 2);
+	await expect(sales).toHaveValue('3,000,000.01');
+	await page.getByRole('button', { name: 'Validate', exact: true }).click();
+	await expect(page.getByRole('alert')).toContainText('Income above ₱3,000,000 is ineligible for the 8% rate.');
+});
+
 test('keeps seven-digit amounts readable at 390px', async ({ page }) => {
 	const atc = page.getByRole('combobox', { name: 'Alphanumeric tax code (ATC)', exact: true });
 	await atc.selectOption('II015');

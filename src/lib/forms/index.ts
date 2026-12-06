@@ -66,9 +66,9 @@ const forms: FormDefinition[] = [
 				options: ['Y', 'N']
 			},
 			{ id: 'frm1601EQ:txtSheetsAttached', label: '5 No. of Sheet/s Attached', type: 'number' },
-			{ id: 'frm1601EQ:txtTIN1', label: 'TIN 1', type: 'text', required: true },
-			{ id: 'frm1601EQ:txtTIN2', label: 'TIN 2', type: 'text', required: true },
-			{ id: 'frm1601EQ:txtTIN3', label: 'TIN 3', type: 'text', required: true },
+			{ id: 'frm1601EQ:txtTIN1', label: 'TIN 1', type: 'text', required: true, profileKey: 'tin1' },
+			{ id: 'frm1601EQ:txtTIN2', label: 'TIN 2', type: 'text', required: true, profileKey: 'tin2' },
+			{ id: 'frm1601EQ:txtTIN3', label: 'TIN 3', type: 'text', required: true, profileKey: 'tin3' },
 			{ id: 'frm1601EQ:txtBranchCode', label: 'Branch Code', type: 'text', required: true },
 			{ id: 'frm1601EQ:txtRDOCode', label: 'RDO Code', type: 'text', required: true },
 			{ id: 'frm1601EQ:txtTaxpayerName', label: 'Taxpayer Name', type: 'text', required: true },

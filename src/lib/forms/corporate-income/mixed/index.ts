@@ -467,15 +467,20 @@ export function validateMixed(
               need(stem + `ScAI${item}year`, "Enter the relief year.");
             }
           } else {
-            need(
-              stem + "Pt5ScAIt5",
-              "Enter the effectivity date of the tax relief.",
-            );
-            need(
-              stem + "Pt5ScAIt6",
-              "Enter the expiration date of the tax relief.",
-            );
+            need(stem + "Pt5ScAIt5", "Enter the effectivity date of the tax relief.");
+            need(stem + "Pt5ScAIt6", "Enter the expiration date of the tax relief.");
           }
+        }
+        if (code !== "1702MX") {
+          const fromId = p + stem + "Pt5ScAIt5";
+          const toId = p + stem + "Pt5ScAIt6";
+          const fromText = values[fromId]?.trim() ?? "";
+          const toText = values[toId]?.trim() ?? "";
+          const from = corporateDateIso(fromText);
+          const to = corporateDateIso(toText);
+          if (fromText && !from) errors[fromId] = "Enter a valid effectivity date.";
+          if (toText && !to) errors[toId] = "Enter a valid expiration date.";
+          if (from && to && to < from) errors[toId] = "Expiration date must be on or after the effectivity date.";
         }
       }
     }

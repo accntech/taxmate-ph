@@ -1,5 +1,5 @@
 import {
-	addDateError, buyerFields, dateField, fieldIds, finishTax, graduatedShareTax, paymentDetails,
+	addPastDateError, buyerFields, dateField, fieldIds, finishTax, graduatedShareTax, paymentDetails,
 	penaltyFields, previousTax, refundApplication, saleKinds, schedule, sellerFields, signatorySections, stockAtcs, taxRelief,
 	transactionHeader, validIsoDate
 } from './capital-fields';
@@ -201,18 +201,28 @@ function stockTransaction(code: StockCode): BusinessTaxDefinition {
 		},
 		validate(values) {
 			const errors: Values = {};
-			addDateError(errors, values, id('transactionDate'));
-			const date = values[id('transactionDate')] ?? '';
-			if (validIsoDate(date)) {
+			addPastDateError(errors, values, id('transactionDate'), legacy ? '1904-01-01' : undefined);
+			const date = values[id('transactionDate')]?.trim() ?? '';
+			if (validIsoDate(date) && !errors[id('transactionDate')]) {
 				if (wholePeso && (date < '2018-01-01' || date > '2021-03-31'))
 					errors[id('transactionDate')] = 'Select the revision for transactions outside January 2018 through March 2021.';
 				else if (latest && date < '2021-04-01')
 					errors[id('transactionDate')] = 'Select the earlier revision for transactions before April 2021.';
 			}
 			if (installment(values)) {
-				addDateError(errors, values, id('collectionDate'));
+				addPastDateError(errors, values, id('collectionDate'));
 				if (moneyValue(values[id('installments')]) < 1) errors[id('installments')] = 'Enter at least one installment.';
 				if (wholePeso && moneyValue(values[id('installmentRate')]) > 100) errors[id('installmentRate')] = 'Enter a rate from 0 to 100.';
+			}
+			if (regular(values)) {
+				const count = rowCount(values, id('stockRows'), 0);
+				if (!other(values) && !count) errors[id('stockRows')] = 'Add at least one share holding.';
+				for (const i of range(count)) {
+					const quantity = id(`stockQuantity${i}`);
+					const basis = id(`stockValue${i}`);
+					if (moneyValue(values[quantity]) <= 0) errors[quantity] = 'Enter a positive number of shares.';
+					if (moneyValue(values[basis]) <= 0) errors[basis] = 'Enter a positive taxable base.';
+				}
 			}
 			if (!legacy) {
 				for (const role of ['seller', 'buyer'] as const) {

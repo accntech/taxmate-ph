@@ -504,7 +504,7 @@ for (const [code, printedPages, savedValues] of printCases) {
 			const { createInitialFormValues } = await import(`${base}/ebirforms/ebirforms-workspace.svelte.ts`);
 			const { buildReturnReport } = await import(`${base}/printing/return-report.ts`);
 			const profile = {
-				id: '00123456700008', tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047',
+				id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008', rdoCode: '047',
 				taxpayerName: 'SAMPLE LEDGER CORPORATION', address: '42 Narra Street', address2: 'Test City',
 				zipCode: '1000', contactNumber: '0285550148', email: 'corp@example.test', taxpayerClassification: 'N',
 				category: 'P', lineOfBusiness: 'Professional services', psicCode: '69200'
@@ -718,7 +718,7 @@ for (const width of [1280, 390]) {
 		const identity = page.getByRole('region', { name: 'Return identification', exact: true });
 		const tin = identity.locator('output[id="frm1702EX:txtPg2TinC1"]');
 		const name = identity.locator('output[id="frm1702EX:txtPg2RegisteredName"]');
-		await expect(tin).toHaveText('001-234-567-00008');
+		await expect(tin).toHaveText('001-234-563-00008');
 		await expect(name).toHaveText('Example Services Corporation');
 		for (const value of [tin, name]) {
 			const label = await value.getAttribute('aria-labelledby');
@@ -740,9 +740,9 @@ test('legacy EX groups auditor TIN segments', async ({ page }) => {
 	await goToReturnPage(page, 2);
 	const tin = editor.locator('[id="frm1702EX:txtPg2Pt6I46TinC1"]');
 	await expect(tin).toHaveAttribute('placeholder', '000-000-000-00000');
-	await tin.fill('00123456700008');
+	await tin.fill('00123456300008');
 	await tin.blur();
-	await expect(tin).toHaveValue('001-234-567-00008');
+	await expect(tin).toHaveValue('001-234-563-00008');
 	await expect(editor.locator('[id="frm1702EX:txtPg2Pt6I46TinC2"]')).toHaveCount(0);
 });
 

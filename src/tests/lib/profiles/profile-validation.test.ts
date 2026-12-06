@@ -29,11 +29,12 @@ describe('taxpayer profile save validation', () => {
 	});
 
 	it('rejects a TIN change that would overwrite another taxpayer file', async () => {
-		const other = { ...initialProfile, id: '1244567890000', tin1: '124', taxpayerName: 'Other taxpayer' };
+		const other = { ...initialProfile, id: '1244567870000', tin1: '124', tin3: '787', taxpayerName: 'Other taxpayer' };
 		workspace.profiles = [{ ...initialProfile }, other];
 		workspace.profile.tin1 = other.tin1;
+		workspace.profile.tin3 = other.tin3;
 
-		expect(await workspace.saveTaxpayerProfile('124-456-789-00000')).toBe(false);
+		expect(await workspace.saveTaxpayerProfile('124-456-787-00000')).toBe(false);
 		expect(save).not.toHaveBeenCalled();
 		expect(workspace.profiles).toEqual([initialProfile, other]);
 	});
@@ -83,7 +84,7 @@ describe('taxpayer profile save validation', () => {
 		expect(workspace.profiles[0].rdoCode).toBe(rdoCode);
 	});
 
-	it.each(['123456789000001', '12345678900', '123abc4567890000'])(
+	it.each(['123456788000001', '12345678800', '123abc4567890000'])(
 		'rejects raw TIN %s instead of silently truncating it',
 		async (rawTin) => {
 			await workspace.saveTaxpayerProfile(rawTin);
@@ -94,7 +95,7 @@ describe('taxpayer profile save validation', () => {
 	it('allows a formatted TIN and a government profile with branch 00000', async () => {
 		workspace.profile.category = 'G';
 		workspace.profile.email = '';
-		await workspace.saveTaxpayerProfile('123-456-789-00000');
+		await workspace.saveTaxpayerProfile('123-456-788-00000');
 		expect(save).toHaveBeenCalledTimes(1);
 	});
 
@@ -121,7 +122,7 @@ describe('taxpayer profile save validation', () => {
 
 	it('keeps a new profile as a draft when disk saving fails', async () => {
 		workspace.startNewTaxpayerProfile();
-		workspace.profile = { ...initialProfile, id: '', tin1: '987' };
+		workspace.profile = { ...initialProfile, id: '', tin1: '987', tin3: '780' };
 		save.mockRejectedValueOnce(new Error('Disk unavailable'));
 		const result = await workspace.saveTaxpayerProfile();
 		expect(result).toBe(false);
@@ -157,12 +158,12 @@ describe('taxpayer information for withholding forms', () => {
 });
 
 it('saves the selected legacy file when equivalent branch identities coexist', async () => {
- const first = { ...initialProfile, id: '123456789007', branchCode: '007', taxpayerName: 'First' };
- const second = { ...first, id: '1234567890007', branchCode: '0007', taxpayerName: 'Second' };
+ const first = { ...initialProfile, id: '123456788007', branchCode: '007', taxpayerName: 'First' };
+ const second = { ...first, id: '1234567880007', branchCode: '0007', taxpayerName: 'Second' };
  workspace.profiles = [first, second];
  workspace.selectTaxpayerProfile(second.id);
  workspace.profile.taxpayerName = 'Updated second';
- expect(await workspace.saveTaxpayerProfile('123-456-789-0007')).toBe(true);
+ expect(await workspace.saveTaxpayerProfile('123-456-788-0007')).toBe(true);
  expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: second.id, taxpayerName: 'Updated second', branchCode: '0007' }));
  expect(workspace.profiles[0]).toEqual(first);
  expect(workspace.selectedProfileId).toBe(second.id);

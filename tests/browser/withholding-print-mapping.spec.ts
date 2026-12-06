@@ -164,7 +164,7 @@ test("revised percentage-tax pages show RDO, TIN and complete year within the or
     const values = rules.createWithholdingValues("1600PTv2018", {
       tin1: "001",
       tin2: "234",
-      tin3: "567",
+      tin3: "563",
       branchCode: "0008",
       rdoCode: "040",
       taxpayerName: "PRINT TEST COMPANY",
@@ -239,7 +239,7 @@ test('component export escapes long taxpayer text and clips it at the original f
   const rules=await import(`${base}/forms/withholding/withholding-rules.ts`);
   const catalog=await import(`${base}/forms/index.ts`);
   const reports=await import(`${base}/printing/return-report.ts`);
-  const values=rules.createWithholdingValues('0605', {taxpayerName:name,address:'123 VERY LONG REGISTERED STREET, BUSINESS DISTRICT',address2:'SAMPLE CITY',lineOfBusiness:'PROFESSIONAL SERVICES',tin1:'001',tin2:'234',tin3:'567',branchCode:'0008',rdoCode:'040',zipCode:'1000'});
+  const values=rules.createWithholdingValues('0605', {taxpayerName:name,address:'123 VERY LONG REGISTERED STREET, BUSINESS DISTRICT',address2:'SAMPLE CITY',lineOfBusiness:'PROFESSIONAL SERVICES',tin1:'001',tin2:'234',tin3:'563',branchCode:'0008',rdoCode:'040',zipCode:'1000'});
   return reports.buildReturnReport(catalog.getFormDefinition('0605'),values,'Draft','letter');
  }, name);
  await page.setContent(html);

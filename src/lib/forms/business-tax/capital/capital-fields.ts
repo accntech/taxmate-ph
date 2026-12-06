@@ -3,6 +3,7 @@ import {
 	section, textField, tinFields, total, yesNo, type Field, type Section, type Values
 } from '../percentage/percentage-fields';
 import { maxBusinessTaxRows, moneyString, moneyValue, type BusinessTaxSection } from '../types';
+import { todayInManila } from '../vat/vat-fields';
 
 export type FieldId = (name: string) => string;
 export const fieldIds = (code: string): FieldId => (name) => `frm${code}:${name}`;
@@ -146,6 +147,14 @@ export function signatorySections(id: FieldId, page: string, legacyItems?: [numb
 export function addDateError(errors: Values, values: Values, id: string) {
 	const value = values[id]?.trim();
 	if (value && !validIsoDate(value)) errors[id] = 'Enter a valid date.';
+}
+
+export function addPastDateError(errors: Values, values: Values, id: string, firstDate?: string) {
+	addDateError(errors, values, id);
+	const date = values[id]?.trim();
+	if (!date || errors[id]) return;
+	if (date > todayInManila()) errors[id] = 'Enter a date on or before today.';
+	else if (firstDate && date < firstDate) errors[id] = `Enter a date on or after ${firstDate}.`;
 }
 
 export function validIsoDate(value: string) {

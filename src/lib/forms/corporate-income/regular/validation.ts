@@ -1,4 +1,5 @@
 import { philippineCalendarDate } from '$lib/forms/shared/filing-calendar';
+import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import { validateLegacyExemptIdentification } from '../exempt/identification';
 import { legacyRegularIdentificationFields } from './identification';
 import { taxpayerEmailError } from '$lib/profiles/profile';
@@ -60,6 +61,27 @@ export function validateRegular(code: string, pages: CorporatePage[], values: Co
   const amounts = row.fields.filter(item => item.kind === 'money' && !item.readonly);
   if (descriptions.length && amounts.some(item => number(values, item.id.split(':').at(-1)!) > 0)) {
    for (const item of descriptions) if (!values[item.id]?.trim()) errors[item.id] = 'Complete the details for the entered amount.';
+  }
+ }
+ const paymentItems = legacy ? [26, 27, 28, 29] : [23, 24, 25, 26];
+ const paymentAmounts = ['DebitMemo', 'Check', 'TaxDebit', 'Others'].map(
+  (method, index) => `txtPg1Pt3I${paymentItems[index]}${method}C4Amount`
+ );
+ const check = paymentAmounts[1];
+ if (number(values, check) !== 0) required(`txtPg1Pt3I${paymentItems[1]}CheckC3Date`, 'the check date');
+ let paymentCents = 0;
+ for (const id of paymentAmounts) {
+  const normalized = normalizeCurrencyInput(values[field(id)] ?? '');
+  if (normalized === null || /\.\d{3,}$/.test(normalized)) {
+   errors[field(id)] = 'Enter a nonnegative payment amount with up to two decimal places.';
+   continue;
+  }
+  paymentCents += Math.round(Number(normalized) * 100);
+ }
+ const payableCents = Math.round(number(values, legacy ? 'txtPg1Pt2I20TotalAmount' : 'txtPg1Pt2I21TotalAmount') * 100);
+ if (paymentCents !== 0 && paymentCents !== payableCents && !paymentAmounts.some(id => errors[field(id)])) {
+  for (const id of paymentAmounts) if (number(values, id) !== 0) {
+   errors[field(id)] = 'Total payments must equal the total amount payable.';
   }
  }
  if (!legacy) {

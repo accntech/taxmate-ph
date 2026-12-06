@@ -1,8 +1,9 @@
 import type { BusinessTaxDefinition, BusinessTaxSection, Values } from '../types';
-import { businessTaxRowCount, moneyString, moneyValue } from '../types';
+import { businessTaxRowCount, counterpartyTinDigits, moneyString, moneyValue } from '../types';
 import { amount, choice, count, months, option, section, sum, textField, total, when } from '../percentage/percentage-fields';
 import { amendment, dateField, datePeriod, documentaryCategory, documentaryIdentity, paymentDetails, penalties, previousPayment, sumPenalties, transactionDate } from './documentary-stamp-fields';
 import { documentaryStamp, needsCharterMonths, needsStampOverride, stampCodeOptions } from './documentary-stamp-rates';
+import { todayInManila, validDate } from '../vat/vat-fields';
 
 const p = 'frm2000:';
 const amended = p + 'AmendedRtn';
@@ -292,8 +293,21 @@ export const revisedDocumentaryMonthly: BusinessTaxDefinition = {
 	validate(v) {
 		const errors: Values = {};
 		if (!revisedPeriod(v) || Number(v[year]) < 2018) errors[year] = 'Enter a return month in 2018 or later.';
+		const tinId = p + 'txtOtherTIN';
+		if (hasParty(v) && v[tinId]?.trim() && !counterpartyTinDigits(v[tinId]))
+			errors[tinId] = 'Enter 9 TIN digits and the branch code if applicable.';
 		const count = businessTaxRowCount(v, stampRows, 0);
 		for (let row = 0; row < count; row++) validateTransaction(v, revisedLine(row), errors);
+		const today = todayInManila();
+		for (const [schedule, active] of [[2, isConstructive], [3, isElectronic], [4, isLoose]] as const) {
+			if (!active(v)) continue;
+			const rows = businessTaxRowCount(v, scheduleId(schedule), 0);
+			for (let row = 0; row < rows; row++) {
+				const id = scheduleField(schedule, schedule === 4 ? 'RemittanceDate' : 'PaymentDate', row);
+				const date = v[id]?.trim();
+				if (date && (!validDate(date) || date > today)) errors[id] = 'Enter a valid date on or before today.';
+			}
+		}
 		return errors;
 	}
 };

@@ -170,8 +170,8 @@ describe('three- to five-digit branches', () => {
   expect(updated[0]).toMatchObject({ id: old.id, branchCode: '00007', taxpayerName: 'Updated' });
  });
  it('validates three to five branch digits and rejects excessive raw digits', () => {
-  const profile = { ...parts, taxpayerName: 'Taxpayer', rdoCode: '040', address: '', address2: '', zipCode: '', contactNumber: '', category: 'P', email: '' };
-  expect(validateTaxpayerProfile(profile, '123-456-789-12345')).toEqual({});
+  const profile = { ...parts, tin3: '788', taxpayerName: 'Taxpayer', rdoCode: '040', address: '', address2: '', zipCode: '', contactNumber: '', category: 'P', email: '' };
+  expect(validateTaxpayerProfile(profile, '123-456-788-12345')).toEqual({});
   for (const branchCode of ['12', '123456', '12x45']) {
    expect(validateTaxpayerProfile({ ...profile, branchCode }).tin).toBe('Enter 9 TIN digits and a 3- to 5-digit branch code.');
   }
@@ -195,10 +195,18 @@ it('does not match a malformed legacy branch by truncating its digits', () => {
 
 describe('individual profile details', () => {
 	const individual = {
-		tin1: '123', tin2: '456', tin3: '789', branchCode: '00000',
+		tin1: '123', tin2: '456', tin3: '788', branchCode: '00000',
 		rdoCode: '040', taxpayerName: 'Sample Taxpayer', address: '', address2: '',
 		zipCode: '', contactNumber: '', category: 'P', email: '', taxpayerClassification: 'I' as const
 	};
+
+	it.each([
+		['123', '456', '789'],
+		['222', '222', '222'],
+		['999', '999', '999']
+	])('rejects an invalid taxpayer TIN on profile save (%s-%s-%s)', (tin1, tin2, tin3) => {
+		expect(validateTaxpayerProfile({ ...individual, tin1, tin2, tin3 }).tin).toMatch(/check digit/i);
+	});
 
 	it('normalizes and saves optional spouse details without requiring a spouse TIN', () => {
 		const [saved] = upsertTaxpayerProfile([], {
@@ -225,8 +233,8 @@ describe('individual profile details', () => {
 });
 
  it.each(['007', '0007', '00007'])('preserves valid profile and spouse branch %s', (branchCode) => {
-  const profile = { tin1: '123', tin2: '456', tin3: '789', branchCode, taxpayerName: 'Taxpayer', rdoCode: '040', address: '', address2: '', zipCode: '', contactNumber: '', category: 'P', email: '', spouse: { tin1: '321', tin2: '654', tin3: '987', branchCode } };
-  expect(validateTaxpayerProfile(profile, `123-456-789-${branchCode}`)).toEqual({});
+  const profile = { tin1: '123', tin2: '456', tin3: '788', branchCode, taxpayerName: 'Taxpayer', rdoCode: '040', address: '', address2: '', zipCode: '', contactNumber: '', category: 'P', email: '', spouse: { tin1: '321', tin2: '654', tin3: '987', branchCode } };
+  expect(validateTaxpayerProfile(profile, `123-456-788-${branchCode}`)).toEqual({});
   const [saved] = upsertTaxpayerProfile([], profile);
   expect(saved.branchCode).toBe(branchCode);
   expect(saved.spouse?.branchCode).toBe(branchCode);

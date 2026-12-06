@@ -1,4 +1,5 @@
 import { normalizeCurrencyInput, roundWholePeso, type CurrencyDecimals } from '$lib/components/ui/currency-input/currency';
+import { formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
 import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '../../profiles/profile';
 import { isPackagedRdoCode } from '../../profiles/rdo-codes';
 import type { FormDefinition, FormField } from '..';
@@ -44,8 +45,8 @@ const rules: Record<IncomeCode, { calculate: Rule; validate: ValidationRule; amo
 	'1701v2018': { calculate: calculateAnnual, validate: validateAnnual, amount: annualAmountField },
 	'1701Q': { calculate: calculateQuarterly, validate: validateQuarterly, amount: quarterlyAmountField },
 	'1701Qv2018': { calculate: calculateQuarterly, validate: validateQuarterly, amount: quarterlyAmountField },
-	'1701A': { calculate: (_, values) => calculate1701A(values), validate: (_, values) => validate1701A(values), amount: () => 'frm1701A:txt30' },
-	'1701MS': { calculate: (_, values) => calculate1701MS(values), validate: (_, values) => validate1701MS(values), amount: () => 'frm1701MS:txtAggregateAmountPayable30a' }
+	'1701A': { calculate: (_, values) => calculate1701A(values), validate: (_, values, source) => validate1701A(values, source), amount: () => 'frm1701A:txt30' },
+	'1701MS': { calculate: (_, values) => calculate1701MS(values), validate: (_, values, source) => validate1701MS(values, source), amount: () => 'frm1701MS:txtAggregateAmountPayable30a' }
 };
 
 export type IncomeForm = FormDefinition & {
@@ -465,6 +466,7 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 		const value = values[field.id]?.trim();
 		if (!value) continue;
 		if (field.type === 'number' && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?%?$/.test(value)) errors[field.id] ??= 'Enter a number with up to two decimal places.';
+		if (form.quarter && value.endsWith('%') && isIncomeAmount(form, field.id)) errors[field.id] ??= 'Enter a currency amount with up to two decimal places.';
 		if (field.options && !field.options.includes(value) && field.id !== rdo) errors[field.id] ??= 'Select one of the available values.';
 		if (/Spouse.*RDO|RDOCodeb$|txt7RDOCode$/i.test(field.id)) {
 			if (isPackagedRdoCode(value)) delete errors[field.id];
@@ -478,6 +480,11 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 			for (const field of fields) {
 				const id = revisedActivityFieldId(field.id, slot);
 				const value = values[id]?.trim();
+				if (value && field.kind === 'date') {
+					const source = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+					const date = parseIso(source ? formatIso(Number(source[3]), Number(source[1]), Number(source[2])) : value);
+					if (!date || date.y < 1800) errors[id] ??= 'Enter a valid date.';
+				}
 				if (value && (field.kind === 'money' || field.kind === 'number') && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?%?$/.test(value)) {
 					errors[id] ??= 'Enter a number with up to two decimal places.';
 				}
