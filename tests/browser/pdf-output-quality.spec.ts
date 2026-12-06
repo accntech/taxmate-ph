@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { auditPdfOutput } from './helpers/pdf-output-quality';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -49,7 +48,6 @@ for (const { code, expectedPages, paper } of cases) {
 		await print.evaluate(() => document.fonts.ready);
 		const pdf = testInfo.outputPath(`${code}.pdf`);
 		await print.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true, tagged: true });
-		const args = [resolve('tests/browser/helpers/pdf-output-quality.py'), pdf];
 		const radioRegions = await print.evaluate((paper) => {
 			const frames = [...document.querySelectorAll('.withholding-print-page')];
 			if (!frames.length) return null; // Legacy EQ has no instructional vector bullets.
@@ -66,8 +64,8 @@ for (const { code, expectedPages, paper } of cases) {
 		if (radioRegions) {
 			const regionsPath = testInfo.outputPath('radio-regions.json');
 			writeFileSync(regionsPath, JSON.stringify(radioRegions));
-			args.push('--radio-regions', regionsPath);
 		}
+		let reference: string | undefined;
 		if (['0619E', '0619F', '1602Qv2018'].includes(code)) {
 			const exposed = await print.evaluate((code) => {
 				const nodes = [...document.querySelectorAll<HTMLElement>('[data-normalized-print-value]')]
@@ -79,11 +77,10 @@ for (const { code, expectedPages, paper } of cases) {
 				return nodes.length;
 			}, code);
 			expect(exposed, 'every targeted address/email/rate control must exist').toBe(code.startsWith('0619') ? 3 : 12);
-			const reference = testInfo.outputPath(`${code}-unclipped.pdf`);
+			reference = testInfo.outputPath(`${code}-unclipped.pdf`);
 			await print.pdf({ path: reference, preferCSSPageSize: true, printBackground: true, tagged: true });
-			args.push('--reference', reference);
 		}
-		const audit = JSON.parse(execFileSync('python3', args, { encoding: 'utf8' }));
+		const audit = await auditPdfOutput(pdf, radioRegions, reference);
 		await testInfo.attach('actual-pdf-audit', { body: JSON.stringify(audit, null, 2), contentType: 'application/json' });
 		expect(audit.pages).toBe(expectedPages);
 		if (!code.startsWith('0619')) {

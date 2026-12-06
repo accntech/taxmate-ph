@@ -320,8 +320,8 @@ bun run test:run
 ```
 
 For the full browser suite, install Playwright Chromium. The PDF tests also
-need Poppler (`pdfinfo`, `pdftoppm`, and `pdftotext`) on your `PATH` and
-PyMuPDF, Pillow, and pdfplumber available to `python3`.
+need Poppler (`pdfinfo`, `pdftoppm`, and `pdftotext`) on your `PATH`.
+The PDF inspection library is installed with the Bun development dependencies.
 
 ```sh
 bunx playwright install chromium

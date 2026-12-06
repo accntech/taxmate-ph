@@ -4,6 +4,8 @@ import { writeFile } from 'node:fs/promises';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 import { printSavedReturn } from './helpers/return-pdf';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { inspectPdf } from './helpers/pdf-inspection';
+import { assertPdfFormSideRules } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -537,7 +539,8 @@ for (const [code, printedPages, savedValues] of printCases) {
 		await expect(output.locator('.withholding-page-footer')).toHaveCount(printedPages);
 		const pdfPath = info.outputPath(`${code}.pdf`);
 		await output.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
-		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath, code.includes('v2018') ? 'legal' : 'a4']);
+		const inspectedPdf = await inspectPdf(pdfPath);
+		assertPdfFormSideRules(inspectedPdf, code.includes('v2018') ? 'legal' : 'a4');
 		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
 		const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(printedPages), pdfPath], { encoding: 'utf8' });
 		expect(geometry).toMatch(new RegExp(`^Pages:\\s+${printedPages}$`, 'm'));

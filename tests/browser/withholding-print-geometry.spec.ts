@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { captureTestPdfs, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { inspectPdf } from './helpers/pdf-inspection';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -209,7 +210,10 @@ test('0605 Letter retains EQ profile scale and uniform PDF value typography', as
 	const scale = await print.locator('.withholding-print-page').first().evaluate(element => Number((element as HTMLElement).style.getPropertyValue('--withholding-page-scale')));
 	expect(scale).toBeCloseTo(0.75, 5);
 	const pdf = await print.pdf({ preferCSSPageSize: true, printBackground: true });
-	const sizes = JSON.parse(execFileSync('python3', ['-c', 'import sys,io,json,pdfplumber\nwith pdfplumber.open(io.BytesIO(sys.stdin.buffer.read())) as pdf: print(json.dumps([w["size"] for w in pdf.pages[0].extract_words(extra_attrs=["size"]) if w["text"] in ("PRINT", "001")]))'], {input:pdf}).toString());
+	const [firstPage] = await inspectPdf(pdf);
+	const sizes = firstPage.words
+		.filter(word => word.text === 'PRINT' || word.text === '001')
+		.map(word => word.size);
 	expect(sizes.length).toBeGreaterThanOrEqual(2);
 	for (const size of sizes) expect(size).toBeCloseTo(7.38, 2);
 	await print.close();
@@ -272,8 +276,37 @@ for (const code of printCodes) {
 				await testInfo.attach(`${code}-${paper}-page${index+1}-frame`, {path:imagePath,contentType:'image/png'});
 				const marginX = paper === 'a4' ? 10 * 96 / 25.4 : 0.45 * 96;
 				const marginY = paper === 'a4' ? 12 * 96 / 25.4 : 0.55 * 96;
-				const area = {x:box!.x + box!.width + marginX, top:box!.y + box!.height * 0.2 + marginY, bottom:box!.y + box!.height * 0.8 + marginY};
-				const coverage = Number(execFileSync('python3', ['-c', 'import sys,io,json,math\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert("RGB")\na=json.loads(sys.argv[2]); ys=range(math.ceil(a["top"]),math.floor(a["bottom"]))\nprint(max(sum(max(im.getpixel((x,y)))<160 for y in ys)/len(ys) for x in range(math.floor(a["x"])-3,math.floor(a["x"])+2)))', imagePath, JSON.stringify(area)], {timeout:10000}).toString());
+				const top = Math.ceil(box.y + box.height * 0.2 + marginY);
+				const bottom = Math.floor(box.y + box.height * 0.8 + marginY);
+				const crop = {
+					x: Math.floor(box.x + box.width + marginX) - 3,
+					y: top,
+					width: 5,
+					height: bottom - top
+				};
+				const coverage = await print.evaluate(async ({ image, crop }) => {
+					const bytes = Uint8Array.from(atob(image), character => character.charCodeAt(0));
+					const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
+						colorSpaceConversion: 'none'
+					});
+					const { x, y, width, height } = crop;
+					if (x < 0 || y < 0 || height <= 0 || x + width > bitmap.width || y + height > bitmap.height) {
+						throw new Error('The expected right frame lies outside the PDF raster');
+					}
+					const canvas = new OffscreenCanvas(width, height);
+					const context = canvas.getContext('2d')!;
+					context.drawImage(bitmap, x, y, width, height, 0, 0, width, height);
+					bitmap.close();
+					const { data } = context.getImageData(0, 0, width, height);
+					const darkPixelsByColumn = Array<number>(width).fill(0);
+					for (let row = 0; row < height; row++) {
+						for (let column = 0; column < width; column++) {
+							const offset = (row * width + column) * 4;
+							if (Math.max(data[offset], data[offset + 1], data[offset + 2]) < 160) darkPixelsByColumn[column]++;
+						}
+					}
+					return Math.max(...darkPixelsByColumn) / height;
+				}, { image: png.toString('base64'), crop });
 				expect(coverage, `${code} ${paper} page${index+1}: physical PDF right frame edge must remain visible`).toBeGreaterThan(0.95);
 				}
 			}
@@ -353,7 +386,9 @@ test('0605 prints black radio dots and joins full-width sections to the right fr
  expect(gaps).toEqual([]);
  await print.locator('.withholding-print-page-content').evaluate(e => (e as HTMLElement).style.removeProperty('zoom'));
  const pdf = await print.pdf({preferCSSPageSize:true, printBackground:true});
- const gridRules = Number(execFileSync('python3', ['-c', 'import sys,io,pdfplumber\nwith pdfplumber.open(io.BytesIO(sys.stdin.buffer.read())) as pdf: print(sum(1 for r in pdf.pages[0].rects if r.get("non_stroking_color") and all(abs(c-2/3)<0.01 for c in r["non_stroking_color"])))'], {input:pdf}).toString());
+ const [firstPage] = await inspectPdf(pdf);
+ const gridRules = firstPage.drawings.filter(drawing => drawing.isRectangle
+  && drawing.fill?.every(channel => Math.abs(channel - 2 / 3) < 0.01)).length;
  expect(gridRules, 'the original gray table grid remains painted in the PDF').toBeGreaterThan(40);
  await print.close();
 });

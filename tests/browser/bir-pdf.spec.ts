@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { captureTestPdfs, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { inspectPdf } from './helpers/pdf-inspection';
+import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -78,8 +79,9 @@ for (const { status, paperSize } of cases) {
 		}
 		const pdf = await page.pdf({ path: captureTestPdfs ? testInfo.outputPath('1601eq.pdf') : undefined,
 			preferCSSPageSize: true, printBackground: true });
-		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', '-', paperSize], { input: pdf });
-		execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paperSize], { input: pdf });
+		const inspectedPdf = await inspectPdf(pdf);
+		assertPdfFormSideRules(inspectedPdf, paperSize);
+		assertPdfReportMargins(inspectedPdf, paperSize);
 		if (captureTestPdfs) {
 			await page.screenshot({ path: testInfo.outputPath('1601eq.png'), fullPage: true });
 		}

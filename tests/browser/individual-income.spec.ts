@@ -4,6 +4,8 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { inspectPdf } from './helpers/pdf-inspection';
+import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -1026,16 +1028,16 @@ for (const [code, count] of Object.entries(cases)) {
 	for (const paper of ['1700v2018', '1701', '1701A'].includes(code) ? ['a4', 'long'] :
 		code === '1701v2018' || code === '1701MS' ? ['a4', 'legal'] : ['a4']) {
 		test(`${code} ${paper} produces ${count} source-aligned PDF pages`, async ({ page, context }, testInfo) => {
+			const printProfile = code.startsWith('1701Q') ? { ...fixture, branchCode: '078' } : fixture;
 			await page.route('**/__pdf-preview-test', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>PDF preview test</title>' }));
 			await page.goto('/__pdf-preview-test');
-			const html = await page.evaluate(async ({ code, paper, fixture, compensation }) => {
+			const html = await page.evaluate(async ({ code, paper, profile, compensation }) => {
 				const base = '/src/lib';
 				const { getFormDefinition } = await import(`${base}/forms/index.ts`);
 				const { getIndividualIncomeForm, createIndividualIncomeValues } = await import(`${base}/forms/individual-income/index.ts`);
 				const { buildReturnReport } = await import(`${base}/printing/return-report.ts`);
 				const form = getIndividualIncomeForm(code);
 
-				const profile = code.startsWith('1701Q') ? { ...fixture, branchCode: '078' } : fixture;
 				const values = { ...createIndividualIncomeValues(form, profile), [form.year]: ['1700', '1701', '1701Q'].includes(code) ? '2017' : '2025' };
 				if (code === '1701') values['frm1701:txtPg5Sc1I1ComIncomeC2'] = '125000.50';
 				if (code === '1701A') Object.assign(values, {
@@ -1103,7 +1105,7 @@ for (const [code, count] of Object.entries(cases)) {
 					'frm1700:rdoPg2I1PartVIEmployee': '', 'frm1700:txtPg1I38Agency': 'TEST PAYMENT INSTRUMENT'
 				});
 				return buildReturnReport(getFormDefinition(code), values, 'Draft', paper);
-			}, { code, paper, fixture, compensation });
+			}, { code, paper, profile: printProfile, compensation });
 			const print = await context.newPage();
 			await print.setContent(html);
 			await print.emulateMedia({ media: 'print' });
@@ -1125,13 +1127,18 @@ for (const [code, count] of Object.entries(cases)) {
 			expect(await print.locator('script, iframe, object').count()).toBe(0);
 			const path = testInfo.outputPath(`${code}-${paper}.pdf`);
 			const pdf = await print.pdf({ path, preferCSSPageSize: true, printBackground: true, tagged: true });
-			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', path, paper]);
-			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paper], { input: pdf });
+			const inspectedPdf = await inspectPdf(pdf);
+			assertPdfFormSideRules(inspectedPdf, paper);
+			assertPdfReportMargins(inspectedPdf, paper);
 			const pdfinfo = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
 			if (code.startsWith('1701Q')) {
-				const pdfText = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
-				expect(pdfText).toMatch(/001\s+234\s+567\s+078\b/);
-				expect(pdfText).not.toContain('00078');
+				// The 2018 second-page header has a separate five-digit branch field.
+				const firstPage = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', path, '-'], { encoding: 'utf8' });
+				const { tin1, tin2, tin3, branchCode } = printProfile;
+				const separator = code === '1701Qv2018' ? '\\s*-\\s*' : '\\s+';
+				const tin = [tin1, tin2, tin3, branchCode].join(separator);
+				expect(firstPage).toMatch(new RegExp(`\\b${tin}\\b`));
+				expect(firstPage).not.toContain(branchCode.padStart(5, '0'));
 			}
 			expect(pdfinfo).toMatch(new RegExp(`Pages:\\s+${count}\\b`));
 			await expect(print.locator('.withholding-page-footer')).toHaveText(Array(count).fill(/^\d{2}\/\d{2}\/\d{4}$/));

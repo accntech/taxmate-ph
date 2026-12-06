@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { findPdfText, type PdfInspectionPage } from './pdf-inspection';
+
+function paperMargins(paper: string) {
+	return paper === 'a4'
+		? { horizontal: 10 * 72 / 25.4, vertical: 12 * 72 / 25.4 }
+		: { horizontal: 0.45 * 72, vertical: 0.55 * 72 };
+}
+
+export function assertPdfFormSideRules(pages: PdfInspectionPage[], paper: string) {
+	const { horizontal, vertical } = paperMargins(paper);
+	// Chromium rounds opposite page edges independently to CSS pixels.
+	const rounding = 1.5;
+	const aligned = (first: number, second: number) => Math.abs(first - second) < 0.05;
+
+	for (const [index, page] of pages.entries()) {
+		const fills = page.drawings.filter(({ fill }) => fill?.length === 3 && fill.every((channel) => channel === 0));
+		const sides = fills.filter((rule) => aligned(rule.x1 - rule.x0, 0.75) && rule.y1 - rule.y0 > 20);
+		const caps = fills.filter((rule) => aligned(rule.y1 - rule.y0, 0.75));
+		const leftSides = sides.filter((rule) => horizontal - rounding <= rule.x0 && rule.x0 < page.width / 2);
+		const rightSides = sides.filter((rule) => page.width / 2 < rule.x1 && rule.x1 <= page.width - horizontal + rounding);
+		const outlines = leftSides.flatMap((left) => rightSides.flatMap((right) => {
+			if (Math.abs(left.x0 - (page.width - right.x1)) >= rounding
+				|| !aligned(left.y0, right.y0) || !aligned(left.y1, right.y1)) return [];
+			const matchingCaps = caps.filter((cap) => aligned(cap.x0, left.x0) && aligned(cap.x1, right.x1));
+			return matchingCaps.some((cap) => aligned(cap.y0, left.y0)) && matchingCaps.some((cap) => aligned(cap.y1, left.y1))
+				? [{ left, width: right.x1 - left.x0 }] : [];
+		}));
+		const outline = outlines.sort((first, second) => second.width - first.width)[0];
+		assert(outline, `Page ${index + 1}: expected a centered closed form outline inside the paper margins`);
+		assert(outline.left.y0 >= vertical - rounding, `Page ${index + 1}: form enters top margin`);
+		assert(outline.left.y1 <= page.height - vertical + rounding, `Page ${index + 1}: form enters bottom margin`);
+	}
+}
+
+export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string) {
+	const { horizontal, vertical } = paperMargins(paper);
+	for (const [index, page] of pages.entries()) {
+		const topmost = (phrase: string) => findPdfText(page, phrase).sort((first, second) => first.y0 - second.y0)[0];
+		const title = topmost('BIR Form No.');
+		const pageNumber = topmost(`Page ${index + 1} of ${pages.length}`);
+		assert(title && pageNumber, `Page ${index + 1}: missing report title or page number`);
+		const footer = page.words.filter((word) => Math.abs(page.height - word.y1 - vertical) < 2);
+		assert(footer.length === 1 && /^\d{2}\/\d{2}\/\d{4}$/.test(footer[0].text),
+			`Page ${index + 1}: expected only a date in the report footer, found ${JSON.stringify(footer)}`);
+		const [date] = footer;
+
+		// Text bounds include font metrics and Chromium rounds print edges to pixels.
+		const margins = [
+			{ edge: 'header left', actual: title.x0, expected: horizontal },
+			{ edge: 'header right', actual: page.width - pageNumber.x1, expected: horizontal },
+			{ edge: 'header top', actual: title.y0, expected: vertical },
+			{ edge: 'footer right', actual: page.width - date.x1, expected: horizontal },
+			{ edge: 'footer bottom', actual: page.height - date.y1, expected: vertical }
+		];
+		for (const { edge, actual, expected } of margins) {
+			assert(Math.abs(actual - expected) < 2,
+				`Page ${index + 1}: ${edge} margin is ${actual.toFixed(2)} pt, expected ${expected.toFixed(2)} pt`);
+		}
+	}
+}

@@ -45,6 +45,7 @@
     "@tauri-apps/cli": "^2",
     "@types/node": "^25.9.1",
     "cheerio": "^1.2.0",
+    "mupdf": "^1.28.6",
     "svelte": "^5.55.9",
     "svelte-check": "^4.0.0",
     "typescript": "~5.6.2",

@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { inspectPdf } from './helpers/pdf-inspection';
+import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
@@ -179,8 +181,9 @@ for (const [code, title, pageCount, paper] of cases) {
 			})).toBeGreaterThanOrEqual(6.5);
 			const pdfPath = info.outputPath(`${code}-workpaper.pdf`);
 			await print.pdf({ path: pdfPath, preferCSSPageSize: true });
-			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', expectedPaper, pdfPath]);
-			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath, expectedPaper]);
+			const inspectedPdf = await inspectPdf(pdfPath);
+			assertPdfReportMargins(inspectedPdf, expectedPaper);
+			assertPdfFormSideRules(inspectedPdf, expectedPaper);
 			const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(total), pdfPath]).toString();
 			const pageSizes = [...geometry.matchAll(/^Page\s+\d+\s+size:\s+([\d.]+) x ([\d.]+) pts/gm)];
 			expect(geometry).toMatch(new RegExp(`^Pages:\\s+${total}$`, 'm'));

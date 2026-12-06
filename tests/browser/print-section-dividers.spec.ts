@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { measurePdfDivider } from './helpers/pdf-divider-coverage';
 
 const codes = [
 	'1600PTv2018', '1600VTv2018', '1604C', '1604CF', '1604E',
@@ -39,13 +39,11 @@ for (const code of codes) {
 			const marginY = 0.55 * 72;
 			const from = marginX + (left - bounds.left + parseFloat(css.borderLeftWidth) * scale) * 0.75;
 			const to = marginX + (right - bounds.left - parseFloat(css.borderRightWidth) * scale) * 0.75;
-			return rule ? [from, to, marginY + (rule.top + rule.height / 2 - bounds.top) * 0.75] : [from, to];
+			return { from, to, center: rule ? marginY + (rule.top + rule.height / 2 - bounds.top) * 0.75 : undefined };
 		});
 		const pdf = testInfo.outputPath(`${code}.pdf`);
 		await print.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
-		const result = JSON.parse(execFileSync('python3', [
-			'tests/browser/helpers/pdf-divider-coverage.py', pdf, ...range.map(String)
-		], { encoding: 'utf8' }));
+		const result = await measurePdfDivider(pdf, range.from, range.to, range.center);
 		expect(result.unpaintedPoints, JSON.stringify(result)).toBeLessThanOrEqual(0.75);
 	});
 }
