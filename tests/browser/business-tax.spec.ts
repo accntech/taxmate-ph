@@ -111,8 +111,7 @@ for (const [code, title, pageCount, paper] of cases) {
 
 		const print = await context.newPage();
 		try {
-			const source = `file:///business-tax-${code}.html`;
-			await print.setContent(request.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', source));
+			await print.setContent(request.html);
 			await print.emulateMedia({ media: 'print' });
 			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', expectedPaper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			const frames = print.locator('.withholding-print-page');
@@ -127,8 +126,7 @@ for (const [code, title, pageCount, paper] of cases) {
 				await expect(header).toContainText(`BIR Form No. ${formNumber}`);
 				await expect(header).toContainText(`Page ${index + 1} of ${total}`);
 				await expect(footer).toBeVisible();
-				await expect(footer.locator('.pdf-report-source')).toHaveText(source);
-				await expect(footer).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+				await expect(footer).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
 			}
 			const pages = print.locator('.withholding-print-page [data-business-tax-print-page]');
 			const sideMargins = await pages.locator('[id="formPaper"]').evaluateAll(forms => forms.map(form => {
@@ -181,7 +179,7 @@ for (const [code, title, pageCount, paper] of cases) {
 			})).toBeGreaterThanOrEqual(6.5);
 			const pdfPath = info.outputPath(`${code}-workpaper.pdf`);
 			await print.pdf({ path: pdfPath, preferCSSPageSize: true });
-			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', expectedPaper, source, pdfPath]);
+			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', expectedPaper, pdfPath]);
 			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', pdfPath, expectedPaper]);
 			const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(total), pdfPath]).toString();
 			const pageSizes = [...geometry.matchAll(/^Page\s+\d+\s+size:\s+([\d.]+) x ([\d.]+) pts/gm)];

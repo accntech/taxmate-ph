@@ -59,8 +59,7 @@ for (const { status, paperSize } of cases) {
 		const paperInset = paperSize === 'a4' ? 10 / 25.4 : 0.45;
 		const paperWidth = paperSize === 'a4' ? 210 / 25.4 : 8.5;
 		await page.setViewportSize({ width: Math.round((paperWidth - 2 * paperInset) * 96), height: 960 });
-		const source = 'file:///sample-return.html';
-		await page.setContent(request.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', source));
+		await page.setContent(request.html);
 		await page.emulateMedia({ media: 'print' });
 		await page.evaluate(() => document.fonts.ready);
 		const sideMargins = await page.locator('.legacy-root-table').evaluate(table => {
@@ -80,7 +79,7 @@ for (const { status, paperSize } of cases) {
 		const pdf = await page.pdf({ path: captureTestPdfs ? testInfo.outputPath('1601eq.pdf') : undefined,
 			preferCSSPageSize: true, printBackground: true });
 		execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', '-', paperSize], { input: pdf });
-		execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paperSize, source], { input: pdf });
+		execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paperSize], { input: pdf });
 		if (captureTestPdfs) {
 			await page.screenshot({ path: testInfo.outputPath('1601eq.png'), fullPage: true });
 		}

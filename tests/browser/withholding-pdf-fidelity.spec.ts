@@ -73,7 +73,7 @@ for (const code of codes) {
    const printPage = await context.newPage();
    const external: string[] = [];
    printPage.on('request', request => {if (/^https?:/i.test(request.url())) external.push(request.url());});
-   await printPage.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__','Local layout verification'));
+   await printPage.setContent(html);
    await printPage.emulateMedia({media:'print'});
    await printPage.evaluate(() => document.fonts.ready);
    if (code === '1601EQ') {
@@ -90,8 +90,7 @@ for (const code of codes) {
     for (let index = 0; index < count; index++) {
      await expect(frames.nth(index).locator('.withholding-page-header')).toBeVisible();
      await expect(frames.nth(index).locator('.withholding-page-header')).toContainText(`Page ${index + 1} of ${count}`);
-     await expect(frames.nth(index).locator('.withholding-page-footer')).toBeVisible();
-     await expect(frames.nth(index).locator('.pdf-report-source')).toHaveText('Local layout verification');
+     await expect(frames.nth(index).locator('.withholding-page-footer')).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
      await expect(frames.nth(index).locator('.withholding-print-draft')).toHaveCount(1);
     }
    }

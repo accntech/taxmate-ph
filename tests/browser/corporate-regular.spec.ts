@@ -480,7 +480,7 @@ test('regular CREATE native print binds populated amounts, two-digit year and de
   return { html: await buildReturnReport(getFormDefinition('1702RTv2018C'), values, 'Draft', 'legal'), ids };
  });
  const paper = await context.newPage();
- await paper.setContent(result.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', 'file:///corporate-return-preview.html'));
+ await paper.setContent(result.html);
  await paper.emulateMedia({ media: 'print' });
  await expect(paper.locator('.withholding-print-page')).toHaveCount(5);
  const content = async (name: string) => paper.locator(`[data-corporate-field="frm1702RT:${name}"]`).first().evaluate(element => element instanceof HTMLInputElement ? element.value : element.textContent);

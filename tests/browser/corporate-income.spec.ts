@@ -516,7 +516,7 @@ for (const [code, printedPages, savedValues] of printCases) {
 			await writeFile(info.outputPath(`${code}.html`), html);
 		}
 		const output = await context.newPage();
-		await output.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', 'file:///corporate-return-preview.html'));
+		await output.setContent(html);
 		await output.emulateMedia({ media: 'print' });
 		await expect(output.locator('.withholding-print-page')).toHaveCount(printedPages);
 		const sideMargins = await output.locator('.corporate-source-sheet:not(.original-continuation, .corporate-ocr)').evaluateAll(sheets => sheets.flatMap(sheet => {

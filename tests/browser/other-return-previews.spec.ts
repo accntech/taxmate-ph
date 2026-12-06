@@ -338,7 +338,7 @@ for (const { code, variant } of previewCases) {
 			if (variant === 'activity') expect(number).toBe(code === '1701' ? 17 : 8);
 		}
 		const print = await context.newPage();
-		await print.setContent(fixture.html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', 'FICTIONAL SAMPLE - FOR REVIEW ONLY'));
+		await print.setContent(fixture.html);
 		await print.emulateMedia({ media: 'print' });
 		await print.evaluate(() => document.fonts.ready);
 		const pdfPath = directory ? resolve(directory, 'return-a4.pdf') : undefined;

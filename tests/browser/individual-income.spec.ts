@@ -210,8 +210,7 @@ test('legacy 1701 carries the taxpayer details trade name through a new draft an
 			if (selectedForm?.code !== '1701' || currentReturnStatus !== 'Draft' || !formValues[field]) {
 				throw new Error('The legacy 1701 draft with its autofilled trade name must be open.');
 			}
-			return (await buildReturnReport(selectedForm, { ...formValues }, currentReturnStatus, 'a4'))
-				.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', 'FICTIONAL SAMPLE - FOR REVIEW ONLY');
+			return buildReturnReport(selectedForm, { ...formValues }, currentReturnStatus, 'a4');
 		}, field);
 		const print = await context.newPage();
 		await print.setContent(html);
@@ -1106,8 +1105,7 @@ for (const [code, count] of Object.entries(cases)) {
 				return buildReturnReport(getFormDefinition(code), values, 'Draft', paper);
 			}, { code, paper, fixture, compensation });
 			const print = await context.newPage();
-			const sampleSource = 'FICTIONAL SAMPLE - FOR REVIEW ONLY';
-			await print.setContent(html.replaceAll('__EBIRFORMS_PRINT_SOURCE_URL__', sampleSource));
+			await print.setContent(html);
 			await print.emulateMedia({ media: 'print' });
 			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', paper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			await expect(print.locator('.withholding-print-page')).toHaveCount(count);
@@ -1128,7 +1126,7 @@ for (const [code, count] of Object.entries(cases)) {
 			const path = testInfo.outputPath(`${code}-${paper}.pdf`);
 			const pdf = await print.pdf({ path, preferCSSPageSize: true, printBackground: true, tagged: true });
 			execFileSync('python3', ['tests/browser/helpers/pdf-form-side-rules.py', path, paper]);
-			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paper, sampleSource], { input: pdf });
+			execFileSync('python3', ['tests/browser/helpers/pdf-report-margins.py', paper], { input: pdf });
 			const pdfinfo = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
 			if (code.startsWith('1701Q')) {
 				const pdfText = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
@@ -1136,7 +1134,7 @@ for (const [code, count] of Object.entries(cases)) {
 				expect(pdfText).not.toContain('00078');
 			}
 			expect(pdfinfo).toMatch(new RegExp(`Pages:\\s+${count}\\b`));
-			await expect(print.locator('.withholding-page-footer .pdf-report-source')).toHaveText(Array(count).fill(sampleSource));
+			await expect(print.locator('.withholding-page-footer')).toHaveText(Array(count).fill(/^\d{2}\/\d{2}\/\d{4}$/));
 			if (code === '1700') {
 				const [first, second, third, fourth] = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' }).split('\f');
 				const backgrounds = print.locator('.legacy-1700-print-background');
@@ -1170,11 +1168,10 @@ for (const [code, count] of Object.entries(cases)) {
 				const reportDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 				for (const [index, text] of [first, second, third, fourth].entries()) {
 					await expect(headers.nth(index)).toContainText(`Page ${index + 1} of 4`);
-					await expect(footers.nth(index).locator('.pdf-report-source')).toHaveText(sampleSource);
+					await expect(footers.nth(index)).toHaveText(reportDate);
 					expect(text).toContain('BIR Form No. 1700');
 					expect(text).toContain(`Page ${index + 1} of 4`);
 					expect(text).not.toContain('TaxMate PH');
-					expect(text.split(sampleSource)).toHaveLength(2);
 					expect(text.trimEnd().endsWith(reportDate)).toBe(true);
 					const headerBox = (await headers.nth(index).boundingBox())!;
 					const footerBox = (await footers.nth(index).boundingBox())!;
@@ -1220,7 +1217,6 @@ for (const [code, count] of Object.entries(cases)) {
 				expect(text).not.toContain('TEST PAYMENT INSTRUMENT');
 				expect(text).toMatch(/001\s*-?\s*234\s*-?\s*567\s*-?\s*00008/);
 				expect(text).toMatch(/52,500/);
-				expect(text.split(sampleSource)).toHaveLength(3);
 			}
 			if (code === '1701A') {
 				const text = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });

@@ -10,7 +10,7 @@ import { getBusinessTaxForm } from '$lib/forms/business-tax';
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
-import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
+import { buildPrintHtml, formatReportFormNumber } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
 import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
@@ -365,21 +365,22 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, contentHeight / sourceHeight, Number(profile.scale))));
 		page.before(frame);
 		frame.append(page);
-		for (const [kind, left, right] of [
-			['header', formatReportFormNumber(title), `Page ${index + 1} of ${pages.length}`],
-			['footer', PRINT_SOURCE_URL_PLACEHOLDER, footerDate]
-		]) {
-			const chrome = document.createElement('div');
-			chrome.className = `pdf-report-${kind} withholding-page-${kind}`;
-			chrome.setAttribute('aria-hidden', 'true');
-			const start = document.createElement('span');
-			start.textContent = left;
-			if (kind === 'footer') start.className = 'pdf-report-source';
-			const end = document.createElement('span');
-			end.textContent = right;
-			chrome.append(start, end);
-			frame.append(chrome);
-		}
+		const header = document.createElement('div');
+		header.className = 'pdf-report-header withholding-page-header';
+		header.setAttribute('aria-hidden', 'true');
+		const formNumber = document.createElement('span');
+		formNumber.textContent = formatReportFormNumber(title);
+		const pageNumber = document.createElement('span');
+		pageNumber.textContent = `Page ${index + 1} of ${pages.length}`;
+		header.append(formNumber, pageNumber);
+
+		const footer = document.createElement('div');
+		footer.className = 'pdf-report-footer withholding-page-footer';
+		footer.setAttribute('aria-hidden', 'true');
+		const date = document.createElement('span');
+		date.textContent = footerDate;
+		footer.append(date);
+		frame.append(header, footer);
 		// Layout zoom can change table row rounding and line wrapping. Fit the
 		// final mounted geometry, rather than assuming scaled source dimensions.
 		for (let attempt = 0; attempt < 6; attempt++) {

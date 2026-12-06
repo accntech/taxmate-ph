@@ -11,8 +11,6 @@ export type PrintHtmlInput = {
 	showChrome?: boolean
 }
 
-export const PRINT_SOURCE_URL_PLACEHOLDER = '__EBIRFORMS_PRINT_SOURCE_URL__'
-
 export function escapeHtml(value: string): string {
 	return value
 		.replaceAll('&', '&amp;')
@@ -145,16 +143,7 @@ ${arimoFontFaceCss}
 
 			.pdf-report-footer {
 				bottom: 0;
-				gap: 0.2in;
-			}
-
-			.pdf-report-source {
-				display: block;
-				min-width: 0;
-				max-width: calc(100% - 1.2in);
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
+				justify-content: flex-end;
 			}
 
 			.pdf-form-border {
@@ -245,7 +234,6 @@ ${arimoFontFaceCss}
 		${input.bodyHtml}
 	</div>
 	${input.showChrome === false ? '' : `<div class="pdf-report-footer" aria-hidden="true">
-		<span class="pdf-report-source">${PRINT_SOURCE_URL_PLACEHOLDER}</span>
 		<span>${escapeHtml(footerDate)}</span>
 	</div>`}
 </body>

@@ -4,8 +4,6 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-const PRINT_SOURCE_URL_PLACEHOLDER: &str = "__EBIRFORMS_PRINT_SOURCE_URL__";
-
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfExportRequest {
@@ -140,10 +138,6 @@ pub fn build_chromium_args(input_url: &str, output_pdf: &str) -> Vec<String> {
         "--virtual-time-budget=1000".into(),
         input_url.into(),
     ]
-}
-
-pub fn inject_print_source_url(html: String, input_url: &str) -> String {
-    html.replace(PRINT_SOURCE_URL_PLACEHOLDER, input_url)
 }
 
 pub fn find_chromium_renderer(
@@ -332,8 +326,7 @@ pub fn render_pdf_export_with_progress(
     let staged_pdf = directory.path().join("return.pdf");
     let input_url = tauri::Url::from_file_path(&input_path)
         .map_err(|_| PdfExportError::new("Could not convert export HTML path to a file URL."))?;
-    let html = inject_print_source_url(request.html, input_url.as_str());
-    std::fs::write(&input_path, html)
+    std::fs::write(&input_path, request.html)
         .map_err(|error| PdfExportError::new(format!("Could not write export HTML: {error}")))?;
     {
         let state = job.0.lock().unwrap_or_else(|error| error.into_inner());

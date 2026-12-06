@@ -1,6 +1,6 @@
 use ebirforms_tauri_lib::pdf_export::{
-    build_chromium_args, find_chromium_renderer, inject_print_source_url, render_pdf_export,
-    resolve_output_path, validate_export_request, PdfExportRequest,
+    build_chromium_args, find_chromium_renderer,
+    render_pdf_export, resolve_output_path, validate_export_request, PdfExportRequest,
 };
 
 #[test]
@@ -122,17 +122,6 @@ fn build_chromium_args_uses_headless_pdf_export() {
             "--virtual-time-budget=1000",
             "file:///tmp/1601eq.html"
         ]
-    );
-}
-
-#[test]
-fn inject_print_source_url_replaces_footer_placeholder_with_file_url() {
-    let html =
-        "<!doctype html><html><body>__EBIRFORMS_PRINT_SOURCE_URL__</body></html>".to_string();
-
-    assert_eq!(
-        inject_print_source_url(html, "file:///tmp/1601EQ-long.html"),
-        "<!doctype html><html><body>file:///tmp/1601EQ-long.html</body></html>"
     );
 }
 
