@@ -19,8 +19,10 @@ import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy
 import {
 	buildProfileFilename,
 	buildReturnFilename,
+	mapRegisteredLines,
 	normalizeTinNumber,
 	normalizeTinParts,
+	registeredAddressLines,
 	findMatchingTaxpayerProfile,
 	taxpayerEmailError,
 	upsertTaxpayerProfile,
@@ -54,6 +56,16 @@ export const initialProfile: TaxpayerProfile = {
 export { createInitialFormValues };
 
 const newDraftMessage = 'Save draft to keep this return on this device.';
+const installerLineOfBusinessControls: Partial<Record<string, string>> = {
+	'1707A': 'frm1707A:lineOfBusiness',
+	'1707v2018': 'frm1707v2018:lineOfBusiness',
+	'1707v2021': 'frm1707v2021:lineOfBusiness',
+	'1707Av2021': 'frm1707Av2021:lineOfBusiness',
+	'1800v2018': 'frm1800v2018:txtLineBus',
+	'2000v2018': 'frm2000:txtLineBus',
+	'2000OTv2018': 'frm2000OT:txtLineBus',
+	'2200Cv2018': 'frm2200Cv2018:lineOfBusiness'
+};
 
 type ProfileCorrection = {
 	returnTo: string;
@@ -755,9 +767,12 @@ class EbirformsWorkspace {
 					txtFinalFlag: this.finalFlag === '2' ? '2' : '0'
 				};
 				const withholding = getWithholdingDefinition(code);
-				if (withholding) {
-					const lineOfBusiness = `${withholding.prefix}txtLineBus`;
-					values[lineOfBusiness] ??= this.profile.lineOfBusiness ?? '';
+				const lineOfBusiness = withholding ? `${withholding.prefix}txtLineBus` : installerLineOfBusinessControls[code];
+				if (lineOfBusiness) values[lineOfBusiness] ??= this.profile.lineOfBusiness ?? '';
+				if (code === '2200Cv2018') {
+					Object.assign(values, mapRegisteredLines(
+						['frm2200Cv2018:registeredAddress', 'frm2200Cv2018:registeredAddress2'], registeredAddressLines(this.profile)
+					));
 				}
 				const copy = serializeLegacySubmission(code, values);
 				if (!copy) throw new Error('Could not prepare the installer payload for this revision.');

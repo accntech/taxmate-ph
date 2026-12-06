@@ -99,7 +99,6 @@ export const iaetForm: BusinessTaxDefinition = {
 	title: 'Improperly Accumulated Earnings Tax Return',
 	category: 'Income Tax',
 	revision: 'June 2003 (ENCS)',
-	submission: 'local-only',
 	editorHeader: { subtitle: 'Historical return for corporate earnings' },
 	editorPageTitles: { '1': 'Return and computation', '2': 'Additions to taxable income', '3': 'Certificate', '4': 'Business reserves' },
 	editorReferences: {

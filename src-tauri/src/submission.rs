@@ -351,8 +351,14 @@ fn run_submission_with(
 
     let save_path = save_dir.join(&request.return_filename);
     let _active_return = ActiveReturn::acquire(&save_path)?;
+    // A title number can itself end in V1. Use the return's amendment state for Form 1706.
+    let versioned_name = request.form_code != "1706"
+        || request
+            .history
+            .as_ref()
+            .is_some_and(|details| details.amended);
     if let (SubmissionMode::LegacySftp, Some(filename)) = (&request.mode, &request.rdo_filename) {
-        if let Some(stem) = filename.strip_suffix("V1.xml") {
+        if let Some(stem) = filename.strip_suffix("V1.xml").filter(|_| versioned_name) {
             email_name = next_amendment_copy_name(&rdo_dir, stem, &request.email)?;
         }
     }
@@ -699,8 +705,8 @@ fn validate_rdo_filename(
         let (identity, return_id) = stem.split_once('-')?;
         let (form, period) = return_id.split_once('-')?;
         let branch = identity.strip_prefix(tin)?;
-        // 1606 uses MMDDYYYY followed by an underscore and the certificate number.
-        let valid_period = if form_code == "1606" {
+        // The property transfer filenames use MMDDYYYY followed by the certificate or title number.
+        let valid_period = if matches!(form_code, "1606" | "1706") {
             period.split_once('_').is_some_and(|(date, certificate)| {
                 date.len() == 8
                     && date.bytes().all(|byte| byte.is_ascii_digit())
@@ -709,6 +715,27 @@ fn validate_rdo_filename(
                         .chars()
                         .all(|ch| ch.is_alphanumeric() || matches!(ch, ' ' | '_' | '.'))
             })
+        } else if form_code == "1707" {
+            period.split_once('_').is_some_and(|(date, buyer)| {
+                let (buyer, version) = buyer
+                    .split_once('V')
+                    .map_or((buyer, None), |(buyer, version)| (buyer, Some(version)));
+                date.len() == 8
+                    && date.bytes().all(|byte| byte.is_ascii_digit())
+                    && chrono::NaiveDate::parse_from_str(date, "%m%d%Y").is_ok()
+                    && buyer.len() == 14
+                    && buyer.bytes().all(|byte| byte.is_ascii_digit())
+                    && version.is_none_or(|version| {
+                        !version.is_empty() && version.bytes().all(|byte| byte.is_ascii_digit())
+                    })
+            })
+        } else if matches!(
+            form_code,
+            "2000" | "2200A" | "2200AN" | "2200M" | "2200P" | "2200S" | "2200T"
+        ) {
+            period.len() == 14
+                && period.bytes().all(|byte| byte.is_ascii_digit())
+                && chrono::NaiveDateTime::parse_from_str(period, "%m%d%Y%H%M%S").is_ok()
         } else if matches!(form_code, "2552" | "2552v2018") {
             let (period, version) = period
                 .split_once('V')
@@ -930,6 +957,13 @@ fn legacy_remote_folder(form_code: &str) -> Option<&str> {
         "1702Q" => "1702Qv2008",
         "1702RT" => "1702RTv2013",
         "2551" => "2551Q",
+        "1707A" => "1707Av2015",
+        "2200A" => "2200Av2013",
+        "2200T" => "2200Tv2013",
+        "1707" | "1707v2018" | "1801" | "2200AN" => form_code,
+        "1704" | "1706" | "1707v2021" | "1707Av2021" | "1800" | "1800v2018" | "1801v2018"
+        | "2000" | "2000v2018" | "2000OT" | "2000OTv2018" | "2200Cv2018" | "2200M" | "2200P"
+        | "2200S" | "2200Tv2020" => form_code,
         "0605" | "0619E" | "0619F" | "1600" | "1600PTv2018" | "1600VTv2018" | "1600WP"
         | "1601C" | "1601Cv2018" | "1601E" | "1601EQ" | "1601F" | "1601FQ" | "1602"
         | "1602Qv2018" | "1603" | "1603Qv2018" | "1604C" | "1604CF" | "1604E" | "1604Ev2018"
@@ -1258,6 +1292,27 @@ mod compatibility_tests {
         assert_eq!(legacy_remote_folder("2550DS"), None);
         assert_eq!(legacy_remote_folder("2552"), Some("2552"));
         assert_eq!(legacy_remote_folder("2552v2018"), Some("2552v2018"));
+        assert_eq!(legacy_remote_folder("2200Cv2018"), Some("2200Cv2018"));
+        assert_eq!(legacy_remote_folder("2200S"), Some("2200S"));
+        assert_eq!(legacy_remote_folder("1707Av2021"), Some("1707Av2021"));
+        assert_eq!(legacy_remote_folder("1707A"), Some("1707Av2015"));
+        assert_eq!(legacy_remote_folder("1707"), Some("1707"));
+        assert_eq!(legacy_remote_folder("1707v2018"), Some("1707v2018"));
+        assert_eq!(legacy_remote_folder("1707v2021"), Some("1707v2021"));
+        assert_eq!(legacy_remote_folder("1801v2018"), Some("1801v2018"));
+        assert_eq!(legacy_remote_folder("1800"), Some("1800"));
+        assert_eq!(legacy_remote_folder("1801"), Some("1801"));
+        assert_eq!(legacy_remote_folder("2200AN"), Some("2200AN"));
+        assert_eq!(legacy_remote_folder("2200A"), Some("2200Av2013"));
+        assert_eq!(legacy_remote_folder("2200M"), Some("2200M"));
+        assert_eq!(legacy_remote_folder("2200P"), Some("2200P"));
+        assert_eq!(legacy_remote_folder("2000OT"), Some("2000OT"));
+        assert_eq!(legacy_remote_folder("2000"), Some("2000"));
+        assert_eq!(legacy_remote_folder("2200Tv2020"), Some("2200Tv2020"));
+        assert_eq!(legacy_remote_folder("2200T"), Some("2200Tv2013"));
+        for code in ["2200Av2020", "2200ANv2018", "2200Mv2018", "2200Pv2020"] {
+            assert_eq!(legacy_remote_folder(code), None);
+        }
     }
 
     #[test]
@@ -1300,6 +1355,83 @@ mod compatibility_tests {
             "1606"
         )
         .is_err());
+    }
+
+    #[test]
+    fn installer_filename_retains_form_1706_title_and_amendment_suffix() {
+        assert!(validate_rdo_filename(
+            "12345678900000-1706-07012025_T1234V1.xml",
+            "123456789",
+            "1706"
+        )
+        .is_ok());
+        for file in ["07012025", "07012025_", "07012025_../T1234"] {
+            assert!(validate_rdo_filename(
+                &format!("12345678900000-1706-{file}.xml"),
+                "123456789",
+                "1706"
+            )
+            .is_err());
+        }
+    }
+
+    #[test]
+    fn legacy_1707_filename_requires_buyer_identity() {
+        for file in [
+            "12345678900000-1707-03042017_45612398700002.xml",
+            "12345678900000-1707-03042017_45612398700002V1.xml",
+        ] {
+            assert!(validate_rdo_filename(file, "123456789", "1707").is_ok());
+        }
+        for file in [
+            "12345678900000-1707-13342017_45612398700002.xml",
+            "12345678900000-1707-03042017_BUYER.xml",
+            "12345678900000-1707-03042017_45612398700002V.xml",
+        ] {
+            assert!(validate_rdo_filename(file, "123456789", "1707").is_err());
+        }
+    }
+
+    #[test]
+    fn timestamped_installer_filenames_require_a_valid_date_and_time() {
+        for code in [
+            "2000", "2200A", "2200AN", "2200M", "2200P", "2200S", "2200T",
+        ] {
+            let filename = |stamp| format!("12345678900000-{code}-{stamp}.xml");
+            assert!(validate_rdo_filename(&filename("03102024000607"), "123456789", code).is_ok());
+            assert!(validate_rdo_filename(&filename("03102024240607"), "123456789", code).is_err());
+        }
+    }
+
+    #[test]
+    fn original_form_1706_title_ending_in_v1_is_not_an_amendment() {
+        let root = tempfile::tempdir().unwrap();
+        let copies = root.path().join("IAF_RDO_Copy");
+        fs::create_dir(&copies).unwrap();
+        let copy = copies.join("12345678900000-1706-07012025_T1234V1#payer@example.com#.xml");
+        fs::write(&copy, b"previous local attempt").unwrap();
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>", "rdoXml": "original return",
+            "returnFilename": "12345678900000-1706-2025-07-01.xml",
+            "rdoFilename": "12345678900000-1706-07012025_T1234V1.xml",
+            "formCode": "1706", "tin": "123456789", "email": "payer@example.com",
+            "history": { "returnPeriod": "2025-07-01", "taxpayerName": "Example", "amountDue": "0", "amended": false },
+            "mode": "legacy_sftp", "fetchDispatcher": false
+        })).unwrap();
+
+        let _ = run_submission_with(
+            root.path(),
+            request,
+            || {
+                Ok(SubmissionPasswords {
+                    dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
+                    return_copy_password: Some(FIXTURE_PASSWORD.into()),
+                })
+            },
+            |_| panic!("no dispatcher was configured"),
+        );
+        assert_eq!(fs::read_to_string(&copy).unwrap(), "original return");
+        assert_eq!(fs::read_dir(&copies).unwrap().count(), 1);
     }
 
     #[test]

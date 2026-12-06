@@ -35,12 +35,14 @@ describe('transfer tax revisions', () => {
 	});
 
 	it.each([
-		['1800', 'July 1999 (ENCS)'],
-		['1800v2018', 'January 2018 (ENCS)'],
-		['1801', 'July 2003 (ENCS)'],
-		['1801v2018', 'January 2018 (ENCS)']
-	])('has a separate definition for %s', (code, revision) => {
-		expect(transfer(code)).toMatchObject({ revision, category: 'Transfer Tax', submission: 'local-only' });
+		['1800', 'July 1999 (ENCS)', undefined],
+		['1800v2018', 'January 2018 (ENCS)', undefined],
+		['1801', 'July 2003 (ENCS)', undefined],
+		['1801v2018', 'January 2018 (ENCS)', undefined]
+	])('has a separate definition for %s', (code, revision, submission) => {
+		const definition = transfer(code);
+		expect(definition).toMatchObject({ revision, category: 'Transfer Tax' });
+		expect(definition.submission).toBe(submission);
 	});
 
 	it('calculates the historical donor rate separately for strangers and relatives', () => {

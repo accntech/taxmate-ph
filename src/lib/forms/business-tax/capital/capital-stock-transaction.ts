@@ -140,7 +140,7 @@ function stockTransaction(code: StockCode): BusinessTaxDefinition {
 	];
 	const title = 'Capital Gains Tax Return for Shares Not Traded Through the Local Stock Exchange';
 	return {
-		code, title, category: 'Capital Gains Tax', revision, submission: 'local-only',
+		code, title, category: 'Capital Gains Tax', revision,
 		editorHeader: { title: 'Capital Gains Tax Return', subtitle: 'Onerous transfer of shares not traded through the local stock exchange' },
 		editorPageTitles: { '1': 'Transaction and parties', '2': 'Computation and declaration', '3': 'Transaction schedules' },
 		editorReferences: {

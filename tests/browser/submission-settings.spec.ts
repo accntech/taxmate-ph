@@ -1,6 +1,148 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
+test('Form 1704 uses the existing BIR submission action and native request', async ({ page }) => {
+ await seedWorkspace(page, 'light', 'loaded', { lineOfBusiness: 'Consulting' }, [{
+  id: 'historical-iaet', taxpayerId, formCode: '1704', returnPeriod: '2020-12',
+  status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values: {
+   'frm1704:periodKind': 'C', 'frm1704:yearEnded': '2020', 'frm1704:endMonth': '12',
+   'frm1704:amended': 'N', 'frm1704:incorporation': '2004-01-02', 'frm1704:registeredWithBir': '2004-02-03',
+   'frm1704:taxableIncome': '12345.67', 'frm1704:ctcNumber': '01234567', 'frm1704:ctcPlace': 'Makati',
+   'frm1704:ctcDate': '2020-02-03', 'frm1704:ctcTax': '100'
+  }
+ }]);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const invoke = native.invoke;
+  native.invoke = (command: string, args: unknown) => {
+   if (command === 'submit_return') Reflect.set(window, 'testSubmissionArgs', args);
+   return invoke(command, args);
+  };
+ });
+ await page.getByRole('button', { name: /More actions for BIR Form 1704/ }).click();
+ await page.getByRole('menuitem', { name: 'Submit to BIR', exact: true }).click({ timeout: 5_000 });
+ await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testSubmissionArgs'))).toMatchObject({
+  request: {
+   formCode: '1704', mode: 'legacy_sftp', fetchDispatcher: true,
+   rdoFilename: '00123456300008-1704-122020.xml',
+   rdoXml: expect.stringContaining('<div>frm1704:txtTin1=001frm1704:txtTin1=</div>')
+  }
+ });
+});
+
+test('Form 1706 sends the property RDO and title from an existing return', async ({ page }) => {
+ await seedWorkspace(page, 'light', 'loaded', {}, [{
+  id: 'property-transfer', taxpayerId, formCode: '1706', returnPeriod: '2025-07-01',
+  status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values: {
+   'frm1706:transactionDate': '2025-07-01', 'frm1706:amended': 'N', 'frm1706:atc': 'IC420',
+   'frm1706:transactionKind': 'cash', 'frm1706:landTitle': 'T-1234', 'frm1706:sellingPrice': '800000',
+   'frm1706:classification': 'residential', 'frm1706:multipleProperties': 'N', 'frm1706:relief': 'N',
+   'frm1706:buyerRdo': '044', 'frm1706:propertyRdo': '045', 'frm1706:buyerTin': '123-456-789-009',
+   'frm1706:buyerName': 'Example Buyer', 'frm1706:buyerAddress': 'Example Buyer Address',
+   'frm1706:propertyLocation': 'Example Property'
+  }
+ }]);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const invoke = native.invoke;
+  native.invoke = (command: string, args: unknown) => {
+   if (command === 'submit_return') Reflect.set(window, 'testSubmissionArgs', args);
+   return invoke(command, args);
+  };
+ });
+ await page.getByRole('button', { name: /More actions for BIR Form 1706/ }).click();
+ await page.getByRole('menuitem', { name: 'Submit to BIR', exact: true }).click();
+ await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testSubmissionArgs'))).toMatchObject({
+  request: {
+   formCode: '1706', mode: 'legacy_sftp', fetchDispatcher: true,
+   rdoFilename: '00123456300008-1706-07012025_T1234.xml',
+   rdoXml: expect.stringContaining('<div>frm1706:txtRDOCode14A=045frm1706:txtRDOCode14A=</div>')
+  }
+ });
+});
+
+test('Form 2000 sends compatible constructive-affixture amounts and blocks a rate mismatch before invoking native', async ({ page }) => {
+ const values = {
+  'frm2000:txtMonth': '09', 'frm2000:txtYear': '2023', 'frm2000:AmendedRtn': 'N',
+  'frm2000:optParty': '2', 'frm2000:txtOtherName': 'Example Counterparty', 'frm2000:txtOtherTIN': '111-222-333-00000',
+  'frm2000:optMode': 'Mode2', dstStampRows: '1'
+ };
+ const record = { taxpayerId, formCode: '2000v2018', status: 'Draft' as const, updatedAt: 1794441600000, finalFlag: '0' };
+ await seedWorkspace(page, 'light', 'loaded', { lineOfBusiness: 'Consulting' }, [
+  { ...record, id: 'compatible-stamp', returnPeriod: '2023-09', values: { ...values, drpATCCode0: 'DS106', 'frm2000:sched1:txtTaxBase0': '5000000' } },
+  { ...record, id: 'incompatible-stamp', returnPeriod: '2023-10', values: {
+   ...values, 'frm2000:txtMonth': '10', drpATCCode0: 'DS101', 'frm2000:sched1:txtTaxBase0': '201'
+  } }
+ ]);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const invoke = native.invoke;
+  const requests: unknown[] = [];
+  Reflect.set(window, 'testSubmissionRequests', requests);
+  native.invoke = (command: string, args: unknown) => {
+   if (command === 'submit_return') requests.push(args);
+   return invoke(command, args);
+  };
+ });
+ const rowAction = (period: string) => page.getByRole('button', { name: `More actions for BIR Form 2000v2018, ${period}` });
+ const send = page.getByRole('menuitem', { name: 'Submit to BIR', exact: true });
+ await rowAction('2023-10').click();
+ await send.click();
+ await expect(page.getByRole('alert').filter({ hasText: 'DS101' })).toBeVisible();
+ expect(await page.evaluate(() => Reflect.get(window, 'testSubmissionRequests'))).toHaveLength(0);
+
+ await rowAction('2023-09').click();
+ await send.click();
+ await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testSubmissionRequests'))).toMatchObject([{
+  request: {
+   formCode: '2000v2018', mode: 'legacy_sftp', rdoFilename: '00123456300008-2000v2018-092023.xml',
+   rdoXml: expect.stringContaining('<div>frm2000:txtLineBus=Consultingfrm2000:txtLineBus=</div>')
+  }
+ }]);
+});
+
+test('Form 2200-P sends production and removal addresses only for the routed revision', async ({ page }) => {
+ const record = { taxpayerId, status: 'Draft' as const, updatedAt: 1794441600000, finalFlag: '0' };
+ await seedWorkspace(page, 'light', 'loaded', { lineOfBusiness: 'Petroleum manufacturing' }, [
+  { ...record, id: 'legacy-petroleum', formCode: '2200P', returnPeriod: '2017-03-10', values: {
+   'frm2200P:returnDate': '2017-03-10', 'frm2200P:paymentManner': 'actual', 'frm2200P:taxPayment': '435',
+   'frm2200P:productionRegion': 'National Capital Region (NCR)', 'frm2200P:productionProvince': 'No province',
+   'frm2200P:productionCity': 'Quezon City', 'frm2200P:productionAddress': 'EXAMPLE PLANT',
+   'frm2200P:removalRegion': 'National Capital Region (NCR)', 'frm2200P:removalProvince': 'No province',
+   'frm2200P:removalCity': 'City of Pasig', 'frm2200P:removalAddress': 'EXAMPLE WAREHOUSE',
+   'frm2200P:schedule1:count': '1', 'frm2200P:schedule1:1:atc': 'XP060', 'frm2200P:schedule1:1:local': '100'
+  } },
+  { ...record, id: 'revised-petroleum', formCode: '2200Pv2020', returnPeriod: '2024-03-10', values: {
+   'frm2200Pv2020:returnDate': '2024-03-10'
+  } }
+ ]);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const invoke = native.invoke;
+  native.invoke = (command: string, args: unknown) => {
+   if (command === 'submit_return') Reflect.set(window, 'testSubmissionArgs', args);
+   return invoke(command, args);
+  };
+ });
+ const send = page.getByRole('menuitem', { name: 'Submit to BIR', exact: true });
+ await page.getByRole('button', { name: /More actions for BIR Form 2200Pv2020,/ }).click();
+ await expect(send).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ await page.getByRole('button', { name: /More actions for BIR Form 2200P,/ }).click();
+ await send.click();
+ const request = () => page.evaluate(() => Reflect.get(window, 'testSubmissionArgs')?.request);
+ await expect.poll(request).toMatchObject({
+  formCode: '2200P', mode: 'legacy_sftp', fetchDispatcher: true,
+  rdoFilename: expect.stringMatching(/^00123456300008-2200P-03102017\d{6}\.xml$/),
+  rdoXml: expect.stringContaining('<div>frm2200P:txtPlaceofProd=EXAMPLE PLANTfrm2200P:txtPlaceofProd=</div>')
+ });
+ expect((await request()).rdoXml).toContain('<div>frm2200P:txtPlaceofRem=EXAMPLE WAREHOUSEfrm2200P:txtPlaceofRem=</div>');
+});
+
 for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
  test(`sending preferences persist and control the form action at ${width}px`, async ({ page, browserName }, testInfo) => {
   await page.setViewportSize({ width, height: 960 });

@@ -110,7 +110,7 @@ function annualShares(code: AnnualCode): BusinessTaxDefinition {
 	];
 	return {
 		code, formNumber: '1707-A', title: 'Annual Capital Gains Tax Return for Shares Not Traded Through the Local Stock Exchange',
-		category: 'Capital Gains Tax', revision: legacy ? 'June 2001 (ENCS)' : 'April 2021 (ENCS)', submission: 'local-only',
+		category: 'Capital Gains Tax', revision: legacy ? 'June 2001 (ENCS)' : 'April 2021 (ENCS)',
 		editorHeader: { title: 'Annual Capital Gains Tax Return', subtitle: 'Onerous transfer of shares not traded through the local stock exchange' },
 		editorPageTitles: { '1': 'Return and computation', '2': 'Capital gains', '3': 'Capital losses', '4': 'Declaration' },
 		editorReferences: {

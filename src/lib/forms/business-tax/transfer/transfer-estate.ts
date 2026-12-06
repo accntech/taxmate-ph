@@ -267,7 +267,7 @@ function legacyEstate(): BusinessTaxDefinition {
 	const ordered = [entries[0], entries[2], entries[1], ...entries.slice(3)];
 	return {
 		code: '1801', title: 'Estate Tax Return', revision: 'July 2003 (ENCS)', category: 'Transfer Tax',
-		submission: 'local-only', printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
+		printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
 		editorPageTitles: { '1': 'Estate and executor', '2': 'Tax computation', '3': 'Real property', '4': 'Personal property and transfers', '5': 'Ordinary deductions' },
 		editorReferences: {
 			[id('txt17A')]: { label: 'Schedule 1', sectionTitle: real.title },
@@ -409,7 +409,7 @@ function revisedEstate(): BusinessTaxDefinition {
 	const [real, family, stocks, other, transfers, business] = estateSchedules(true);
 	return {
 		code: '1801v2018', title: 'Estate Tax Return', revision: 'January 2018 (ENCS)', category: 'Transfer Tax',
-		submission: 'local-only', printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
+		printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
 		editorPageTitles: { '1': 'Estate, executor, and tax payable', '2': 'Computation of tax', '3': 'Real property', '4': 'Personal property, transfers, and business interests', '5': 'Ordinary deductions' },
 		editorReferences: {
 			[id('txtTaxableEstate')]: { label: 'Item 40', fieldId: id('txtNetTaxEst_C') },

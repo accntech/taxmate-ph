@@ -183,6 +183,9 @@ describe('capital editors and saved drafts', () => {
 		expect(ownerOf('sellerName')).toMatch(/Seller/);
 		expect(ownerOf('buyerName')).toMatch(/Buyer/);
 		expect(ownerOf('propertyLocation')).toMatch(/Property/);
+		expect(ownerOf('propertyRdo')).toMatch(/Property/);
+		const replacement = sections.flatMap(section => section.fields).find(field => field.id === 'frm1706:replaceResidence');
+		expect(replacement?.visible?.({ 'frm1706:atc': 'II420', 'frm1706:principalResidence': 'N' })).toBe(true);
 	});
 
 	it.each(['1707', '1707v2018', '1707v2021'])('keeps %s balance pending before choosing a transaction', (code) => {

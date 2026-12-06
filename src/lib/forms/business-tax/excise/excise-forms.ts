@@ -59,6 +59,7 @@ function background(id: FieldId, revision: ExciseRevision): BusinessTaxField[] {
 	const businessItem = oldBusiness ? 9 : nameItem - 1;
 	const placeItem = identity === 'legacy' ? (quarterly ? 12 : 11) : oldBusiness ? 12 : cosmetic ? 11 : 10;
 	const reliefItem = legacy ? placeItem + 2 : 12;
+	const separatePlaceAddresses = ['2200AN', '2200M', '2200P'].includes(revision.code);
 	return [
 		...tinFields(id(''), String(tinItem)),
 		profile(id('rdoCode'), `${branchItem} RDO code`, 'rdoCode'),
@@ -75,7 +76,13 @@ function background(id: FieldId, revision: ExciseRevision): BusinessTaxField[] {
 			{ ...profile(id('email'), `${oldBusiness ? 11 : contactItem + 1} Email address`, 'email'), required: false },
 		] : []),
 		...exciseLocationFields(id, 'production', placeItem, cosmetic ? 'Place of business' : 'Place of production'),
+		...(separatePlaceAddresses ? [textField(id('productionAddress'), `${placeItem} Production address`, {
+			editorGroup: 'Place of production', editorWide: true, maxLength: 60
+		})] : []),
 		...(cosmetic ? [] : exciseLocationFields(id, 'removal', placeItem + 1, 'Place of removal for this return')),
+		...(separatePlaceAddresses ? [textField(id('removalAddress'), `${placeItem + 1} Removal address`, {
+			editorGroup: 'Place of removal for this return', editorWide: true, maxLength: 60
+		})] : []),
 		choice(id('relief'), `${reliefItem} Claiming relief under a special law or treaty?`, yesNo, { required: true, defaultValue: 'N' }),
 		legacy
 			? choice(id('reliefBasis'), `${identity === 'legacy' ? reliefItem + 1 : `${reliefItem}A`} Basis for relief`, [option('law', 'Special law'), option('treaty', 'International tax treaty')], {
@@ -207,7 +214,7 @@ function exciseForm(revision: ExciseRevision): BusinessTaxDefinition {
 		title: `Excise Tax Return for ${product}`,
 		category: 'Excise Tax',
 		revision: revision.revision,
-		submission: 'local-only',
+		...(['2200Av2020', '2200ANv2018', '2200Mv2018', '2200Pv2020'].includes(code) && { submission: 'local-only' as const }),
 		printLayout: 'workpaper',
 		sections,
 		editorHeader: { title: 'Excise Tax Return', subtitle: `for ${product}` },

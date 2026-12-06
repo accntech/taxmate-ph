@@ -15,9 +15,9 @@ describe('form metadata', () => {
 		'1800', '1800v2018', '1801', '1801v2018', '2000', '2000v2018', '2000OT', '2000OTv2018',
 		'2200A', '2200Av2020', '2200AN', '2200ANv2018', '2200Cv2018', '2200M', '2200Mv2018',
 		'2200P', '2200Pv2020', '2200S', '2200T', '2200Tv2020'
-	])('exposes a preparation definition and registered TIN for %s', code => {
+	])('registers %s as ready with a profile-managed TIN', code => {
 		const form = getFormDefinition(code);
-		expect(form).toMatchObject({ code, status: 'ready', submission: 'local-only' });
+		expect(form).toMatchObject({ code, status: 'ready' });
 		expect(form?.fields.some(field => field.profileKey === 'tin1')).toBe(true);
 	});
 

@@ -133,6 +133,7 @@
     "frm1706:totalPenalties": ["frm1706:txtTotalPenalties"],
     "frm1706:payable": ["frm1706:txtTotal"],
     "frm1706:propertyLocation": ["frm1706:txtLocation"],
+    "frm1706:propertyRdo": ["rdoSelect3"],
     "frm1706:landTitle": ["frm1706:txtTCT"],
     "frm1706:saleArea": ["frm1706:txtArea"],
     "frm1706:taxDeclaration": ["frm1706:txtTaxDC"],

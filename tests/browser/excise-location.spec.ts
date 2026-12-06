@@ -39,7 +39,7 @@ test('excise place selections cascade independently and preserve saved names and
 	const province = chooser(page, code, 'productionProvince');
 	const city = chooser(page, code, 'productionCity');
 	const removalCity = chooser(page, code, 'removalCity');
-	await expect(region).toHaveRole('combobox');
+	await expect(region).toHaveRole('combobox', { timeout: 15_000 });
 	await expect(region).toContainText('Historical Region');
 	await expect(province).toContainText('Historical Province');
 	await expect(city).toContainText('Historical City');

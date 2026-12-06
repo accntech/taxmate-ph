@@ -20,7 +20,7 @@ const revisions = [
 describe('excise tax revisions shipped in eBIRForms 7.9.6.2', () => {
 	it.each(revisions)('registers %s as a distinct workpaper', (code, formNumber, revision) => {
 		expect(getFormDefinition(code)).toMatchObject({
-			code, category: 'Excise Tax', status: 'ready', submission: 'local-only'
+			code, category: 'Excise Tax', status: 'ready'
 		});
 		expect(getBusinessTaxForm(code)).toMatchObject({ code, formNumber, revision });
 		const background = getBusinessTaxForm(code)?.sections.find(section => section.fields.some(field => field.profileKey));
@@ -194,5 +194,16 @@ describe('excise schedule editor guidance', () => {
 		expect(fields.find(field => field.id.endsWith(':relief'))?.label).toMatch(/^13 /);
 		expect(fields.find(field => field.id.endsWith(':reliefBasis'))?.label).toMatch(/^14 /);
 		expect(fields.find(field => field.id.endsWith(':paymentManner'))?.label).toBe('15 Manner of payment');
+	});
+
+	it.each(['2200AN', '2200M', '2200P'])('gives form %s a separate address for each location', code => {
+		const form = getBusinessTaxForm(code)!;
+		const fields = form.sections.flatMap(section => section.fields);
+		expect(fields.find(field => field.id === `frm${code}:productionAddress`)).toMatchObject({
+			editorGroup: 'Place of production', maxLength: 60
+		});
+		expect(fields.find(field => field.id === `frm${code}:removalAddress`)).toMatchObject({
+			editorGroup: 'Place of removal for this return', maxLength: 60
+		});
 	});
 });

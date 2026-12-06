@@ -50,6 +50,7 @@ const sections = [
 	section('Part I · Buyer', buyerFields(id)),
 	section('Part I · Property and transaction details', [
 		textField(id('propertyLocation'), '14 Property location', { required: true, editorWide: true }),
+		textField(id('propertyRdo'), '14A Property RDO code', { maxLength: 3 }),
 		choice(id('classification'), '15 Property classification', [
 			option('residential', 'Residential'), option('commercial', 'Commercial'), option('condo-residential', 'Condominium residential'),
 			option('agricultural', 'Agricultural'), option('industrial', 'Industrial'), option('condo-commercial', 'Condominium commercial'),
@@ -61,7 +62,7 @@ const sections = [
 		textField(id('taxDeclaration'), '16 Tax declaration number'),
 		textField(id('otherPropertyDetails'), '16 Other property details', { editorWide: true }),
 		answer(id('principalResidence'), '17 Is the property the seller’s principal residence?', { visible: individual }),
-		answer(id('replaceResidence'), '18 New principal residence to be acquired or constructed within 18 months?', { visible: principalResidence }),
+		answer(id('replaceResidence'), '18 New principal residence to be acquired or constructed within 18 months?', { visible: individual }),
 		answer(id('multipleProperties'), '19 Does the selling price cover more than one property?', {
 			editorHelp: 'The Form 1706 instructions call for one return per property for cash or foreclosure sales, or one return per installment payment.'
 		}),
@@ -126,7 +127,6 @@ export const realPropertyForm: BusinessTaxDefinition = {
 	title: 'Capital Gains Tax Return for Onerous Transfer of Real Property',
 	category: 'Capital Gains Tax',
 	revision: 'July 1999 (ENCS)',
-	submission: 'local-only',
 	editorHeader: { title: 'Capital Gains Tax Return', subtitle: 'Onerous transfer of real property classified as a capital asset' },
 	editorPageTitles: { '1': 'Transaction and parties', '2': 'Property valuation', '3': 'Computation and declaration', '4': 'Residence proceeds' },
 	editorReferences: {
@@ -205,6 +205,8 @@ export const realPropertyForm: BusinessTaxDefinition = {
 			errors[id('buyerTin')] = 'The buyer and seller must have different TINs.';
 		const rdo = values[id('buyerRdo')]?.trim();
 		if (rdo && !isPackagedRdoCode(rdo)) errors[id('buyerRdo')] = 'Enter a supported buyer RDO code.';
+		const propertyRdo = values[id('propertyRdo')]?.trim();
+		if (propertyRdo && !isPackagedRdoCode(propertyRdo)) errors[id('propertyRdo')] = 'Enter a supported property RDO code.';
 		if (reinvest(values) && moneyValue(values[id('reinvestedProceeds')]) > moneyValue(values[id('sellingPrice')]))
 			errors[id('reinvestedProceeds')] = 'Enter an amount no greater than the gross proceeds.';
 		return errors;

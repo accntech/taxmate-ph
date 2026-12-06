@@ -150,7 +150,7 @@ function legacyDonor(): BusinessTaxDefinition {
 		emptyMessage: 'Add an allowable deduction if applicable.' });
 	return {
 		code: '1800', title: 'Donor’s Tax Return', revision: 'July 1999 (ENCS)', category: 'Transfer Tax',
-		submission: 'local-only', printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
+		printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
 		editorPageTitles: { '1': 'Donor and donees', '2': 'Tax computation', '3': 'Property schedules' },
 		editorReferences: {
 			[id('txt18A')]: { label: 'Schedule A', sectionTitle: schedules[0].title },
@@ -284,7 +284,7 @@ function revisedDonor(): BusinessTaxDefinition {
 	}
 	return {
 		code: '1800v2018', title: 'Donor’s Tax Return', revision: 'January 2018 (ENCS)', category: 'Transfer Tax',
-		submission: 'local-only', printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
+		printLayout: 'workpaper', editorHeader: { subtitle: '' }, amount: final,
 		editorPageTitles: { '1': 'Donor, donees, and tax payable', '2': 'Computation of tax', '3': 'Property schedules' },
 		editorReferences: {
 			[key('TotalNetGifts')]: { label: 'Item 38', fieldId: key('TotalNetGiftsSubjectToTax') },

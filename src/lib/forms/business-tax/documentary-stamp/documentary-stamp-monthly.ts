@@ -126,7 +126,7 @@ const legacySections = [
 
 export const legacyDocumentaryMonthly: BusinessTaxDefinition = {
 	code: '2000', title: 'Documentary Stamp Tax Declaration/Return', revision: 'June 2006 (ENCS)', category: documentaryCategory,
-	submission: 'local-only', editorHeader: { title: 'Documentary Stamp Tax', subtitle: 'Declaration/Return' },
+	editorHeader: { title: 'Documentary Stamp Tax', subtitle: 'Declaration/Return' },
 	sections: legacySections, amount: p + 'txtTax19',
 	editorReferences: { [p + 'txt13D']: { label: 'Schedule 1', sectionTitle: legacyMeterTitle } },
 	editorBackReferences: { [legacyMeterTitle]: [{ label: 'Return to Item 13D', fieldId: p + 'txt13D' }] },
@@ -251,7 +251,7 @@ const revisedSections: BusinessTaxSection[] = [
 
 export const revisedDocumentaryMonthly: BusinessTaxDefinition = {
 	code: '2000v2018', title: 'Monthly Documentary Stamp Tax Declaration/Return', revision: 'January 2018 (ENCS)', category: documentaryCategory,
-	submission: 'local-only', editorHeader: { title: 'Monthly Documentary Stamp Tax', subtitle: 'Declaration/Return' },
+	editorHeader: { title: 'Monthly Documentary Stamp Tax', subtitle: 'Declaration/Return' },
 	sections: revisedSections, amount: p + 'txtTax18', period: revisedPeriod, amended: when(amended, 'Y'),
 	editorReferences: {
 		[p + 'txtTax14']: { label: 'Schedule 1', sectionTitle: monthlyScheduleTitles[0] },

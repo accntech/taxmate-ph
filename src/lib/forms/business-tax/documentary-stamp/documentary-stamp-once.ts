@@ -302,7 +302,7 @@ function calculateRevised(input: Values): Values {
 
 export const legacyDocumentaryOnce: BusinessTaxDefinition = {
 	code: '2000OT', formNumber: '2000-OT', title: 'Documentary Stamp Tax Declaration/Return for One-Time Transactions', revision: 'June 2006 (ENCS)',
-	category: documentaryCategory, submission: 'local-only', editorHeader: { title: 'Documentary Stamp Tax Declaration/Return', subtitle: 'One-Time Transactions' },
+	category: documentaryCategory, editorHeader: { title: 'Documentary Stamp Tax Declaration/Return', subtitle: 'One-Time Transactions' },
 	sections: legacySections,
 	editorReferences: {
 		[p + 'txt12F']: { label: 'Schedule 1', sectionTitle: legacyPropertyTitle },
@@ -321,7 +321,7 @@ export const legacyDocumentaryOnce: BusinessTaxDefinition = {
 
 export const revisedDocumentaryOnce: BusinessTaxDefinition = {
 	code: '2000OTv2018', formNumber: '2000-OT', title: 'Documentary Stamp Tax Declaration/Return for One-Time Transactions', revision: 'January 2018 (ENCS)',
-	category: documentaryCategory, submission: 'local-only', editorHeader: { title: 'Documentary Stamp Tax Declaration/Return', subtitle: 'One-Time Transactions' },
+	category: documentaryCategory, editorHeader: { title: 'Documentary Stamp Tax Declaration/Return', subtitle: 'One-Time Transactions' },
 	sections: revisedSections,
 	editorReferences: {
 		[p + 'txtTax14']: { label: 'Schedule 1.B', sectionTitle: unlistedSharesTitle },

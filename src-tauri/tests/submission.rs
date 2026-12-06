@@ -304,7 +304,6 @@ fn native_return_copy_encryption_round_trips_compressed_xml() {
 
 #[test]
 fn sftp_upload_plan_decrypts_dispatcher_and_uses_legacy_remote_folder() {
-    let local_path = "/tmp/4215391750000-1601EQ-2026Q2#payer@example.com#.xml";
     let dispatcher = DispatcherSettings {
         mode: "2".into(),
         server: dispatcher_cipher_text("sftp.example.test"),
@@ -314,22 +313,43 @@ fn sftp_upload_plan_decrypts_dispatcher_and_uses_legacy_remote_folder() {
         password: dispatcher_cipher_text("sample-password"),
     };
 
-    let plan = build_sftp_upload_plan(
-        &dispatcher,
-        "1601EQ",
-        local_path.into(),
-        FIXTURE_DISPATCHER_PASSWORD,
-    )
-    .expect("sftp upload plan");
+    for (form, filename) in [
+        (
+            "1601EQ",
+            "4215391750000-1601EQ-2026Q2#payer@example.com#.xml",
+        ),
+        ("1704", "42153917500000-1704-122020#payer@example.com#.xml"),
+        (
+            "1706",
+            "42153917500000-1706-07012025_T1234#payer@example.com#.xml",
+        ),
+        (
+            "1800v2018",
+            "42153917500000-1800v2018-03072024#payer@example.com#.xml",
+        ),
+        (
+            "2000v2018",
+            "42153917500000-2000v2018-092023#payer@example.com#.xml",
+        ),
+        (
+            "2000OTv2018",
+            "42153917500000-2000OTv2018-09152023#payer@example.com#.xml",
+        ),
+    ] {
+        let plan = build_sftp_upload_plan(
+            &dispatcher,
+            form,
+            format!("/tmp/{filename}").into(),
+            FIXTURE_DISPATCHER_PASSWORD,
+        )
+        .expect("sftp upload plan");
 
-    assert_eq!(plan.host, "sftp.example.test");
-    assert_eq!(plan.port, 23);
-    assert_eq!(plan.username, "sample-user");
-    assert_eq!(plan.password, "sample-password");
-    assert_eq!(
-        plan.remote_path,
-        "/1601EQ/4215391750000-1601EQ-2026Q2#payer@example.com#.xml"
-    );
+        assert_eq!(plan.host, "sftp.example.test");
+        assert_eq!(plan.port, 23);
+        assert_eq!(plan.username, "sample-user");
+        assert_eq!(plan.password, "sample-password");
+        assert_eq!(plan.remote_path, format!("/{form}/{filename}"));
+    }
 }
 
 #[test]

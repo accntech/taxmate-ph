@@ -992,10 +992,13 @@ test('January 2020 Form 2200-A aligns its schedule continuation, total, and inst
 test('October 2002 Form 2200-AN frames page one and prints the original Part V payment grid', async ({ page }) => {
 	const print = await printDraft(page, '2200AN', {
 		'frm2200AN:returnDate': '2015-03-10', 'frm2200AN:paymentManner': 'actual',
+		'frm2200AN:productionAddress': '1 Example Production Road', 'frm2200AN:removalAddress': '2 Example Removal Road',
 		'frm2200AN:schedule1:count': '1', 'frm2200AN:schedule1:1:atc': 'XG022',
 		'frm2200AN:schedule1:1:taxableUnits': '2', 'frm2200AN:schedule1:1:taxableValue': '1400000'
 	});
 	const front = print.locator('[data-packaged-code="2200AN"][data-source-page="1"]');
+	await expect(front.locator('[id="frm2200AN:txtPlaceofProd"]')).toHaveValue('1 Example Production Road');
+	await expect(front.locator('[id="frm2200AN:txtPlaceofRem"]')).toHaveValue('2 Example Removal Road');
 	const image = front.getByRole('img', { name: 'Part V - Details of Payment, items 27–30' });
 	await expect(image).toBeVisible();
 	const asset = await readFile(new URL('../../static/forms/excise/2200an/jurat-2200an-new.jpg', import.meta.url));
@@ -1268,9 +1271,11 @@ test('Form 1704 Schedule 1 matches the front page width', async ({ page }) => {
 test('Form 1706 aligns the tax amounts through item 36', async ({ page }) => {
 	const print = await printDraft(page, '1706', {
 		'frm1706:transactionDate': '2020-03-10', 'frm1706:transactionKind': 'cash',
+		'frm1706:propertyRdo': '047',
 		'frm1706:sellingPrice': '1250000', 'frm1706:surcharge': '1000'
 	});
 	const sheet = print.locator('[data-packaged-code="1706"][data-source-page="1"]');
+	await expect(sheet.locator('[id="rdoSelect3"]')).toHaveText('047');
 	await expect(sheet.locator('[id="frm1706:txtTax"]')).toHaveValue('1,250,000.00');
 	const amounts = await sheet.evaluate(element =>
 		['txtTax', 'txtRate', 'txtLess', 'txtTaxDue', 'txtTotalPenalties', 'txtTotal'].map(id => {
