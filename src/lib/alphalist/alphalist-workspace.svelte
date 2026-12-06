@@ -7,32 +7,29 @@
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
   import ArchiveTools from "./archive-tools.svelte";
-  import {
-    LayoutDashboard,
-    Files,
-    Building2,
-    ContactRound,
-    Settings2,
-    Plus,
-    ArrowUpRight,
-    Search,
-    ChevronRight,
-    Download,
-    Upload,
-    CheckCircle2,
-    AlertCircle,
-    Menu,
-    X,
-    Trash2,
-    Pencil,
-    ArrowLeft,
-    ShieldCheck,
-    FileSpreadsheet,
-    Calculator,
-    FolderOpen,
-    FileCheck,
-    Printer,
-  } from "lucide-svelte";
+  import Widget from "@solar-icons/svelte-v2/linear/widget";
+  import Documents from "@solar-icons/svelte-v2/linear/documents";
+  import Buildings from "@solar-icons/svelte-v2/linear/buildings-2";
+  import UserId from "@solar-icons/svelte-v2/linear/user-id";
+  import Tuning from "@solar-icons/svelte-v2/linear/tuning-2";
+  import Add from "@solar-icons/svelte-v2/linear/add";
+  import ArrowRightUp from "@solar-icons/svelte-v2/linear/arrow-right-up";
+  import Magnifier from "@solar-icons/svelte-v2/linear/minimalistic-magnifier";
+  import AltArrowRight from "@solar-icons/svelte-v2/linear/alt-arrow-right";
+  import Download from "@solar-icons/svelte-v2/linear/download";
+  import Upload from "@solar-icons/svelte-v2/linear/upload";
+  import CheckCircle from "@solar-icons/svelte-v2/linear/check-circle";
+  import DangerCircle from "@solar-icons/svelte-v2/linear/danger-circle";
+  import Close from "@solar-icons/svelte-v2/linear/close";
+  import TrashBin from "@solar-icons/svelte-v2/linear/trash-bin-trash";
+  import Pen from "@solar-icons/svelte-v2/linear/pen";
+  import ArrowLeft from "@solar-icons/svelte-v2/linear/arrow-left";
+  import ShieldCheck from "@solar-icons/svelte-v2/linear/shield-check";
+  import FileSpreadsheet from "@solar-icons/svelte-v2/linear/file-spreadsheet";
+  import Calculator from "@solar-icons/svelte-v2/linear/calculator-minimalistic";
+  import FolderOpen from "@solar-icons/svelte-v2/linear/folder-open";
+  import FileCheck from "@solar-icons/svelte-v2/linear/file-check";
+  import Printer from "@solar-icons/svelte-v2/linear/printer";
   import {
     forms,
     emptyWorkspace,
@@ -103,11 +100,11 @@
     { type: "agents"; items: Profile[] } | { type: "recipients"; items: Workspace["recipients"] } | null
   >(null);
   const navigation = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "filings", label: "Filings", icon: Files },
-    { id: "profiles", label: "Withholding agents", icon: Building2 },
+    { id: "overview", label: "Overview", icon: Widget },
+    { id: "filings", label: "Filings", icon: Documents },
+    { id: "profiles", label: "Withholding agents", icon: Buildings },
 
-    { id: "utilities", label: "Backup & tools", icon: Settings2 },
+    { id: "utilities", label: "Backup & tools", icon: Tuning },
   ];
   const allFilings = $derived(
     data.filings.filter((f) => !activeProfile || f.profileId === activeProfile),
@@ -711,14 +708,14 @@
   <div class="main-shell">
     <div class="workspace-content">
       {#if error}<div class="alert error" role="alert">
-          <AlertCircle size={18} />
+          <DangerCircle size={18} />
           <div>{error}</div>
           <button
             class="icon-button"
             aria-label="Dismiss error"
             onclick={() => (error = "")}
           >
-            <X size={17} />
+            <Close size={17} />
           </button>
         </div>{/if}
       {#if !ready}<div class="empty-state">
@@ -726,7 +723,7 @@
           <h2>Opening your workspace…</h2>
         </div>
       {:else if loadFailed}<div class="empty-state">
-          <AlertCircle size={32} />
+          <DangerCircle size={32} />
           <h2>Your saved workspace needs attention</h2>
           <p>The saved file could not be read. It has not been replaced.</p>
           <button class="secondary" onclick={loadWorkspace}>Retry</button>
@@ -744,11 +741,11 @@
             </p>
           </div>
           <button class="primary" onclick={addFiling}>
-            <Plus size={18} /> New filing
+            <Add size={18} /> New filing
           </button>
         </div>
         <div class="context-bar">
-          <Building2 size={17} /><label for="agent-filter">
+          <Buildings size={17} /><label for="agent-filter">
             Withholding agent
           </label><select id="agent-filter" bind:value={activeProfile}>
             <option value="">
@@ -760,12 +757,12 @@
         </div>
         <div class="stats">
           <div class="stat">
-            <span>Total filings <Files size={17} /></span><strong>
+            <span>Total filings <Documents size={17} /></span><strong>
               {allFilings.length}
             </strong><small>Across all return periods</small>
           </div>
           <div class="stat">
-            <span>Recipient records <ContactRound size={17} /></span><strong>
+            <span>Recipient records <UserId size={17} /></span><strong>
               {overviewEntries.length}
             </strong><small>In your selected workspace</small>
           </div>
@@ -791,11 +788,11 @@
               <p>Pick up where you left off.</p>
             </div>
             <button class="text-button" onclick={() => navigate("filings")}>
-              View all filings <ArrowUpRight size={17} />
+              View all filings <ArrowRightUp size={17} />
             </button>
           </div>
           {#if !allFilings.length}<div class="empty-state">
-              <div class="empty-icon"><Files size={28} /></div>
+              <div class="empty-icon"><Documents size={28} /></div>
               <h3>
                 {data.profiles.length
                   ? "Your first filing starts here"
@@ -810,7 +807,7 @@
                 class="primary"
                 onclick={data.profiles.length ? addFiling : () => editProfile()}
               >
-                <Plus size={17} />{data.profiles.length
+                <Add size={17} />{data.profiles.length
                   ? "Create a filing"
                   : "Add withholding agent"}
               </button>
@@ -832,7 +829,7 @@
                     </small>
                   </span><span class="tag muted">
                     {f.amended ? "Amended" : "Original"}
-                  </span><ChevronRight size={18} />
+                  </span><AltArrowRight size={18} />
                 </button>{/each}
             </div>{/if}
         </section>
@@ -859,7 +856,7 @@
               <span class="form-card-top">
                 <span class={`form-icon ${group.color}`}>
                   <FileSpreadsheet size={22} />
-                </span><ArrowUpRight size={18} />
+                </span><ArrowRightUp size={18} />
               </span><span class="eyebrow">{group.group}</span><strong>
                 {group.title}
               </strong><span>{group.desc}</span>
@@ -873,12 +870,12 @@
             <p>Manage return periods and the records behind each alphalist.</p>
           </div>
           <button class="primary" onclick={addFiling}>
-            <Plus size={18} />New filing
+            <Add size={18} />New filing
           </button>
         </div>
         <div class="toolbar">
           <div class="search">
-            <Search size={17} /><input
+            <Magnifier size={17} /><input
               aria-label="Search filings"
               placeholder="Search form, agent, or period…"
               bind:value={query}
@@ -917,7 +914,7 @@
               <div class="card-footer">
                 <span>
                   {filingLabel(f)} · {f.amended ? "Amended" : "Original"}
-                </span><ChevronRight size={16} />
+                </span><AltArrowRight size={16} />
               </div>
               <small>
                 {data.entries.filter((e) => e.filingId === f.id).length} records
@@ -933,7 +930,7 @@
                 : "Create a filing to start entering records."}
             </p>
             <button class="primary" onclick={addFiling}>
-              <Plus size={17} />New filing
+              <Add size={17} />New filing
             </button>
           </section>{/if}
       {:else if page === "profiles"}
@@ -950,27 +947,27 @@
               <Upload size={16} />Import DBF
             </button>
             <button class="primary" onclick={() => editProfile()}>
-              <Plus size={18} />Add agent
+              <Add size={18} />Add agent
             </button>
           </div>
         </div>
         <div class="filing-grid">
           {#each data.profiles as p}<section class="panel profile-card">
               <div class="section-heading">
-                <span class="form-icon"><Building2 size={24} /></span>
+                <span class="form-icon"><Buildings size={24} /></span>
                 <div class="actions">
                   <button
                     class="icon-button"
                     aria-label={`Edit ${p.name}`}
                     onclick={() => editProfile(p)}
                   >
-                    <Pencil size={17} />
+                    <Pen size={17} />
                   </button><button
                     class="icon-button"
                     aria-label={`Manage shared taxpayer ${p.name}`}
                     onclick={() => goto(`/ebirforms/taxpayers/${encodeURIComponent(p.id)}/edit`)}
                   >
-                    <ArrowUpRight size={17} />
+                    <ArrowRightUp size={17} />
                   </button>
                 </div>
               </div>
@@ -999,16 +996,16 @@
                   navigate("filings");
                 }}
               >
-                View filings<ArrowUpRight size={16} />
+                View filings<ArrowRightUp size={16} />
               </button>
             </section>{/each}
         </div>
         {#if !data.profiles.length}<section class="panel empty-state">
-            <div class="empty-icon"><Building2 size={28} /></div>
+            <div class="empty-icon"><Buildings size={28} /></div>
             <h3>Add your withholding agent</h3>
             <p>Start with the registered name, TIN, branch code, and RDO.</p>
             <button class="primary" onclick={() => editProfile()}>
-              <Plus size={17} />Add agent
+              <Add size={17} />Add agent
             </button>
           </section>{/if}
       {:else if page === "detail" && filing && form}
@@ -1037,7 +1034,7 @@
               </button>
             {/if}
             <button class="primary" onclick={() => editRecord()}>
-              <Plus size={18} />Add record
+              <Add size={18} />Add record
             </button>
           </div>
         </div>
@@ -1060,9 +1057,9 @@
             onclick={() => (showValidation = !showValidation)}
           >
             <span>
-              Record checks {#if invalidRecords.length}<AlertCircle
+              Record checks {#if invalidRecords.length}<DangerCircle
                   size={18}
-                />{:else}<CheckCircle2 size={18} />{/if}
+                />{:else}<CheckCircle size={18} />{/if}
             </span><strong>
               {invalidRecords.length
                 ? `${invalidRecords.length} to review`
@@ -1082,11 +1079,11 @@
                 class="validation-item"
                 onclick={() => editRecord(e)}
               >
-                <AlertCircle size={17} /><span>
+                <DangerCircle size={17} /><span>
                   <strong>
                     {displayName(e.values) || "Unnamed record"}
                   </strong>{issues(e, filing).join(" ")}
-                </span><Pencil size={16} />
+                </span><Pen size={16} />
               </button>{/each}
           </div>{/if}
         <section class="panel records-panel">
@@ -1112,7 +1109,7 @@
           </div>
           <div class="toolbar records-toolbar">
             <div class="search">
-              <Search size={17} /><input
+              <Magnifier size={17} /><input
                 aria-label="Search records"
                 placeholder="Search name, TIN, or ATC…"
                 bind:value={query}
@@ -1178,7 +1175,7 @@
                             aria-label={`Edit ${displayName(e.values)}`}
                             onclick={() => editRecord(e)}
                           >
-                            <Pencil size={16} />
+                            <Pen size={16} />
                           </button>{#each certificateOptions(filing, e) as certificate}<button
                             class="secondary"
                             aria-label={`Generate Form ${certificate} for ${displayName(e.values)}`}
@@ -1191,7 +1188,7 @@
                             aria-label={`Delete ${displayName(e.values)}`}
                             onclick={() => confirmDelete("entry", e.id)}
                           >
-                            <Trash2 size={16} />
+                            <TrashBin size={16} />
                           </button>
                         </div>
                       </td>
@@ -1200,7 +1197,7 @@
               </table>
             </div>
           {:else}<div class="empty-state">
-              <div class="empty-icon"><ContactRound size={27} /></div>
+              <div class="empty-icon"><UserId size={27} /></div>
               <h3>
                 {query ? "No matching records" : "Ready for your first record"}
               </h3>
@@ -1210,7 +1207,7 @@
                   : "Add a recipient or import records using the CSV template."}
               </p>
               <button class="primary" onclick={() => editRecord()}>
-                <Plus size={17} />Add record
+                <Add size={17} />Add record
               </button>
             </div>{/if}
         </section>
@@ -1277,7 +1274,7 @@
               aria-label="Delete filing"
               onclick={() => confirmDelete("filing", filing.id)}
             >
-              <Trash2 size={18} />
+              <TrashBin size={18} />
             </button>
           </div>
         </section>
@@ -1350,7 +1347,7 @@
           </p>
           <div class="coverage-grid">
             <div>
-              <CheckCircle2 size={19} /><strong>Available</strong>
+              <CheckCircle size={19} /><strong>Available</strong>
               <p>
                 Nine DAT formats, 16 entry schedules, eight official return sheets,
                 four certificate types, and CSV, Excel and FoxPro imports.
@@ -1380,7 +1377,7 @@
   </div>
 </div>
 {#if toast}<div class="toast" role="status">
-    <CheckCircle2 size={18} />{toast}
+    <CheckCircle size={18} />{toast}
   </div>{/if}
 
 <dialog
@@ -1424,12 +1421,12 @@
         disabled={busy}
         onclick={closeModal}
       >
-        <X size={21} />
+        <Close size={21} />
       </button>
     </div>
     <div class="modal-body" inert={busy}>
       {#if modalError}<div class="alert error" role="alert">
-          <AlertCircle size={18} />
+          <DangerCircle size={18} />
           <div class="preserve-lines">{modalError}</div>
         </div>{/if}
       {#if modal === "official-return" && officialPeriod && filing}
@@ -1743,7 +1740,7 @@
           Editing the library does not change records already saved in filings.
         </p>
       {:else if modal === "delete"}<div class="confirmation">
-          <div class="empty-icon danger-text"><Trash2 size={27} /></div>
+          <div class="empty-icon danger-text"><TrashBin size={27} /></div>
           <h3>
             Delete this {deleteType === "profile"
               ? "withholding agent"

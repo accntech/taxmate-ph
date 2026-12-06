@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { Download, FileSpreadsheet } from "lucide-svelte";
+  import Download from "@solar-icons/svelte-v2/linear/download";
+  import FileSpreadsheet from "@solar-icons/svelte-v2/linear/file-spreadsheet";
   import { archiveTabs, archiveTaxes, archivedSelection, archivedSources, archiveTemplateNames } from "./lib/archive-filings";
   import type { ArchiveTab, ArchiveTemplate } from "./lib/archived-workbook";
   import { archivedExcelMaps } from "./lib/archived-excel-maps";

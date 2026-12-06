@@ -2,27 +2,6 @@
 // Ported source module, covered by RELIEF compatibility tests.
 import { loadTinLibrary } from '$lib/profiles/tin-library';
 import { saveReliefTaxpayer } from '$lib/profiles/linked-taxpayers';
-import grid from 'lucide/icons/layout-grid.svg?raw';
-import list from 'lucide/icons/list-checks.svg?raw';
-import chart from 'lucide/icons/chart-no-axes-column.svg?raw';
-import folders from 'lucide/icons/archive.svg?raw';
-import building from 'lucide/icons/building-2.svg?raw';
-import arrowUpRight from 'lucide/icons/arrow-up-right.svg?raw';
-import bag from 'lucide/icons/shopping-bag.svg?raw';
-import truck from 'lucide/icons/truck.svg?raw';
-import globe from 'lucide/icons/globe.svg?raw';
-import plus from 'lucide/icons/plus.svg?raw';
-import download from 'lucide/icons/download.svg?raw';
-import upload from 'lucide/icons/upload.svg?raw';
-import search from 'lucide/icons/search.svg?raw';
-import check from 'lucide/icons/check.svg?raw';
-import file from 'lucide/icons/file-text.svg?raw';
-import arrow from 'lucide/icons/arrow-right.svg?raw';
-import edit from 'lucide/icons/pencil.svg?raw';
-import trash from 'lucide/icons/trash-2.svg?raw';
-import close from 'lucide/icons/x.svg?raw';
-import printer from 'lucide/icons/printer.svg?raw';
-import warning from 'lucide/icons/circle-alert.svg?raw';
 import {
   calculateVat, cents, cleanOwner, cleanRow, csvTemplate, decimal, displayMonth, displayName, emptyMonth, encodeDat, exportDat,
   filename, freshWorkspace, importCsv, isMonth, lists, localMonth, monthKey, monthNames, ownerFields, parseBackup,
@@ -36,8 +15,6 @@ const controller = new AbortController();
 let disposed = false;
 let library = [];
 const doc = { querySelector: (selector) => app.querySelector(selector), getElementById: (id) => app.querySelector('#' + CSS.escape(id)) };
-const icons = { grid, list, chart, archive: folders, building, sales: arrowUpRight, purchases: bag,
-  imports: truck, services: globe, plus, download, upload, search, check, file, arrow, edit, trash, close, printer, warning };
 const nav = [
   ['workspace', 'Workspace', 'grid'], ['validator', 'DAT validator', 'list'],
   ['reports', 'Reports', 'chart'], ['data', 'Data & backups', 'archive'],
@@ -50,7 +27,7 @@ let dialogAction;
 let messageTimer;
 const html = (value = '') => String(value).replace(/[&<>"']/g, (character) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
-const icon = (name) => `<span class="icon" aria-hidden="true">${icons[name]}</span>`;
+const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#vat-relief-icon-${name}"></use></svg></span>`;
 const button = (label, action, glyph, style = '', disabled = false) =>
   `<button type="button" class="button ${style}" data-action="${action}" ${disabled ? 'disabled' : ''}>${glyph ? icon(glyph) : ''}${label}</button>`;
 const iconButton = (label, action, glyph, item = '') =>

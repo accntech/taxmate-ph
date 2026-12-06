@@ -17,6 +17,12 @@ for (const width of [390, 1440]) {
 		}, profile);
 		await page.goto('/vat-relief');
 		await expect(page.getByRole('heading', { name: 'VAT listings' })).toBeVisible({ timeout: 45_000 });
+		const navigation = page.getByRole('navigation', { name: 'VAT Relief navigation' });
+		for (const name of ['Workspace', 'DAT validator', 'Reports', 'Data & backups']) {
+			const icon = navigation.getByRole('button', { name, exact: true }).locator('svg');
+			await expect(icon).toBeVisible();
+			expect(await icon.evaluate((svg: SVGSVGElement) => svg.getBBox().width)).toBeGreaterThan(0);
+		}
 		await expect(page.getByLabel('Active taxpayer')).toHaveValue(profile.id);
 		await page.getByRole('button', { name: 'Add sale', exact: true }).first().click();
 		const dialog = page.getByRole('dialog');
