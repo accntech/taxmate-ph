@@ -3,12 +3,16 @@ import { defineConfig } from 'vite';
 import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
 
 const host = process.env.TAURI_DEV_HOST;
+const developmentCaches = new Map([
+	['development', 'node_modules/.vite-taxmate'],
+	['browser-test', 'node_modules/.vite-browser-test']
+]);
 
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => ({
 	plugins: [sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
-	// Keep Playwright from rewriting optimized chunks used by the desktop dev server.
-	cacheDir: mode === 'browser-test' ? 'node_modules/.vite-browser-test' : undefined,
+	// Give the desktop graph fresh URLs and keep Playwright's optimized files separate.
+	cacheDir: developmentCaches.get(mode),
 	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
 	optimizeDeps: {
 		entries: [
@@ -28,6 +32,8 @@ export default defineConfig(async ({ mode }) => ({
 		port: 1420,
 		strictPort: true,
 		host: host || false,
+		// Optimized importers must revalidate when Vite rebuilds their chunk graph.
+		headers: { 'Cache-Control': 'no-cache' },
 		hmr: host
 			? {
 					protocol: 'ws',
