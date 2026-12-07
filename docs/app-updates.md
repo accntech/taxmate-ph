@@ -7,39 +7,25 @@ the background and install it when the user selects **Restart to update**.
 
 ## Windows, macOS, and Linux
 
-1. Generate a release signing key once with `bun run tauri signer generate`.
-   Back up the private key securely. Supply it to the build through
-   `TAURI_SIGNING_PRIVATE_KEY` and supply `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
-   if the key has a password. Use the same signing key for future updates.
-2. Save the following overlay outside the repository as
-   `desktop-updates.json`. Replace `TAURI_UPDATER_PUBLIC_KEY` with the text
-   of the release public key.
-
-   ```json
-   {
-     "bundle": { "createUpdaterArtifacts": true },
-     "plugins": {
-       "updater": {
-         "pubkey": "TAURI_UPDATER_PUBLIC_KEY",
-         "endpoints": [
-           "https://github.com/accntech/taxmate-ph/releases/latest/download/latest.json"
-         ],
-         "requireSignedVersion": true,
-         "windows": { "installMode": "passive" }
-       }
-     }
-   }
-   ```
-
-3. On each target build host, run
-   `bun run tauri build --config /path/to/desktop-updates.json -- --locked`.
+1. Use the signing key from the previous updater-enabled release. For the
+   first updater-enabled release, generate a key with `bun run tauri signer generate`
+   and back up the private key securely.
+2. On each target build host, set `TAURI_UPDATER_PUBLIC_KEY` to the text of the
+   public key and `TAURI_SIGNING_PRIVATE_KEY` to the private key or its file path.
+   Set `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if the key has a password. Run
+   `bun run build:desktop-release`. You can append Tauri build flags such as
+   `--target aarch64-apple-darwin`. For macOS, include the `app` bundle if you
+   specify `--bundles` so Tauri can produce the updater archive.
    Keep the existing platform signing and packaging setup. Tauri's updater
    signatures are separate from Windows Authenticode and macOS code signing.
-4. Publish the generated updater artifacts and `latest.json` together on a
+3. Publish the generated updater artifacts and `latest.json` together on a
    stable GitHub release tagged `taxmate-ph-v<version>`. Set `version` in the manifest
    to the built app version. Each entry under `platforms` needs the artifact's
    version-specific HTTPS release URL and the contents of its `.sig` file.
    Build and publish every architecture you distribute.
+
+Users whose installed build has no updater configuration need to install the
+first updater-enabled release manually. Their app can then pick up later releases.
 
 | Installer | Example manifest key | Signed artifact |
 | --- | --- | --- |
@@ -51,7 +37,8 @@ the background and install it when the user selects **Restart to update**.
 
 For Linux packages, use the installer-specific keys so each installation finds
 the matching package. If a package has no generated `.sig`, sign it with
-`bun run tauri signer sign --app-version <version> <artifact>`. See the
+`bun run tauri signer sign --app-version <version> <artifact>`. For this manual
+signing command, use `TAURI_SIGNING_PRIVATE_KEY_PATH` to supply a key file path. See the
 [Tauri updater guide](https://v2.tauri.app/plugin/updater/) for the complete
 manifest format.
 

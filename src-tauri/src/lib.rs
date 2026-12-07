@@ -68,6 +68,7 @@ fn window_ready(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     window_chrome::initialize();
+    let context = tauri::generate_context!();
     let builder = tauri::Builder::default()
         .manage(alphalist::StorageLock(std::sync::Mutex::new(())))
         .manage(alphalist::accounts::Session::default());
@@ -77,9 +78,21 @@ pub fn run() {
             .button_id("window-maximize")
             .build(),
     );
+    // Desktop update configuration is supplied by the signed release overlay.
+    #[cfg(desktop)]
+    let builder = if context
+        .config()
+        .plugins
+        .0
+        .get("updater")
+        .is_some_and(|config| !config.is_null())
+    {
+        builder.plugin(tauri_plugin_updater::Builder::new().build())
+    } else {
+        builder
+    };
     #[cfg(desktop)]
     let builder = builder
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(agent_bridge::AgentBridge::default())
         .setup(|app| {
@@ -134,7 +147,7 @@ pub fn run() {
             #[cfg(desktop)]
             agent_bridge::taxmate_ui_agent_reply
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application");
     app.run(|app, event| match event {
         #[cfg(target_os = "macos")]
