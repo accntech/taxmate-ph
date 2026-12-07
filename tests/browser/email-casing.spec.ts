@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
-test('email input lowercases typing and pasted text and saves lowercase', async ({ page }) => {
+test('email keeps its original casing when uppercase display is enabled', async ({ page }) => {
  await seedWorkspace(page);
  await page.addInitScript(() => {
   const native = (window as any).__TAURI_INTERNALS__;
@@ -19,14 +19,21 @@ test('email input lowercases typing and pasted text and saves lowercase', async 
   };
  });
  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
+ const taxpayerName = page.getByRole('textbox', { name: 'Taxpayer name', exact: true });
+ await taxpayerName.fill('Example Services Corporation');
  const email = page.getByRole('textbox', { name: 'Email', exact: true });
  await email.fill('');
  await email.pressSequentially('Mixed.Case@Example.COM');
- await expect(email).toHaveValue('mixed.case@example.com');
+ await expect(email).toHaveValue('Mixed.Case@Example.COM');
  await email.fill('Pasted.Address@EXAMPLE.COM');
- await expect(email).toHaveValue('pasted.address@example.com');
+ await expect(email).toHaveValue('Pasted.Address@EXAMPLE.COM');
  await page.getByRole('button', { name: /save/i }).click();
  await expect(page).toHaveURL('/ebirforms/taxpayers');
  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
- await expect(email).toHaveValue('pasted.address@example.com');
+ await expect(email).toHaveValue('Pasted.Address@EXAMPLE.COM');
+ await expect(email).toHaveCSS('text-transform', 'none');
+ await expect(taxpayerName).toHaveValue('Example Services Corporation');
+ await expect(taxpayerName).toHaveCSS('text-transform', 'uppercase');
+ await taxpayerName.focus();
+ await expect(taxpayerName).toHaveCSS('text-transform', 'none');
 });

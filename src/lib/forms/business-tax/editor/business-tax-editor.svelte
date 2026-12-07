@@ -617,7 +617,7 @@
 							{#snippet summary()}
 								<span class="paper-item-number">{index + 1}</span>
 								<span class="drawer-entry-content">
-									<span class="drawer-entry-description">{description}</span>
+									<span class="drawer-entry-description" data-record-text>{description}</span>
 									{#if details}<span class="drawer-entry-details">{details}</span>{/if}
 								</span>
 								{#if amount}

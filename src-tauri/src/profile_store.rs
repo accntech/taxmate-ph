@@ -344,9 +344,6 @@ fn normalize_income_details(profile: &mut TaxpayerProfile) {
         ] {
             trim(field);
         }
-        if let Some(email) = &mut spouse.email {
-            *email = email.to_lowercase();
-        }
         if let Some(rdo) = &mut spouse.rdo_code {
             rdo.make_ascii_uppercase();
         }

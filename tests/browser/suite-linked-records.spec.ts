@@ -124,3 +124,21 @@ test('source backups retain records while linking to existing shared taxpayers',
 	expect(saved.owners[0]).toMatchObject({ id: profile.id, registered: profile.taxpayerName, start: '4' });
 	expect(saved.months[`${profile.id}:2026-03:S`].rows).toHaveLength(1);
 });
+
+test('the uppercase preference applies to native saved taxpayer dropdowns', async ({ page }) => {
+	await page.addInitScript(p => {
+		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([p]));
+	}, { ...profile, taxpayerName: 'Peña Trading' });
+	await page.goto('/alphalist');
+	const agents = page.getByLabel('Withholding agent', { exact: true });
+	const agent = agents.locator('option').filter({ hasText: /Peña Trading/i });
+	await expect(agent).toHaveText('PEÑA TRADING', { timeout: 15_000 });
+	await expect(agent).toHaveAttribute('value', profile.id);
+	await expect(agents.locator('option').first()).toHaveText('All withholding agents');
+
+	await page.goto('/settings');
+	await page.getByRole('switch', { name: 'Display saved text in uppercase' }).click();
+	await page.goto('/alphalist');
+	await expect(agent).toHaveText('Peña Trading');
+	await expect(agent).toHaveAttribute('value', profile.id);
+});

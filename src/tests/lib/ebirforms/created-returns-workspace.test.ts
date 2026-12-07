@@ -299,12 +299,12 @@ describe('editing saved return state', () => {
  });
 });
 
-it('saves an existing mixed-case return email in lowercase', async () => {
+it('preserves mixed-case email when saving a return', async () => {
  await workspace.loadCreatedReturns();
  const id = workspace.createReturn(initialProfile.id, '1601EQ')!;
  workspace.formValues.txtEmail = 'Saved.Return@Example.COM';
  expect(await workspace.saveActiveReturn()).toBe(true);
- expect(workspace.createdReturns.find(record => record.id === id)?.values.txtEmail).toBe('saved.return@example.com');
+ expect(workspace.createdReturns.find(record => record.id === id)?.values.txtEmail).toBe('Saved.Return@Example.COM');
 });
 
 it('preserves the stored three-digit branch when selecting a taxpayer', () => {

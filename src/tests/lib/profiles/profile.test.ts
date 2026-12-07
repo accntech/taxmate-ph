@@ -215,7 +215,7 @@ describe('individual profile details', () => {
 		});
 		expect(saved).toMatchObject({
 			citizenship: 'Filipino', civilStatus: 'Married',
-			spouse: { taxpayerName: 'Sample Spouse', email: 'spouse@example.com' }
+			spouse: { taxpayerName: 'Sample Spouse', email: 'SPOUSE@EXAMPLE.COM' }
 		});
 		expect(saved.spouse?.address2).toBeUndefined();
 		expect(validateTaxpayerProfile(saved)).toEqual({});

@@ -269,12 +269,12 @@ export function upsertTaxpayerProfile(
 		Object.entries(spouse ?? {}).flatMap(([key, value]) => {
 			const trimmed = value?.trim();
 			if (!trimmed) return [];
-			return [[key, key === 'email' ? trimmed.toLowerCase() : key === 'rdoCode' ? trimmed.toUpperCase() : trimmed]];
+			return [[key, key === 'rdoCode' ? trimmed.toUpperCase() : trimmed]];
 		})
 	);
 	const profile = {
 		...base,
-		email: (input.email ?? '').trim().toLowerCase(),
+		email: (input.email ?? '').trim(),
 		...(tradeName?.trim() ? { tradeName: tradeName.trim() } : {}),
 		...(birthDate?.trim() ? { birthDate: birthDate.trim() } : {}),
 		...(citizenship?.trim() ? { citizenship: citizenship.trim() } : {}),

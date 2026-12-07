@@ -176,7 +176,7 @@
 			{#each entered as record (record.key)}
 				<li>
 					<span class="slot">{record.item}</span>
-					<button id={`${uid}-edit-${record.key}`} type="button" class="record-link" aria-haspopup="dialog" data-record-fields={record.fields.map(field => field.id).join(' ')} onclick={(event) => void open(record, event.currentTarget)}>{label(record)}</button>
+					<button id={`${uid}-edit-${record.key}`} type="button" class="record-link" data-record-text aria-haspopup="dialog" data-record-fields={record.fields.map(field => field.id).join(' ')} onclick={(event) => void open(record, event.currentTarget)}>{label(record)}</button>
 					<dl>
 						{#each record.fields.filter(field => field.kind === 'money' && visible(field, record)) as field (field.id)}
 							<div><dt>{field.column ?? (field.person === 'spouse' ? 'Spouse' : field.person === 'taxpayer' ? 'Taxpayer' : field.label.replace(/^\d+[A-Z]?\s+/, ''))}</dt><dd>{currency.format(Number((calculated[field.id] ?? '0').replaceAll(',', '')))}</dd></div>

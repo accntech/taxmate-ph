@@ -123,7 +123,7 @@
 	</div>
 	<div class={stylex.attrs(formCommand.resultHeading).class}>
 		<span class={stylex.attrs(formCommand.heading).class}>Forms</span>
-		<span class={stylex.attrs(formCommand.taxpayer).class} title={taxpayerName}>{taxpayerName}</span>
+		<span data-record-text class={stylex.attrs(formCommand.taxpayer).class} title={taxpayerName}>{taxpayerName}</span>
 	</div>
 	<div id={`${uid}-results`} role="listbox" aria-label="BIR forms" class={stylex.attrs(formCommand.results, formCommand.formResults).class}>
 		{#each matches as form (form.code)}

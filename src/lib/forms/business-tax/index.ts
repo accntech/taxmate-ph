@@ -53,13 +53,13 @@ export function businessTaxProfileField(form: BusinessTaxDefinition, key: keyof 
 }
 
 export function businessTaxProfileValues(form: BusinessTaxDefinition, profile: TaxpayerProfile): Values {
-	const values: Values = { txtEmail: profile.email.trim().toLowerCase() };
+	const values: Values = { txtEmail: profile.email.trim() };
 	for (const field of businessTaxFields(form)) {
 		const key = field.profileKey;
 		if (!key) continue;
 		const value = profile[key];
 		if (key === 'taxpayerName') values[field.id] = joinRegisteredLines(registeredNameLines(profile));
-		else if (key === 'email') values[field.id] = profile.email.trim().toLowerCase();
+		else if (key === 'email') values[field.id] = profile.email.trim();
 		else if (key === 'branchCode') values[field.id] = formatFiveDigitBranchCode(profile.branchCode);
 		else values[field.id] = typeof value === 'string' ? value : '';
 	}

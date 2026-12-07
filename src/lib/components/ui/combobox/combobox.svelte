@@ -75,6 +75,7 @@
     name?: string;
     popupWidth?: number;
     wrapOptions?: boolean;
+    uppercaseLabels?: boolean;
     monospace?: "label" | "secondary";
     itemHeight?: number;
     maxVisibleItems?: number;
@@ -103,6 +104,7 @@
     name,
     popupWidth,
     wrapOptions = false,
+    uppercaseLabels = false,
     monospace,
     itemHeight = 32,
     maxVisibleItems = 8,
@@ -608,7 +610,7 @@
                 {selectedOption.secondary}
               </span>
             {/if}
-            <span class={[stylex.attrs(comboboxLayout.label).class, monospace === "label" && "font-mono"]}
+            <span class={[stylex.attrs(comboboxLayout.label, uppercaseLabels && comboboxLayout.uppercaseLabel).class, monospace === "label" && "font-mono"]}
               >{selectedOption.label}</span
             >
             {#if selectedOption.badge}
@@ -621,6 +623,7 @@
               stylex.attrs(
                 comboboxLayout.label,
                 selectedLabels.length === 0 && comboboxLayout.placeholder,
+                selectedLabels.length > 0 && uppercaseLabels && comboboxLayout.uppercaseLabel,
               ).class,
             ]}
           >
@@ -817,7 +820,7 @@
                                 {/if}
                                 <span
                                   class={[
-                                    stylex.attrs(comboboxLayout.optionLabel)
+                                    stylex.attrs(comboboxLayout.optionLabel, uppercaseLabels && comboboxLayout.uppercaseLabel)
                                       .class,
                                     monospace === "label" && "font-mono",
                                   ]}

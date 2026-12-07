@@ -43,27 +43,27 @@ it('omits an inactive 1602Q decedent withdrawal from export without losing the d
  expect(getReturnExportValues('1602Qv2018', { ...values, [year]: '2018' })[withdrawal]).toBe('1000');
 });
 
-it('normalizes saved email values across every return without altering other text', async () => {
+it('preserves record text casing across every return and lowercases email for submission', async () => {
  const { listForms } = await import('$lib/forms');
  const { calculateReturn, getReturnEmail, getReturnEmailFieldId } = await import('$lib/forms/form-runtime');
  const { initialProfile } = await import('$lib/ebirforms/ebirforms-workspace.svelte');
  for (const form of listForms().filter(form => form.status === 'ready')) {
   const emailId = getReturnEmailFieldId(form.code);
   const values = { [emailId]: 'Mixed.Case@Example.COM', reference: 'Keep My Case' };
-  expect(calculateReturn(form.code, values)[emailId], form.code).toBe('mixed.case@example.com');
+  expect(calculateReturn(form.code, values)[emailId], form.code).toBe(values[emailId]);
   expect(calculateReturn(form.code, values).reference).toBe('Keep My Case');
   expect(getReturnEmail(form.code, values, initialProfile), form.code).toBe('mixed.case@example.com');
  }
 });
 
-it('normalizes profile emails when saving and creating or refreshing returns', async () => {
+it('preserves profile email casing when saving and creating or refreshing returns', async () => {
  const { initialProfile, createInitialFormValues } = await import('$lib/ebirforms/ebirforms-workspace.svelte');
  const { upsertTaxpayerProfile } = await import('$lib/profiles/profile');
  const profile = { ...initialProfile, email: 'Mixed.Case@Example.COM' };
- expect(upsertTaxpayerProfile([], profile)[0].email).toBe('mixed.case@example.com');
- expect(createInitialFormValues(profile).txtEmail).toBe('mixed.case@example.com');
- expect(createInitialFormValues(profile, '0619E')['frm0619E:txtEmail']).toBe('mixed.case@example.com');
- expect(getManagedTaxpayerValues('0619E', profile)['frm0619E:txtEmail']).toBe('mixed.case@example.com');
+ expect(upsertTaxpayerProfile([], profile)[0].email).toBe(profile.email);
+ expect(createInitialFormValues(profile).txtEmail).toBe(profile.email);
+ expect(createInitialFormValues(profile, '0619E')['frm0619E:txtEmail']).toBe(profile.email);
+ expect(getManagedTaxpayerValues('0619E', profile)['frm0619E:txtEmail']).toBe(profile.email);
 });
 
 it('maps taxpayer profile fields to the 1601EQ taxpayer section', () => {

@@ -141,6 +141,7 @@
 			{ item: 16, key: 'zipCode', label: 'ZIP code', content: value('zipCode') }
 		] : [])
 	]);
+	const recordTextKeys = new Set(['taxpayerName', 'address', 'citizenship', 'tradeName', 'lineOfBusiness']);
 </script>
 
 <section class={['eq-section taxpayer-information', { paper, payment, remittance, 'mapped-paper': !!itemNumbers, 'income-profile': !!income, 'legacy-1700': legacy1700, 'revised-1700': revised1700 }]} aria-label="Taxpayer information">
@@ -167,7 +168,7 @@
 				{:else}
 					<dl data-profile-key={row.key} data-income-item={revised1700 ? row.item : undefined}>
 						<dt><span class="taxpayer-item">{row.item}</span> {row.label}</dt>
-						<dd class:font-mono={monospaceKeys.has(row.key) && !legacyProfileNotice[row.key]} class:profile-required={!!legacyProfileNotice[row.key]}>{legacyProfileNotice[row.key] || row.content || '—'}</dd>
+						<dd data-record-text={recordTextKeys.has(row.key) && !legacyProfileNotice[row.key] ? '' : undefined} class:font-mono={monospaceKeys.has(row.key) && !legacyProfileNotice[row.key]} class:profile-required={!!legacyProfileNotice[row.key]}>{legacyProfileNotice[row.key] || row.content || '—'}</dd>
 						{#if row.fieldIds && extraField}
 							<dd class="profile-item-controls">
 								{#each row.fieldIds as id (id)}{@render extraField(id)}{/each}
@@ -182,7 +183,7 @@
 			{#each (paper && !remittance ? [...details].sort((a, b) => Number(a.item) - Number(b.item)) : details) as detail (detail.item)}
 				<div>
 					<dt>{#if paper}<span class="taxpayer-item">{detail.item}</span>{/if} {detail.label}</dt>
-					<dd class:font-mono={'key' in detail && monospaceKeys.has(detail.key ?? '')}>{detail.content || '—'}</dd>
+					<dd data-record-text={'key' in detail && recordTextKeys.has(detail.key ?? '') ? '' : undefined} class:font-mono={'key' in detail && monospaceKeys.has(detail.key ?? '')}>{detail.content || '—'}</dd>
 				</div>
 			{/each}
 		</dl>

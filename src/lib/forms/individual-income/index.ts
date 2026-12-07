@@ -113,7 +113,7 @@ export function incomeProfileValues(
 ): Values {
 	const branchCode = profile.branchCode;
 	const fullName = joinRegisteredLines(registeredNameLines(profile));
-	const result = Object.fromEntries(Object.entries(form.identity).map(([key, id]) => [id, key === 'email' ? (profile.email ?? '').trim().toLowerCase() : String(profile[key as ProfileKey] ?? '')]));
+	const result = Object.fromEntries(Object.entries(form.identity).map(([key, id]) => [id, key === 'email' ? (profile.email ?? '').trim() : String(profile[key as ProfileKey] ?? '')]));
 	if (form.identity.taxpayerName) result[form.identity.taxpayerName] = fullName;
 	const addressFields = [form.identity.address, form.identity.address2,
 		form.code === '1700' ? 'frm1700:txtPg1Pt1I9Address3' : undefined]

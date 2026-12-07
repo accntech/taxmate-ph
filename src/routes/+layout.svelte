@@ -83,6 +83,7 @@
 	const navItems = listSuiteNavItems();
 
 	let pathname = $derived(page.url.pathname);
+	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library)(?:\/|$)/.test(pathname));
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	let crumbs: Crumb[] = $derived.by(() => {
 		if (onSettings) return [{ label: 'Settings' }];
@@ -358,7 +359,8 @@
 		</Sidebar>
 
 		<div class={stylex.attrs(styles.mainColumn).class}>
-			<main id="main-content" class="app-main" tabindex="-1">
+			<main id="main-content" class="app-main" tabindex="-1"
+				data-uppercase-records={recordWorkspace && settings.prefs.uppercaseRecordText ? '' : undefined}>
 				{@render children()}
 			</main>
 		</div>

@@ -162,7 +162,7 @@ fn reloads_optional_taxpayer_and_spouse_identity() {
         "branchCode": "00001", "rdoCode": "17A",
         "birthDate": "1988-04-10", "citizenship": "Pilipino",
         "address": "Phase 2 & Block 1", "address2": "Makati", "zipCode": "1200",
-        "contactNumber": "09171234568", "email": "spouse@example.com"
+        "contactNumber": "09171234568", "email": "Spouse@Example.COM"
     });
     let profile: TaxpayerProfile = serde_json::from_value(data.clone()).expect("profile from JSON");
     save_taxpayer_profile_to_root(root.path(), profile).expect("save profile");

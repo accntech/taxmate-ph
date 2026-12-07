@@ -31,3 +31,30 @@ for (const width of [320, 768, 1280]) {
 		await page.screenshot({ path: testInfo.outputPath(`appearance-${width}.png`), animations: 'disabled', fullPage: true });
 	});
 }
+
+test('uppercases saved record text on display and keeps the original casing in storage', async ({ page }) => {
+	await page.goto('/tin-library');
+	await page.getByRole('button', { name: 'Add TIN', exact: true }).click();
+	const editor = page.getByRole('dialog');
+	await editor.getByRole('textbox', { name: 'TIN (9 digits)' }).fill('991234567');
+	await editor.getByRole('textbox', { name: 'Registered name' }).fill('Peña Trading');
+	await editor.getByRole('button', { name: 'Save', exact: true }).click();
+	const savedName = page.locator('[data-record-text]').filter({ hasText: /^Peña Trading$/ });
+	await expect(savedName).toHaveCSS('text-transform', 'uppercase');
+
+	await page.goto('/settings');
+	const toggle = page.getByRole('switch', { name: 'Display saved text in uppercase' });
+	await expect(toggle).toBeChecked();
+	await toggle.click();
+	await expect(toggle).not.toBeChecked();
+
+	await page.goto('/tin-library');
+	await expect(savedName).toHaveCSS('text-transform', 'none');
+	await page.goto('/settings');
+	await expect(toggle).not.toBeChecked();
+	await toggle.click();
+	await page.goto('/tin-library');
+	await expect(savedName).toHaveCSS('text-transform', 'uppercase');
+	const storedName = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.tin-library.v1')!)[0].name);
+	expect(storedName).toBe('Peña Trading');
+});

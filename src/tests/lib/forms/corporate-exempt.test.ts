@@ -33,6 +33,11 @@ describe('June 2013 Form 1702EX identification', () => {
 		}
 	});
 
+	it('preserves the entered case of an SEC registration number', () => {
+		expect(legacyExemptIdentificationPatch({ CTCorReg: 'Reg' }, identificationNumber, 'Cs-00123'))
+			.toEqual({ [identificationNumber]: 'Cs-00123' });
+	});
+
 	it('exports the shared number and clears stale CTC amounts from SEC drafts', () => {
 		const draft = {
 			CTCorReg: 'Reg', [identificationNumber]: 'CS-00123', [issueDate]: '02/29/2000',

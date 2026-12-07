@@ -26,7 +26,7 @@ function identificationType(value: string | undefined): string | undefined {
 
 function cleanNumber(type: string | undefined, value: string): string {
 	if (type === 'CTC') return value.replace(/\D/g, '').slice(0, 8);
-	if (type === 'Reg') return value.replace(/[^a-z0-9 .,#@'()_-]/gi, '').toUpperCase().slice(0, 10);
+	if (type === 'Reg') return value.replace(/[^a-z0-9 .,#@'()_-]/gi, '').slice(0, 10);
 	return value;
 }
 
@@ -62,7 +62,7 @@ export function validateLegacyExemptIdentification(
 	if (!number) errors[fields.number] = 'Enter the certificate or registration number.';
 	else if (type === 'CTC' && !/^\d{1,8}$/.test(number)) {
 		errors[fields.number] = 'Enter up to eight digits for the community tax certificate number.';
-	} else if (type === 'Reg' && cleanNumber(type, number) !== number.toUpperCase()) {
+	} else if (type === 'Reg' && cleanNumber(type, number) !== number) {
 		errors[fields.number] = 'Enter a valid SEC registration number of up to ten characters.';
 	}
 	const date = values[fields.issueDate]?.trim() ?? '';

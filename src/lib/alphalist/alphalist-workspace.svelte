@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { beforeNavigate, goto } from '$app/navigation';
+  import { formatRecordLabel } from '$lib/settings.svelte';
   import { Page } from '$lib/components/ui';
   import { alphaSnapshot, saveAlphaTaxpayer } from '$lib/profiles/linked-taxpayers';
   import './workspace.css';
@@ -752,7 +753,7 @@
             <option value="">
               All withholding agents
             </option>{#each data.profiles as p}<option value={p.id}>
-                {p.name}
+                {formatRecordLabel(p.name)}
               </option>{/each}
           </select><span class="context-note">Shared taxpayers · Offline</span>
         </div>
@@ -823,7 +824,7 @@
                   </span><span class="filing-row-title">
                     <strong>
                       {f.form} <span class="tag">{formFor(f).group}</span>
-                    </strong><small>{agent(f)?.name}</small>
+                    </strong><small data-record-text>{agent(f)?.name}</small>
                   </span><span class="filing-row-period">
                     {filingLabel(f)}<small>
                       {data.entries.filter((e) => e.filingId === f.id).length} records
@@ -889,7 +890,7 @@
             <option value="">
               All withholding agents
             </option>{#each data.profiles as p}<option value={p.id}>
-                {p.name}
+                {formatRecordLabel(p.name)}
               </option>{/each}
           </select>
         </div>
@@ -911,7 +912,7 @@
                   <FileSpreadsheet size={22} />
                 </span><span class="tag">{formFor(f).group}</span>
               </span><strong>{f.form}</strong><span>{formFor(f).title}</span>
-              <div class="card-agent">{agent(f)?.name}</div>
+              <div class="card-agent" data-record-text>{agent(f)?.name}</div>
               <div class="card-footer">
                 <span>
                   {filingLabel(f)} · {f.amended ? "Amended" : "Original"}
@@ -972,7 +973,7 @@
                   </button>
                 </div>
               </div>
-              <h2>{p.name}</h2>
+              <h2 data-record-text>{p.name}</h2>
               <p class="mono">{p.tin} · {p.branch}</p>
               <dl>
                 <div>
@@ -1023,7 +1024,7 @@
               {filing.form} <span class="heading-light">{form.title}</span>
             </h1>
             <p>
-              {agent(filing)?.name} · TIN {agent(filing)?.tin} · {filing.amended
+              <span data-record-text>{agent(filing)?.name}</span> · TIN {agent(filing)?.tin} · {filing.amended
                 ? "Amended"
                 : "Original"} return
             </p>
@@ -1082,7 +1083,7 @@
               >
                 <DangerCircle size={17} /><span>
                   <strong>
-                    {displayName(e.values) || "Unnamed record"}
+                    <span data-record-text>{displayName(e.values) || "Unnamed record"}</span>
                   </strong>{issues(e, filing).join(" ")}
                 </span><Pen size={16} />
               </button>{/each}
@@ -1157,7 +1158,7 @@
                           class="record-name"
                           onclick={() => editRecord(e)}
                         >
-                          {displayName(e.values)}
+                          <span data-record-text>{displayName(e.values)}</span>
                         </button>
                       </td><td class="mono">
                         {e.values.tin}<small>{e.values.branch_code}</small>
@@ -1431,7 +1432,7 @@
         </div>{/if}
       {#if modal === "official-return" && officialPeriod && filing}
         <div class="form-fields">
-          <p class="span-two">{agent(filing)?.name} · {officialPeriod.label} · {filing.amended ? "Amended" : "Original"}</p>
+          <p class="span-two"><span data-record-text>{agent(filing)?.name}</span> · {officialPeriod.label} · {filing.amended ? "Amended" : "Original"}</p>
           {#if officialPeriod.frequency === "year"}
             <p class="span-two">The PDF includes the agent and return year. Enter the remittances, payment references and adjustments from your filed returns and receipts.</p>
           {:else}
@@ -1537,7 +1538,7 @@
           <label class="span-two">
             Withholding agent<select bind:value={filingDraft.profileId}>
               {#each data.profiles as p}<option value={p.id}>
-                  {p.name}
+                  {formatRecordLabel(p.name)}
                 </option>{/each}
             </select>
           </label><label class="span-two">
@@ -1623,7 +1624,7 @@
               <option value="">
                 Choose a saved recipient…
               </option>{#each data.recipients as r}<option value={r.id}>
-                  {displayName(r.values)} · {r.values.tin}
+                  {formatRecordLabel(displayName(r.values))} · {r.values.tin}
                 </option>{/each}
             </select>
           </label>

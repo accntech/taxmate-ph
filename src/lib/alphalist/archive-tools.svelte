@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatRecordLabel } from '$lib/settings.svelte';
   import { invoke } from "@tauri-apps/api/core";
   import Download from "@solar-icons/svelte-v2/linear/download";
   import FileSpreadsheet from "@solar-icons/svelte-v2/linear/file-spreadsheet";
@@ -58,7 +59,7 @@
   };
 
   const filingName = (filing: Workspace["filings"][number]) =>
-    `${filing.form} · ${filingLabel(filing)} · ${filing.amended ? "Amended" : "Original"} · ${workspace.profiles.find((agent) => agent.id === filing.profileId)?.name ?? ""}`;
+    `${filing.form} · ${filingLabel(filing)} · ${filing.amended ? "Amended" : "Original"} · ${formatRecordLabel(workspace.profiles.find((agent) => agent.id === filing.profileId)?.name ?? "")}`;
 
   async function run(section: "workbook" | "DAT", operation: () => Promise<string | void>) {
     if (task) return;
@@ -227,7 +228,7 @@
         Withholding agent
         <select value={chosenProfile?.id ?? ""} onchange={(event) => (profileId = event.currentTarget.value)}>
           {#if !chosenProfile}<option value="">Add a withholding agent first</option>{/if}
-          {#each workspace.profiles as profile (profile.id)}<option value={profile.id}>{profile.name}</option>{/each}
+          {#each workspace.profiles as profile (profile.id)}<option value={profile.id}>{formatRecordLabel(profile.name)}</option>{/each}
         </select>
       </label>
       <label>Historical return year<input type="number" min="1900" max="2100" bind:value={year} /></label>

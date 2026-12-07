@@ -23,17 +23,17 @@ export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ
 }
 
 export function calculateReturn(code: string, values: Record<string, string>): Record<string, string> {
- const normalized = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, /email/i.test(id) ? value.toLowerCase() : value]));
  const income = getIndividualIncomeForm(code);
- if (income) return calculateIndividualIncome(income, normalized);
+ if (income) return calculateIndividualIncome(income, values);
  const corporate = getCorporateIncomeForm(code);
- if (corporate) return calculateCorporateIncome(corporate, normalized);
+ if (corporate) return calculateCorporateIncome(corporate, values);
  const businessTax = getBusinessTaxForm(code);
- if (businessTax) return businessTax.calculate(normalized);
- return code === '1601EQ' ? calculate1601EQ(normalized) : calculateWithholding(code, normalized);
+ if (businessTax) return businessTax.calculate(values);
+ return code === '1601EQ' ? calculate1601EQ(values) : calculateWithholding(code, values);
 }
 export function getReturnExportValues(code: string, values: Record<string, string>): Record<string, string> {
- const calculated = calculateReturn(code, values);
+ const normalized = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, /email/i.test(id) ? value.toLowerCase() : value]));
+ const calculated = calculateReturn(code, normalized);
  const income = getIndividualIncomeForm(code);
  if (income) {
   const output = incomeOutputValues(income, calculated);

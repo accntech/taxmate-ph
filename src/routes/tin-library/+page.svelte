@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { Button, ButtonLink, Dialog, Input, Label, Page } from '$lib/components/ui';
+	import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 	import RecordTable from '$lib/ebirforms/record-table.svelte';
 	import { alphaRecipients, blankTinEntry, importTinEntries, loadTinLibrary, saveTinEntry, tinName, type TinEntry } from '$lib/profiles/tin-library';
 	import { download, upload, uploadBytes } from '$lib/alphalist/lib/storage';
@@ -79,6 +80,15 @@
 		{#if error}<div role="alert">{error} <Button variant="secondary" onclick={load}>Retry</Button></div>{/if}
 		{#if notice}<p role="status">{notice}</p>{/if}
 		<RecordTable {rows} {columns} {loading} label="TIN Library" stateKey="tin-library" searchPlaceholder="Search name or TIN" identifierKeys={['tin']} emptyMessage="No TINs yet. Add an entry or save a record in Alphalist or VAT Relief.">
+			{#snippet cell(row, key)}
+				{#if key === 'tin'}
+					<span class="font-mono tin">{formatTinValue(String(row[key]))}</span>
+				{:else if key === 'name' || key === 'address'}
+					<span data-record-text>{row[key]}</span>
+				{:else}
+					{row[key]}
+				{/if}
+			{/snippet}
 			{#snippet actions(row)}<Button variant="secondary" size="sm" aria-label={`Edit ${row.name}`} onclick={() => edit(row.id)}>Edit</Button>{/snippet}
 		</RecordTable>
 	</div>
@@ -104,4 +114,5 @@
 	p { color: var(--fg-muted); }
 	.actions, nav { display: flex; gap: .5rem; flex-wrap: wrap; }
 	.fields { display: grid; gap: .5rem; margin-bottom: 1rem; }
+	.tin { white-space: nowrap; }
 </style>

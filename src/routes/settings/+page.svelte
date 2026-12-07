@@ -443,9 +443,26 @@
 	<Badge tone="success"><InfoCircle size={13} color="currentColor" />On this device only</Badge>
 {/snippet}
 
+{#snippet switchThumb()}
+	<span class="settings-switch-track" aria-hidden="true">
+		<SwitchThumb class="settings-switch-thumb" data-slot="switch-thumb" />
+	</span>
+{/snippet}
+
+{#snippet recordTextCaseControl()}
+	<Switch
+		class="settings-switch"
+		aria-label="Display saved text in uppercase"
+		checked={settings.prefs.uppercaseRecordText}
+		onCheckedChange={(checked) => settings.updatePrefs({ uppercaseRecordText: checked })}
+	>
+		{@render switchThumb()}
+	</Switch>
+{/snippet}
+
 {#snippet agentBridgeControl()}
 	<Switch
-		class="agent-bridge-switch"
+		class="settings-switch"
 		aria-label="Enable agent bridge"
 		checked={agentBridge?.enabled ?? false}
 		disabled={agentBridgePending || agentSetupCopy?.status === 'copying'}
@@ -455,9 +472,7 @@
 			if (details.event?.isTrusted) void toggleAgentBridge();
 		}}
 	>
-		<span class="agent-bridge-track" aria-hidden="true">
-			<SwitchThumb class="agent-bridge-thumb" data-slot="switch-thumb" />
-		</span>
+		{@render switchThumb()}
 	</Switch>
 {/snippet}
 
@@ -523,6 +538,7 @@
 			</div>
 			{@render themeControl()}
 		</div>
+		{@render row('Display saved text in uppercase', 'Show names, addresses, and other record text in uppercase. Saved text keeps its original case.', recordTextCaseControl, true)}
 	</Card>
 
 	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
@@ -1061,7 +1077,7 @@
 		}
 	}
 
-	:global(.agent-bridge-switch) {
+	:global(.settings-switch) {
 		display: grid;
 		place-items: center;
 		inline-size: 2.75rem;
@@ -1071,11 +1087,11 @@
 		background: transparent;
 		cursor: pointer;
 	}
-	:global(.agent-bridge-switch):disabled {
+	:global(.settings-switch):disabled {
 		cursor: wait;
 		opacity: .65;
 	}
-	.agent-bridge-track {
+	.settings-switch-track {
 		display: grid;
 		align-items: center;
 		box-sizing: border-box;
@@ -1087,30 +1103,30 @@
 		box-shadow: inset 0 0 0 1px var(--fg-subtle);
 		transition: background-color 150ms ease;
 	}
-	.agent-bridge-track :global(.agent-bridge-thumb) {
+	.settings-switch-track :global(.settings-switch-thumb) {
 		inline-size: 1.125rem;
 		block-size: 1.125rem;
 		border-radius: 50%;
 		background: var(--fg-muted);
 		transition: transform 150ms ease, background-color 150ms ease;
 	}
-	:global(.agent-bridge-switch[aria-checked='true']) .agent-bridge-track {
+	:global(.settings-switch[aria-checked='true']) .settings-switch-track {
 		background: var(--accent);
 		box-shadow: none;
 	}
-	:global(.agent-bridge-switch[aria-checked='true']) .agent-bridge-track :global(.agent-bridge-thumb) {
+	:global(.settings-switch[aria-checked='true']) .settings-switch-track :global(.settings-switch-thumb) {
 		background: var(--accent-fg);
 		transform: translateX(1.25rem);
 	}
-	:global(.agent-bridge-switch):focus-visible {
+	:global(.settings-switch):focus-visible {
 		outline: none;
 	}
-	:global(.agent-bridge-switch):focus-visible .agent-bridge-track {
+	:global(.settings-switch):focus-visible .settings-switch-track {
 		outline: 2px solid var(--accent);
 		outline-offset: 3px;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.agent-bridge-track, .agent-bridge-track :global(.agent-bridge-thumb) {
+		.settings-switch-track, .settings-switch-track :global(.settings-switch-thumb) {
 			transition: none;
 		}
 	}

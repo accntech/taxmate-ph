@@ -14,6 +14,7 @@ export type Prefs = {
 	submissionMode: SubmissionMode;
 	birDispatcher: BirDispatcherConfig;
 	paperSize: PaperSize;
+	uppercaseRecordText: boolean;
 };
 
 const PALETTE_KEY = 'taxmate-ph-palette';
@@ -25,7 +26,8 @@ const LEGACY_SIDEBAR_KEY = 'taxmate-ph-sidebar';
 const defaultPrefs: Prefs = {
 	submissionMode: 'legacy_sftp',
 	birDispatcher: { ...defaultBirDispatcherConfig },
-	paperSize: 'long'
+	paperSize: 'long',
+	uppercaseRecordText: true
 };
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -89,6 +91,7 @@ class SettingsStore {
 					&& isBirClientVersion(birDispatcher.clientVersion);
 				this.prefs = {
 					...defaultPrefs, ...stored,
+					uppercaseRecordText: stored.uppercaseRecordText !== false,
 					submissionMode: stored.submissionMode === 'dry_run' ? 'dry_run' : 'legacy_sftp',
 					birDispatcher: validDispatcher ? birDispatcher : { ...defaultBirDispatcherConfig }
 				};
@@ -216,3 +219,7 @@ class SettingsStore {
 }
 
 export const settings = new SettingsStore();
+
+export function formatRecordLabel(label: string): string {
+	return settings.prefs.uppercaseRecordText ? label.toUpperCase() : label;
+}

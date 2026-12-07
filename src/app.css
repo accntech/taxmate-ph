@@ -166,6 +166,21 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	.app-shell::after { transition: none; }
 }
 
+@media screen {
+  [data-uppercase-records] :is(
+    [data-record-text],
+    input[type='text']:not(:focus, [id*='email' i], [autocomplete='username'], [inputmode='numeric'], [role='combobox']),
+    [data-record-editor] input:not([type], :focus, [id*='email' i], [autocomplete='username'], [inputmode='numeric']),
+    textarea:not(:focus, [id*='email' i])
+  ) {
+    text-transform: uppercase;
+  }
+
+  [data-uppercase-records] :is(input, textarea)::placeholder {
+    text-transform: none;
+  }
+}
+
 @media print {
 	.app-shell::after { display: none; }
 }

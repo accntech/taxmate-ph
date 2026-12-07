@@ -223,7 +223,7 @@ export function corporateProfileValues(
 		}
 		const value = profileKey === 'taxpayerName' ? joinRegisteredLines(registeredNameLines(profile)) : profile[profileKey];
 		if (form.code === '1702MX' && profileKey === 'lineOfBusiness' && !profile.lineOfBusiness?.trim()) continue;
-		if (typeof value === 'string') result[id] = profileKey === 'email' ? value.trim().toLowerCase() : value;
+		if (typeof value === 'string') result[id] = profileKey === 'email' ? value.trim() : value;
 		else result[id] = '';
 	}
 	for (const row of registeredRows(form)) {

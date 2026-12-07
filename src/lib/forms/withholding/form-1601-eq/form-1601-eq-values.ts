@@ -14,7 +14,7 @@ export function form1601EQProfileValues(profile: TaxpayerProfile): Record<string
 		'frm1601EQ:txtZipCode': profile.zipCode,
 		'frm1601EQ:txtTelNum': profile.contactNumber,
 		'frm1601EQ:optCategory': profile.category,
-		txtEmail: (profile.email ?? '').trim().toLowerCase()
+		txtEmail: (profile.email ?? '').trim()
 	};
 }
 

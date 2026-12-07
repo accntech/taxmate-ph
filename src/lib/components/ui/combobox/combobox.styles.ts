@@ -43,6 +43,9 @@ export const combobox = stylex.create({
     whiteSpace: "nowrap",
     textAlign: "left",
   },
+  uppercaseLabel: {
+    textTransform: "uppercase",
+  },
   placeholder: {
     color: "var(--fg-subtle)",
   },

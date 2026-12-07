@@ -91,7 +91,7 @@ export function withholdingProfileValues(d: WithholdingDefinition, profile: Taxp
     if (!profileKey) return [];
     const value = profile[profileKey];
     if (profileKey === "taxpayerName") return [[id, joinRegisteredLines(registeredNameLines(profile))]];
-    if (profileKey === "email") return [[id, (profile.email ?? "").trim().toLowerCase()]];
+    if (profileKey === "email") return [[id, (profile.email ?? "").trim()]];
     return [[id, typeof value === "string" ? value : ""]];
   }));
   return { ...values, ...mapRegisteredLines(addressFields, registeredAddressLines(profile)) };

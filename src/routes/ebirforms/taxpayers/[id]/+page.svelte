@@ -58,7 +58,7 @@
 {#snippet field(label: string, value: string | undefined, mono = false)}
 	<div>
 		<dt>{label}</dt>
-		<dd class={{ 'font-mono': mono }}>{value}</dd>
+		<dd class={{ 'font-mono': mono }} data-record-text={['Spouse name', 'Citizenship', 'Address'].includes(label) ? '' : undefined}>{value}</dd>
 	</div>
 {/snippet}
 
@@ -112,7 +112,7 @@
 					<UserCheck size={24} color="currentColor" aria-hidden="true" />
 				</div>
 				<div>
-					<h1>{profile.taxpayerName || 'Selected taxpayer'}</h1>
+					<h1 data-record-text>{profile.taxpayerName || 'Selected taxpayer'}</h1>
 					<div class="identity-meta">
 						<dl class="tin">
 							<dt>TIN</dt>
