@@ -16,5 +16,26 @@
   DetailPrint "Windows App Runtime could not start. TaxMate PH can still use the standard Windows titlebar."
   taxmate_runtime_done:
   ClearErrors
+
+  ; Set only on self-signed builds, to the public certificate used by the signer.
+  !if /FileExists "$%TAXMATE_WINDOWS_TRUST_CERT%"
+    IfSilent taxmate_cert_done
+    StrCmp $PassiveMode "1" taxmate_cert_done
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
+      "Trust the TaxMate PH signing certificate for this Windows account? This adds Ogie Galicia's self-signed TaxMate PH certificate to your Trusted Root Certification Authorities store. Choose No to finish setup without changing certificate trust." \
+      /SD IDNO IDYES taxmate_cert_add
+    Goto taxmate_cert_done
+
+    taxmate_cert_add:
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\TaxMate-PH-Windows.cer" "$%TAXMATE_WINDOWS_TRUST_CERT%"
+    nsExec::ExecToLog '"$SYSDIR\certutil.exe" -user -addstore Root "$PLUGINSDIR\TaxMate-PH-Windows.cer"'
+    Pop $0
+    StrCmp $0 "0" taxmate_cert_done
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Windows did not add the TaxMate PH certificate. TaxMate PH is installed. You can import the public certificate separately." /SD IDOK
+
+    taxmate_cert_done:
+  !endif
+
   Pop $0
 !macroend
