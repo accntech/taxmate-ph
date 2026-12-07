@@ -1,26 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
 import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, saveAlphaTaxpayer, reliefTaxpayerProfile, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
-import { alphaRecipients, blankTinEntry, collectTinEntries, importTinEntries, loadTinLibrary, saveTinEntry } from '$lib/profiles/tin-library';
+import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, saveTinEntry } from '$lib/profiles/tin-library';
 import { emptyWorkspace } from '$lib/alphalist/lib/domain';
 import { exportDat } from '$lib/alphalist/lib/dat';
 import { parseBackup } from '$lib/vat-relief/relief.js';
 
-const stores = vi.hoisted(() => ({ profiles: [] as TaxpayerProfile[], library: [] as unknown[], writes: 0 }));
+const stores = vi.hoisted(() => ({ profiles: [] as TaxpayerProfile[], library: [] as unknown[] }));
 vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({
 	load: async () => structuredClone(stores.profiles),
 	save: async (p: TaxpayerProfile) => { stores.profiles = stores.profiles.filter(x => x.id !== p.id).concat(p); return { profile: p, path: '' }; }
 }) }));
 vi.mock('$lib/tauri/suite-workspaces', () => ({
 	readSuiteWorkspace: async (kind: string) => kind === 'tin-library' ? stores.library : null,
-	writeSuiteWorkspace: async (_kind: string, data: unknown[]) => { stores.library = data; stores.writes++; }
+	writeSuiteWorkspace: async (_kind: string, data: unknown[]) => { stores.library = data; }
 }));
 const shared: TaxpayerProfile = {
 	id: 'legacy-file-id', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
 	taxpayerName: 'CURRENT NAME', taxpayerClassification: 'N', rdoCode: '17A',
 	address: 'STREET', address2: 'CITY', zipCode: '1000', contactNumber: '123', email: 'test@example.com', category: 'P'
 };
-beforeEach(() => { stores.profiles = [structuredClone(shared)]; stores.library = []; stores.writes = 0; });
+beforeEach(() => { stores.profiles = [structuredClone(shared)]; stores.library = []; });
 
 describe('shared taxpayer identity', () => {
 	it('omits incomplete unused taxpayers from module snapshots but requires complete filing ownership', () => {
@@ -108,10 +108,5 @@ describe('shared TIN Library', () => {
 		const entries = await loadTinLibrary({ alpha });
 		expect(entries.find(entry => entry.tin === '999002222')).toMatchObject({ name: 'NEW NAME', address: '' });
 		expect(alpha.entries[0].values.registered_name).toBe('OLD NAME');
-	});
-	it('validates the entire backup before writing any directory entries', async () => {
-		await expect(importTinEntries([{ ...blankTinEntry(), tin: '999002222', name: 'VALID' }, { ...blankTinEntry(), tin: 'invalid', name: 'INVALID' }])).rejects.toThrow();
-		expect(stores.writes).toBe(0);
-		expect(stores.library).toEqual([]);
 	});
 });

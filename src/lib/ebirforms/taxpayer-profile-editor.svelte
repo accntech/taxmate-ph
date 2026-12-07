@@ -14,6 +14,7 @@
 
 	let {
 		profileId,
+		fromTinLibrary = false,
 		vatRelief = false,
 		fallbackProfile,
 		additionalFields,
@@ -21,6 +22,7 @@
 		onSaved
 	}: {
 		profileId?: string;
+		fromTinLibrary?: boolean;
 		vatRelief?: boolean;
 		fallbackProfile?: TaxpayerProfile;
 		additionalFields?: Snippet;
@@ -28,7 +30,7 @@
 		onSaved?: (id: string) => Promise<void>;
 	} = $props();
 	const correctionReturnTo = $derived(!vatRelief && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
-	const exitHref = $derived(correctionReturnTo ?? (vatRelief ? resolve('/vat-relief') : resolve('/ebirforms/taxpayers')));
+	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
 	let ready = $state(false);
 	let notFound = $state(false);
 	const categoryOptions = [
@@ -174,7 +176,7 @@
 
 <Page size="md">
 	<ButtonLink href={isSavingProfile ? undefined : exitHref} aria-disabled={isSavingProfile || undefined} data-sveltekit-replacestate={correctionReturnTo ? 'true' : undefined} variant="ghost" size="sm" class={stylex.attrs(profileEditor.backLink).class}>
-		{correctionReturnTo ? 'Back to return' : 'Back to taxpayers'}
+		{correctionReturnTo ? 'Back to return' : fromTinLibrary ? 'Back to TIN Library' : 'Back to taxpayers'}
 	</ButtonLink>
 	{#if !ready}
 		<Card>

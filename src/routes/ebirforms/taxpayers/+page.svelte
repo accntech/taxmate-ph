@@ -3,29 +3,21 @@
 	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { onMount } from "svelte";
   import { resolve } from "$app/paths";
+  import TaxpayerDeleteDialog from "$lib/ebirforms/taxpayer-delete-dialog.svelte";
   import TaxpayerRowMenu from "$lib/ebirforms/taxpayer-row-menu.svelte";
   import Icon from "$lib/components/ui/icon/icon.svelte";
   import { glyphs } from "$lib/components/ui/icons";
   import { buildTaxpayerRoute } from "$lib/apps/app-shell";
   import { ebirformsWorkspace as workspace } from "$lib/ebirforms/ebirforms-workspace.svelte";
-  import { Button, ButtonLink, Dialog, Page } from "$lib/components/ui";
+  import { Button, ButtonLink, Page } from "$lib/components/ui";
   import TaxpayerDirectory, { taxpayerDirectoryRow } from "$lib/ebirforms/taxpayer-directory.svelte";
-  import {
-    createProfileStoreClient,
-    formatProfileStoreError,
-  } from "$lib/tauri/profile-store";
   import AddCircle from "@solar-icons/svelte/category/ui/Linear/AddCircle.svelte";
 
-  let deleteId = $state("");
-  let deleting = $state(false);
-  let error = $state("");
+  let taxpayerToDelete = $state<{ id: string; name: string }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
   const rows = $derived(workspace.profiles.map(profile =>
     taxpayerDirectoryRow(profile, workspace.archivedTaxpayerIds.includes(profile.id))
   ));
-  const deletingProfile = $derived(
-    workspace.profiles.find((profile) => profile.id === deleteId),
-  );
 
   onMount(() => {
     void workspace.loadCreatedReturns();
@@ -41,25 +33,6 @@
       archivedNotice = null;
   }
 
-  async function deleteProfile() {
-    if (deleting || !deleteId) return;
-    deleting = true;
-    error = "";
-    try {
-      await createProfileStoreClient().delete(deleteId);
-      workspace.profiles = workspace.profiles.filter(
-        (profile) => profile.id !== deleteId,
-      );
-      if (archivedNotice?.id === deleteId) archivedNotice = null;
-      workspace.statusMessage =
-        "Taxpayer profile deleted. Saved returns have been kept.";
-      deleteId = "";
-    } catch (cause) {
-      error = formatProfileStoreError(cause);
-    } finally {
-      deleting = false;
-    }
-  }
 </script>
 
 <svelte:head><title>eBIRForms</title></svelte:head>
@@ -150,7 +123,7 @@
         archived={row.status === "Archived"}
         onArchive={() => void archiveProfile(row.id, String(row.name))}
         onRestore={() => void workspace.restoreTaxpayerProfile(row.id)}
-        onDelete={() => { deleteId = row.id; error = ""; }}
+        onDelete={() => { taxpayerToDelete = { id: row.id, name: String(row.name) }; }}
       />
     {/snippet}
     {#snippet afterTable()}
@@ -160,32 +133,10 @@
     {/snippet}
   </TaxpayerDirectory>
 </Page>
-<Dialog
-  open={!!deleteId}
-  onOpenChange={(open) => {
-    if (!open && !deleting) deleteId = "";
-  }}
-  title="Delete taxpayer?"
-  description={`Delete the saved profile for ${deletingProfile?.taxpayerName || "this taxpayer"}? This cannot be undone. Saved returns will be kept.`}
-  closedByBackdrop={!deleting}
-  closedByEscape={!deleting}
->
-  {#if error}<p role="alert" class={stylex.attrs(styles.error).class}>{error}</p>{/if}
-  {#snippet footer()}
-    <Button
-      variant="secondary"
-      disabled={deleting}
-      onclick={() => (deleteId = "")}>Cancel</Button
-    >
-    <Button
-      variant="danger"
-      data-agent-confirm="delete"
-      disabled={deleting}
-      onclick={() => void deleteProfile()}
-      >{deleting ? "Deleting…" : "Delete taxpayer"}</Button
-    >
-  {/snippet}
-</Dialog>
+<TaxpayerDeleteDialog
+  bind:taxpayer={taxpayerToDelete}
+  onDeleted={(id) => { if (archivedNotice?.id === id) archivedNotice = null; }}
+/>
 
 <style>
   .action-icon {

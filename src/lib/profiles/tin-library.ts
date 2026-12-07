@@ -3,6 +3,7 @@ import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-worksp
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import type { Workspace } from '$lib/alphalist/lib/domain';
 import type { ReliefWorkspace } from './linked-taxpayers';
+import type { TaxpayerProfile } from './profile';
 
 const entrySchema = z.object({
 	id: z.string(), tin: z.string().regex(/^\d{9}$/), branch: z.string().regex(/^\d{3,5}$/),
@@ -39,11 +40,11 @@ export function collectTinEntries(alpha: Workspace | null, relief: ReliefWorkspa
 	return [...entries.values()].sort((a, b) => tinName(a).localeCompare(tinName(b)) || a.id.localeCompare(b.id));
 }
 
-export async function loadTinLibrary(overrides: { alpha?: Workspace; relief?: ReliefWorkspace } = {}): Promise<TinEntry[]> {
+export async function loadTinLibrary(overrides: { alpha?: Workspace; relief?: ReliefWorkspace; profiles?: readonly TaxpayerProfile[] } = {}): Promise<TinEntry[]> {
 	const [alpha, relief, manual, profiles] = await Promise.all([
 		overrides.alpha ?? readSuiteWorkspace<Workspace>('alphalist'),
 		overrides.relief ?? readSuiteWorkspace<ReliefWorkspace>('vat-relief'),
-		readSuiteWorkspace<unknown>('tin-library'), createProfileStoreClient().load()
+		readSuiteWorkspace<unknown>('tin-library'), overrides.profiles ?? createProfileStoreClient().load()
 	]);
 	const custom = z.array(entrySchema).parse(manual ?? []);
 	const taxpayers: TinEntry[] = profiles.map(p => {
@@ -61,16 +62,6 @@ export async function saveTinEntry(input: TinEntry): Promise<void> {
 	if (!tinName(entry).trim() || entry.tin === '000000000') throw new Error('Enter a name and a nonzero nine-digit TIN.');
 	const saved = z.array(entrySchema).parse(await readSuiteWorkspace('tin-library') ?? []);
 	await writeSuiteWorkspace('tin-library', [...saved.filter(item => item.id !== entry.id), entry]);
-}
-
-export async function importTinEntries(input: unknown): Promise<void> {
-	const parsed = z.array(entrySchema).parse(input);
-	const entries = parsed.map(entry => ({ ...entry, id: tinKey(entry.tin, entry.branch), branch: entry.branch.padStart(5, '0'), sources: ['TIN Library'] }));
-	if (entries.some(entry => !tinName(entry).trim() || entry.tin === '000000000')) throw new Error('Every entry needs a name and a nonzero nine-digit TIN.');
-	const saved = z.array(entrySchema).parse(await readSuiteWorkspace('tin-library') ?? []);
-	const merged = new Map(saved.map(entry => [entry.id, entry]));
-	for (const entry of entries) merged.set(entry.id, entry);
-	await writeSuiteWorkspace('tin-library', [...merged.values()]);
 }
 
 export function alphaRecipients(entries: TinEntry[]): Workspace['recipients'] {

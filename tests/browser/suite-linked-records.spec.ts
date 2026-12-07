@@ -6,6 +6,57 @@ const profile = {
 	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', contactNumber: '', email: 'shared@example.test', category: 'P'
 };
 
+test('TIN Library uses the shared taxpayer actions and combines TIN with branch', async ({ page }) => {
+	await page.addInitScript(p => {
+		const key = 'taxmate.taxpayer-profiles.v1';
+		if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify([p]));
+	}, profile);
+	await page.goto('/tin-library');
+	const add = page.getByRole('link', { name: 'Add Taxpayer', exact: true });
+	await expect(add).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByRole('navigation', { name: 'Related workspaces' })).toHaveCount(0);
+	for (const label of ['Add TIN', 'Import DBF', 'Import backup', 'Export backup']) {
+		await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+	}
+	await add.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'New taxpayer', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL('/tin-library');
+	await expect(page.getByRole('columnheader', { name: 'TIN / branch', exact: true })).toBeVisible();
+	const row = page.getByRole('row').filter({ hasText: profile.taxpayerName });
+	await expect(row.getByRole('cell', { name: '001-234-563-00008', exact: true })).toBeVisible();
+	await row.getByRole('link', { name: `Edit profile for ${profile.taxpayerName}` }).click();
+	await expect(page.getByRole('textbox', { name: 'Taxpayer name', exact: true })).toHaveValue(profile.taxpayerName);
+	await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+	const more = row.getByRole('button', { name: `More actions for ${profile.taxpayerName}` });
+	await more.click();
+	await page.getByRole('menuitem', { name: 'Archive taxpayer', exact: true }).click();
+	await expect(row).toHaveCount(0);
+	await page.getByRole('button', { name: 'Undo archive', exact: true }).click();
+	await expect(row).toBeVisible();
+	await more.click();
+	await page.getByRole('menuitem', { name: 'Archive taxpayer', exact: true }).click();
+	await expect(row).toHaveCount(0);
+	await page.getByRole('button', { name: 'Clear Status filter', exact: true }).click();
+	await expect(row.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
+	await more.click();
+	await page.getByRole('menuitem', { name: 'Restore taxpayer', exact: true }).click();
+	await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+	await more.click();
+	await page.getByRole('menuitem', { name: 'Delete taxpayer…', exact: true }).click();
+	const confirmation = page.getByRole('dialog', { name: 'Delete taxpayer?' });
+	await expect(confirmation).toContainText(profile.taxpayerName);
+	await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(row).toBeVisible();
+	await more.click();
+	await page.getByRole('menuitem', { name: 'Delete taxpayer…', exact: true }).click();
+	await confirmation.getByRole('button', { name: 'Delete taxpayer', exact: true }).click();
+	await expect(row).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByText(/No TINs yet/)).toBeVisible();
+});
+
 for (const width of [390, 1440]) {
 	test(`shared taxpayers and TINs work across workspaces at ${width}px`, async ({ page }, info) => {
 		test.setTimeout(120_000);
@@ -97,12 +148,17 @@ for (const width of [390, 1440]) {
 		await expect(page.getByRole('heading', { name: 'TIN Library', exact: true })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'SHARED COUNTERPARTY' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'SHARED COUNTERPARTY' })).toContainText('999-002-222');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath('tin-library-light.png'), fullPage: true });
+		await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+		await page.screenshot({ path: info.outputPath('tin-library-dark.png'), fullPage: true });
+		await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 		await page.getByRole('button', { name: 'Edit SHARED COUNTERPARTY', exact: true }).click();
 		await page.getByLabel('Address line 1', { exact: true }).fill('LIBRARY ADDRESS');
 		await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('dialog')).not.toBeVisible();
-		await page.getByRole('navigation', { name: 'Related workspaces' }).getByRole('link', { name: 'Alphalist', exact: true }).click();
+		if (width < 768) await page.getByRole('button', { name: 'Toggle sidebar', exact: true }).click();
+		await page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/alphalist"]').click();
 		await expect(page.getByRole('heading', { name: 'Your filing workspace' })).toBeVisible();
 		await page.getByRole('button', { name: 'New filing', exact: true }).click();
 		await expect(page.getByRole('dialog').getByRole('combobox', { name: /^Withholding agent/ })).toHaveValue(profile.id);
@@ -149,7 +205,7 @@ test('source backups retain records while linking to existing shared taxpayers',
 		[`${oldId}:2026-03:S`]: { archived: false, noncreditable: '0.00', rows: [{ id: '12345678-1234-1234-1234-123456789013', tin: '999003333', registered: 'IMPORTED CUSTOMER', last: '', first: '', middle: '', address1: '', address2: '', taxable: '2000', exempt: '0', zero: '0', vat: '240' }] }
 	} };
 	await page.evaluate(data => localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify(data)), relief);
-	await page.getByRole('navigation', { name: 'Related workspaces' }).getByRole('link', { name: 'VAT Relief' }).click();
+	await page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/vat-relief"]').click();
 	const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
 	await taxpayer.click();
 	const imported = page.getByRole('link', { name: 'Edit Sales for March 2026', exact: true });

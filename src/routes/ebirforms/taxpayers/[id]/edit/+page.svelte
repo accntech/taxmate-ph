@@ -4,5 +4,8 @@
 </script>
 
 {#key page.params.id}
-	<TaxpayerProfileEditor profileId={page.params.id} />
+	<TaxpayerProfileEditor
+		profileId={page.params.id}
+		fromTinLibrary={page.url.searchParams.get('from') === 'tin-library'}
+	/>
 {/key}

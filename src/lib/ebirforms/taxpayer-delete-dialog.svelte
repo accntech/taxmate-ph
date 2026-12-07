@@ -1,0 +1,65 @@
+<script lang="ts">
+	import * as stylex from '@stylexjs/stylex';
+	import { beforeNavigate } from '$app/navigation';
+	import { Button, Dialog } from '$lib/components/ui';
+	import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/profile-store';
+	import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
+	import { styles } from './taxpayer-directory.styles';
+
+	let { taxpayer = $bindable(), onDeleted }: {
+		taxpayer: { id: string; name: string } | undefined;
+		onDeleted?: (id: string) => void;
+	} = $props();
+	let deleting = $state(false);
+	let error = $state('');
+
+	beforeNavigate(({ cancel }) => {
+		if (deleting) cancel();
+	});
+
+	function dismiss() {
+		if (deleting) return;
+		taxpayer = undefined;
+		error = '';
+	}
+
+	async function deleteTaxpayer() {
+		if (deleting || !taxpayer) return;
+		const { id } = taxpayer;
+		deleting = true;
+		error = '';
+		try {
+			await createProfileStoreClient().delete(id);
+			workspace.profiles = workspace.profiles.filter(profile => profile.id !== id);
+			workspace.statusMessage = 'Taxpayer profile deleted. Saved returns have been kept.';
+			taxpayer = undefined;
+			onDeleted?.(id);
+		} catch (cause) {
+			error = formatProfileStoreError(cause);
+		} finally {
+			deleting = false;
+		}
+	}
+</script>
+
+<Dialog
+	open={!!taxpayer}
+	onOpenChange={open => { if (!open) dismiss(); }}
+	title="Delete taxpayer?"
+	description={`Delete the saved profile for ${taxpayer?.name || 'this taxpayer'}? This cannot be undone. Saved returns will be kept.`}
+	closedByBackdrop={!deleting}
+	closedByEscape={!deleting}
+>
+	{#if error}
+		<p role="alert" class={stylex.attrs(styles.error).class}>{error}</p>
+	{/if}
+	{#snippet footer()}
+		<Button variant="secondary" disabled={deleting} onclick={dismiss}>Cancel</Button>
+		<Button
+			variant="danger"
+			data-agent-confirm="delete"
+			disabled={deleting}
+			onclick={() => void deleteTaxpayer()}
+		>{deleting ? 'Deleting…' : 'Delete taxpayer'}</Button>
+	{/snippet}
+</Dialog>

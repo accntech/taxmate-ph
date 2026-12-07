@@ -34,11 +34,13 @@ for (const width of [320, 768, 1280]) {
 
 test('uppercases saved record text on display and keeps the original casing in storage', async ({ page }) => {
 	await page.goto('/tin-library');
-	await page.getByRole('button', { name: 'Add TIN', exact: true }).click();
-	const editor = page.getByRole('dialog');
-	await editor.getByRole('textbox', { name: 'TIN (9 digits)' }).fill('991234567');
-	await editor.getByRole('textbox', { name: 'Registered name' }).fill('Peña Trading');
-	await editor.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('link', { name: 'Add Taxpayer', exact: true }).click();
+	const editor = page.getByRole('form', { name: 'Taxpayer profile' });
+	await editor.getByRole('textbox', { name: 'TIN and branch code' }).fill('00123456300008');
+	await editor.getByRole('textbox', { name: 'Taxpayer name' }).fill('Peña Trading');
+	await editor.getByRole('textbox', { name: 'RDO code' }).fill('040');
+	await editor.getByRole('button', { name: 'Save profile', exact: true }).click();
+	await expect(page).toHaveURL('/tin-library');
 	const savedName = page.locator('[data-record-text]').filter({ hasText: /^Peña Trading$/ });
 	await expect(savedName).toHaveCSS('text-transform', 'uppercase');
 
@@ -55,6 +57,6 @@ test('uppercases saved record text on display and keeps the original casing in s
 	await toggle.click();
 	await page.goto('/tin-library');
 	await expect(savedName).toHaveCSS('text-transform', 'uppercase');
-	const storedName = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.tin-library.v1')!)[0].name);
+	const storedName = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.taxpayer-profiles.v1')!)[0].taxpayerName);
 	expect(storedName).toBe('Peña Trading');
 });

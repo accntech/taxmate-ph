@@ -111,6 +111,11 @@
 		}
 
 		if (pathname === '/ebirforms/taxpayers' || pathname.startsWith('/ebirforms/taxpayers/')) {
+			if (page.url.searchParams.get('from') === 'tin-library') {
+				const library = { label: 'TIN Library', href: '/tin-library' };
+				if (pathname === '/ebirforms/taxpayers/new') return [library, { label: 'New taxpayer' }];
+				if (pathname.endsWith('/edit')) return [library, { label: 'Edit taxpayer' }];
+			}
 			const directory = { label: 'eBIRForms', href: '/ebirforms/taxpayers' };
 			if (pathname === directory.href) return [{ label: directory.label }];
 			if (pathname === `${directory.href}/new`) return [directory, { label: 'New taxpayer' }];
