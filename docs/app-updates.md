@@ -18,10 +18,12 @@ the background and install it when the user selects **Restart to update**.
    specify `--bundles` so Tauri can produce the updater archive.
    Keep the existing platform signing and packaging setup. Tauri's updater
    signatures are separate from Windows Authenticode and macOS code signing.
-3. Publish the generated updater artifacts and `latest.json` together on a
+3. Publish the signed update packages and `latest.json` together on a
    stable GitHub release tagged `taxmate-ph-v<version>`. Set `version` in the manifest
    to the built app version. Each entry under `platforms` needs the artifact's
    version-specific HTTPS release URL and the contents of its `.sig` file.
+   Keep the standalone Tauri `.sig` files as local build inputs. Publish the
+   Linux OpenPGP `.asc` signatures and public key for manual verification.
    Build and publish every architecture you distribute.
 
 Users whose installed build has no updater configuration need to install the

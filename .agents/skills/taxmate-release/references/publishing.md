@@ -1,0 +1,53 @@
+# Publish a verified TaxMate PH release
+
+Publish the 16 assets below. Stage them and the six Tauri `.sig` files in a directory dedicated to the release SHA. Rename or copy each bundle and its signature together without changing the signed bytes. Keep release notes and verification logs outside that directory.
+
+| Target | Asset and sidecars |
+| --- | --- |
+| Windows x64 | `TaxMate-PH-<version>-windows-x64-setup.exe` and `TaxMate-PH-Windows.cer` |
+| macOS arm64 and Intel | `TaxMate-PH-<version>-macos-{arm64,intel}.dmg` and the matching `.app.tar.gz` archives |
+| Linux x64 | `TaxMate-PH-<version>-linux-x64.{AppImage,deb,rpm}`, an `.asc` per package, and `TaxMate-PH-Linux-signing-key.asc` |
+| Android | `TaxMate-PH-android.apk` and `TaxMate-PH-<version>-android.aab` |
+| Desktop updater | `latest.json` |
+
+Generate `latest.json` using [release-assets.ts](../scripts/release-assets.ts). It verifies each local `.sig` using `minisign`, checks the authenticated version, and embeds the signatures alongside the exact platform keys and version-specific URLs. Set `asset_tool` to the script's absolute path and use the public Tauri updater key from the local-builds reference.
+
+~~~sh
+bun "$asset_tool" "$version" "$assets" manifest "$updater_public_key" --notes "$update_summary"
+bun "$asset_tool" "$version" "$assets" list
+~~~
+
+Before publishing, use the verification steps in [Publishing app updates](../../../../docs/app-updates.md). Test updating from the previous signed release on the available target machines or emulators. Record any missing runtime coverage alongside the package checks.
+
+Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. For the existing identities, identify Windows as self-signed with optional per-user trust and explain that Windows can warn before setup starts. Describe the macOS builds as Apple Development signed and unnotarized when that identity is used. List the Linux detached signatures and the Android APK for direct installs.
+
+Use the authenticated GitHub repo `accntech/taxmate-ph` and an already verified signed tag. Create a draft only if it does not already exist. `--verify-tag` checks the remote tag's existence. The Git signature check and exact tag-to-commit comparison happen earlier.
+
+~~~sh
+repo=accntech/taxmate-ph
+gh release create "$tag" --repo "$repo" --verify-tag --draft \
+  --title "TaxMate PH $version" --notes-file "$release_notes"
+~~~
+
+Feed the output of the helper's `list` command into `gh release upload "$tag" --repo "$repo"` as an array of individually quoted arguments or upload one file per call. Upload only those files. For interrupted uploads, compare existing assets by name, state, size and digest, then upload missing files. Stop if a same-name asset differs and resolve it explicitly. If GitHub retains an empty failed-upload placeholder, remove that placeholder from the release draft and retry it. Treat a published release with matching tag and assets as already complete.
+
+Fetch the release's numeric ID. On draft and published releases the authenticated releases listing can be used to find the exact tag, for example:
+
+~~~sh
+release_id="$(gh api "repos/$repo/releases" --paginate --slurp |
+  jq -er --arg tag "$tag" '[.[][] | select(.tag_name == $tag)] | if length == 1 then .[0].id else error("Expected one release for the tag") end')"
+gh api "repos/$repo/releases/$release_id/assets" --paginate --slurp | jq 'add' > "$receipt"
+bun "$asset_tool" "$version" "$assets" verify "$receipt"
+~~~
+
+Verify the remote tag again and check whether a newer stable release appeared while the build was running. Publish as latest when the checks pass and the user requested publication.
+
+~~~sh
+gh release edit "$tag" --repo "$repo" --draft=false --prerelease=false --latest
+gh release view "$tag" --repo "$repo" --json tagName,isDraft,isPrerelease,url
+gh api "repos/$repo/releases/latest" --jq .tag_name
+curl -fsSL "https://github.com/$repo/releases/latest/download/latest.json" -o "$live_manifest"
+cmp "$assets/latest.json" "$live_manifest"
+~~~
+
+Check that GitHub lists the version as latest and serves the same manifest. If publication succeeds and a follow-up check fails, diagnose the live state before retrying. Report the current state if a check is still blocked.
