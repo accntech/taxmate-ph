@@ -104,14 +104,14 @@ async function stageRuntime() {
     !(await Bun.file(bootstrap).exists()) ||
     !(await Bun.file(license).exists())
   ) {
-    await rm(markerPath, { force: true });
+    await rm(foundation, { recursive: true, force: true });
     await run(
       [
         "powershell.exe",
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        "$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath $env:TAXMATE_SDK_ARCHIVE -DestinationPath $env:TAXMATE_SDK_DEST -Force",
+        "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:TAXMATE_SDK_ARCHIVE, $env:TAXMATE_SDK_DEST)",
       ],
       {
         ...process.env,
