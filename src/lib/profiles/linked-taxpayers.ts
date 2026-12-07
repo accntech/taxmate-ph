@@ -1,4 +1,5 @@
 import { parseWorkspace, profileSchema, type Profile, type Workspace } from '$lib/alphalist/lib/domain';
+import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { normalizeTinParts, type TaxpayerProfile } from './profile';
 
@@ -55,15 +56,9 @@ export async function saveAlphaTaxpayer(p: Profile): Promise<string> {
 	return next.id;
 }
 
-export async function saveReliefTaxpayer(p: ReliefOwner): Promise<string> {
-	const client = createProfileStoreClient();
-	const profiles = await client.load();
-	const existing = matchReliefTaxpayer(p, profiles);
-	if (existing && tinOf(existing) !== p.tin) throw new Error('Change the taxpayer TIN in the shared Taxpayers screen.');
-	const next: TaxpayerProfile = { ...(existing ?? blank(p.tin, p.branch)), taxpayerName: p.registered || [p.last, p.first, p.middle].filter(Boolean).join(', '),
+export function reliefTaxpayerProfile(p: ReliefOwner): TaxpayerProfile {
+	return { ...blank(p.tin, p.branch), taxpayerName: p.registered || [p.last, p.first, p.middle].filter(Boolean).join(', '),
 		taxpayerClassification: p.registered ? 'N' : 'I', rdoCode: p.rdo, address: p.address1, address2: p.address2, tradeName: p.trade };
-	await client.save(next);
-	return next.id;
 }
 
 function matchReliefTaxpayer(owner: ReliefOwner, profiles: TaxpayerProfile[]): TaxpayerProfile | undefined {
@@ -71,7 +66,7 @@ function matchReliefTaxpayer(owner: ReliefOwner, profiles: TaxpayerProfile[]): T
 	if (linked) return linked;
 	const candidates = profiles.filter(p => tinOf(p) === owner.tin);
 	if (owner.branch) return candidates.find(p => normalizeTinParts(p) === identity(owner.tin, owner.branch));
-	if (candidates.length > 1) throw new Error(`TIN ${owner.tin} has multiple branches. Select its shared taxpayer before importing a branchless RELIEF backup.`);
+	if (candidates.length > 1) throw new Error(`TIN ${formatTinValue(owner.tin)} has multiple branches. The saved VAT Relief taxpayer needs a branch code.`);
 	return candidates[0];
 }
 
@@ -107,17 +102,12 @@ export function alphaSnapshot(data: Workspace): Workspace {
 	return parseWorkspace(JSON.stringify({ ...data, profiles }));
 }
 
-export async function linkRelief(data: ReliefWorkspace, importing = false): Promise<ReliefWorkspace> {
+export async function linkRelief(data: ReliefWorkspace): Promise<ReliefWorkspace> {
 	const client = createProfileStoreClient();
-	let profiles = await client.load();
+	const profiles = await client.load();
 	const mapping = new Map<string, string>();
 	for (const p of data.owners) {
-		let found = matchReliefTaxpayer(p, profiles);
-		if (!found && importing) {
-			await saveReliefTaxpayer(p);
-			profiles = await client.load();
-			found = matchReliefTaxpayer(p, profiles);
-		}
+		const found = matchReliefTaxpayer(p, profiles);
 		if (found) mapping.set(p.id, found.id);
 	}
 	const owners = profiles.map(p => reliefOwner(p, data.owners.find(old => mapping.get(old.id) === p.id)));
@@ -126,7 +116,7 @@ export async function linkRelief(data: ReliefWorkspace, importing = false): Prom
 	for (const [key, month] of Object.entries(data.months)) {
 		const [id, ...period] = key.split(':');
 		const target = [mapping.get(id) ?? id, ...period].join(':');
-		if (months[target]) throw new Error('Two imported listings match the same taxpayer and month. Resolve them before importing.');
+		if (months[target]) throw new Error('Two saved listings match the same taxpayer, month, and listing type.');
 		months[target] = month;
 	}
 	return { ...data, owners, months };

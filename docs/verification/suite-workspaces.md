@@ -4,14 +4,13 @@
 
 The sources are the user-supplied `../alphalist` and `../vat-relief` projects.
 Their calculation, validation, DAT/CSV/DBF, workbook and PDF implementations
-are carried into `src/lib/alphalist` and `src/lib/vat-relief`. Source repositories
-and personal workspaces were not migrated or modified. Use the modules' backup
-restore/import actions to bring existing records into TaxMate.
+provided the basis for `src/lib/alphalist` and `src/lib/vat-relief`. Alphalist
+can restore source backups. VAT Relief imports CSV entries from the listing.
 
 | Route | Purpose |
 | --- | --- |
 | `/alphalist` | Nine form families and sixteen schedules, withholding entries, compensation calculations, DAT/CSV/XLSX exports, certificates, archived workbooks and backup tools |
-| `/vat-relief` | Sales, purchases, imports and services listings, VAT calculations, DAT validation/export, legacy table imports, archives, reports and backups |
+| `/vat-relief` | Sales, purchases, imports and services listings, VAT calculations, CSV import, DAT export, listing print and archives |
 | `/tin-library` | Independent shared directory, search, manual corrections, DBF/JSON import and JSON export |
 | `/ebirforms/taxpayers` | Canonical taxpayer profiles used by all three modules |
 
@@ -24,10 +23,8 @@ canonical taxpayer ID. An imported source ID is matched by TIN and branch and
 remapped; current canonical details win over stale backup details. Module edits
 preserve profile fields such as email and the separate second address line.
 
-Branchless VAT backups must match a unique TIN. DAT and DBF imports use the
-selected taxpayer when several branches share a TIN; otherwise they fail with
-a request to select the intended branch. Five significant branch digits remain
-visible. Legacy Alphalist DAT output rejects branches it cannot represent in its
+Saved branchless VAT taxpayer records must match a unique TIN. Five significant
+branch digits remain visible. Legacy Alphalist DAT output rejects branches it cannot represent in its
 four-digit field instead of truncating them. A taxpayer's identity is corrected
 through Shared taxpayers, not by silently reassigning a filing in a module.
 
@@ -46,7 +43,7 @@ historical transaction values and canonical taxpayer profiles are unchanged.
 Alphalist and VAT entry forms read the same directory. The directory has its own
 route and is not nested under either module.
 
-The module backup actions replace their own records and preserve existing
+Alphalist backup actions replace Alphalist records and preserve existing
 canonical taxpayer details and manual directory edits. TIN Library import
 merges entries by TIN and branch after validating the entire input.
 
@@ -109,7 +106,7 @@ Checks use synthetic records. The integration tests cover shared identity and
 branch matching, incomplete profiles, deleted-profile snapshots, preservation
 of eBIR-only fields, directory deduplication and overrides, import validation,
 save/reload, source backup remapping, DAT export and cross-module directory
-selection. Source calculation, DAT, legacy import, workbook and PDF tests run
+selection. Source calculation, DAT, workbook and PDF tests run
 under TaxMate's Vitest configuration.
 
 Browser references and outputs:

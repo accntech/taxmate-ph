@@ -15,6 +15,12 @@ describe('TIN input', () => {
 		expect(body).toContain('value="001-002-003-12345"');
 		expect(body).toContain('maxlength="17"');
 	});
+	it('renders a nine-digit-only TIN without its branch', () => {
+		const { body } = render(TinInput, { props: { value: '001-002-003-12345', includeBranch: false } });
+		expect(body).toContain('value="001-002-003"');
+		expect(body).toContain('placeholder="000-000-000"');
+		expect(body).toContain('maxlength="11"');
+	});
 	it('retains incomplete TINs instead of inventing a branch code', () => {
 		expect(formatTinValue('123456789')).toBe('123-456-789');
 		expect(formatTinValue('12345678900')).toBe('123-456-789-00');

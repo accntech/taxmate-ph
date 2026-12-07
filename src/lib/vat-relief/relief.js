@@ -73,18 +73,6 @@ const endOfMonth = (value) => {
   const [year, month] = value.split('-').map(Number);
   return value + '-' + new Date(Date.UTC(year, month, 0)).getUTCDate();
 };
-export function shiftMonth(value, offset) {
-  const [year, month] = value.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7);
-}
-
-export function quarterFor(month, fiscalStart = '1') {
-  const distance = (Number(month.slice(5)) - Number(fiscalStart) + 12) % 12;
-  const first = shiftMonth(month, -(distance % 3));
-  return { number: Math.floor(distance / 3) + 1, months: [first, shiftMonth(first, 1), shiftMonth(first, 2)] };
-}
-
-// Integer centavos keep RELIEF header and detail totals exact.
 export function cents(value) {
   const text = String(value ?? '').trim();
   if (text === '') return 0n;
@@ -103,15 +91,43 @@ export function peso(value) {
   return '₱' + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fraction;
 }
 
-export function calculateVat(kind, values, rate) {
+export function validateVatRate(rate) {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(rate.trim())) throw new Error('Enter a VAT rate with up to two decimal places.');
   const rateHundredths = cents(rate);
   if (rateHundredths > 10000n) throw new Error('The VAT rate cannot exceed 100%.');
+  return rateHundredths;
+}
+
+export function calculateVat(kind, values, rate) {
+  const rateHundredths = validateVatRate(rate);
   const base = lists[kind].base.reduce((total, key) => total + cents(values[key]), 0n);
-  const scaled = base * rateHundredths;
-  const absolute = scaled < 0n ? -scaled : scaled;
-  const rounded = (absolute + 5000n) / 10000n;
-  return decimal(scaled < 0n ? -rounded : rounded);
+  return decimal(roundRatio(base * rateHundredths, 10000n));
+}
+
+function roundRatio(numerator, denominator) {
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  const rounded = (magnitude + denominator / 2n) / denominator;
+  return numerator < 0n ? -rounded : rounded;
+}
+
+export function relatedVatAmount(kind, editedField, values, rate) {
+  // Only return the counterpart of the field the user actually edited.
+  if (kind === 'S' && editedField === 'vat') {
+    try {
+      const rateHundredths = validateVatRate(rate);
+      if (rateHundredths === 0n) return;
+      return { key: 'taxable', value: decimal(roundRatio(cents(values.vat) * 10000n, rateHundredths)) };
+    } catch {
+      return;
+    }
+  }
+  if (!lists[kind].base.includes(editedField)) return;
+  try {
+    return { key: 'vat', value: calculateVat(kind, values, rate) };
+  } catch {
+    // The form still holds the unfinished amount for validation on submit.
+    return { key: 'vat', value: '' };
+  }
 }
 
 export function totals(kind, rows) {
@@ -165,8 +181,15 @@ export function cleanRow(kind, values, ownerTin) {
   const row = cleanFields(lists[kind].columns, values);
   if (!displayName(row)) throw new Error('Enter the registered name or the individual’s name.');
   if (kind === 'S' || kind === 'P') {
-    if ((row.tin || kind === 'P') && !/^\d{9}$/.test(row.tin)) throw new Error('Enter a 9-digit counterparty TIN.');
-    if (row.tin && row.tin === ownerTin) throw new Error('The counterparty TIN matches the taxpayer TIN.');
+    const party = kind === 'P' ? 'supplier' : 'counterparty';
+    if ((row.tin || kind === 'P') && !/^\d{9}$/.test(row.tin)) throw new Error(`Enter a 9-digit ${party} TIN.`);
+    if (row.tin && row.tin === ownerTin) throw new Error(`The ${party} TIN matches the taxpayer TIN.`);
+    const branch = String(values.branch ?? '').trim();
+    if (branch) {
+      if (!row.tin) throw new Error(`Enter the ${party} TIN before adding a branch code.`);
+      if (!/^\d{3,5}$/.test(branch)) throw new Error(`Enter a 3- to 5-digit ${party} branch code.`);
+      row.branch = branch.padStart(5, '0');
+    }
   }
   if (kind === 'I' && (!row.entry || !row.assessment || !row.imported || !row.country)) {
     throw new Error('Enter the import number, assessment date, import date and country.');
@@ -355,14 +378,20 @@ export function validateDat(source, name = '') {
   return result;
 }
 
+function csvColumnKeys(kind) {
+  const keys = lists[kind].columns.map(({ key }) => key);
+  if (kind === 'S' || kind === 'P') keys.push('branch');
+  return keys;
+}
+
 export function csvTemplate(kind) {
-  return lists[kind].columns.map(({ key }) => key).join(',') + '\r\n';
+  return csvColumnKeys(kind).join(',') + '\r\n';
 }
 
 export function importCsv(source, kind, ownerTin) {
   const data = source.replace(/^\uFEFF/, '');
   const [header, ...rows] = parseDelimited(data, data.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',');
-  const keys = lists[kind].columns.map(({ key }) => key);
+  const keys = csvColumnKeys(kind);
   if (!header || new Set(header).size !== header.length || !header.every((key) => keys.includes(key))) {
     throw new Error('Use the CSV template column names for ' + lists[kind].title.toLowerCase() + '.');
   }

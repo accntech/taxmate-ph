@@ -43,8 +43,8 @@ The screenshots use fictional sample records.
 
 ### Workspace home
 
-Open eBIRForms to start preparing returns, or preview the planned VAT Relief and
-Alphalist workflows.
+Open eBIRForms to prepare returns or VAT Relief to prepare taxpayer listings.
+The suite also includes Alphalist.
 
 ![TaxMate PH home showing return preparation and planned workspaces](.github/assets/workspaces.webp)
 
@@ -217,14 +217,12 @@ The VAT and percentage tax encoders use v7.9.6.2. Live BIR acceptance and
 Windows ANSI byte parity remain unverified.
 [Return preparation and filing status](docs/bir-submission-dataflow.md)
 
-## Planned workspaces
+## Additional workspaces
 
-- **VAT Relief** will cover VAT Summary Lists of Sales and Purchases, including
-  validation and submission-file generation.
+- **VAT Relief** prepares taxpayer listings for sales, purchases, importations,
+  and nonresident services, with CSV import and DAT export.
 - **Alphalist** will cover withholding-tax alphalists, including validation and
   related submission files.
-
-Both pages currently preview the planned workflows.
 
 ## AI agent integration
 

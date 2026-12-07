@@ -34,7 +34,7 @@ export function collectTinEntries(alpha: Workspace | null, relief: ReliefWorkspa
 		add({ tin: v.tin, branch: v.branch_code || '00000', name: v.registered_name || '', lastName: v.last_name || '', firstName: v.first_name || '', middleName: v.middle_name || '', address: v.certificate_address || v.address || '', birthDate: v.certificate_birth_date || v.birth_date || '' }, 'Alphalist');
 	}
 	for (const p of relief?.owners ?? []) add({ tin: p.tin, branch: p.branch ?? '00000', name: p.registered, lastName: p.last, firstName: p.first, middleName: p.middle, address: p.address1, address2: p.address2 }, 'VAT Relief');
-	for (const month of Object.values(relief?.months ?? {})) for (const v of month.rows) add({ tin: v.tin, name: v.registered || '', lastName: v.last || '', firstName: v.first || '', middleName: v.middle || '', address: v.address1 || '', address2: v.address2 || '' }, 'VAT Relief');
+	for (const month of Object.values(relief?.months ?? {})) for (const v of month.rows) add({ tin: v.tin, branch: v.branch || '00000', name: v.registered || '', lastName: v.last || '', firstName: v.first || '', middleName: v.middle || '', address: v.address1 || '', address2: v.address2 || '' }, 'VAT Relief');
 	for (const entry of manual) add(entry, entry.sources.includes('Taxpayers') ? 'Taxpayers' : 'TIN Library');
 	return [...entries.values()].sort((a, b) => tinName(a).localeCompare(tinName(b)) || a.id.localeCompare(b.id));
 }

@@ -2,6 +2,7 @@ import { browser } from '$app/environment';
 import type { PrintPaperSize } from '$lib/printing/profiles';
 import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress, type BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config';
 import type { SubmissionMode } from '$lib/tauri/submission';
+import { validateVatRate } from '$lib/vat-relief/relief.js';
 
 export type ColorTheme = 'ebirforms' | 'teal' | 'catppuccin';
 
@@ -15,6 +16,7 @@ export type Prefs = {
 	birDispatcher: BirDispatcherConfig;
 	paperSize: PaperSize;
 	uppercaseRecordText: boolean;
+	vatReliefRate: string;
 };
 
 const PALETTE_KEY = 'taxmate-ph-palette';
@@ -27,7 +29,8 @@ const defaultPrefs: Prefs = {
 	submissionMode: 'legacy_sftp',
 	birDispatcher: { ...defaultBirDispatcherConfig },
 	paperSize: 'long',
-	uppercaseRecordText: true
+	uppercaseRecordText: true,
+	vatReliefRate: '12'
 };
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -36,6 +39,19 @@ function isThemeMode(value: unknown): value is ThemeMode {
 
 function isColorTheme(value: unknown): value is ColorTheme {
 	return value === 'ebirforms' || value === 'teal' || value === 'catppuccin';
+}
+
+function readVatReliefRate(value: unknown): string {
+	if (typeof value === 'string') {
+		const rate = value.trim();
+		try {
+			validateVatRate(rate);
+			return rate;
+		} catch {
+			// Older or invalid preference values use the standard app default.
+		}
+	}
+	return defaultPrefs.vatReliefRate;
 }
 
 function readPreference(key: string) {
@@ -92,6 +108,7 @@ class SettingsStore {
 				this.prefs = {
 					...defaultPrefs, ...stored,
 					uppercaseRecordText: stored.uppercaseRecordText !== false,
+					vatReliefRate: readVatReliefRate(stored.vatReliefRate),
 					submissionMode: stored.submissionMode === 'dry_run' ? 'dry_run' : 'legacy_sftp',
 					birDispatcher: validDispatcher ? birDispatcher : { ...defaultBirDispatcherConfig }
 				};
@@ -197,6 +214,20 @@ class SettingsStore {
 	saveBirDispatcher(config: BirDispatcherConfig) {
 		const prefs = { ...this.prefs, birDispatcher: config };
 		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+		this.prefs = prefs;
+	}
+
+	saveVatReliefRate(value: string) {
+		const vatReliefRate = value.trim();
+		validateVatRate(vatReliefRate);
+		if (this.prefs.vatReliefRate === vatReliefRate) return;
+
+		const prefs = { ...this.prefs, vatReliefRate };
+		try {
+			localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+		} catch {
+			throw new Error('Could not save the VAT rate on this device.');
+		}
 		this.prefs = prefs;
 	}
 

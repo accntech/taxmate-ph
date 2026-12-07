@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { profileEditor } from './taxpayer-profile-editor.styles';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
@@ -10,11 +10,25 @@
 	import { formatTinInput, individualTaxpayerTypeOptions, parseTinInput, validateTaxpayerProfile } from '$lib/profiles/profile';
 	import { psocOptions } from '$lib/profiles/psoc';
 	import { psicOptionsForCode } from '$lib/profiles/psic';
-	import type { CivilStatus, TaxpayerSize, TaxpayerSpouse } from '$lib/profiles/profile';
+	import type { CivilStatus, TaxpayerProfile, TaxpayerSize, TaxpayerSpouse } from '$lib/profiles/profile';
 
-	let { profileId }: { profileId?: string } = $props();
-	const correctionReturnTo = $derived(profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
-	const exitHref = $derived(correctionReturnTo ?? resolve('/ebirforms/taxpayers'));
+	let {
+		profileId,
+		vatRelief = false,
+		fallbackProfile,
+		additionalFields,
+		validateAdditional,
+		onSaved
+	}: {
+		profileId?: string;
+		vatRelief?: boolean;
+		fallbackProfile?: TaxpayerProfile;
+		additionalFields?: Snippet;
+		validateAdditional?: (profile: TaxpayerProfile) => string | undefined;
+		onSaved?: (id: string) => Promise<void>;
+	} = $props();
+	const correctionReturnTo = $derived(!vatRelief && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
+	const exitHref = $derived(correctionReturnTo ?? (vatRelief ? resolve('/vat-relief') : resolve('/ebirforms/taxpayers')));
 	let ready = $state(false);
 	let notFound = $state(false);
 	const categoryOptions = [
@@ -39,6 +53,7 @@
 
 	let profileForm: HTMLFormElement | undefined = $state();
 	let validationAttempted = $state(false);
+	let additionalError = $state('');
 	let isSavingProfile = $state(false);
 	let tinInput = $state(formatTinInput(workspace.profile));
 	let isIndividual = $derived(workspace.profile.taxpayerClassification === 'I');
@@ -86,9 +101,20 @@
 			if (profileId) {
 				notFound = !workspace.profiles.some((profile) => profile.id === profileId);
 				if (!notFound) workspace.selectTaxpayerProfile(profileId);
+				else if (fallbackProfile) {
+					workspace.startNewTaxpayerProfile();
+					workspace.profile = { ...fallbackProfile };
+					notFound = false;
+				}
 			} else {
 				workspace.startNewTaxpayerProfile();
 			}
+			const profile = workspace.profile;
+			profile.address ??= '';
+			profile.address2 ??= '';
+			profile.zipCode ??= '';
+			profile.email ??= '';
+			profile.contactNumber ??= '';
 			tinInput = profileId ? formatTinInput(workspace.profile) : '';
 		}
 		ready = true;
@@ -125,10 +151,16 @@
 			profileForm?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 			return;
 		}
+		additionalError = validateAdditional?.(profileToSave) ?? '';
+		if (additionalError) return;
 		isSavingProfile = true;
 		let saved = false;
 		try {
 			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave);
+			if (saved) await onSaved?.(workspace.profile.id);
+		} catch (error) {
+			saved = false;
+			workspace.statusMessage = `Profile saved. Could not save VAT Relief settings: ${error instanceof Error ? error.message : String(error)}`;
 		} finally {
 			isSavingProfile = false;
 		}
@@ -137,7 +169,7 @@
 </script>
 
 <svelte:head>
-	<title>{profileId ? 'Edit taxpayer' : 'New taxpayer'} | eBIRForms</title>
+	<title>{profileId ? 'Edit taxpayer' : 'New taxpayer'} | {vatRelief ? 'VAT Relief' : 'eBIRForms'}</title>
 </svelte:head>
 
 <Page size="md">
@@ -173,7 +205,7 @@
 			}}>
 			<header class="editor-heading">
 				<h1>{profileId ? 'Edit taxpayer' : 'New taxpayer'}</h1>
-				{#if profileId && activeProfileRoute && !correctionReturnTo}
+				{#if profileId && activeProfileRoute && !correctionReturnTo && !vatRelief}
 					<ButtonLink href={isSavingProfile ? undefined : activeProfileRoute} aria-disabled={isSavingProfile || undefined} variant="ghost" size="sm">
 						Open forms
 					</ButtonLink>
@@ -184,6 +216,9 @@
 				<div class="validation-summary" role="alert">
 					Profile not saved. Correct the highlighted fields and try again.
 				</div>
+			{/if}
+			{#if additionalError}
+				<div class="validation-summary" role="alert">{additionalError}</div>
 			{/if}
 
 			<div class="editor-fields">
@@ -205,6 +240,7 @@
 							<TinInput
 								label="TIN and branch code"
 								required
+								readonly={vatRelief && !!profileId}
 								error={validationErrors.tin}
 								inputmode="numeric"
 								placeholder="000-000-000-00000"
@@ -414,6 +450,14 @@
 										oninput={(event) => updateSpouse({ [key]: event.currentTarget.value })} />
 								</div>
 							{/each}
+						</div>
+					</fieldset>
+				{/if}
+				{#if additionalFields}
+					<fieldset>
+						<legend>VAT Relief</legend>
+						<div class="field-grid">
+							{@render additionalFields()}
 						</div>
 					</fieldset>
 				{/if}

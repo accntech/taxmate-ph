@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
 	taxpayerName: 'SHARED COMPANY', taxpayerClassification: 'N', rdoCode: '040',
-	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', contactNumber: '', email: '', category: 'P'
+	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', contactNumber: '', email: 'shared@example.test', category: 'P'
 };
 
 for (const width of [390, 1440]) {
@@ -16,45 +16,87 @@ for (const width of [390, 1440]) {
 			if (!localStorage.getItem('taxmate.taxpayer-profiles.v1')) localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([p, { ...p, id: 'incomplete', tin1: '555', taxpayerName: 'INCOMPLETE SHARED PROFILE', rdoCode: '', address: '', address2: '' }]));
 		}, profile);
 		await page.goto('/vat-relief');
-		await expect(page.getByRole('heading', { name: 'VAT listings' })).toBeVisible({ timeout: 45_000 });
-		const navigation = page.getByRole('navigation', { name: 'VAT Relief navigation' });
-		for (const name of ['Workspace', 'DAT validator', 'Reports', 'Data & backups']) {
-			const icon = navigation.getByRole('button', { name, exact: true }).locator('svg');
-			await expect(icon).toBeVisible();
-			expect(await icon.evaluate((svg: SVGSVGElement) => svg.getBBox().width)).toBeGreaterThan(0);
+		await expect(page.getByRole('heading', { name: 'VAT Relief', exact: true })).toBeVisible({ timeout: 45_000 });
+		await expect(page.getByRole('navigation', { name: 'VAT Relief navigation' })).toHaveCount(0);
+		const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
+		await expect(taxpayer).toBeVisible();
+		const savedTaxpayers = page.getByRole('region', { name: 'Taxpayers table' });
+		for (const name of ['Taxpayer', 'TIN / branch', 'RDO', 'Category', 'Email', 'Status']) {
+			await expect(savedTaxpayers.getByRole('columnheader', { name: new RegExp(name, 'i') }).first()).toBeVisible();
 		}
-		await expect(page.getByLabel('Active taxpayer')).toHaveValue(profile.id);
+		const taxpayerRow = savedTaxpayers.getByRole('row').filter({ has: taxpayer });
+		await expect(taxpayerRow.getByRole('cell', { name: 'shared@example.test' })).toBeVisible();
+		await expect(taxpayerRow.getByRole('cell', { name: 'Private', exact: true })).toBeVisible();
+		await expect(taxpayerRow.getByRole('button', { name: `More actions for ${profile.taxpayerName}` })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		await page.screenshot({ path: info.outputPath('vat-taxpayers.png'), fullPage: true });
+		await taxpayer.click();
+		await page.getByRole('button', { name: 'Create listing', exact: true }).click();
+		const listingDialog = page.getByRole('dialog', { name: 'Create listing' });
+		await expect(listingDialog).toHaveClass(/taxmate-dialog/);
+		await expect(listingDialog.getByRole('group', { name: 'Taxable month' })).toBeVisible();
+		await expect(listingDialog.getByRole('combobox', { name: 'Listing type' })).toBeVisible();
+		if (width === 1440) await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+		await expect(listingDialog).toHaveCSS('opacity', '1');
+		await page.screenshot({ path: info.outputPath('vat-create-listing.png'), fullPage: true });
+		if (width === 1440) await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+		await listingDialog.getByRole('button', { name: 'Create listing', exact: true }).click();
 		await page.getByRole('button', { name: 'Add sale', exact: true }).first().click();
-		const dialog = page.getByRole('dialog');
-		await dialog.getByLabel('TIN (9 digits)', { exact: true }).fill('999002222');
-		await dialog.getByLabel('Registered name', { exact: true }).fill('SHARED COUNTERPARTY');
-		await dialog.getByLabel('VATable sales', { exact: true }).fill('1000');
-		await dialog.getByRole('button', { name: 'Calculate VAT' }).click();
-		await expect(dialog.getByLabel('Output VAT', { exact: true })).toHaveValue('120.00');
-		await dialog.getByRole('button', { name: 'Save entry' }).click();
-		await expect(dialog).not.toBeVisible();
+		const entryForm = page.getByRole('form', { name: 'Add sale', exact: true });
+		await expect(entryForm).toBeVisible();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		if (width === 1440) {
+			const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+			await expect(breadcrumb.getByText('Add sale', { exact: true })).toBeVisible();
+			const addSale = page.getByRole('button', { name: 'Add sale', exact: true });
+			await page.getByRole('button', { name: 'Go back', exact: true }).click();
+			await expect(entryForm).toBeHidden();
+			await expect(addSale).toBeFocused();
+			await addSale.click();
+			await expect(entryForm).toBeVisible();
+		}
+		await entryForm.getByLabel('TIN / branch', { exact: true }).fill('999002222');
+		await entryForm.getByLabel('Registered name', { exact: true }).fill('SHARED COUNTERPARTY');
+		await entryForm.getByLabel('VATable sales', { exact: true }).fill('1000');
+		await expect(entryForm.getByLabel('Output VAT', { exact: true })).toHaveValue('120.00');
+		await entryForm.getByRole('button', { name: 'Add entry' }).click();
+		await expect(entryForm).not.toBeVisible();
+		await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
+		await expect(page.getByRole('link', { name: /^Edit Sales for / })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		const savedListings = page.getByRole('region', { name: 'Saved VAT listings' });
+		const listingTable = savedListings.getByRole('region', { name: 'VAT listings table', exact: true });
+		await expect(listingTable).toBeVisible();
+		await expect(listingTable).toHaveAttribute('tabindex', '0');
+		await page.screenshot({ path: info.outputPath('vat-listings.png'), fullPage: true });
 		await page.reload();
+		await page.getByRole('link', { name: /^Edit Sales for / }).click();
 		await expect(page.getByText('SHARED COUNTERPARTY', { exact: true })).toBeVisible({ timeout: 30_000 });
+		const listingActions = page.getByRole('button', { name: 'More listing actions', exact: true });
+		await listingActions.click();
 		const downloadPromise = page.waitForEvent('download');
-		await page.getByRole('button', { name: 'Export DAT', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Export DAT', exact: true }).click();
 		await (await downloadPromise).saveAs(info.outputPath('sales.dat'));
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath('vat-relief-light.png'), fullPage: true });
 		await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
 		await page.screenshot({ path: info.outputPath('vat-relief-dark.png'), fullPage: true });
 		await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 		if (width === 1440) {
 			await page.evaluate(() => { window.print = () => {}; });
-			await page.getByRole('navigation', { name: 'VAT Relief navigation' }).getByRole('button', { name: 'Reports', exact: true }).click();
-			await page.getByRole('button', { name: 'Print report', exact: true }).click();
+			await listingActions.click();
+			await page.getByRole('menuitem', { name: 'Print listing', exact: true }).click();
 			await page.emulateMedia({ media: 'print' });
 			await expect(page.locator('#print-report')).toBeVisible();
 			await expect(page.locator('#print-report')).toContainText('120.00');
+			await expect(page.locator('#print-report')).toContainText('999-002-222');
 			await page.screenshot({ path: info.outputPath('vat-relief-print.png'), fullPage: true });
 			await page.emulateMedia({ media: 'screen' });
 		}
-		await page.getByRole('navigation', { name: 'VAT Relief navigation' }).getByRole('link', { name: 'TIN Library', exact: true }).click();
+		await page.goto('/tin-library');
 		await expect(page.getByRole('heading', { name: 'TIN Library', exact: true })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'SHARED COUNTERPARTY' })).toBeVisible();
+		await expect(page.getByRole('row').filter({ hasText: 'SHARED COUNTERPARTY' })).toContainText('999-002-222');
 		await page.screenshot({ path: info.outputPath('tin-library-light.png'), fullPage: true });
 		await page.getByRole('button', { name: 'Edit SHARED COUNTERPARTY', exact: true }).click();
 		await page.getByLabel('Address line 1', { exact: true }).fill('LIBRARY ADDRESS');
@@ -102,22 +144,27 @@ test('source backups retain records while linking to existing shared taxpayers',
 	expect(saved.profiles[0].name).toBe('SHARED COMPANY');
 	await page.getByRole('navigation', { name: 'Alphalist navigation' }).getByRole('link', { name: 'TIN Library' }).click();
 	await expect(page.getByRole('row').filter({ hasText: 'IMPORTED PAYEE' })).toBeVisible();
-	await page.getByRole('navigation', { name: 'Related workspaces' }).getByRole('link', { name: 'VAT Relief' }).click();
-	await page.getByRole('button', { name: 'Data & backups', exact: true }).click();
 	const oldId = '12345678-1234-1234-1234-123456789012';
 	const relief = { version: 1, owners: [{ id: oldId, tin: '001234563', registered: 'OLDER NAME', last: '', first: '', middle: '', trade: '', address1: 'OLD ADDRESS', address2: '', rdo: '040', start: '4' }], months: {
 		[`${oldId}:2026-03:S`]: { archived: false, noncreditable: '0.00', rows: [{ id: '12345678-1234-1234-1234-123456789013', tin: '999003333', registered: 'IMPORTED CUSTOMER', last: '', first: '', middle: '', address1: '', address2: '', taxable: '2000', exempt: '0', zero: '0', vat: '240' }] }
 	} };
-	chooser = page.waitForEvent('filechooser');
-	await page.getByRole('button', { name: 'Choose backup', exact: true }).click();
-	await (await chooser).setFiles({ name: 'relief.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(relief)) });
-	await page.getByRole('dialog').getByRole('button', { name: 'Restore backup', exact: true }).click();
-	await expect(page.getByRole('dialog')).not.toBeVisible();
-	await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-	await page.getByLabel('Taxable month').fill('2026-03');
+	await page.evaluate(data => localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify(data)), relief);
+	await page.getByRole('navigation', { name: 'Related workspaces' }).getByRole('link', { name: 'VAT Relief' }).click();
+	const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
+	await taxpayer.click();
+	const imported = page.getByRole('link', { name: 'Edit Sales for March 2026', exact: true });
+	await imported.click();
 	await expect(page.getByText('IMPORTED CUSTOMER', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Edit entry', exact: true }).click();
+	const edit = page.getByRole('form', { name: 'Edit sale', exact: true });
+	await expect(edit.getByLabel('Registered name', { exact: true })).toHaveValue('IMPORTED CUSTOMER');
+	await expect(edit.getByLabel('TIN / branch', { exact: true })).toHaveValue('999-003-333');
+	await edit.getByRole('button', { name: 'Update entry', exact: true }).click();
+	await expect(edit).toBeHidden();
+	await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
+	await expect(imported).toBeVisible();
 	await page.reload();
-	await page.getByLabel('Taxable month').fill('2026-03');
+	await imported.click();
 	await expect(page.getByText('IMPORTED CUSTOMER', { exact: true })).toBeVisible();
 	saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.vat-relief.v1')!));
 	expect(saved.owners).toHaveLength(1);

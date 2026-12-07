@@ -12,6 +12,8 @@
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 	import { formatTinInput } from '$lib/profiles/profile';
+	import { vatListingHref, vatListingKind, vatListingsHref } from '$lib/vat-relief/routes';
+	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief.js';
 	import { settings } from '$lib/settings.svelte';
 	import Home2 from '@solar-icons/svelte/category/ui/Linear/Home2.svelte';
 	import DocumentText from '@solar-icons/svelte/category/notes/Linear/DocumentText.svelte';
@@ -87,6 +89,26 @@
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	let crumbs: Crumb[] = $derived.by(() => {
 		if (onSettings) return [{ label: 'Settings' }];
+
+		if (pathname.startsWith('/vat-relief/taxpayers/')) {
+			const directory = { label: 'VAT Relief', href: '/vat-relief' };
+			if (pathname === '/vat-relief/taxpayers/new') return [directory, { label: 'New taxpayer' }];
+			const { id, month, listingType } = page.params;
+			if (pathname.endsWith('/edit')) return [directory, { label: 'Edit taxpayer' }];
+			if (id && month && listingType) {
+				const kind = vatListingKind(listingType);
+				const listings = { label: 'VAT listings', href: vatListingsHref(id) };
+				if (!kind || !isMonth(month)) return [directory, listings, { label: 'VAT listing' }];
+				const label = `${vatLists[kind].title} · ${displayMonth(month)}`;
+				const entry = page.url.searchParams.get('entry');
+				if (entry === 'add' || entry === 'edit') {
+					const href = vatListingHref(id, month, kind, page.url.searchParams.get('new') === 'true');
+					return [directory, listings, { label, href }, { label: `${entry === 'edit' ? 'Edit' : 'Add'} ${vatLists[kind].singular}` }];
+				}
+				return [directory, listings, { label }];
+			}
+			return [directory, { label: 'VAT listings' }];
+		}
 
 		if (pathname === '/ebirforms/taxpayers' || pathname.startsWith('/ebirforms/taxpayers/')) {
 			const directory = { label: 'eBIRForms', href: '/ebirforms/taxpayers' };

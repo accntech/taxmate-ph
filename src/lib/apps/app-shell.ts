@@ -35,7 +35,7 @@ const suiteApps: SuiteApp[] = [
 	{
 		id: 'vat-relief',
 		name: 'VAT Relief',
-		description: 'VAT relief schedules and validation workspace.',
+		description: 'Prepare VAT listings and export DAT files by taxpayer.',
 		href: '/vat-relief',
 		status: 'active'
 	},
@@ -71,8 +71,8 @@ const suiteNavItems: SuiteNavItem[] = [
 		id: 'vat-relief',
 		name: 'VAT Relief',
 		shortName: 'VAT',
-		stepLabel: 'Validate',
-		description: 'VAT relief schedules and validation workspace.',
+		stepLabel: 'Listings',
+		description: 'Prepare VAT listings and export DAT files by taxpayer.',
 		href: '/vat-relief',
 		status: 'active'
 	},

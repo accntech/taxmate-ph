@@ -21,7 +21,7 @@ describe('suite app shell metadata', () => {
 			{
 				id: 'vat-relief',
 				name: 'VAT Relief',
-				description: 'VAT relief schedules and validation workspace.',
+				description: 'Prepare VAT listings and export DAT files by taxpayer.',
 				href: '/vat-relief',
 				status: 'active'
 			},

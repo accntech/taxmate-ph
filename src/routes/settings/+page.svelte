@@ -106,6 +106,8 @@
 	}
 
 	let resetOpen = $state(false);
+	let vatRateDraft = $state<string | null>(null);
+	let vatRateError = $state('');
 	let primaryAddress = $derived(settings.prefs.birDispatcher.primaryAddress);
 	let backupAddress = $derived(settings.prefs.birDispatcher.backupAddress);
 	let clientVersion = $derived(settings.prefs.birDispatcher.clientVersion);
@@ -300,8 +302,22 @@
 			: `${settings.themeMode === 'light' ? 'Light' : 'Dark'} appearance is always on.`
 	);
 
+	function saveVatRate() {
+		if (vatRateDraft === null) return;
+
+		try {
+			settings.saveVatReliefRate(vatRateDraft);
+			vatRateDraft = null;
+			vatRateError = '';
+		} catch (cause) {
+			vatRateError = cause instanceof Error ? cause.message : 'Could not save the VAT rate.';
+		}
+	}
+
 	function confirmReset() {
 		settings.resetToDefaults();
+		vatRateDraft = null;
+		vatRateError = '';
 		dispatcherSaved = false;
 		dispatcherError = '';
 		dispatcherTestResult = null;
@@ -439,6 +455,28 @@
 	/>
 {/snippet}
 
+{#snippet vatRateControl()}
+	<div class={stylex.attrs(styles.select).class}>
+		<Input
+			aria-label="VAT rate (%)"
+			value={vatRateDraft ?? settings.prefs.vatReliefRate}
+			inputmode="decimal"
+			error={vatRateError}
+			oninput={(event) => {
+				vatRateDraft = event.currentTarget.value;
+				vatRateError = '';
+			}}
+			onblur={saveVatRate}
+			onkeydown={(event) => {
+				if (event.key === 'Enter' && !event.isComposing) {
+					event.preventDefault();
+					saveVatRate();
+				}
+			}}
+		/>
+	</div>
+{/snippet}
+
 {#snippet storageControl()}
 	<Badge tone="success"><InfoCircle size={13} color="currentColor" />On this device only</Badge>
 {/snippet}
@@ -543,7 +581,8 @@
 
 	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
 		{@render sectionTitle('Defaults', 'Pre-filled values when you start new work.', Printer)}
-		{@render row('Paper size', 'Default page size for printouts and PDF exports.', paperControl, true)}
+		{@render row('Paper size', 'Default page size for printouts and PDF exports.', paperControl)}
+		{@render row('VAT rate (%)', 'Used to calculate VAT Relief entries automatically.', vatRateControl, true)}
 	</Card>
 
 	<Card variant="panel" padding="lg" class="submission-settings">

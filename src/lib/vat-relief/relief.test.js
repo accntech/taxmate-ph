@@ -1,8 +1,7 @@
 // @ts-nocheck
 import { deepStrictEqual, equal, match, throws } from 'node:assert/strict';
 import { test } from 'vitest';
-import { findImportOwner, importLegacy } from './legacy.js';
-import { calculateVat, encodeDat, decodeText, exportDat, filename, freshWorkspace, quarterFor, validateDat } from './relief.js';
+import { calculateVat, cleanRow, csvTemplate, decodeText, encodeDat, exportDat, filename, freshWorkspace, importCsv, parseBackup, relatedVatAmount, validateDat } from './relief.js';
 
 const taxpayer = {
   tin: '400123456', registered: 'EXAMPLE Ñ', rdo: '21A', start: '1',
@@ -10,13 +9,6 @@ const taxpayer = {
 };
 const party = { tin: '600654321', registered: 'COUNTERPARTY' };
 const month = '2024-02';
-
-test('branchless imports require the selected taxpayer when a TIN has multiple branches', () => {
-  const owners = [{ id: 'first', tin: taxpayer.tin, branch: '00001' }, { id: 'second', tin: taxpayer.tin, branch: '00002' }];
-  throws(() => findImportOwner(owners, taxpayer.tin, 'other'), /multiple branches/);
-  equal(findImportOwner(owners, taxpayer.tin, 'second'), owners[1]);
-  equal(findImportOwner(owners, '999999999', 'first'), undefined);
-});
 
 test('sales consolidates the counterparty and matches the legacy control/detail layout', () => {
   const rows = [
@@ -43,6 +35,36 @@ test('purchase header carries both monthly input VAT buckets', () => {
   throws(() => exportDat(taxpayer, month, 'P', { rows, noncreditable: '73' }), /positive input VAT total/);
 });
 
+test('counterparty branches round-trip through CSV and backups without changing DAT', () => {
+  const owner = { ...taxpayer, id: 'test-owner' };
+  const workspace = freshWorkspace();
+  workspace.owners.push(owner);
+  for (const [kind, amount] of [['S', 'taxable'], ['P', 'goods']]) {
+    const rows = importCsv(`tin,registered,${amount},vat,branch\n${party.tin},${party.registered},100,12,017\n`, kind, owner.tin);
+    equal(rows[0].branch, '00017');
+    match(csvTemplate(kind), /,branch\r\n$/);
+    const key = `${owner.id}:${month}:${kind}`;
+    workspace.months[key] = { archived: false, noncreditable: '0.00', rows: [{ id: crypto.randomUUID(), ...rows[0] }] };
+    equal(parseBackup(JSON.stringify(workspace)).months[key].rows[0].branch, '00017');
+
+    const withoutBranch = { ...rows[0] };
+    delete withoutBranch.branch;
+    const splitBranches = [rows[0], { ...rows[0], branch: '00018' }];
+    const dat = exportDat(owner, month, kind, { rows: splitBranches });
+    equal(dat, exportDat(owner, month, kind, { rows: [withoutBranch, withoutBranch] }));
+    const imported = validateDat(dat);
+    deepStrictEqual(imported.errors, []);
+    equal(imported.rows.length, 1);
+    equal(Object.hasOwn(imported.rows[0], 'branch'), false);
+  }
+  equal(Object.hasOwn(cleanRow('S', { ...party, branch: '' }, owner.tin), 'branch'), false);
+  throws(() => cleanRow('S', { ...party, branch: '99A' }, owner.tin), /branch code/i);
+  throws(() => cleanRow('S', { registered: party.registered, branch: '001' }, owner.tin), /TIN/);
+  throws(() => cleanRow('P', { ...party, tin: owner.tin, branch: '00017' }, owner.tin), /matches the taxpayer TIN/);
+  throws(() => importCsv('registered,branch\nSERVICE,00017\n', 'V', owner.tin), /CSV template column names/);
+  equal(csvTemplate('I').includes('branch'), false);
+});
+
 test('importations and services place the payment fields in their legacy order', () => {
   const imported = exportDat(taxpayer, month, 'I', { rows: [{
     entry: '1278', assessment: '2024-02-02', registered: 'FOREIGN SELLER', imported: '2024-02-01',
@@ -61,62 +83,17 @@ test('importations and services place the payment fields in their legacy order',
   deepStrictEqual(validateDat(service).errors, []);
 });
 
-test('fiscal quarters span calendar years correctly', () => {
-  deepStrictEqual(quarterFor('2026-01', '11'), { number: 1, months: ['2025-11', '2025-12', '2026-01'] });
-});
-
 test('optional VAT calculation rounds centavos for both invoices and credits', () => {
   equal(calculateVat('S', { taxable: '10.05' }, '10'), '1.01');
   equal(calculateVat('S', { taxable: '-10.05' }, '10'), '-1.01');
   equal(calculateVat('P', { services: '50', capital: '5', goods: '45', exempt: '10' }, '12'), '12.00');
 });
 
-function dbf(name, columns, values) {
-  const fieldList = Object.entries(columns);
-  const count = values.length;
-  const headerLength = 33 + 32 * fieldList.length;
-  const rowLength = 1 + fieldList.reduce((sum, [, [, width]]) => sum + width, 0);
-  const bytes = Buffer.alloc(headerLength + rowLength * count);
-  bytes[0] = 0x30;
-  bytes.writeUInt32LE(count, 4);
-  bytes.writeUInt16LE(headerLength, 8);
-  bytes.writeUInt16LE(rowLength, 10);
-  for (const [index, [field, [type, width]]] of fieldList.entries()) {
-    const offset = 32 + index * 32;
-    bytes.write(field, offset, 'ascii');
-    bytes.write(type, offset + 11, 'ascii');
-    bytes[offset + 16] = width;
-  }
-  bytes[headerLength - 1] = 13;
-  for (const [index, record] of values.entries()) {
-    let offset = headerLength + index * rowLength;
-    bytes[offset++] = record.deleted ? 42 : 32;
-    for (const [field, [type, width]] of fieldList) {
-      const value = record[field] ?? '';
-      bytes.write(type === 'N' ? value.padStart(width) : value.padEnd(width), offset, width, 'ascii');
-      offset += width;
-    }
-  }
-  return { name, bytes };
-}
-
-test('FoxPro import keeps dated records and rejects overwriting a listing', () => {
-  const character = ['C', 30], amount = ['N', 14], date = ['D', 8];
-  const owner = dbf('REG_TAXP.DBF', {
-    TIN: ['C', 9], RDO_CODE: ['C', 3], REGISTERED: character, LAST_NAME: character, FIRST_NAME: character,
-    MIDDLE_NAM: character, TRADE_NAME: character, SUBSTREET: character, STREET: character, BARANGAY: character,
-    DISTRICT: character, CITY: character, ZIPCODE: character, START_MONT: ['N', 2],
-  }, [{ TIN: '400123456', RDO_CODE: '127', REGISTERED: 'TEST COMP', STREET: 'TEST STREET', START_MONT: '1' }]);
-  const sales = dbf('SALES.DBF', {
-    TAX_MONTH: date, REGISTERED: character, LAST_NAME: character, FIRST_NAME: character, MIDDLE_NAM: character,
-    TIN: ['C', 9], ADDRESS1: character, ADDRESS2: character, GESALES: amount, GZSALES: amount, GTSALES: amount, TOUTTAX: amount,
-  }, [{ TAX_MONTH: '20240229', TIN: '600654321', REGISTERED: 'EXAMPLE', GTSALES: '150', TOUTTAX: '18' },
-    { TAX_MONTH: '20240229', deleted: true }]);
-  const result = importLegacy([owner, sales], freshWorkspace());
-  equal(result.owner.registered, 'TEST COMP');
-  equal(result.count, 1);
-  const [[key, listing]] = Object.entries(result.workspace.months);
-  match(key, /:2024-02:S$/);
-  equal(listing.rows[0].taxable, '150.00');
-  throws(() => importLegacy([owner, sales], result.workspace), /already contains/);
+test('sales link only the counterpart of the edited amount', () => {
+  deepStrictEqual(relatedVatAmount('S', 'taxable', { taxable: '10.05' }, '10'), { key: 'vat', value: '1.01' });
+  deepStrictEqual(relatedVatAmount('S', 'vat', { vat: '0.01' }, '12'), { key: 'taxable', value: '0.08' });
+  deepStrictEqual(relatedVatAmount('S', 'vat', { vat: '-0.01' }, '8'), { key: 'taxable', value: '-0.13' });
+  deepStrictEqual(relatedVatAmount('S', 'vat', { vat: '0.01' }, '0'), undefined);
+  deepStrictEqual(relatedVatAmount('S', 'vat', { vat: '1.' }, '12'), undefined);
+  deepStrictEqual(relatedVatAmount('P', 'vat', { vat: '0.01' }, '12'), undefined);
 });

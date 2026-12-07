@@ -10,6 +10,7 @@
   export type RecordFilter = {
     key: string;
     label: string;
+    searchable?: boolean;
     options: { value: string; label: string }[];
   };
 </script>
@@ -42,6 +43,10 @@
     emptyMessage = "No records yet.",
     cell,
     actions,
+    toolbarActions,
+    searchKeys,
+    searchValue,
+    onsearch,
     initialFilters = {},
     identifierKeys = [],
     searchPlaceholder = "Search",
@@ -55,12 +60,19 @@
     emptyMessage?: string;
     cell?: Snippet<[RecordRow, string]>;
     actions?: Snippet<[RecordRow]>;
+    toolbarActions?: Snippet;
+    searchKeys?: string[];
+    searchValue?: string;
+    onsearch?: (value: string) => void;
     initialFilters?: Record<string, string[]>;
     identifierKeys?: string[];
     searchPlaceholder?: string;
     stateKey?: string;
   } = $props();
   let query = $state("");
+  const activeQuery = $derived(searchValue ?? query);
+  const searchableKeys = $derived(searchKeys ?? columns.map((column) => column.key));
+  let searchInput: HTMLInputElement;
   let applied = $state<Record<string, string[]>>(
     untrack(() => ({ ...initialFilters })),
   );
@@ -82,8 +94,8 @@
       (row) =>
         matchesRecord(
           row,
-          columns.map((column) => column.key),
-          query,
+          searchableKeys,
+          activeQuery,
           identifierKeys,
         ) &&
         Object.entries(applied).every(
@@ -111,6 +123,12 @@
   const currentPage = $derived(Math.min(page, pageCount));
   const start = $derived((currentPage - 1) * pageSize);
   const shown = $derived(filtered.slice(start, start + pageSize));
+
+  export function revealRow(id: string) {
+    const index = filtered.findIndex((row) => row.id === id);
+    if (index >= 0) page = Math.floor(index / pageSize) + 1;
+  }
+
   onMount(() => {
     if (stateKey) {
       try {
@@ -122,7 +140,8 @@
         viewStorage &&
         loadTableView(viewStorage, stateKey, { columns, filters });
       if (saved) {
-        query = saved.query;
+        // Controlled search stays with its workspace across table mounts.
+        if (searchValue === undefined) query = saved.query;
         applied = saved.applied;
         hidden = saved.hidden;
         compact = saved.compact;
@@ -161,6 +180,7 @@
       id: filter.key,
       label: filter.label,
       mode: "multi" as const,
+      searchable: filter.searchable,
       icon: filter.key === "category" ? glyphs.layers : glyphs.tag,
       options: filter.options,
     })),
@@ -181,10 +201,15 @@
     applied = { ...applied, [key]: [] };
     page = 1;
   }
-  function clearAll() {
-    query = "";
-    applied = {};
+  function setSearch(value: string) {
+    if (onsearch) onsearch(value);
+    else query = value;
     page = 1;
+  }
+  function clearAll() {
+    setSearch("");
+    applied = {};
+    searchInput.focus();
   }
 </script>
 
@@ -196,8 +221,9 @@
           type="search"
           aria-label={`Search ${label.toLowerCase()}`}
           placeholder={searchPlaceholder}
-          bind:value={query}
-          oninput={() => (page = 1)}
+          bind:this={searchInput}
+          value={activeQuery}
+          oninput={(event) => setSearch(event.currentTarget.value)}
         /></label
       >
     {/snippet}
@@ -231,6 +257,11 @@
         hiddenColumns={hidden}
         onchange={(value) => (hidden = value)}
       />{/snippet}
+    {#snippet actions()}
+      {#if toolbarActions}
+        <div class="toolbar-actions">{@render toolbarActions()}</div>
+      {/if}
+    {/snippet}
   </ListToolbar>
   <!-- Keyboard focus lets users scroll a wide table horizontally. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -313,6 +344,12 @@
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     background: var(--bg-elev);
+  }
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
   .search {
     display: flex;
@@ -431,6 +468,10 @@
     outline-offset: 2px;
   }
   @media (max-width: 767px) {
+    .toolbar-actions {
+      flex-basis: 100%;
+      order: 3;
+    }
     .search {
       width: 100%;
       height: 2rem;

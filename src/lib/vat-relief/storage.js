@@ -15,15 +15,15 @@ export async function loadWorkspace() {
   return linkRelief(data ? parseBackup(JSON.stringify(data)) : freshWorkspace());
 }
 
-export async function saveWorkspace(workspace, importing = false) {
-  const linked = await linkRelief(workspace, importing);
+export async function saveWorkspace(workspace) {
+  const linked = await linkRelief(workspace);
   await writeSuiteWorkspace('vat-relief', snapshotWorkspace(linked));
   Object.assign(workspace, linked);
 }
 
 // Incomplete shared profiles remain selectable for correction, but do not make
-// an unrelated listing or its backup unreadable.
-export function snapshotWorkspace(workspace) {
+// an unrelated listing unreadable.
+function snapshotWorkspace(workspace) {
   const owners = workspace.owners.filter(owner => {
     if (Object.keys(workspace.months).some(key => key.startsWith(owner.id + ':'))) return true;
     try { cleanOwner(owner); return true; } catch { return false; }
@@ -50,22 +50,6 @@ export async function openDocument(name, extensions) {
   if (!file) return null;
   if (file.size > fileLimit) throw new Error('Choose a file of 32 MB or less.');
   return { name: file.name, text: decodeText(new Uint8Array(await file.arrayBuffer())) };
-}
-
-export async function openLegacyTables() {
-  if (!desktop) throw new Error('Legacy tables can be selected in the Windows app.');
-  const paths = await open({ multiple: true, filters: [{ name: 'Visual FoxPro tables', extensions: ['dbf'] }] });
-  if (!paths?.length) return [];
-  const names = ['REG_TAXP.DBF', 'SALES.DBF', 'PURCHASE.DBF', 'IMPORTS.DBF', 'SERVICES.DBF'];
-  const tables = [];
-  for (const path of paths) {
-    const name = path.split(/[\\/]/).at(-1).toUpperCase();
-    if (!names.includes(name)) continue;
-    if ((await stat(path)).size > fileLimit) throw new Error(name + ' is larger than 32 MB.');
-    tables.push({ name, bytes: await readFile(path) });
-  }
-  if (!tables.length) throw new Error('No supported listing tables were selected.');
-  return tables;
 }
 
 export async function saveDocument(filename, value) {
