@@ -19,7 +19,7 @@ bun "$asset_tool" "$version" "$assets" list
 
 Before publishing, use the verification steps in [Publishing app updates](../../../../docs/app-updates.md). Test updating from the previous signed release on the available target machines or emulators. Record any missing runtime coverage alongside the package checks.
 
-Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. For the existing identities, identify Windows as self-signed with optional per-user trust and explain that Windows can warn before setup starts. Describe the macOS builds as Apple Development signed and unnotarized when that identity is used. List the Linux detached signatures and the Android APK for direct installs.
+Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. Identify the Windows installer as self-signed and explain that interactive setup attempts to add the signing certificate to the current user's root store. Windows can still display its own trust or SmartScreen prompts. Describe the macOS builds as Apple Development signed and unnotarized when that identity is used. List the Linux detached signatures and the Android APK for direct installs.
 
 Use the authenticated GitHub repo `accntech/taxmate-ph` and an already verified signed tag. Create a draft only if it does not already exist. `--verify-tag` checks the remote tag's existence. The Git signature check and exact tag-to-commit comparison happen earlier.
 

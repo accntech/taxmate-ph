@@ -57,7 +57,7 @@ bun run build:desktop-release --ci --target x86_64-pc-windows-msvc --bundles nsi
 
 Stage the setup executable and its Tauri `.sig`, plus the public DER certificate. Convert the certificate to PEM with `openssl x509 -inform der`. Extract the packaged app, uninstaller, public certificate and Microsoft runtime with 7-Zip. Verify the setup, app and uninstaller using `osslsigncode verify -CAfile <public-pem> -in <exe>`. Compare the embedded certificate byte for byte with the published `.cer` and the Microsoft runtime hash with the hash in `scripts/build-window-chrome.ts`.
 
-The NSIS hook offers per-user certificate trust after setup starts, defaults to **No**, and skips the trust prompt in passive and silent runs. The certificate is self-signed, so the initial Windows trust or SmartScreen warning can appear before that prompt.
+The NSIS hook imports the embedded self-signed certificate into the current user's root store during interactive setup. It logs import failures in the installer details and skips the import in passive and silent modes. Windows can still display its own trust or SmartScreen prompts.
 
 ## Linux x64 on this Mac
 
