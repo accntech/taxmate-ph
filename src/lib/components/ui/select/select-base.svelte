@@ -4,6 +4,7 @@
     label: string;
     description?: string;
     disabled?: boolean;
+    group?: string;
   };
 </script>
 
@@ -13,6 +14,8 @@
     Select,
     SelectClear,
     SelectContent,
+    SelectGroup,
+    SelectGroupLabel,
     SelectItem,
     SelectList,
     SelectTrigger,
@@ -85,6 +88,15 @@
   let canScrollDown = $state(false);
 
   const selectedOption = $derived(options.find((option) => option.value === value));
+  const sections = $derived.by(() => {
+    const sections: { label?: string; options: SelectOption<TValue>[] }[] = [];
+    for (const option of options) {
+      const section = sections.at(-1);
+      if (section && section.label === option.group) section.options.push(option);
+      else sections.push({ label: option.group, options: [option] });
+    }
+    return sections;
+  });
   const canClear = $derived(clearable && !disabled && !!selectedOption);
 
   function syncScrollMetrics() {
@@ -121,6 +133,39 @@
     };
   });
 </script>
+
+{#snippet item(option: SelectOption<TValue>)}
+  <SelectItem
+    value={option.value}
+    label={option.label}
+    disabled={option.disabled}
+    class={stylex.attrs(
+      selectLayout.option,
+      highlight === option.value && !option.disabled && selectLayout.highlighted,
+      optionContent && value === option.value && selectLayout.selected,
+    ).class}
+  >
+    <span class={stylex.attrs(selectLayout.optionDetails).class}>
+      {#if optionContent}
+        {@render optionContent(option, false)}
+      {:else}
+        <span {...stylex.attrs(selectLayout.optionLabel, labelSx)}>{option.label}</span>
+      {/if}
+      {#if !optionContent && option.description}
+        <span class={stylex.attrs(selectLayout.optionDescription).class}>{option.description}</span>
+      {/if}
+    </span>
+    {#if value === option.value}
+      <CheckIcon class={stylex.attrs(selectLayout.checkIcon).class} strokeWidth="3" aria-hidden="true" focusable="false" />
+    {/if}
+  </SelectItem>
+{/snippet}
+
+{#snippet sectionItems(sectionOptions: SelectOption<TValue>[])}
+  {#each sectionOptions as option (option.value)}
+    {@render item(option)}
+  {/each}
+{/snippet}
 
 <Select
   {controller}
@@ -202,37 +247,27 @@
           bind:this={popoverEl}
           class={[props.class, "select-popup"]}
         >
-          <SelectList onscroll={syncScrollMetrics} class={stylex.attrs(selectLayout.options).class}>
+          <SelectList
+            onscroll={syncScrollMetrics}
+            class={stylex.attrs(
+              selectLayout.options,
+              sections.some(section => section.label) && selectLayout.groupedOptions,
+            ).class}
+          >
             {#snippet render({ props: listProps })}
               <div {...listProps} bind:this={listEl}>
                 {#if options.length === 0}
                   <div class={stylex.attrs(selectLayout.emptyMessage).class}>{emptyMessage}</div>
                 {:else}
-                  {#each options as option (option.value)}
-                    <SelectItem
-                      value={option.value}
-                      label={option.label}
-                      disabled={option.disabled}
-                      class={stylex.attrs(
-                        selectLayout.option,
-                        highlight === option.value && !option.disabled && selectLayout.highlighted,
-                        optionContent && value === option.value && selectLayout.selected,
-                      ).class}
-                    >
-                      <span class={stylex.attrs(selectLayout.optionDetails).class}>
-                        {#if optionContent}
-                          {@render optionContent(option, false)}
-                        {:else}
-                          <span {...stylex.attrs(selectLayout.optionLabel, labelSx)}>{option.label}</span>
-                        {/if}
-                        {#if !optionContent && option.description}
-                          <span class={stylex.attrs(selectLayout.optionDescription).class}>{option.description}</span>
-                        {/if}
-                      </span>
-                      {#if value === option.value}
-                        <CheckIcon class={stylex.attrs(selectLayout.checkIcon).class} strokeWidth="3" aria-hidden="true" focusable="false" />
-                      {/if}
-                    </SelectItem>
+                  {#each sections as section (section.options[0].value)}
+                    {#if section.label}
+                      <SelectGroup>
+                        <SelectGroupLabel class={stylex.attrs(selectLayout.groupLabel).class}>{section.label}</SelectGroupLabel>
+                        {@render sectionItems(section.options)}
+                      </SelectGroup>
+                    {:else}
+                      {@render sectionItems(section.options)}
+                    {/if}
                   {/each}
                 {/if}
               </div>
@@ -253,6 +288,10 @@
 <style>
   .select-popup {
     transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  }
+
+  .select-popup :global([role="option"] + [role="option"]) {
+    margin-block-start: 2px;
   }
 
   .select-popup[data-starting-style] {

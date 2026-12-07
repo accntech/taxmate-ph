@@ -1,22 +1,30 @@
 <script lang="ts">
+  import * as stylex from '@stylexjs/stylex';
+  import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
+  import Icon from '$lib/components/ui/icon/icon.svelte';
+  import { glyphs } from '$lib/components/ui/icons';
+  import TaxpayerDirectory, { taxpayerDirectoryRow } from '$lib/ebirforms/taxpayer-directory.svelte';
+  import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
+  import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
+  import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
+  import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
+  import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
+  import type { TaxpayerProfile } from '$lib/profiles/profile';
+  import { createProfileStoreClient } from '$lib/tauri/profile-store';
   import { onMount, tick } from "svelte";
-  import { beforeNavigate, goto } from '$app/navigation';
+  import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+  import { page as route } from '$app/state';
+  import { resolve } from '$app/paths';
+  import RecordTable, { type RecordColumn } from '$lib/ebirforms/record-table.svelte';
+  import { alphaFilingHref, alphaFilingsHref, alphaRecordHref } from './routes';
+  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import { formatRecordLabel } from '$lib/settings.svelte';
-  import { Page } from '$lib/components/ui';
-  import { alphaSnapshot, saveAlphaTaxpayer } from '$lib/profiles/linked-taxpayers';
+  import { Badge, Button, ButtonLink, CheckboxInput, Input, Menu, MenuItem, Page, Select } from '$lib/components/ui';
+  import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
   import './workspace.css';
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
-  import ArchiveTools from "./archive-tools.svelte";
-  import Widget from "@solar-icons/svelte-v2/linear/widget";
-  import Documents from "@solar-icons/svelte-v2/linear/documents";
-  import Buildings from "@solar-icons/svelte-v2/linear/buildings-2";
-  import UserId from "@solar-icons/svelte-v2/linear/user-id";
-  import Tuning from "@solar-icons/svelte-v2/linear/tuning-2";
   import Add from "@solar-icons/svelte-v2/linear/add";
-  import ArrowRightUp from "@solar-icons/svelte-v2/linear/arrow-right-up";
-  import Magnifier from "@solar-icons/svelte-v2/linear/minimalistic-magnifier";
-  import AltArrowRight from "@solar-icons/svelte-v2/linear/alt-arrow-right";
   import Download from "@solar-icons/svelte-v2/linear/download";
   import Upload from "@solar-icons/svelte-v2/linear/upload";
   import CheckCircle from "@solar-icons/svelte-v2/linear/check-circle";
@@ -27,24 +35,20 @@
   import Pen from "@solar-icons/svelte-v2/linear/pen";
   import ArrowLeft from "@solar-icons/svelte-v2/linear/arrow-left";
   import ShieldCheck from "@solar-icons/svelte-v2/linear/shield-check";
-  import FileSpreadsheet from "@solar-icons/svelte-v2/linear/file-spreadsheet";
   import Calculator from "@solar-icons/svelte-v2/linear/calculator-minimalistic";
-  import FolderOpen from "@solar-icons/svelte-v2/linear/folder-open";
   import FileCheck from "@solar-icons/svelte-v2/linear/file-check";
+  import MenuDots from "@solar-icons/svelte-v2/linear/menu-dots";
   import Printer from "@solar-icons/svelte-v2/linear/printer";
   import {
     forms,
     emptyWorkspace,
     uid,
     formFor,
-    period,
     filingLabel,
     displayName,
     currency,
     totals,
     issues,
-    profileSchema,
-    parseWorkspace,
     exportCsv,
     importCsv,
     sawtReturns,
@@ -64,63 +68,154 @@
   import { returnCode, returnNames, returnPeriod } from "./lib/return-data";
   import { referenceRate } from "./lib/reference-rate";
   import { submissionDraft, supportsEmailDraft } from "./lib/submission";
-  import { importLegacyDetails, importLegacyProfiles, importLegacyRecipients } from "./lib/legacy-dbf";
+  import { importLegacyDetails } from "./lib/legacy-dbf";
 
   let data = $state<Workspace>(emptyWorkspace());
-  let page = $state("overview"),
-    activeProfile = $state(""),
-    currentId = $state(""),
-    query = $state(""),
-    family = $state("All"),
-    schedule = $state("All");
+  const screen = $derived(route.data.alphaScreen);
+  const activeProfile = $derived(route.params.id);
+  const currentId = $derived(route.params.filingId);
+  const recordId = $derived(route.params.recordId);
+  const editor = $derived(screen === 'filing-new' ? 'filing'
+    : screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
+  const filingGroups = ["MAP", "QAP", "SAWT", "Annual"] as const;
+  const filingFormOptions = ["QAP", "MAP", "SAWT", "Annual"].flatMap(group =>
+    forms.filter(form => form.group === group).map(({ id, title }) => ({
+      value: id,
+      label: `${id} · ${title}`,
+      group
+    }))
+  );
+  const sawtReturnOptions = sawtReturns.map(code => ({ value: code, label: code }));
+  const quarterOptions = [3, 6, 9, 12].map(month => ({ value: String(month), label: `Q${month / 3}` }));
+  const monthName = new Intl.DateTimeFormat('en', { month: 'long' });
+  const monthOptions = Array.from({ length: 12 }, (_, index) => ({
+    value: String(index + 1),
+    label: monthName.format(new Date(2026, index, 1))
+  }));
+  const requiredSawtReturn = "Select the return this SAWT is attached to.";
+  const filingGroup = $derived(filingGroups.find(group => group === route.url.searchParams.get('group')) ?? null);
+  const filingsHref = $derived(alphaFilingsHref(activeProfile));
+  const editorBack = $derived(editor === 'entry' && currentId ? withFilingGroup(alphaFilingHref(currentId, activeProfile))
+    : editor === 'filing' ? filingsHref : resolve('/alphalist'));
+  let initializedEditor = $state('');
+  let editorHeading = $state<HTMLHeadingElement>();
+  let editorError = $state<HTMLElement>();
+  let editorOrigin: string | undefined;
+  let leavingEditor = false;
+  let query = $state('');
+  let schedule = $state('All');
   let ready = $state(false),
     busy = $state(false),
     loadFailed = $state(false),
     error = $state(""),
     toast = $state(""),
-    mobileMenu = $state(false),
     showValidation = $state(false);
   let modal = $state(""),
     modalError = $state(""),
     dialog = $state<HTMLDialogElement>();
-  let profileDraft = $state<Profile>(newProfile()),
-    filingDraft = $state<Filing>(newFiling()),
+  const operation = $derived(modal || editor);
+  let filingDraft = $state<Filing>(newFiling()),
     entryDraft = $state<Entry>(newEntry());
   let entryValues = $state<Record<string, string>>({}),
-    recipientId = $state(""),
     deleteType = $state(""),
     deleteId = $state("");
-  let pendingEntries = $state<Entry[]>([]),
-    pendingRestore = $state<Workspace | null>(null);
+  let pendingEntries = $state<Entry[]>([]);
+  let archiveFilingId = $state('');
   let prefillReturn = $state(false),
     inactiveReturnMonths = $state(false),
     noReturnTreaty = $state(false);
-  let access = $state<LocalAccess>({ enabled: false, username: null, administrator: false, operators: [] });
-  beforeNavigate(navigation => { if (busy || (modal && !window.confirm('Discard the open editor?'))) navigation.cancel(); });
   const windowsDesktop = isTauri() && navigator.userAgent.includes("Windows");
-  let pendingDirectory = $state<
-    { type: "agents"; items: Profile[] } | { type: "recipients"; items: Workspace["recipients"] } | null
-  >(null);
-  const navigation = [
-    { id: "overview", label: "Overview", icon: Widget },
-    { id: "filings", label: "Filings", icon: Documents },
-    { id: "profiles", label: "Withholding agents", icon: Buildings },
-
-    { id: "utilities", label: "Backup & tools", icon: Tuning },
+  let access = $state<LocalAccess>({ enabled: false, username: null, administrator: false, operators: [] });
+  const accountLocked = $derived(windowsDesktop && access.enabled && !access.username);
+  beforeNavigate(navigation => {
+    if (busy) navigation.cancel();
+  });
+  afterNavigate(({ from, to }) => {
+    if (!to) return;
+    leavingEditor = false;
+    editorOrigin = from?.url?.href;
+    if (screen === 'profile-new' && from?.route.id !== to.route.id) signatory = '';
+    initializeEditor();
+    if (from?.params?.filingId !== to.params?.filingId || from?.params?.id !== to.params?.id) {
+      schedule = 'All';
+      query = '';
+      showValidation = false;
+    }
+    if (modal) closeModal();
+    if (screen === 'filings' && from?.route.id?.endsWith('/filings/new')) {
+      void tick().then(() => document.getElementById('alpha-new-filing')?.focus());
+    }
+    const returningToFiling = screen === 'detail' && from?.params
+      && from.params.filingId === to.params?.filingId && from.params.id === to.params?.id;
+    if (returningToFiling && from?.params && (from.params.recordId || from.route?.id?.endsWith('/records/new'))) {
+      const selector = from.params.recordId
+        ? `[data-alpha-edit="${CSS.escape(from.params.recordId)}"] .alpha-row-menu-trigger`
+        : '#alpha-add-record';
+      void tick().then(() => {
+        (document.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>('#alpha-filing-heading'))?.focus();
+      });
+    }
+  });
+  let sharedProfiles = $state.raw<TaxpayerProfile[]>([]);
+  let taxpayerToDelete = $state<{ id: string; name: string }>();
+  let taxpayerNotice = $state<{ id: string; name: string; archived: boolean }>();
+  let taxpayerActionError = $state('');
+  let changingTaxpayerArchive = $state(false);
+  const sharedProfilesById = $derived(new Map(sharedProfiles.map(profile => [profile.id, profile])));
+  const archivedIds = $derived(new Set(ebirformsWorkspace.archivedTaxpayerIds));
+  const filingColumns = $derived<RecordColumn[]>([
+    { key: 'label', label: 'Filing', locked: true, minWidth: '200px' },
+    { key: 'group', label: 'Group' },
+    ...(!activeProfile ? [{ key: 'agent', label: 'Withholding agent', minWidth: '9rem' }] : []),
+    { key: 'period', label: 'Period' },
+    { key: 'status', label: 'Status' },
+    { key: 'count', label: 'Records', numeric: true }
+  ]);
+  const filingFilters = [
+    { key: 'group', label: 'Group', options: filingGroups.map(group => ({ value: group, label: group })) },
+    {
+      key: 'status',
+      label: 'Status',
+      options: [
+        { value: 'Original', label: 'Original' },
+        { value: 'Amended', label: 'Amended' },
+        { value: 'Archived', label: 'Archived' }
+      ]
+    }
   ];
-  const allFilings = $derived(
-    data.filings.filter((f) => !activeProfile || f.profileId === activeProfile),
-  );
-  const listedFilings = $derived(
-    allFilings.filter(
-      (f) =>
-        (family === "All" || formFor(f).group === family) &&
-        `${f.form} ${filingLabel(f)} ${agent(f)?.name}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-    ),
-  );
-  const filing = $derived(data.filings.find((f) => f.id === currentId));
+  const entryColumns: RecordColumn[] = [
+    { key: 'name', label: 'Recipient / employee', locked: true, minWidth: '9rem' },
+    { key: 'tin', label: 'TIN / branch', minWidth: '9rem' },
+    { key: 'schedule', label: 'Schedule' },
+    { key: 'atc', label: 'ATC' },
+    { key: 'income', label: 'Income', numeric: true },
+    { key: 'tax', label: 'Withheld', numeric: true }
+  ];
+  const directoryRows = $derived(data.profiles.map(profile => {
+    const shared = sharedProfilesById.get(profile.id);
+    if (shared) return taxpayerDirectoryRow(shared, archivedIds.has(shared.id));
+    return {
+      id: profile.id,
+      name: profile.name,
+      tin: formatTinValue(profile.tin + profile.branch),
+      rdo: profile.rdo || '—',
+      category: '—',
+      email: '—',
+      status: 'Historical'
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name) || a.tin.localeCompare(b.tin)));
+  const filingRows = $derived(data.filings.filter(f => !activeProfile || f.profileId === activeProfile).reverse().map(f => {
+    const owner = agent(f);
+    return {
+      id: f.id, label: `${f.form} · ${formFor(f).title}`, agent: owner?.name ?? '—',
+      tin: owner ? formatTinValue(owner.tin + owner.branch) : '',
+      period: filingLabel(f), status: f.archived ? 'Archived' : f.amended ? 'Amended' : 'Original',
+      group: formFor(f).group, count: data.entries.filter(e => e.filingId === f.id).length
+    };
+  }));
+  const filing = $derived(data.filings.find(f => f.id === currentId && (!activeProfile || f.profileId === activeProfile)));
+  const filingAgent = $derived(filing ? agent(filing) : undefined);
+  const filingTin = $derived(filingAgent ? formatTinValue(filingAgent.tin + filingAgent.branch) : '');
   const form = $derived(filing ? formFor(filing) : null);
   const officialReturn = $derived(filing ? returnCode(filing.form) : undefined);
   const officialPeriod = $derived(filing && officialReturn ? returnPeriod(filing, data.filings) : undefined);
@@ -129,15 +224,14 @@
   const records = $derived(
     data.entries.filter((e) => e.filingId === currentId),
   );
-  const visibleRecords = $derived(
-    records.filter(
-      (e) =>
-        (schedule === "All" || e.schedule === schedule) &&
-        `${displayName(e.values)} ${e.values.tin} ${e.values.atc_code}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-    ),
-  );
+  const entryRows = $derived(records.filter(entry => schedule === 'All' || entry.schedule === schedule).map(entry => {
+    const { income, tax } = totals([entry]);
+    return {
+      id: entry.id, name: displayName(entry.values), tin: formatTinValue(entry.values.tin + (entry.values.branch_code ?? '')),
+      schedule: entry.schedule, atc: entry.values.atc_code || '—',
+      income: Number(income), tax: Number(tax), incomeDisplay: currency(income), taxDisplay: currency(tax)
+    };
+  }));
   const detailTotals = $derived(totals(records));
   const invalidRecords = $derived(
     filing ? records.filter((e) => issues(e, filing).length) : [],
@@ -163,29 +257,90 @@
     { key: "middle_name", label: "Middle name", maxLength: 120 },
   ];
   const atcCodes = Object.entries(birLookups.atcs).sort(([a], [b]) => a.localeCompare(b));
-  const districtCodes = Object.entries(birLookups.rdos).sort(([a], [b]) => a.localeCompare(b));
+  const filingAgentOptions = $derived(data.profiles.map(profile => ({
+    value: profile.id,
+    label: `${formatTinValue(profile.tin + profile.branch)} · ${formatRecordLabel(profile.name)}`
+  })));
   const activeAgent = $derived(
     data.profiles.find((p) => p.id === activeProfile),
   );
-  const overviewEntries = $derived(
-    data.entries.filter((e) => allFilings.some((f) => f.id === e.filingId)),
+  const editingTaxpayerId = $derived(screen === 'profile-edit' ? activeProfile : undefined);
+  const showTaxpayerEditor = $derived(ready && !loadFailed && !accountLocked
+    && (screen === 'profile-new' || (editingTaxpayerId && activeAgent)));
+  const historicalProfile = $derived(editingTaxpayerId && activeAgent && !sharedProfilesById.has(editingTaxpayerId)
+    ? alphaTaxpayerProfile(activeAgent) : undefined);
+  let signatory = $derived(editingTaxpayerId ? activeAgent?.signatory ?? '' : '');
+  const recordsById = $derived(new Map(records.map(entry => [entry.id, entry])));
+  const currentEntry = $derived(recordId ? recordsById.get(recordId) : undefined);
+  const missing = $derived(
+    activeProfile && !activeAgent ? screen === 'profile-edit' ? 'Taxpayer not found' : 'Withholding agent not found'
+      : currentId && !filing ? 'Filing not found'
+        : recordId && !currentEntry ? 'Record not found' : ''
   );
-  const overviewTotals = $derived(totals(overviewEntries));
-  function newProfile(): Profile {
-    return {
-      id: "",
-      name: "",
-      tin: "",
-      branch: "0000",
-      rdo: "",
-      classification: "N",
-      address: "",
-      signatory: "",
-      phone: "",
-      firstName: "",
-      lastName: "",
-      middleName: "",
-    };
+  const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
+  const editorTitle = $derived(editor === 'filing' ? 'Create a filing' : recordId ? 'Edit record' : 'Add record');
+  const pageTitle = $derived(
+    missing || (editor ? editorTitle
+      : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
+        : filing ? `${filing.form} · ${filingLabel(filing)}` : '')
+  );
+  const entrySubmit = $derived(editor === 'entry' && !recordId ? 'Add record' : 'Save');
+  const filingToDelete = $derived(deleteType === 'filing' ? data.filings.find(item => item.id === deleteId) : undefined);
+  const filingToArchive = $derived(data.filings.find(item => item.id === archiveFilingId));
+  const deleteSubject = $derived(deleteType === "entry"
+    ? displayName(recordsById.get(deleteId)?.values ?? {}) || "Unnamed record"
+    : filingToDelete ? `${filingToDelete.form} · ${filingLabel(filingToDelete)}` : '');
+  const newFilingHref = $derived(!data.profiles.length ? resolve('/alphalist/taxpayers/new')
+    : activeProfile ? resolve('/alphalist/taxpayers/[id]/filings/new', { id: activeProfile }) : resolve('/alphalist/filings/new'));
+
+  function withFilingGroup(href: string, group: string | null = filingGroup) {
+    return group ? `${href}${href.includes('?') ? '&' : '?'}${new URLSearchParams({ group })}` : href;
+  }
+  function leaveEditor(destination: string = editorBack) {
+    if (busy || leavingEditor) return;
+    leavingEditor = true;
+    if (editorOrigin && new URL(destination, route.url).href === editorOrigin) history.back();
+    else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
+  }
+  async function showRequiredReturnError(event: Event) {
+    // The shared Select validates via a hidden textarea while Year validates in place.
+    if (editor !== 'filing' || filingDraft.form !== 'SAWT' || filingDraft.sawtReturn
+      || !(event.target instanceof HTMLTextAreaElement) || !event.target.validity.valueMissing) return;
+    event.preventDefault();
+    modalError = requiredSawtReturn;
+    await tick();
+    editorError?.focus();
+  }
+  const addRecordHref = $derived(currentId ? withFilingGroup(alphaRecordHref(currentId, {
+    id: activeProfile,
+    schedule: schedule === 'All' ? undefined : schedule
+  })) : '');
+
+  function initializeEditor() {
+    if (!ready || loadFailed || missing || editorKey === initializedEditor) return;
+    initializedEditor = editorKey;
+    modalError = '';
+    if (!editorKey) return;
+    if (editor === 'filing') {
+      const draft = newFiling();
+      const selectedForm = route.url.searchParams.get('form');
+      filingDraft = {
+        ...draft,
+        profileId: activeProfile ?? data.profiles[0]?.id ?? '',
+        form: forms.find(form => form.id === selectedForm && (!filingGroup || form.group === filingGroup))?.id
+          ?? forms.find(form => form.group === filingGroup)?.id
+          ?? draft.form
+      };
+    } else if (editor === 'entry' && filing && form) {
+      const selectedSchedule = route.url.searchParams.get('schedule');
+      entryDraft = currentEntry ? structuredClone($state.snapshot(currentEntry)) : {
+        ...newEntry(),
+        filingId: filing.id,
+        schedule: form.schedules.find(item => item.id === selectedSchedule)?.id ?? form.schedules[0].id
+      };
+      entryValues = { branch_code: '0000', ...entryDraft.values };
+    }
+    void tick().then(() => editorHeading?.focus());
   }
   function newFiling(): Filing {
     return {
@@ -209,18 +364,6 @@
       if (toast === message) toast = "";
     }, 4500);
   }
-  function navigate(target: string) {
-    page = target;
-    query = "";
-    family = "All";
-    mobileMenu = false;
-    showValidation = false;
-  }
-  function openFiling(f: Filing) {
-    currentId = f.id;
-    schedule = "All";
-    navigate("detail");
-  }
   function closeModal() {
     if (busy) return;
     dialog?.close();
@@ -232,63 +375,110 @@
     modalError = "";
     await tick();
     dialog?.showModal();
+    if (kind === 'delete') dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
-  async function commit(next: Workspace, message: string, importing = false) {
+  async function commit(next: Workspace, message: string) {
     if (loadFailed)
       throw new Error(
-        "Saved data could not be loaded. Restore a valid backup first.",
+        "Saved data could not be loaded. Retry before saving changes.",
       );
     busy = true;
     try {
-      await persist(next, importing);
+      await persist(next);
       data = next;
       inform(message);
     } finally {
       busy = false;
     }
   }
-  function editProfile(p?: Profile) {
-    profileDraft = p ? structuredClone($state.snapshot(p)) : newProfile();
-    openModal("profile");
-  }
-  function addFiling() {
-    if (!data.profiles.length) {
-      editProfile();
-      return;
+  function validateTaxpayer(profile: TaxpayerProfile) {
+    const { classification, firstName, lastName } = alphaProfile(profile);
+    if (classification === 'I' && (!firstName || !lastName)) {
+      return 'Enter the individual’s name as last name, first name, and optional middle name.';
     }
-    filingDraft = newFiling();
-    filingDraft.profileId = activeProfile || data.profiles[0].id;
-    openModal("filing");
   }
-  function editRecord(e?: Entry) {
-    if (!filing) return;
-    entryDraft = e
-      ? structuredClone($state.snapshot(e))
-      : {
-          ...newEntry(),
-          filingId: filing.id,
-          schedule: schedule === "All" ? form!.schedules[0].id : schedule,
-        };
-    entryValues = { branch_code: "0000", ...entryDraft.values };
-    openModal("entry");
+  async function taxpayerSaved() {
+    const profile = alphaProfile(ebirformsWorkspace.profile);
+    profile.signatory = signatory.trim();
+    const previousId = editingTaxpayerId;
+    const next = structuredClone($state.snapshot(data));
+    if (previousId && previousId !== profile.id) {
+      next.filings = next.filings.map(filing => filing.profileId === previousId
+        ? { ...filing, profileId: profile.id } : filing);
+    }
+    next.profiles = next.profiles.filter(item => item.id !== previousId && item.id !== profile.id).concat(profile);
+    await commit(next, 'Taxpayer saved');
+    sharedProfiles = ebirformsWorkspace.profiles;
   }
-  function editRecipient(id?: string) {
-    const r = data.recipients.find((r) => r.id === id);
-    recipientId = r?.id || "";
-    entryValues = r ? { ...r.values } : { branch_code: "0000" };
-    openModal("recipient");
+  async function changeTaxpayerArchive(id: string, name: string, archived: boolean) {
+    if (changingTaxpayerArchive) return;
+    changingTaxpayerArchive = true;
+    taxpayerActionError = '';
+    try {
+      if (archived) await ebirformsWorkspace.loadTaxpayerProfiles();
+      const saved = archived
+        ? ebirformsWorkspace.profileLoadState === 'loaded' && await ebirformsWorkspace.archiveTaxpayerProfile(id)
+        : await ebirformsWorkspace.restoreTaxpayerProfile(id);
+      if (saved) taxpayerNotice = { id, name, archived };
+      else taxpayerActionError = `Could not ${archived ? 'archive' : 'restore'} ${name}. Try again.`;
+    } finally {
+      changingTaxpayerArchive = false;
+    }
   }
+
+  function undoTaxpayerArchive() {
+    if (taxpayerNotice?.archived) void changeTaxpayerArchive(taxpayerNotice.id, taxpayerNotice.name, false);
+  }
+
+  function taxpayerDeleted(id: string) {
+    const name = sharedProfilesById.get(id)?.taxpayerName;
+    if (taxpayerNotice?.id === id) taxpayerNotice = undefined;
+    taxpayerActionError = '';
+    inform(`${name || 'Taxpayer'} deleted. Saved filings were kept.`);
+    void loadWorkspace();
+  }
+
   function confirmDelete(type: string, id: string) {
     deleteType = type;
     deleteId = id;
     openModal("delete");
   }
-  async function saveModal(event: SubmitEvent) {
+  function confirmArchive(id: string) {
+    archiveFilingId = id;
+    void openModal('archive-filing');
+  }
+
+  async function focusFilingRow(id?: string) {
+    await tick();
+    const trigger = id ? document.querySelector<HTMLElement>(`[data-filing-actions="${CSS.escape(id)}"] .alpha-row-menu-trigger`) : null;
+    (trigger ?? document.getElementById('alpha-filings-heading'))?.focus();
+  }
+
+  async function changeFilingArchive(id: string, archived: boolean) {
+    const next = structuredClone($state.snapshot(data));
+    const target = next.filings.find(item => item.id === id);
+    if (!target || Boolean(target.archived) === archived) return;
+    target.archived = archived;
+    await commit(next, `${target.form} · ${filingLabel(target)} ${archived ? 'archived' : 'restored'}.`);
+  }
+
+  async function saveOperation(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
     modalError = "";
+    const isEditorSave = !!editor && !modal;
+    const isDelete = modal === "delete";
     try {
-      if (modal === "official-return") {
+      if (operation === 'archive-filing' && filingToArchive) {
+        const id = filingToArchive.id;
+        await changeFilingArchive(id, true);
+        closeModal();
+        await focusFilingRow(id);
+        return;
+      }
+      if (filing?.archived && (operation === 'entry' || operation === 'import' || (isDelete && deleteType === 'entry')))
+        throw new Error('Restore this filing before changing its records.');
+      if (operation === "official-return") {
         busy = true;
         let saved = false;
         try {
@@ -299,52 +489,20 @@
         if (saved) closeModal();
         return;
       }
+      let destination: string | undefined;
       const next = structuredClone($state.snapshot(data));
-      if (modal === "profile") {
-        const p = {
-          ...profileDraft,
-          id: profileDraft.id || uid(),
-          tin: profileDraft.tin.replace(/[-\s]/g, ""),
-          name: profileDraft.name.trim(),
-        };
-        if (p.classification === "I") {
-          if (!p.firstName.trim() || !p.lastName.trim())
-            throw new Error("Enter the individual’s first and last names.");
-          p.name = [p.lastName, p.firstName, p.middleName]
-            .filter(Boolean)
-            .join(", ");
-        }
-        if (!profileSchema.safeParse(p).success)
-          throw new Error(
-            "Enter a name, a 9-digit TIN, a 4- or 5-digit branch code and a 3-character RDO code.",
-          );
-        if (
-          next.profiles.some(
-            (x) => x.id !== p.id && x.tin === p.tin && x.branch === p.branch,
-          )
-        )
-          throw new Error("This TIN and branch already exist.");
-        const oldId = p.id;
-        busy = true;
-        try {
-          p.id = await saveAlphaTaxpayer(p);
-        } finally {
-          busy = false;
-        }
-        next.filings = next.filings.map(f => f.profileId === oldId ? { ...f, profileId: p.id } : f);
-        next.profiles = next.profiles.filter((x) => x.id !== oldId && x.id !== p.id).concat(p);
-        await commit(next, "Withholding agent saved");
-        activeProfile = p.id;
-      } else if (modal === "filing") {
+      if (operation === "filing") {
         const f: Filing = {
           ...filingDraft,
           id: uid(),
           year: Number(filingDraft.year),
           month: Number(filingDraft.month),
         };
+        if (!next.profiles.some(profile => profile.id === f.profileId))
+          throw new Error("Select a withholding agent.");
         if (f.form !== "SAWT") delete f.sawtReturn;
         if (f.form === "SAWT" && !f.sawtReturn)
-          throw new Error("Select the return this SAWT is attached to.");
+          throw new Error(requiredSawtReturn);
         const spec = formFor(f);
         if (spec.period === "year") f.month = 12;
         if (
@@ -361,8 +519,8 @@
           throw new Error("A filing already exists for this form and period.");
         next.filings.push(f);
         await commit(next, "Filing created");
-        openFiling(f);
-      } else if (modal === "entry") {
+        destination = withFilingGroup(alphaFilingHref(f.id, activeProfile), filingGroup ? spec.group : null);
+      } else if (operation === "entry") {
         const e: Entry = {
           ...entryDraft,
           id: entryDraft.id || uid(),
@@ -387,38 +545,14 @@
         )
           next.recipients.push({ id: uid(), values });
         await commit(next, "Record saved");
-      } else if (modal === "recipient") {
-        const values: Record<string, string> = {
-          ...entryValues,
-          tin: (entryValues.tin || "").replace(/[-\s]/g, ""),
-        };
-        if (
-          !/^\d{9}$/.test(values.tin) ||
-          !/^\d{4}$/.test(values.branch_code || "") ||
-          !displayName(values).trim()
-        )
-          throw new Error(
-            "Enter a name, a 9-digit TIN and a 4-digit branch code.",
-          );
-        if (
-          next.recipients.some(
-            (r) =>
-              r.id !== recipientId &&
-              r.values.tin === values.tin &&
-              r.values.branch_code === values.branch_code,
-          )
-        )
-          throw new Error("This TIN and branch already exist.");
-        next.recipients = next.recipients
-          .filter((x) => x.id !== recipientId)
-          .concat({ id: recipientId || uid(), values });
-        await commit(next, "TIN library updated");
-      } else if (modal === "delete") {
+        destination = editorBack;
+      } else if (operation === "delete") {
         if (deleteType === "entry")
           next.entries = next.entries.filter((e) => e.id !== deleteId);
         if (deleteType === "recipient")
           next.recipients = next.recipients.filter((e) => e.id !== deleteId);
         if (deleteType === "filing") {
+          if (currentId === deleteId) destination = filingsHref;
           next.filings = next.filings.filter((f) => f.id !== deleteId);
           next.entries = next.entries.filter((e) => e.filingId !== deleteId);
         }
@@ -431,37 +565,23 @@
           next.entries = next.entries.filter((e) => !ids.includes(e.filingId));
         }
         await commit(next, "Deleted");
-        if (deleteType === "profile" && activeProfile === deleteId)
-          activeProfile = "";
-        if (deleteType === "filing" && currentId === deleteId)
-          navigate("filings");
-      } else if (modal === "import") {
+        // An unlinked agent's snapshot goes away with its last filing.
+        if (deleteType === 'filing' && activeProfile && !activeAgent) destination = resolve('/alphalist');
+      } else if (operation === "import") {
         next.entries.push(...pendingEntries);
         await commit(next, `${pendingEntries.length} records imported`);
         pendingEntries = [];
-      } else if (modal === "directory" && pendingDirectory) {
-        const { type, items } = pendingDirectory;
-        if (type === "agents") next.profiles.push(...items);
-        else next.recipients.push(...items);
-        await commit(next, `${items.length} ${type} imported`, true);
-        pendingDirectory = null;
-      } else if (modal === "restore" && pendingRestore) {
-        busy = true;
-        try {
-          await persist(pendingRestore, true);
-          data = pendingRestore;
-          loadFailed = false;
-          error = "";
-          activeProfile = "";
-          navigate("overview");
-          inform("Backup restored");
-        } finally {
-          busy = false;
-        }
       }
-      closeModal();
+      if (!isEditorSave) closeModal();
+      if (destination && isEditorSave) leaveEditor(destination);
+      else if (destination) await goto(destination, { replaceState: isDelete });
+      else if (isDelete && deleteType === 'filing') await focusFilingRow();
     } catch (e) {
       modalError = e instanceof Error ? e.message : String(e);
+      if (isEditorSave) {
+        await tick();
+        editorError?.focus();
+      }
     }
   }
   async function action(fn: () => Promise<unknown>) {
@@ -550,7 +670,7 @@
   const dbfFile = { name: "Alphalist DBF table", extensions: ["dbf"] };
   const workbookFile = { name: "Excel workbook", extensions: ["xlsx", "xls"] };
   async function importRecords(kind: "csv" | "dat" | "dbf" | "worksheet") {
-    if (!filing) return;
+    if (!filing || filing.archived) return;
     const selected = filing;
     const profile = agent(selected)!;
     if (kind === "dbf") {
@@ -571,16 +691,6 @@
       throw new Error("The file contains no records.");
     openModal("import");
   }
-  async function importDirectory(type: "agents" | "recipients") {
-    const bytes = await uploadBytes(dbfFile);
-    if (!bytes) return;
-    const preview = type === "agents"
-      ? { type, items: importLegacyProfiles(bytes, data.profiles) }
-      : { type, items: importLegacyRecipients(bytes, data.recipients) };
-    if (!preview.items.length) throw new Error(`There are no new ${type} to import.`);
-    pendingDirectory = preview;
-    openModal("directory");
-  }
   async function checkDat() {
     if (!filing) return;
     const selected = filing;
@@ -599,12 +709,11 @@
     const draft = submissionDraft(selected, profile, bytes);
     if (await download(draft.filename, draft.message)) inform("eSubmission email draft saved");
   }
-  async function openOriginalValidator() {
-    await invoke("alphalist_open_bir_validator");
-    inform("BIR validator opened");
+  function canUseDat(filing: Filing) {
+    return filing.form !== "SAWT" || !!filing.sawtReturn;
   }
   async function setSawtReturn(value: string) {
-    if (!filing || busy) return;
+    if (!filing || filing.archived || busy) return;
     const code = sawtReturns.find((item) => item === value);
     if (!code) return;
     if (
@@ -626,12 +735,6 @@
     const target = next.filings.find((item) => item.id === filing!.id)!;
     target.sawtReturn = code;
     await commit(next, "SAWT return form saved");
-  }
-  async function restore() {
-    const text = await upload(".json");
-    if (text === null) return;
-    pendingRestore = parseWorkspace(text);
-    openModal("restore");
   }
   function useRecipient(event: Event) {
     const r = data.recipients.find(
@@ -661,13 +764,19 @@
   async function loadWorkspace() {
     loadFailed = false; error = ""; ready = false;
     try {
-      data = await load();
-    } catch (e) {
+      const [workspace, profiles] = await Promise.all([
+        load(),
+        createProfileStoreClient().load(),
+        ebirformsWorkspace.loadCreatedReturns()
+      ]);
+      data = workspace;
+      sharedProfiles = profiles;
+    } catch {
       loadFailed = true;
-      error = String(e);
     } finally {
       ready = true;
     }
+    initializeEditor();
   }
   async function accountStatusChanged(status: LocalAccess) {
     const wasLocked = access.enabled && !access.username;
@@ -695,21 +804,30 @@
   });
 </script>
 
-<svelte:head><title>Alphalist | TaxMate PH</title></svelte:head>
+<svelte:head>
+  {#if !showTaxpayerEditor}<title>{pageTitle ? `${pageTitle} | Alphalist` : "Alphalist"} | TaxMate PH</title>{/if}
+</svelte:head>
+{#if showTaxpayerEditor}
+  {#key editingTaxpayerId}
+    <TaxpayerProfileEditor
+      alphalist
+      profileId={editingTaxpayerId}
+      fallbackProfile={historicalProfile}
+      validateAdditional={validateTaxpayer}
+      onSaved={taxpayerSaved}
+    >
+      {#snippet additionalFields()}
+        <Input label="Authorized representative / signatory" maxlength={120} bind:value={signatory} />
+      {/snippet}
+    </TaxpayerProfileEditor>
+  {/key}
+{:else}
 <Page size="full"><div class="alphalist-workspace">
-{#if windowsDesktop && access.enabled && !access.username}
+{#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
 {:else}
-<div class="module-shell" inert={busy}>
-  <nav class="module-nav" aria-label="Alphalist navigation">
-    {#each navigation as item}
-      <button class:active={page === item.id || (item.id === 'filings' && page === 'detail')} disabled={busy} onclick={() => navigate(item.id)}><item.icon size={18} />{item.label}</button>
-    {/each}
-    <a href="/tin-library">TIN Library</a><a href="/ebirforms/taxpayers">Shared taxpayers</a>
-  </nav>
-  <div class="main-shell">
-    <div class="workspace-content">
-      {#if error}<div class="alert error" role="alert">
+<div class={["workspace-content", { "alpha-directory": screen === 'directory' && ready && !loadFailed }]} inert={busy && !editor}>
+      {#if error && !loadFailed}<div class="alert error" role="alert">
           <DangerCircle size={18} />
           <div>{error}</div>
           <button
@@ -720,664 +838,377 @@
             <Close size={17} />
           </button>
         </div>{/if}
-      {#if !ready}<div class="empty-state">
-          <div class="empty-icon"><FolderOpen /></div>
-          <h2>Opening your workspace…</h2>
-        </div>
-      {:else if loadFailed}<div class="empty-state">
-          <DangerCircle size={32} />
-          <h2>Your saved workspace needs attention</h2>
-          <p>The saved file could not be read. It has not been replaced.</p>
-          <button class="secondary" onclick={loadWorkspace}>Retry</button>
-          <button class="primary" onclick={() => action(restore)}>
-            Restore a backup
-          </button>
-        </div>
-      {:else if page === "overview"}
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">A CLEAR VIEW OF YOUR RECORDS</div>
-            <h1>Your filing workspace</h1>
-            <p>
-              Prepare, organize, and review your alphalists. All in one place.
-            </p>
-          </div>
-          <button class="primary" onclick={addFiling}>
-            <Add size={18} /> New filing
-          </button>
-        </div>
-        <div class="context-bar">
-          <Buildings size={17} /><label for="agent-filter">
-            Withholding agent
-          </label><select id="agent-filter" bind:value={activeProfile}>
-            <option value="">
-              All withholding agents
-            </option>{#each data.profiles as p}<option value={p.id}>
-                {formatRecordLabel(p.name)}
-              </option>{/each}
-          </select><span class="context-note">Shared taxpayers · Offline</span>
-        </div>
-        <div class="stats">
-          <div class="stat">
-            <span>Total filings <Documents size={17} /></span><strong>
-              {allFilings.length}
-            </strong><small>Across all return periods</small>
-          </div>
-          <div class="stat">
-            <span>Recipient records <UserId size={17} /></span><strong>
-              {overviewEntries.length}
-            </strong><small>In your selected workspace</small>
-          </div>
-          <div class="stat">
-            <span>Recorded income <FileSpreadsheet size={17} /></span><strong
-              class="money"
-            >
-              {currency(overviewTotals.income)}
-            </strong><small>Payments / net taxable compensation</small>
-          </div>
-          <div class="stat">
-            <span>Tax withheld <ShieldCheck size={17} /></span><strong
-              class="money"
-            >
-              {currency(overviewTotals.tax)}
-            </strong><small>Actual / present employer withholding</small>
-          </div>
-        </div>
-        <section class="panel">
-          <div class="section-heading">
-            <div>
-              <h2>Recent filings</h2>
-              <p>Pick up where you left off.</p>
-            </div>
-            <button class="text-button" onclick={() => navigate("filings")}>
-              View all filings <ArrowRightUp size={17} />
-            </button>
-          </div>
-          {#if !allFilings.length}<div class="empty-state">
-              <div class="empty-icon"><Documents size={28} /></div>
-              <h3>
-                {data.profiles.length
-                  ? "Your first filing starts here"
-                  : "Let’s set up your workspace"}
-              </h3>
-              <p>
-                {data.profiles.length
-                  ? "Choose a form and return period, then add your recipient records."
-                  : "Add a withholding agent, then create a filing for the return period you need."}
-              </p>
-              <button
-                class="primary"
-                onclick={data.profiles.length ? addFiling : () => editProfile()}
-              >
-                <Add size={17} />{data.profiles.length
-                  ? "Create a filing"
-                  : "Add withholding agent"}
-              </button>
-            </div>
-          {:else}<div class="filing-list">
-              {#each [...allFilings].reverse().slice(0, 5) as f}<button
-                  class="filing-row"
-                  onclick={() => openFiling(f)}
-                >
-                  <span class="form-icon">
-                    <FileSpreadsheet size={21} />
-                  </span><span class="filing-row-title">
-                    <strong>
-                      {f.form} <span class="tag">{formFor(f).group}</span>
-                    </strong><small data-record-text>{agent(f)?.name}</small>
-                  </span><span class="filing-row-period">
-                    {filingLabel(f)}<small>
-                      {data.entries.filter((e) => e.filingId === f.id).length} records
-                    </small>
-                  </span><span class="tag muted">
-                    {f.amended ? "Amended" : "Original"}
-                  </span><AltArrowRight size={18} />
-                </button>{/each}
-            </div>{/if}
+      {#if !ready}
+        <p class="alpha-feedback" role="status">Opening your workspace…</p>
+      {:else if loadFailed}
+        <section class="alpha-feedback" role="alert" aria-labelledby="alpha-load-error">
+          <h2 id="alpha-load-error">Your saved workspace needs attention</h2>
+          <p>Alphalist couldn’t read the saved workspace. Your saved file is intact. Try loading it again.</p>
+          <Button variant="secondary" size="sm" onclick={loadWorkspace}>Retry</Button>
         </section>
-        <div class="section-heading form-section-title">
-          <div>
-            <h2>Choose your return</h2>
-            <p>The familiar forms, in a workspace that moves with you.</p>
-          </div>
-          <span class="subtle">
-            {forms.length} forms · {forms.reduce(
-              (count, item) => count + item.schedules.length,
-              0,
-            )} schedules
-          </span>
-        </div>
-        <div class="form-grid">
-          {#each [{ group: "QAP", title: "Quarterly alphalists", desc: "1601EQ · 1601FQ · 1621", color: "green" }, { group: "MAP", title: "Monthly payees", desc: "1600VT · 1600PT", color: "blue" }, { group: "Annual", title: "Annual alphalists", desc: "1604C · 1604E · 1604F", color: "ochre" }, { group: "SAWT", title: "Withholding tax credits", desc: "Summary alphalist", color: "purple" }] as group}<button
-              class="form-card"
-              onclick={() => {
-                navigate("filings");
-                family = group.group;
-              }}
+      {:else if missing}
+        <section class="alpha-missing">
+          <h1>{missing}</h1>
+          <p>{missing === 'Record not found' ? 'This record is no longer available in this filing.'
+            : missing === 'Filing not found' ? 'This filing is no longer available at this address.'
+              : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
+                : 'This withholding agent is no longer available.'}</p>
+          <ButtonLink href={currentId && filing ? withFilingGroup(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref} variant="secondary">
+            {currentId && filing ? 'Back to filing' : activeProfile && !activeAgent ? 'Back to taxpayers' : 'Back to filings'}
+          </ButtonLink>
+        </section>
+      {:else if editor === 'entry' && filing?.archived}
+        <section class="alpha-missing">
+          <h1>This filing is archived</h1>
+          <p>Restore it from Filings to change recipient records.</p>
+          <ButtonLink href={withFilingGroup(alphaFilingHref(filing.id, activeProfile))} variant="secondary">Back to filing</ButtonLink>
+        </section>
+      {:else if editor === 'filing' && !data.profiles.length}
+        <section class="alpha-missing">
+          <h1>Create a taxpayer first</h1>
+          <ButtonLink href={resolve('/alphalist/taxpayers/new')}>New taxpayer</ButtonLink>
+        </section>
+      {:else if editor}
+        {#if editorKey === initializedEditor}
+          <div class={['alpha-editor', { 'alpha-filing-editor': editor === 'filing' }]}>
+            <Button variant="ghost" size="sm" disabled={busy} onclick={() => leaveEditor()}>
+              <ArrowLeft size={16} aria-hidden="true" /> {editor === 'entry' ? 'Back to filing' : 'Back to filings'}
+            </Button>
+            <form
+              aria-labelledby="alpha-editor-title"
+              aria-busy={busy}
+              data-record-editor
+              oninvalidcapture={showRequiredReturnError}
+              onsubmit={saveOperation}
             >
-              <span class="form-card-top">
-                <span class={`form-icon ${group.color}`}>
-                  <FileSpreadsheet size={22} />
-                </span><ArrowRightUp size={18} />
-              </span><span class="eyebrow">{group.group}</span><strong>
-                {group.title}
-              </strong><span>{group.desc}</span>
-            </button>{/each}
-        </div>
-      {:else if page === "filings"}
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">PREPARE & REVIEW</div>
-            <h1>Filings</h1>
-            <p>Manage return periods and the records behind each alphalist.</p>
+              <header>
+                <h1 id="alpha-editor-title" tabindex="-1" bind:this={editorHeading}>{editorTitle}</h1>
+                {#if editor === 'entry' && filing}
+                  <p class="alpha-context">
+                    <strong data-record-text>{filingAgent?.name}</strong>
+                    <span class="font-mono">{filingTin}</span>
+                    <span>{filing.form} · {filingLabel(filing)}</span>
+                  </p>
+                {:else if activeAgent}
+                  <p class="alpha-context">
+                    <strong data-record-text>{activeAgent.name}</strong>
+                    <span class="font-mono">{formatTinValue(activeAgent.tin + activeAgent.branch)}</span>
+                  </p>
+                {/if}
+              </header>
+              <fieldset class="alpha-editor-fields" disabled={busy}>
+                {#if modalError}<div class="alert error preserve-lines" role="alert" tabindex="-1" bind:this={editorError}>{modalError}</div>{/if}
+                {@render editorFields()}
+              </fieldset>
+              <footer class="alpha-editor-actions">
+                <Button variant="secondary" disabled={busy} onclick={() => leaveEditor()}>Cancel</Button>
+                <Button type="submit" disabled={busy}>{busy ? 'Saving…' : editor === 'filing' ? 'Create filing' : entrySubmit}</Button>
+              </footer>
+            </form>
           </div>
-          <button class="primary" onclick={addFiling}>
-            <Add size={18} />New filing
-          </button>
-        </div>
-        <div class="toolbar">
-          <div class="search">
-            <Magnifier size={17} /><input
-              aria-label="Search filings"
-              placeholder="Search form, agent, or period…"
-              bind:value={query}
-            />
-          </div>
-          <select
-            aria-label="Filter withholding agent"
-            bind:value={activeProfile}
-          >
-            <option value="">
-              All withholding agents
-            </option>{#each data.profiles as p}<option value={p.id}>
-                {formatRecordLabel(p.name)}
-              </option>{/each}
-          </select>
-        </div>
-        <div class="tabs">
-          {#each ["All", "QAP", "MAP", "Annual", "SAWT"] as group}<button
-              class:selected={family === group}
-              onclick={() => (family = group)}
-            >
-              {group}
-            </button>{/each}
-        </div>
-        <div class="filing-grid">
-          {#each [...listedFilings].reverse() as f}<button
-              class="filing-card"
-              onclick={() => openFiling(f)}
-            >
-              <span class="filing-card-header">
-                <span class="form-icon">
-                  <FileSpreadsheet size={22} />
-                </span><span class="tag">{formFor(f).group}</span>
-              </span><strong>{f.form}</strong><span>{formFor(f).title}</span>
-              <div class="card-agent" data-record-text>{agent(f)?.name}</div>
-              <div class="card-footer">
-                <span>
-                  {filingLabel(f)} · {f.amended ? "Amended" : "Original"}
-                </span><AltArrowRight size={16} />
-              </div>
-              <small>
-                {data.entries.filter((e) => e.filingId === f.id).length} records
-              </small>
-            </button>{/each}
-        </div>
-        {#if !listedFilings.length}<section class="panel empty-state">
-            <FolderOpen size={30} />
-            <h3>{query ? "No matching filings" : "No filings yet"}</h3>
-            <p>
-              {query
-                ? "Try another form, agent name, or return period."
-                : "Create a filing to start entering records."}
-            </p>
-            <button class="primary" onclick={addFiling}>
-              <Add size={17} />New filing
-            </button>
-          </section>{/if}
-      {:else if page === "profiles"}
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">YOUR REGISTERED DETAILS</div>
-            <h1>Withholding agents</h1>
-            <p>
-              Keep each taxpayer’s filings and registration details together.
-            </p>
-          </div>
-          <div class="actions">
-            <button class="secondary" onclick={() => action(() => importDirectory("agents"))} title="Import REG_TAXP.DBF">
-              <Upload size={16} />Import DBF
-            </button>
-            <button class="primary" onclick={() => editProfile()}>
-              <Add size={18} />Add agent
-            </button>
-          </div>
-        </div>
-        <div class="filing-grid">
-          {#each data.profiles as p}<section class="panel profile-card">
-              <div class="section-heading">
-                <span class="form-icon"><Buildings size={24} /></span>
-                <div class="actions">
-                  <button
-                    class="icon-button"
-                    aria-label={`Edit ${p.name}`}
-                    onclick={() => editProfile(p)}
-                  >
-                    <Pen size={17} />
-                  </button><button
-                    class="icon-button"
-                    aria-label={`Manage shared taxpayer ${p.name}`}
-                    onclick={() => goto(`/ebirforms/taxpayers/${encodeURIComponent(p.id)}/edit`)}
-                  >
-                    <ArrowRightUp size={17} />
-                  </button>
-                </div>
-              </div>
-              <h2 data-record-text>{p.name}</h2>
-              <p class="mono">{p.tin} · {p.branch}</p>
-              <dl>
-                <div>
-                  <dt>RDO</dt>
-                  <dd>{p.rdo}</dd>
-                </div>
-                <div>
-                  <dt>Classification</dt>
-                  <dd>
-                    {p.classification === "N" ? "Non-individual" : "Individual"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Address</dt>
-                  <dd>{p.address || "—"}</dd>
-                </div>
-              </dl>
-              <button
-                class="secondary full-width"
-                onclick={() => {
-                  activeProfile = p.id;
-                  navigate("filings");
-                }}
-              >
-                View filings<ArrowRightUp size={16} />
-              </button>
-            </section>{/each}
-        </div>
-        {#if !data.profiles.length}<section class="panel empty-state">
-            <div class="empty-icon"><Buildings size={28} /></div>
-            <h3>Add your withholding agent</h3>
-            <p>Start with the registered name, TIN, branch code, and RDO.</p>
-            <button class="primary" onclick={() => editProfile()}>
-              <Add size={17} />Add agent
-            </button>
-          </section>{/if}
-      {:else if page === "detail" && filing && form}
-        <button class="back-link" onclick={() => navigate("filings")}>
-          <ArrowLeft size={16} />All filings
-        </button>
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">
-              {form.group} <span> / </span>
-              {filingLabel(filing)}
-            </div>
-            <h1>
-              {filing.form} <span class="heading-light">{form.title}</span>
-            </h1>
-            <p>
-              <span data-record-text>{agent(filing)?.name}</span> · TIN {agent(filing)?.tin} · {filing.amended
-                ? "Amended"
-                : "Original"} return
-            </p>
-          </div>
-          <div class="actions">
-            {#if officialReturn}
-              <button class="secondary" onclick={openOfficialReturn}>
-                <Printer size={16} />BIR return PDF
-              </button>
+        {/if}
+      {:else if screen === 'directory'}
+        <TaxpayerDirectory
+          title="Alphalist"
+          description="Select a withholding agent to prepare and manage filings."
+          rows={directoryRows}
+          {ready}
+          stateKey="alphalist-taxpayers"
+        >
+          {#snippet newTaxpayer()}
+            <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
+              <AddCircle size={18} color="currentColor" />New taxpayer
+            </ButtonLink>
+          {/snippet}
+          {#snippet taxpayerName(row)}
+            <a href={alphaFilingsHref(row.id)} class={stylex.attrs(directoryStyles.taxpayerLink).class}>{row.name}</a>
+          {/snippet}
+          {#snippet beforeTable()}
+            {#if taxpayerActionError}
+              <p role="alert" class={stylex.attrs(directoryStyles.error).class}>{taxpayerActionError}</p>
             {/if}
-            <button class="primary" onclick={() => editRecord()}>
-              <Add size={18} />Add record
-            </button>
-          </div>
-        </div>
-        <div class="stats detail-stats">
-          <div class="stat">
-            <span>Records</span><strong>{records.length}</strong>
-          </div>
-          <div class="stat">
-            <span>Recorded income</span><strong class="money">
-              {currency(detailTotals.income)}
-            </strong>
-          </div>
-          <div class="stat">
-            <span>Tax withheld</span><strong class="money">
-              {currency(detailTotals.tax)}
-            </strong>
-          </div>
-          <button
-            class="stat validation-stat"
-            onclick={() => (showValidation = !showValidation)}
-          >
-            <span>
-              Record checks {#if invalidRecords.length}<DangerCircle
-                  size={18}
-                />{:else}<CheckCircle size={18} />{/if}
-            </span><strong>
-              {invalidRecords.length
-                ? `${invalidRecords.length} to review`
-                : records.length
-                  ? "All checked"
-                  : "No records"}
-            </strong><small>Field checks · not filing certification</small>
-          </button>
-        </div>
-        {#if showValidation}<div class="validation-panel">
-            <h3>Record checks</h3>
-            {#if !invalidRecords.length}<p>
-                {records.length
-                  ? "All records pass the implemented field checks."
-                  : "Add records to run field checks."}
-              </p>{/if}{#each invalidRecords as e}<button
-                class="validation-item"
-                onclick={() => editRecord(e)}
-              >
-                <DangerCircle size={17} /><span>
-                  <strong>
-                    <span data-record-text>{displayName(e.values) || "Unnamed record"}</span>
-                  </strong>{issues(e, filing).join(" ")}
-                </span><Pen size={16} />
-              </button>{/each}
-          </div>{/if}
-        <section class="panel records-panel">
-          <div class="section-heading">
-            <div>
-              <h2>Recipient records</h2>
-              <p>Select a schedule to focus your list.</p>
-            </div>
-            <span class="tag muted">{records.length} total</span>
-          </div>
-          <div class="schedule-tabs tabs">
-            <button
-              class:selected={schedule === "All"}
-              onclick={() => (schedule = "All")}
-            >
-              All schedules
-            </button>{#each form.schedules as s}<button
-                class:selected={schedule === s.id}
-                onclick={() => (schedule = s.id)}
-              >
-                {s.id} · {s.title}
-              </button>{/each}
-          </div>
-          <div class="toolbar records-toolbar">
-            <div class="search">
-              <Magnifier size={17} /><input
-                aria-label="Search records"
-                placeholder="Search name, TIN, or ATC…"
-                bind:value={query}
+            {#if taxpayerNotice}
+              <div class={stylex.attrs(directoryStyles.archiveNotice).class}>
+                <p role="status" class={stylex.attrs(directoryStyles.status).class}>
+                  {taxpayerNotice.name} {taxpayerNotice.archived ? 'archived. Saved filings were kept.' : 'restored.'}
+                </p>
+                {#if taxpayerNotice.archived}
+                  <Button variant="secondary" size="sm" disabled={changingTaxpayerArchive} onclick={undoTaxpayerArchive}>Undo archive</Button>
+                {/if}
+              </div>
+            {/if}
+          {/snippet}
+          {#snippet actions(row)}
+            {@const name = String(row.name)}
+            {@const links = {
+              name,
+              openHref: alphaFilingsHref(row.id),
+              editHref: resolve('/alphalist/taxpayers/[id]/edit', { id: row.id }),
+              editLabel: `Edit profile for ${name} · ${row.tin}`
+            }}
+            {#if row.status === 'Historical'}
+              <TaxpayerRowMenu {...links} />
+            {:else}
+              <TaxpayerRowMenu
+                {...links}
+                archived={row.status === 'Archived'}
+                onArchive={() => void changeTaxpayerArchive(row.id, name, true)}
+                onRestore={() => void changeTaxpayerArchive(row.id, name, false)}
+                onDelete={() => { taxpayerToDelete = { id: row.id, name }; }}
               />
-            </div>
-            <div class="actions">
-              <button
-                class="secondary"
-                onclick={() => action(() => importRecords("csv"))}
-              >
-                <Upload size={16} />Import CSV
-              </button><button
-                class="secondary"
-                onclick={() => action(() => exportRecords("csv"))}
-              >
-                <Download size={16} />{records.length
-                  ? "Export CSV"
-                  : "CSV template"}
-              </button>
-              <button class="secondary" onclick={() => action(() => importRecords("worksheet"))}>
-                <Upload size={16} />Import Excel
-              </button>
-              <button class="secondary" onclick={() => action(saveWorksheet)}>
-                <Download size={16} />{records.length ? "Export Excel" : "Excel template"}
-              </button>
-            </div>
-          </div>
-          {#if visibleRecords.length}<div class="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Recipient / employee</th><th>TIN · branch</th><th>
-                      Schedule
-                    </th><th>ATC</th><th class="numeric">Income</th><th
-                      class="numeric"
-                    >
-                      Withheld
-                    </th><th><span class="sr-only">Actions</span></th>
-                  </tr>
-                </thead><tbody>
-                  {#each visibleRecords as e}<tr>
-                      <td>
-                        <button
-                          class="record-name"
-                          onclick={() => editRecord(e)}
-                        >
-                          <span data-record-text>{displayName(e.values)}</span>
-                        </button>
-                      </td><td class="mono">
-                        {e.values.tin}<small>{e.values.branch_code}</small>
-                      </td><td>
-                        <span class="tag muted">{e.schedule}</span>
-                      </td><td>{e.values.atc_code || "—"}</td><td
-                        class="numeric"
-                      >
-                        {currency(totals([e]).income)}
-                      </td><td class="numeric">
-                        {currency(totals([e]).tax)}
-                      </td><td>
-                        <div class="actions">
-                          <button
-                            class="icon-button"
-                            aria-label={`Edit ${displayName(e.values)}`}
-                            onclick={() => editRecord(e)}
-                          >
-                            <Pen size={16} />
-                          </button>{#each certificateOptions(filing, e) as certificate}<button
-                            class="secondary"
-                            aria-label={`Generate Form ${certificate} for ${displayName(e.values)}`}
-                            title={`Save unsigned BIR Form ${certificate} PDF`}
-                            onclick={() => action(() => saveCertificate(certificate, e))}
-                          >
-                            <FileCheck size={15} />{certificate}
-                          </button>{/each}<button
-                            class="icon-button taxmate-destructive-action"
-                            aria-label={`Delete ${displayName(e.values)}`}
-                            onclick={() => confirmDelete("entry", e.id)}
-                          >
-                            <TrashBin size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>{/each}
-                </tbody>
-              </table>
-            </div>
-          {:else}<div class="empty-state">
-              <div class="empty-icon"><UserId size={27} /></div>
-              <h3>
-                {query ? "No matching records" : "Ready for your first record"}
-              </h3>
-              <p>
-                {query
-                  ? "Try a different name, TIN, or ATC."
-                  : "Add a recipient or import records using the CSV template."}
-              </p>
-              <button class="primary" onclick={() => editRecord()}>
-                <Add size={17} />Add record
-              </button>
-            </div>{/if}
-        </section>
-        <section class="export-strip">
-          <div>
-            <h3>BIR DAT</h3>
-            {#if filing.form === "SAWT"}
-              <label>
-                Return form
-                <select
-                  value={filing.sawtReturn ?? ""}
-                  disabled={busy}
-                  onchange={(event) => {
-                    const select = event.currentTarget;
-                    const chosen = select.value;
-                    select.value = filing?.sawtReturn ?? "";
-                    void action(() => setSawtReturn(chosen));
-                  }}
-                >
-                  <option value="" disabled>Select return form</option>
-                  {#each sawtReturns as code}<option value={code}>
-                      {code}
-                    </option>{/each}
-                </select>
-              </label>
             {/if}
-            <p>
-              Import records into this filing or export all its schedules as a
-              DAT file.
-            </p>
-          </div>
-          <div class="actions">
-            <button class="secondary" disabled={!records.length} onclick={() => action(saveFilingReport)}>
-              <Printer size={16} />Filing report
-            </button>
-            <button class="secondary" disabled={filing.form === "SAWT" && !filing.sawtReturn}
-              onclick={() => action(() => importRecords("dbf"))} title="Import matching records from ALPHADTL.DBF">
-              <Upload size={16} />Import DBF
-            </button>
-            <button class="secondary" disabled={filing.form === "SAWT" && !filing.sawtReturn} onclick={() => action(checkDat)}>
-              <ShieldCheck size={16} />Check DAT
-            </button>
-            {#if supportsEmailDraft(filing)}
-              <button class="secondary" onclick={() => action(saveEmailDraft)}
-                title="Choose a DAT that has passed the BIR validator and save a draft for your email client">
-                <FileCheck size={16} />eSubmission draft
-              </button>
-            {/if}
-            <button
-              class="secondary"
-              disabled={filing.form === "SAWT" && !filing.sawtReturn}
-              onclick={() => action(() => importRecords("dat"))}
-            >
-              Import DAT
-            </button><button
-              class="primary"
-              disabled={!records.length ||
-                (filing.form === "SAWT" && !filing.sawtReturn)}
-              onclick={() => action(() => exportRecords("dat"))}
-            >
-              <Download size={16} />Export DAT
-            </button><button
-              class="icon-button taxmate-destructive-action"
-              aria-label="Delete filing"
-              onclick={() => confirmDelete("filing", filing.id)}
-            >
-              <TrashBin size={18} />
-            </button>
-          </div>
-        </section>
-      {:else if page === "utilities"}
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">KEEP A COPY</div>
-            <h1>Backup & tools</h1>
-            <p>Move your workspace between devices with a portable backup.</p>
-          </div>
-        </div>
-        <section class="panel utility-panel">
-          <div class="utility-row">
-            <span class="form-icon"><Download size={24} /></span>
-            <div>
-              <h2>Export workspace backup</h2>
-              <p>
-                All agents, filings, entries, and TIN library records in one
-                JSON file.
-              </p>
-            </div>
-            <button
-              class="primary"
-              onclick={() =>
-                action(async () => {
-                  if (
-                    await download(
-                      "alphalist-backup.json",
-                      JSON.stringify(alphaSnapshot(data), null, 2),
-                    )
-                  )
-                    inform("Backup exported");
-                })}
-            >
-              Export backup
-            </button>
-          </div>
-          <div class="utility-row">
-            <span class="form-icon"><Upload size={24} /></span>
-            <div>
-              <h2>Restore a backup</h2>
-              <p>Review a backup before replacing this device’s workspace.</p>
-            </div>
-            <button class="secondary" onclick={() => action(restore)}>
-              Choose backup
-            </button>
-          </div>
-          {#if windowsDesktop}
-            <div class="utility-row">
-              <span class="form-icon"><ShieldCheck size={24} /></span>
-              <div>
-                <h2>BIR Alphalist validator</h2>
-                <p>Open the installed BIR tool and select your exported DAT for official checks and reports.</p>
-              </div>
-              <button class="secondary" onclick={() => action(openOriginalValidator)}>
-                Open BIR validator
-              </button>
-            </div>
-          {/if}
-        </section>
-        <ArchiveTools workspace={data} windows={windowsDesktop} />
-        {#if windowsDesktop}
+          {/snippet}
+        </TaxpayerDirectory>
+        {#if windowsDesktop && access.enabled}
           <LocalAccounts {access} onstatus={accountStatusChanged} />
         {/if}
-        <section class="panel coverage">
-          <h2>Alphalist formats</h2>
-          <p>
-            Prepare current withholding schedules, generate return sheets and
-            certificates, or work with historical filing formats.
-          </p>
-          <div class="coverage-grid">
-            <div>
-              <CheckCircle size={19} /><strong>Available</strong>
-              <p>
-                Nine DAT formats, 16 entry schedules, eight official return sheets,
-                four certificate types, and CSV, Excel and FoxPro imports.
+      {:else if screen === 'filings'}
+        {#if activeAgent}
+          <ButtonLink href={resolve('/alphalist')} variant="ghost" size="sm"><ArrowLeft size={16} />Back to withholding agents</ButtonLink>
+        {/if}
+        <header class="page-heading alpha-heading">
+          <div>
+            <h1 id="alpha-filings-heading" tabindex="-1">{activeAgent ? 'Filings' : 'All filings'}</h1>
+            {#if activeAgent}
+              <p class="alpha-context">
+                <strong data-record-text>{activeAgent.name}</strong>
+                <span class="alpha-tin font-mono">{formatTinValue(activeAgent.tin + activeAgent.branch)}</span>
               </p>
-            </div>
-            <div>
-              <ShieldCheck size={19} /><strong>Review and submit</strong>
-              <p>
-                Use the BIR validator for official DAT checks. Save an eSubmission
-                draft from a validated DAT when your filing uses email attachments.
-              </p>
-            </div>
+            {/if}
           </div>
-          <p class="subtle">
-            This is an independent recreation, not an official BIR application.
-            Field checks do not certify a return. Backups contain your records
-            as plain text; keep them in a private location.
-          </p>
-        </section>
+          <ButtonLink id="alpha-new-filing" href={newFilingHref}><Add size={18} />New filing</ButtonLink>
+        </header>
+        {#if filingRows.length}
+          <div class="alpha-table">
+            {#key activeProfile}
+              <RecordTable
+                rows={filingRows}
+                columns={filingColumns}
+                filters={filingFilters}
+                label="Filings"
+                stateKey={activeProfile ? `alphalist-filings-${activeProfile}` : 'alphalist-filings'}
+                identifierKeys={['tin']}
+                searchKeys={['label', 'agent', 'tin', 'period', 'group']}
+                searchPlaceholder={activeProfile ? 'Search form or period' : 'Search filings'}
+                emptyMessage="No saved filings"
+                compactActions
+              >
+                {#snippet cell(row, key)}
+                  {#if key === 'label'}
+                    <a href={alphaFilingHref(row.id, activeProfile)} class={stylex.attrs(directoryStyles.taxpayerLink).class}>{row.label}</a>
+                  {:else if key === 'agent'}
+                    <span class="alpha-agent-cell">
+                      <span data-record-text>{row.agent}</span>
+                      {#if row.tin}
+                        <span class={['alpha-tin', stylex.attrs(directoryStyles.tin).class]}>{row.tin}</span>
+                      {/if}
+                    </span>
+                  {:else if key === 'status'}
+                    <Badge size="sm">{row.status}</Badge>
+                  {:else}
+                    <span class={stylex.attrs(directoryStyles.mutedCell).class}>{row[key]}</span>
+                  {/if}
+                {/snippet}
+                {#snippet actions(row)}
+                  {@const archived = row.status === 'Archived'}
+                  {@const label = `${row.label} for ${row.period}${activeProfile ? '' : ` · ${row.agent}`}`}
+                  <div data-filing-actions={row.id}>
+                    <Menu label={`More actions for ${label}`} tooltip="More actions" align="right" disabled={busy}
+                      triggerClass="alpha-row-menu-trigger" panelClass="alpha-menu-panel alpha-row-menu-panel">
+                      {#snippet trigger()}
+                        <span class="alpha-directory-icon alpha-row-menu-icon"><Icon icon={glyphs.more} /></span>
+                      {/snippet}
+                      {#snippet content({ close })}
+                        <MenuItem href={alphaFilingHref(row.id, activeProfile)} variant="ghost" size="compact"
+                          aria-label={`${archived ? 'View' : 'Open'} ${label}`} onSelect={close}>
+                          <span class="alpha-directory-icon"><Icon icon={archived ? glyphs.folder : glyphs.open} /></span>{archived ? 'View' : 'Open'}
+                        </MenuItem>
+                        <MenuItem variant="ghost" size="compact" onSelect={() => {
+                          close();
+                          if (archived) void action(async () => { await changeFilingArchive(row.id, false); await focusFilingRow(row.id); });
+                          else confirmArchive(row.id);
+                        }}>
+                          <span class="alpha-directory-icon"><Icon icon={archived ? glyphs.refresh : glyphs.archive} /></span>{archived ? 'Restore' : 'Archive'}
+                        </MenuItem>
+                        <div class="alpha-menu-separator" role="separator"></div>
+                        <MenuItem variant="destructive-soft" size="compact" onSelect={() => { close(); confirmDelete('filing', row.id); }}>
+                          <TrashBin size={16} aria-hidden="true" />Delete
+                        </MenuItem>
+                      {/snippet}
+                    </Menu>
+                  </div>
+                {/snippet}
+              </RecordTable>
+            {/key}
+          </div>
+        {:else}
+          <section class="alpha-feedback" aria-labelledby="alpha-no-filings">
+            <h2 id="alpha-no-filings">No saved filings</h2>
+            <p>Create a filing to start adding recipient or employee records.</p>
+          </section>
+        {/if}
+      {:else if screen === "detail" && filing && form}
+        <ButtonLink href={filingsHref} variant="ghost" size="sm">
+          <ArrowLeft size={16} />Back to filings
+        </ButtonLink>
+        <header class="page-heading alpha-heading">
+          <div>
+            <h1 id="alpha-filing-heading" tabindex="-1">{filing.form} <span class="heading-light">{form.title}</span></h1>
+            <p class="alpha-context">
+              <strong data-record-text>{filingAgent?.name}</strong>
+              <span class="alpha-tin font-mono">{filingTin}</span>
+              <span>{filingLabel(filing)} · {filing.amended ? "Amended" : "Original"}</span>
+            </p>
+          </div>
+          <div class="alpha-actions">
+            {#if !filing.archived}<ButtonLink id="alpha-add-record" href={addRecordHref}><Add size={18} />Add record</ButtonLink>{/if}
+            <Button variant="secondary" disabled={!records.length || !canUseDat(filing)}
+              onclick={() => action(() => exportRecords("dat"))}><Download size={16} />Export DAT</Button>
+            {@render filingActions(filing)}
+          </div>
+        </header>
+        {#if filing.archived}<p class="alpha-feedback" role="status">This archived filing is read-only.</p>{/if}
+        {#if filing.form === "SAWT"}
+          <section class="alpha-sawt" aria-labelledby="alpha-sawt-heading">
+            <h2 id="alpha-sawt-heading">Attached return</h2>
+            <label class="alpha-sawt-control">
+              <span>Return form</span>
+              <select value={filing.sawtReturn ?? ""} disabled={busy || filing.archived} onchange={(event) => {
+                const select = event.currentTarget;
+                const chosen = select.value;
+                select.value = filing?.sawtReturn ?? "";
+                void action(() => setSawtReturn(chosen));
+              }}>
+                <option value="" disabled>Select return form</option>
+                {#each sawtReturns as code (code)}<option value={code}>{code}</option>{/each}
+              </select>
+            </label>
+            {#if !filing.sawtReturn}<p>Select the return this SAWT is attached to before using DAT files.</p>{/if}
+          </section>
+        {/if}
+        <div class="alpha-ledger">
+          <aside class="alpha-summary" aria-labelledby="alpha-summary-heading">
+            <h2 id="alpha-summary-heading">Filing totals</h2>
+            <dl>
+              <div><dt>Records</dt><dd>{records.length}</dd></div>
+              <div><dt>Recorded income</dt><dd>{currency(detailTotals.income)}</dd></div>
+              <div><dt>Tax withheld</dt><dd>{currency(detailTotals.tax)}</dd></div>
+            </dl>
+            <Button variant="secondary" size="sm" aria-expanded={showValidation} aria-controls="alpha-record-checks"
+              onclick={() => (showValidation = !showValidation)}>
+              {#if invalidRecords.length}<DangerCircle size={16} />{:else}<CheckCircle size={16} />{/if}
+              {invalidRecords.length ? `${invalidRecords.length} to review` : 'Record checks'}
+            </Button>
+          </aside>
+          <div class="alpha-entries">
+            <section id="alpha-record-checks" class="validation-panel" hidden={!showValidation}>
+              <h2>Record checks</h2>
+              {#if !invalidRecords.length}
+                <p>{records.length ? "All records pass the implemented field checks." : filing.archived ? "This filing has no records to check." : "Add records to run field checks."}</p>
+              {:else}
+                {#each invalidRecords as entry (entry.id)}
+                  {#snippet issue()}
+                    <DangerCircle size={17} />
+                    <span>
+                      <strong data-record-text>{displayName(entry.values) || "Unnamed record"}</strong>
+                      {issues(entry, filing!).join(" ")}
+                    </span>
+                  {/snippet}
+                  {#if filing.archived}
+                    <div class="validation-item">{@render issue()}</div>
+                  {:else}
+                    <a class="validation-item" href={withFilingGroup(alphaRecordHref(filing.id, { recordId: entry.id, id: activeProfile }))}>
+                      {@render issue()}<Pen size={16} />
+                    </a>
+                  {/if}
+                {/each}
+              {/if}
+            </section>
+            <section class="records-panel">
+              <div class="alpha-records-heading">
+                <h2>Recipient records</h2>
+                <label class="alpha-schedule-control">
+                  <span>Schedule</span>
+                  <select bind:value={schedule} aria-label="Filter by schedule">
+                    <option value="All">All schedules</option>
+                    {#each form.schedules as item (item.id)}
+                      <option value={item.id}>{item.id} · {item.title}</option>
+                    {/each}
+                  </select>
+                </label>
+              </div>
+              {#if entryRows.length}
+                <div class="alpha-table">
+                {#key filing.id}
+                <RecordTable rows={entryRows} columns={entryColumns} label="Recipient records"
+                  stateKey={`alphalist-records-${filing.id}`} identifierKeys={['tin']}
+                  searchKeys={['name', 'tin', 'atc']} searchValue={query} onsearch={value => (query = value)}
+                  searchPlaceholder="Search name, TIN, or ATC" compactActions>
+                  {#snippet toolbarActions()}{@render recordFiles()}{/snippet}
+                  {#snippet cell(row, key)}
+                    {#if key === 'name'}
+                      {#if filing.archived}<span data-record-text>{row.name}</span>
+                      {:else}<a class="alpha-record-link" data-record-text href={withFilingGroup(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}>{row.name}</a>{/if}
+                    {:else if key === 'tin'}
+                      <span class="alpha-tin font-mono">{row.tin}</span>
+                    {:else if key === 'income' || key === 'tax'}
+                      {row[`${key}Display`]}
+                    {:else}
+                      {row[key]}
+                    {/if}
+                  {/snippet}
+                  {#snippet actions(row)}
+                    {@const record = recordsById.get(row.id)!}
+                    {@const certificates = certificateOptions(filing, record)}
+                    {#if !filing.archived || certificates.length}
+                    <div data-alpha-edit={row.id}>
+                      <Menu label={`More actions for ${row.name}`} tooltip="More actions" align="right"
+                        triggerClass="alpha-row-menu-trigger" panelClass="alpha-menu-panel alpha-row-menu-panel">
+                        {#snippet trigger()}
+                          <span class="alpha-directory-icon alpha-row-menu-icon"><Icon icon={glyphs.more} /></span>
+                        {/snippet}
+                        {#snippet content({ close })}
+                          {#if !filing.archived}
+                          <MenuItem href={withFilingGroup(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}
+                            variant="ghost" size="compact" aria-label={`Edit ${row.name}`} onSelect={close}>
+                            <Pen size={16} aria-hidden="true" />Edit
+                          </MenuItem>
+                          {/if}
+                          {#each certificates as certificate (certificate)}
+                            <MenuItem variant="ghost" size="compact" aria-label={`Generate Form ${certificate} for ${row.name}`}
+                              title={`Save unsigned BIR Form ${certificate} PDF`}
+                              onSelect={() => { close(); void action(() => saveCertificate(certificate, record)); }}>
+                              <FileCheck size={16} aria-hidden="true" />Generate Form {certificate}
+                            </MenuItem>
+                          {/each}
+                          {#if !filing.archived}
+                          <div class="alpha-menu-separator" role="separator"></div>
+                          <MenuItem variant="destructive-soft" size="compact" aria-label={`Delete ${row.name}`}
+                            onSelect={() => { close(); confirmDelete("entry", row.id); }}>
+                            <TrashBin size={16} aria-hidden="true" />Delete
+                          </MenuItem>
+                          {/if}
+                        {/snippet}
+                      </Menu>
+                    </div>
+                    {/if}
+                  {/snippet}
+                </RecordTable>
+                {/key}
+                </div>
+              {:else}
+                <div class="alpha-feedback">
+                  <h3>{records.length ? 'No records in this schedule' : 'No recipient records yet'}</h3>
+                  {#if !filing.archived}<p>Add a recipient record or import records from the Record files menu.</p>{/if}
+                  {@render recordFiles()}
+                </div>
+              {/if}
+            </section>
+          </div>
+        </div>
       {/if}
-      <footer>
-        <span>Alphalist workspace</span><span>
-          Stored locally. Ready when you are.
-        </span>
-      </footer>
-    </div>
-  </div>
 </div>
+<TaxpayerDeleteDialog bind:taxpayer={taxpayerToDelete} keepFilings onDeleted={taxpayerDeleted} />
 {#if toast}<div class="toast" role="status">
     <CheckCircle size={18} />{toast}
   </div>{/if}
@@ -1385,6 +1216,7 @@
 <dialog
   class="taxmate-native-modal taxmate-modal-panel alphalist-dialog"
   aria-labelledby="alphalist-dialog-title"
+  aria-describedby={modal === 'delete' ? 'alpha-delete-impact' : modal === 'archive-filing' ? 'alpha-archive-impact' : undefined}
   bind:this={dialog}
   oncancel={(event) => {
     if (busy) { event.preventDefault(); return; }
@@ -1392,28 +1224,13 @@
     modalError = "";
   }}
 >
-  <form data-record-editor onsubmit={saveModal}>
+  <form data-record-editor onsubmit={saveOperation}>
     <div class="taxmate-modal-heading">
       <h2 id="alphalist-dialog-title" class="taxmate-modal-title">
-        {modal === "profile"
-          ? profileDraft.id
-            ? "Edit withholding agent"
-            : "Add withholding agent"
-          : modal === "filing"
-            ? "Create a filing"
-            : modal === "entry"
-              ? entryDraft.id
-                ? "Edit record"
-                : "Add record"
-              : modal === "recipient"
-                ? "Recipient details"
-                : modal === "delete"
-                  ? "Confirm deletion"
-                  : modal === "official-return" && officialReturn
-                    ? `BIR Form ${returnNames[officialReturn]}`
-                  : modal === "import" || modal === "directory"
-                    ? "Review import"
-                    : "Restore workspace"}
+        {modal === "archive-filing" ? "Archive filing?"
+          : modal === "delete" ? deleteType === "filing" ? "Delete filing?" : "Delete record?"
+          : modal === "official-return" && officialReturn ? `BIR Form ${returnNames[officialReturn]}`
+            : modal === "import" ? "Review import" : ""}
       </h2>
       <button
         class="taxmate-modal-close"
@@ -1465,157 +1282,154 @@
             <p class="span-two">Review the computation, complete remittances and penalties, and sign the return. The DAT attachment is exported separately.</p>
           {/if}
         </div>
-      {:else if modal === "profile"}
-        <div class="form-fields">
-          <label class="span-two">
-            Classification<select bind:value={profileDraft.classification}>
-              <option value="N">Non-individual / business</option><option
-                value="I"
-              >
-                Individual
-              </option>
-            </select>
-          </label>{#if profileDraft.classification === "N"}<label
-              class="span-two"
-            >
-              Registered name<input
-                required
-                maxlength="120"
-                bind:value={profileDraft.name}
-                placeholder="Registered business name"
+      {:else if modal === 'archive-filing' && filingToArchive}
+        <p id="alpha-archive-impact">Archive {filingToArchive.form} · {filingLabel(filingToArchive)}? You can view it and export its records while it is archived.</p>
+      {:else if modal === "delete"}
+        <div class="confirmation alpha-delete-confirmation">
+          {#if deleteSubject}<p><strong data-record-text>{deleteSubject}</strong></p>{/if}
+          <p id="alpha-delete-impact">
+            {deleteType === "filing"
+              ? "This also deletes every record in this filing."
+              : "This record will be removed from the filing and its totals will be updated."}
+            This cannot be undone.
+          </p>
+        </div>
+      {:else if modal === "import"}<div class="confirmation">
+          <h3>{pendingEntries.length} records ready to import</h3>
+          <p>
+            The records passed the implemented field checks. They will be
+            appended to this filing. Importing the same file again creates
+            duplicates.
+          </p>
+          <p class="subtle">
+            Existing records: {records.length} → after import: {records.length +
+              pendingEntries.length}
+          </p>
+        </div>
+      {/if}
+    </div>
+    <div class="taxmate-modal-footer">
+      <Button
+        variant="secondary"
+        class="taxmate-modal-action taxmate-modal-cancel"
+        type="button"
+        disabled={busy}
+        onclick={closeModal}
+      >
+        Cancel
+      </Button>
+      <Button
+        variant={modal === "delete" ? "danger" : "primary"}
+        class="taxmate-modal-action"
+        type="submit"
+        disabled={busy || (modal === "official-return" && (
+          (prefillReturn && !!officialPeriod?.missing.length && !inactiveReturnMonths) ||
+          (prefillReturn && filing?.form === "1601FQ" && !noReturnTreaty)
+        ))}
+      >
+        {busy
+          ? "Saving…"
+          : modal === 'archive-filing' ? 'Archive filing'
+          : modal === "delete"
+            ? "Delete permanently"
+            : modal === "import"
+              ? "Import records"
+                : modal === "official-return"
+                  ? "Save return PDF"
+                : "Save"}
+      </Button>
+    </div>
+  </form>
+</dialog>
+{/if}
+
+</div></Page>
+{/if}
+
+{#snippet editorFields()}
+      {#if editor === "filing"}
+        {@const period = formFor(filingDraft).period}
+        {@const endMonth = Math.ceil(filingDraft.month / 3) * 3}
+        <fieldset class="alpha-editor-group">
+          <legend>Filing details</legend>
+          <div class="alpha-filing-details">
+            {#if !activeProfile}
+              <Select
+                label="Withholding agent"
+                options={filingAgentOptions}
+                bind:value={filingDraft.profileId}
+                disabled={busy}
+                wrapLabels
               />
-            </label>{:else}<label>
-              Last name<input required bind:value={profileDraft.lastName} />
-            </label><label>
-              First name<input required bind:value={profileDraft.firstName} />
-            </label><label>
-              Middle name<input bind:value={profileDraft.middleName} />
-            </label>{/if}<label>
-            TIN<input
-              required
-              inputmode="numeric"
-              maxlength="11"
-              bind:value={profileDraft.tin}
-              readonly={!!profileDraft.id}
-              placeholder="123456789"
-            />
-          </label><label>
-            Branch code<input
-              required
-              inputmode="numeric"
-              maxlength="5"
-              bind:value={profileDraft.branch}
-              readonly={!!profileDraft.id}
-            />
-          </label><label>
-            RDO code<input
-              required
-              inputmode="numeric"
-              maxlength="3"
-              bind:value={profileDraft.rdo}
-              placeholder="000"
-              list="district-codes"
-            />
-            <datalist id="district-codes">
-              {#each districtCodes as [code, name]}<option value={code} label={name}></option>{/each}
-            </datalist>
-          </label><label>
-            Telephone<input maxlength="30" bind:value={profileDraft.phone} />
-          </label><label class="span-two">
-            Registered address<textarea
-              rows="2"
-              maxlength="300"
-              bind:value={profileDraft.address}></textarea>
-          </label><label class="span-two">
-            Authorized representative / signatory<input
-              maxlength="120"
-              bind:value={profileDraft.signatory}
-            />
-          </label>
-        </div>
-      {:else if modal === "filing"}
-        <div class="form-fields">
-          <label class="span-two">
-            Withholding agent<select bind:value={filingDraft.profileId}>
-              {#each data.profiles as p}<option value={p.id}>
-                  {formatRecordLabel(p.name)}
-                </option>{/each}
-            </select>
-          </label><label class="span-two">
-            Form<select
+            {/if}
+            <Select
+              label="Form"
+              options={filingFormOptions}
               bind:value={filingDraft.form}
-              onchange={() => (filingDraft.month = 12)}
-            >
-              {#each forms as f}<option value={f.id}>
-                  {f.id} · {f.title}
-                </option>{/each}
-            </select>
-          </label>{#if filingDraft.form === "SAWT"}<label class="span-two">
-              Return form<select bind:value={filingDraft.sawtReturn} required>
-                <option value={undefined} disabled>Select return form</option>
-                {#each sawtReturns as code}<option value={code}>
-                    {code}
-                  </option>{/each}
-              </select>
-            </label>{/if}<label>
-            Year<input
-              type="number"
-              min="1900"
-              max="2100"
-              required
-              bind:value={filingDraft.year}
+              onchange={() => {
+                filingDraft.month = 12;
+                if (modalError === requiredSawtReturn) modalError = "";
+              }}
+              disabled={busy}
+              wrapLabels
             />
-          </label>
-          {#if formFor(filingDraft).period === "quarter"}
-            {@const endMonth = Math.ceil(filingDraft.month / 3) * 3}
-            <label>
-              Quarter
-              <select
-                value={endMonth}
-                onchange={(event) =>
-                  (filingDraft.month = Number(event.currentTarget.value))}
-              >
-                {#each [3, 6, 9, 12] as month}<option value={month}>
-                    Q{month / 3}
-                  </option>{/each}
-              </select>
-            </label>
-            <label>
-              Return month
-              <select bind:value={filingDraft.month}>
-                {#each [endMonth - 2, endMonth - 1, endMonth] as month}<option
-                    value={month}
-                  >
-                    {new Date(2026, month - 1, 1).toLocaleString("en", {
-                      month: "long",
-                    })}
-                  </option>{/each}
-              </select>
-            </label>
-          {:else if formFor(filingDraft).period === "month"}
-            <label>
-              Month
-              <select bind:value={filingDraft.month}>
-                {#each Array.from({ length: 12 }, (_, index) => index + 1) as month}<option
-                    value={month}
-                  >
-                    {new Date(2026, month - 1, 1).toLocaleString("en", {
-                      month: "long",
-                    })}
-                  </option>{/each}
-              </select>
-            </label>
-          {/if}
-          <label class="checkbox-label span-two">
-            <input type="checkbox" bind:checked={filingDraft.amended} />Amended
-            return
-          </label>
-        </div>
-      {:else if modal === "entry" && filing && form}
+            {#if filingDraft.form === "SAWT"}
+              <Select
+                label="Return form"
+                placeholder="Select return form"
+                options={sawtReturnOptions}
+                value={filingDraft.sawtReturn ?? ""}
+                onchange={code => {
+                  filingDraft.sawtReturn = sawtReturns.find(option => option === code);
+                  if (modalError === requiredSawtReturn) modalError = "";
+                }}
+                invalid={modalError === requiredSawtReturn}
+                disabled={busy}
+                required
+              />
+            {/if}
+          </div>
+        </fieldset>
+        <fieldset class="alpha-editor-group">
+          <legend>Reporting period</legend>
+          <div class="alpha-filing-period">
+            <Input
+              label="Year"
+              type="number"
+              inputmode="numeric"
+              min={1900}
+              max={2100}
+              value={Number.isNaN(filingDraft.year) ? "" : String(filingDraft.year)}
+              oninput={event => (filingDraft.year = event.currentTarget.valueAsNumber)}
+              disabled={busy}
+              required
+            />
+            {#if period === "quarter"}
+              <Select
+                label="Quarter"
+                options={quarterOptions}
+                value={String(endMonth)}
+                onchange={value => (filingDraft.month = Number(value))}
+                disabled={busy}
+              />
+            {/if}
+            {#if period === "quarter" || period === "month"}
+              <Select
+                label={period === "quarter" ? "Return month" : "Month"}
+                options={period === "quarter" ? monthOptions.slice(endMonth - 3, endMonth) : monthOptions}
+                value={String(filingDraft.month)}
+                onchange={value => (filingDraft.month = Number(value))}
+                disabled={busy}
+              />
+            {/if}
+          </div>
+          <CheckboxInput label="Amended return" bind:checked={filingDraft.amended} disabled={busy} />
+        </fieldset>
+      {:else if editor === "entry" && filing && form}
         <div class="form-fields">
           <label class="span-two">
             Schedule<select bind:value={entryDraft.schedule}>
-              {#each form.schedules as s}<option value={s.id}>
+              {#each form.schedules as s (s.id)}<option value={s.id}>
                   {s.id} · {s.title}
                 </option>{/each}
             </select>
@@ -1623,7 +1437,7 @@
             Fill from TIN library<select onchange={useRecipient}>
               <option value="">
                 Choose a saved recipient…
-              </option>{#each data.recipients as r}<option value={r.id}>
+              </option>{#each data.recipients as r (r.id)}<option value={r.id}>
                   {formatRecordLabel(displayName(r.values))} · {r.values.tin}
                 </option>{/each}
             </select>
@@ -1639,12 +1453,12 @@
         {/if}
         {#snippet sectionFields(section: EntrySection)}
           {#if section.description}<p class="entry-section-description">{section.description}</p>{/if}
-          {#each section.groups as group}
+          {#each section.groups as group (group.fields[0]?.key)}
             <div class="entry-field-group">
               {#if group.title}<h4>{group.title}</h4>{/if}
               <div class="form-fields">
-              {#each group.fields as field}
-                <label class:span-two={field.key === "registered_name"}>
+              {#each group.fields as field (field.key)}
+                <label class={{ 'span-two': field.key === "registered_name" }}>
                   {group.title && field.label.startsWith(`${group.title} · `)
                     ? field.label.slice(group.title.length + 3)
                     : field.label}
@@ -1676,8 +1490,7 @@
           {@const collapsibleCompensation = filing.form === "1604C" && ["non-taxable", "taxable", "other-items"].includes(section.id)}
           {#if section.collapsed || collapsibleCompensation}
             <details
-              class:entry-additional={!collapsibleCompensation}
-              class:entry-compensation={collapsibleCompensation}
+              class={collapsibleCompensation ? 'entry-compensation' : 'entry-additional'}
               aria-labelledby={`entry-section-${section.id}`}
               open={collapsibleCompensation ? section.id === "non-taxable" : section.groups.some((group) => group.fields.some((field) => {
               const value = entryDraft.values[field.key];
@@ -1702,7 +1515,7 @@
         {/each}
         {#if fields.some((field) => field.key === "atc_code")}
           <datalist id="tax-codes">
-            {#each atcCodes as [code, description]}<option value={code} label={description}></option>{/each}
+            {#each atcCodes as [code, description] (code)}<option value={code} label={description}></option>{/each}
           </datalist>
         {/if}
         {#if !(filing.form === "1604F" && entryDraft.schedule === "D6") && fields.some((f) => f.key === "tax_rate") && fields.some((f) => f.key === "actual_amt_wthld")}<div
@@ -1722,108 +1535,48 @@
               </button>
             </div>
           </div>{/if}
-      {:else if modal === "recipient"}<div class="form-fields">
-          {#each recipientFields as field}<label
-              class:span-two={field.key === "registered_name"}
-            >
-              {field.label}<input
-                maxlength={field.maxLength}
-                bind:value={entryValues[field.key]}
-              />
-            </label>{/each}
-        </div>
-        <h3 class="form-section">Certificate details</h3>
-        <div class="form-fields">
-          <label class="span-two">Registered address<input maxlength="120" bind:value={entryValues.certificate_address} /></label>
-          <label>Date of birth<input type="date" bind:value={entryValues.certificate_birth_date} /></label>
-        </div>
-        <p class="subtle">
-          Editing the library does not change records already saved in filings.
-        </p>
-      {:else if modal === "delete"}<div class="confirmation">
-          <div class="empty-icon danger-text"><TrashBin size={27} /></div>
-          <h3>
-            Delete this {deleteType === "profile"
-              ? "withholding agent"
-              : deleteType}?
-          </h3>
-          <p>
-            {deleteType === "profile"
-              ? "This also removes all of the agent’s filings and their records."
-              : deleteType === "filing"
-                ? "This also removes every record in this filing."
-                : "This removes the selected item from this workspace."} This cannot
-            be undone.
-          </p>
-        </div>
-      {:else if modal === "import"}<div class="confirmation">
-          <div class="empty-icon"><Upload size={27} /></div>
-          <h3>{pendingEntries.length} records ready to import</h3>
-          <p>
-            The records passed the implemented field checks. They will be
-            appended to this filing. Importing the same file again creates
-            duplicates.
-          </p>
-          <p class="subtle">
-            Existing records: {records.length} → after import: {records.length +
-              pendingEntries.length}
-          </p>
-        </div>
-      {:else if modal === "directory" && pendingDirectory}
-        <div class="confirmation">
-          <div class="empty-icon"><Upload size={27} /></div>
-          <h3>{pendingDirectory.items.length} {pendingDirectory.type} ready to import</h3>
-          <p>Existing TIN and branch combinations are skipped.</p>
-        </div>
-      {:else if modal === "restore" && pendingRestore}<div class="confirmation">
-          <div class="empty-icon"><FolderOpen size={27} /></div>
-          <h3>Replace this workspace?</h3>
-          <p>
-            This backup contains {pendingRestore.profiles.length} agents, {pendingRestore
-              .filings.length} filings, and {pendingRestore.entries.length} records.
-          </p>
-          <p>
-            Alphalist filings and records will be replaced. Shared taxpayer
-            profiles and TIN Library edits are kept. Export a backup first if
-            you need to keep the current filings.
-          </p>
-        </div>{/if}
-    </div>
-    <div class="taxmate-modal-footer">
-      <button
-        class="secondary taxmate-modal-action taxmate-modal-cancel"
-        type="button"
-        disabled={busy}
-        onclick={closeModal}
-      >
-        Cancel
-      </button><button
-        class:taxmate-destructive-action={modal === "delete" || modal === "restore"}
-        class="primary taxmate-modal-action"
-        disabled={busy || (modal === "official-return" && (
-          (prefillReturn && !!officialPeriod?.missing.length && !inactiveReturnMonths) ||
-          (prefillReturn && filing?.form === "1601FQ" && !noReturnTreaty)
-        ))}
-      >
-        {busy
-          ? "Saving…"
-          : modal === "delete"
-            ? "Delete permanently"
-            : modal === "import"
-              ? "Import records"
-              : modal === "directory"
-                ? "Import entries"
-              : modal === "restore"
-                ? "Replace workspace"
-                : modal === "official-return"
-                  ? "Save return PDF"
-                : modal === "filing"
-                  ? "Create filing"
-                  : "Save"}
-      </button>
-    </div>
-  </form>
-</dialog>
-{/if}
+      {/if}
+{/snippet}
 
-</div></Page>
+{#snippet filingActions(target: Filing)}
+  <Menu label="More filing actions" tooltip="More filing actions" align="right" triggerClass="alpha-menu-icon" panelClass="alpha-menu-panel">
+    {#snippet trigger()}<MenuDots size={18} aria-hidden="true" />{/snippet}
+    {#snippet content({ close })}
+      {#if !target.archived}
+        <MenuItem variant="ghost" size="compact" disabled={!canUseDat(target)}
+          onSelect={() => { close(); void action(() => importRecords("dat")); }}><Upload size={16} />Import DAT</MenuItem>
+        <MenuItem variant="ghost" size="compact" disabled={!canUseDat(target)} title="Import matching records from ALPHADTL.DBF"
+          onSelect={() => { close(); void action(() => importRecords("dbf")); }}><Upload size={16} />Import DBF</MenuItem>
+      {/if}
+      <MenuItem variant="ghost" size="compact" disabled={!canUseDat(target)}
+        onSelect={() => { close(); void action(checkDat); }}><ShieldCheck size={16} />Check DAT</MenuItem>
+      <MenuItem variant="ghost" size="compact" disabled={!records.length}
+        onSelect={() => { close(); void action(saveFilingReport); }}><Printer size={16} />Filing report</MenuItem>
+      {#if officialReturn}
+        <MenuItem variant="ghost" size="compact" onSelect={() => { close(); void openOfficialReturn(); }}><Printer size={16} />BIR return PDF</MenuItem>
+      {/if}
+      {#if supportsEmailDraft(target)}
+        <MenuItem variant="ghost" size="compact" title="Choose a DAT that has passed the BIR validator"
+          onSelect={() => { close(); void action(saveEmailDraft); }}><FileCheck size={16} />eSubmission draft</MenuItem>
+      {/if}
+      <div class="alpha-menu-separator" role="separator"></div>
+      <MenuItem variant="destructive-soft" size="compact" onSelect={() => { close(); confirmDelete("filing", target.id); }}>
+        <TrashBin size={16} />Delete filing
+      </MenuItem>
+    {/snippet}
+  </Menu>
+{/snippet}
+
+{#snippet recordFiles()}
+  <Menu label="Record files" align="right" triggerClass="alpha-menu-label" panelClass="alpha-menu-panel">
+    {#snippet trigger()}<FileCheck size={16} />Record files{/snippet}
+    {#snippet content({ close })}
+      {#if !filing?.archived}
+        <MenuItem variant="ghost" size="compact" onSelect={() => { close(); void action(() => importRecords("csv")); }}>Import CSV</MenuItem>
+        <MenuItem variant="ghost" size="compact" onSelect={() => { close(); void action(() => importRecords("worksheet")); }}>Import Excel</MenuItem>
+      {/if}
+      <MenuItem variant="ghost" size="compact" onSelect={() => { close(); void action(() => exportRecords("csv")); }}>{records.length ? "Export CSV" : "CSV template"}</MenuItem>
+      <MenuItem variant="ghost" size="compact" onSelect={() => { close(); void action(saveWorksheet); }}>{records.length ? "Export Excel" : "Excel template"}</MenuItem>
+    {/snippet}
+  </Menu>
+{/snippet}

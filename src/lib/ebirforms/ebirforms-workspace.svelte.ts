@@ -556,8 +556,8 @@ class EbirformsWorkspace {
 		this.statusMessage = 'Ready for a new taxpayer profile.';
 	}
 
-	async saveTaxpayerProfile(rawTin?: string, profileToSave = this.profile) {
-		if (Object.keys(validateTaxpayerProfile(profileToSave, rawTin, this.profiles)).length > 0) {
+	async saveTaxpayerProfile(rawTin?: string, profileToSave = this.profile, registeredTin?: string) {
+		if (Object.keys(validateTaxpayerProfile(profileToSave, rawTin, this.profiles, registeredTin)).length > 0) {
 			this.statusMessage = 'Profile not saved. Correct the highlighted details and try again.';
 			return false;
 		}

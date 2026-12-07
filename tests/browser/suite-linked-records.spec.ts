@@ -176,7 +176,8 @@ for (const width of [390, 1440]) {
 		await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
 		await page.screenshot({ path: info.outputPath('tin-library-dark.png'), fullPage: true });
 		await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-		await page.getByRole('button', { name: 'Edit SHARED COUNTERPARTY', exact: true }).click();
+		await page.getByRole('button', { name: 'More actions for SHARED COUNTERPARTY', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Edit SHARED COUNTERPARTY', exact: true }).click();
 		await page.getByLabel('Address line 1', { exact: true }).fill('LIBRARY ADDRESS');
 		await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('dialog')).not.toBeVisible();

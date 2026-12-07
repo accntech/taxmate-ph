@@ -12,6 +12,7 @@
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 	import { formatTinInput } from '$lib/profiles/profile';
+	import { alphaFilingHref, alphaFilingsHref } from '$lib/alphalist/routes';
 	import { vatListingHref, vatListingKind, vatListingsHref } from '$lib/vat-relief/routes';
 	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief.js';
 	import { settings } from '$lib/settings.svelte';
@@ -89,6 +90,24 @@
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	let crumbs: Crumb[] = $derived.by(() => {
 		if (onSettings) return [{ label: 'Settings' }];
+
+		if (pathname.startsWith('/alphalist/')) {
+			const directory = { label: 'Alphalist', href: '/alphalist' };
+			const { id, filingId, recordId } = page.params;
+			const screen = page.data.alphaScreen;
+			if (screen === 'profile-new') return [directory, { label: 'New taxpayer' }];
+			if (screen === 'profile-edit') return [directory, { label: 'Edit taxpayer' }];
+			const filings = { label: id ? 'Filings' : 'All filings', href: alphaFilingsHref(id) };
+			if (screen === 'filing-new') return [directory, filings, { label: 'Create filing' }];
+			if (filingId) {
+				if (screen === 'record-new' || screen === 'record-edit') {
+					return [directory, filings, { label: 'Filing', href: alphaFilingHref(filingId, id) },
+						{ label: recordId ? 'Edit record' : 'Add record' }];
+				}
+				return [directory, filings, { label: 'Filing' }];
+			}
+			return [directory, { label: filings.label }];
+		}
 
 		if (pathname.startsWith('/vat-relief/taxpayers/')) {
 			const directory = { label: 'VAT Relief', href: '/vat-relief' };

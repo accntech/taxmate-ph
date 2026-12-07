@@ -186,6 +186,16 @@ export const select = stylex.create({
     fontSize: "12.5px",
     color: "var(--fg-subtle)",
   },
+  groupedOptions: {
+    maxHeight: "min(28rem, calc(var(--available-height, 28rem) - 2px))",
+  },
+  groupLabel: {
+    paddingInline: "calc(var(--spacing) * 3)",
+    paddingBlock: "calc(var(--spacing) * 2) var(--spacing)",
+    fontSize: "var(--text-xs)",
+    fontWeight: 650,
+    color: "var(--fg-muted)",
+  },
   highlighted: {
     backgroundColor: "var(--bg-hover)",
   },

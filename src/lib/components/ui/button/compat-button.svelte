@@ -57,7 +57,7 @@
     {@render leading?.()}{@render children?.()}{@render trailing?.()}
   </a>
 {:else}
-  <BaseButton {...rest} {href} {type} {disabled} {size} {variant} class={className} {leading} {trailing}>
+  <BaseButton {...rest} {href} {type} disabled={href ? undefined : disabled} {size} {variant} class={className} {leading} {trailing}>
     {@render children?.()}
   </BaseButton>
 {/if}

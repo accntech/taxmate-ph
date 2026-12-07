@@ -42,16 +42,19 @@ test("an existing SAWT filing accepts a return code and imports and re-exports i
       }),
     );
   });
-  await page.goto("/alphalist");
-  await page.getByRole("button", { name: /SAWT SAWT.*TEST COMPANY/ }).click();
-  const importButton = page.getByRole("button", {
+  await page.goto("/alphalist/filings/existing-sawt");
+  const actions = page.getByRole("button", { name: "More filing actions" });
+  await actions.click();
+  const importButton = page.getByRole("menuitem", {
     name: "Import DAT",
     exact: true,
   });
   await expect(importButton).toBeDisabled();
+  await page.keyboard.press("Escape");
   await page
     .getByRole("combobox", { name: "Return form" })
     .selectOption("2551Q");
+  await actions.click();
   await expect(importButton).toBeEnabled();
   const fixture = [
     'HSAWT,H2551Q,999001111,0004,"TEST COMPANY","","","",03/2026,039',
@@ -72,7 +75,7 @@ test("an existing SAWT filing accepts a return code and imports and re-exports i
     .getByRole("button", { name: "Import records", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "TEST SERVICES", exact: true }),
+    page.getByRole("link", { name: "TEST SERVICES", exact: true }),
   ).toBeVisible();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export DAT", exact: true }).click();

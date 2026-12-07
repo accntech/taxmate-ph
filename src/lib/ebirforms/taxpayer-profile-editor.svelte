@@ -7,7 +7,7 @@
 	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { Button, ButtonLink, Card, Combobox, DateInput, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '$lib/components/ui';
-	import { formatTinInput, individualTaxpayerTypeOptions, parseTinInput, validateTaxpayerProfile } from '$lib/profiles/profile';
+	import { formatTinInput, individualTaxpayerTypeOptions, normalizeTinParts, parseTinInput, validateTaxpayerProfile } from '$lib/profiles/profile';
 	import { psocOptions } from '$lib/profiles/psoc';
 	import { psicOptionsForCode } from '$lib/profiles/psic';
 	import type { CivilStatus, TaxpayerProfile, TaxpayerSize, TaxpayerSpouse } from '$lib/profiles/profile';
@@ -16,6 +16,7 @@
 		profileId,
 		fromTinLibrary = false,
 		vatRelief = false,
+		alphalist = false,
 		fallbackProfile,
 		additionalFields,
 		validateAdditional,
@@ -24,13 +25,15 @@
 		profileId?: string;
 		fromTinLibrary?: boolean;
 		vatRelief?: boolean;
+		alphalist?: boolean;
 		fallbackProfile?: TaxpayerProfile;
 		additionalFields?: Snippet;
 		validateAdditional?: (profile: TaxpayerProfile) => string | undefined;
 		onSaved?: (id: string) => Promise<void>;
 	} = $props();
-	const correctionReturnTo = $derived(!vatRelief && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
-	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
+	const appName = $derived(alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms');
+	const correctionReturnTo = $derived(!vatRelief && !alphalist && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
+	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : alphalist ? '/alphalist' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
 	let ready = $state(false);
 	let notFound = $state(false);
 	const categoryOptions = [
@@ -60,6 +63,9 @@
 	let tinInput = $state(formatTinInput(workspace.profile));
 	let isIndividual = $derived(workspace.profile.taxpayerClassification === 'I');
 	let savedProfile = $derived(workspace.profiles.find((profile) => profile.id === profileId));
+	// Historical Alphalist registrations were saved before checksum validation.
+	const alphalistRegistration = $derived(alphalist && profileId ? savedProfile ?? fallbackProfile : undefined);
+	const registeredTin = $derived(alphalistRegistration ? normalizeTinParts(alphalistRegistration) : undefined);
 	let taxpayerTypeOptions = $derived(individualTaxpayerTypeOptions.filter(
 		(option) => !('legacy' in option) || option.value === savedProfile?.taxpayerType
 	));
@@ -68,7 +74,7 @@
 		spouse: savedProfile?.spouse
 	});
 	let validationErrors = $derived(
-		validationAttempted ? validateTaxpayerProfile(profileToSave, tinInput, workspace.profiles) : {}
+		validationAttempted ? validateTaxpayerProfile(profileToSave, tinInput, workspace.profiles, registeredTin) : {}
 	);
 	let activeProfileRoute = $derived(
 		workspace.selectedProfileId ? `${buildTaxpayerRoute(workspace.selectedProfileId)}/forms` : ''
@@ -106,6 +112,7 @@
 				else if (fallbackProfile) {
 					workspace.startNewTaxpayerProfile();
 					workspace.profile = { ...fallbackProfile };
+					workspace.statusMessage = 'Taxpayer profile loaded.';
 					notFound = false;
 				}
 			} else {
@@ -158,11 +165,11 @@
 		isSavingProfile = true;
 		let saved = false;
 		try {
-			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave);
+			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave, registeredTin);
 			if (saved) await onSaved?.(workspace.profile.id);
 		} catch (error) {
 			saved = false;
-			workspace.statusMessage = `Profile saved. Could not save VAT Relief settings: ${error instanceof Error ? error.message : String(error)}`;
+			workspace.statusMessage = `Profile saved. Could not save ${appName} settings: ${error instanceof Error ? error.message : String(error)}`;
 		} finally {
 			isSavingProfile = false;
 		}
@@ -171,7 +178,7 @@
 </script>
 
 <svelte:head>
-	<title>{profileId ? 'Edit taxpayer' : 'New taxpayer'} | {vatRelief ? 'VAT Relief' : 'eBIRForms'}</title>
+	<title>{profileId ? 'Edit taxpayer' : 'New taxpayer'} | {appName}</title>
 </svelte:head>
 
 <Page size="md">
@@ -207,7 +214,7 @@
 			}}>
 			<header class="editor-heading">
 				<h1>{profileId ? 'Edit taxpayer' : 'New taxpayer'}</h1>
-				{#if profileId && activeProfileRoute && !correctionReturnTo && !vatRelief}
+				{#if profileId && activeProfileRoute && !correctionReturnTo && !vatRelief && !alphalist}
 					<ButtonLink href={isSavingProfile ? undefined : activeProfileRoute} aria-disabled={isSavingProfile || undefined} variant="ghost" size="sm">
 						Open forms
 					</ButtonLink>
@@ -230,6 +237,7 @@
 						<div class="full-width">
 							<Input
 								label="Taxpayer name"
+								help={alphalist && isIndividual ? 'Enter last name, first name, and optional middle name, separated by commas.' : undefined}
 								required
 								error={validationErrors.taxpayerName}
 								bind:value={workspace.profile.taxpayerName} />
@@ -242,7 +250,7 @@
 							<TinInput
 								label="TIN and branch code"
 								required
-								readonly={vatRelief && !!profileId}
+								readonly={(vatRelief || alphalist) && !!profileId}
 								error={validationErrors.tin}
 								inputmode="numeric"
 								placeholder="000-000-000-00000"
@@ -457,7 +465,7 @@
 				{/if}
 				{#if additionalFields}
 					<fieldset>
-						<legend>VAT Relief</legend>
+						<legend>{appName}</legend>
 						<div class="field-grid">
 							{@render additionalFields()}
 						</div>

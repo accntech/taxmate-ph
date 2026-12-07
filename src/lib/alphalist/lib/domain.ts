@@ -59,6 +59,7 @@ const filingSchema = z
     year: z.number().int().min(1900).max(2100),
     month: z.number().int().min(1).max(12),
     amended: z.boolean(),
+    archived: z.boolean().optional(),
     sawtReturn: z.enum(sawtReturns).optional(),
   })
   .strict();

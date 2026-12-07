@@ -104,3 +104,76 @@ for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
 		await expect(dialog).not.toBeVisible();
 	});
 }
+
+for (const path of ['/vat-relief', '/alphalist']) {
+	test(`taxpayer actions fit their column in ${path}`, async ({ page }, testInfo) => {
+		await page.setViewportSize({ width: 1440, height: 800 });
+		await page.addInitScript(({ id, path }) => {
+			if (sessionStorage.getItem('taxpayer-actions-seeded')) return;
+			sessionStorage.setItem('taxpayer-actions-seeded', '1');
+			localStorage.setItem('taxmate-ph-theme', 'light');
+			localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([{
+				id, tin1: '001', tin2: '234', tin3: '563', branchCode: '0008',
+				taxpayerName: 'Example Services Corporation', taxpayerClassification: 'N',
+				rdoCode: '040', address: '123 Example Street', address2: 'Example City',
+				zipCode: '0123', contactNumber: '', email: 'example@example.com', category: 'P'
+			}]));
+			if (path === '/alphalist') {
+				localStorage.setItem('taxmate.alphalist.v1', JSON.stringify({
+					version: 1,
+					profiles: [{ id, name: 'Example Services Corporation', tin: '001234563', branch: '0008',
+						rdo: '040', classification: 'N', address: '123 Example Street', signatory: '',
+						phone: '', firstName: '', lastName: '', middleName: '' }],
+					filings: [{ id: 'retained-filing', profileId: id, form: '1601EQ', year: 2026, month: 3, amended: false }],
+					entries: [], recipients: []
+				}));
+			}
+		}, { id: taxpayerId, path });
+		await page.goto(path);
+		const actions = page.getByRole('button', { name: 'More actions for Example Services Corporation', exact: true });
+		await expect(actions).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('columnheader', { name: 'Actions', exact: true })).toHaveText('');
+		await expect(actions.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
+		await expect(actions.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', '5.625px');
+		await actions.click();
+		const menu = page.getByRole('menu', { name: 'More actions for Example Services Corporation', exact: true });
+		await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'Archive', 'Delete']);
+		const taxpayerLink = page.getByRole('link', { name: 'Example Services Corporation', exact: true });
+		const open = menu.getByRole('menuitem', { name: 'Open', exact: true });
+		await expect(open).toHaveAttribute('href', (await taxpayerLink.getAttribute('href'))!);
+		await page.screenshot({ path: testInfo.outputPath(`${path.slice(1)}-taxpayer-actions.png`), animations: 'disabled' });
+		await menu.getByRole('menuitem', { name: /^Edit profile for Example Services Corporation/ }).click();
+		await expect(page).toHaveURL(new RegExp(`${path}/taxpayers/[^/]+/edit$`));
+		if (path === '/alphalist') {
+			await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+			await actions.click();
+			await menu.getByRole('menuitem', { name: 'Archive', exact: true }).click();
+			await expect(actions).toHaveCount(0);
+			const undo = page.getByRole('button', { name: 'Undo archive', exact: true });
+			await undo.click();
+			await actions.click();
+			await menu.getByRole('menuitem', { name: 'Archive', exact: true }).click();
+			await expect(undo).toBeVisible();
+			await page.getByRole('button', { name: 'Clear Status filter', exact: true }).click();
+			await actions.click();
+			await menu.getByRole('menuitem', { name: 'Restore', exact: true }).click();
+			await expect(page.getByRole('status').filter({ hasText: 'Example Services Corporation restored.' })).toBeVisible();
+			await actions.click();
+			await menu.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+			const confirm = page.getByRole('dialog', { name: 'Delete taxpayer?', exact: true });
+			await expect(confirm).toContainText('Saved returns and filings will be kept.');
+			await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+			await expect(page.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+			await actions.click();
+			await menu.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+			await confirm.getByRole('button', { name: 'Delete taxpayer', exact: true }).click();
+			await expect(page.getByRole('cell', { name: 'Historical', exact: true })).toBeVisible();
+			await page.reload();
+			await expect(page.getByRole('cell', { name: 'Historical', exact: true })).toBeVisible();
+			await actions.click();
+			await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit']);
+			await open.click();
+			await expect(page.getByRole('link', { name: /^1601EQ/ })).toHaveAttribute('href', /retained-filing$/);
+		}
+	});
+}

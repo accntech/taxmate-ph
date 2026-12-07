@@ -6,8 +6,9 @@
 	import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
 	import { styles } from './taxpayer-directory.styles';
 
-	let { taxpayer = $bindable(), onDeleted }: {
+	let { taxpayer = $bindable(), keepFilings = false, onDeleted }: {
 		taxpayer: { id: string; name: string } | undefined;
+		keepFilings?: boolean;
 		onDeleted?: (id: string) => void;
 	} = $props();
 	let deleting = $state(false);
@@ -46,7 +47,7 @@
 	open={!!taxpayer}
 	onOpenChange={open => { if (!open) dismiss(); }}
 	title="Delete taxpayer?"
-	description={`Delete the saved profile for ${taxpayer?.name || 'this taxpayer'}? This cannot be undone. Saved returns will be kept.`}
+	description={`Delete the saved profile for ${taxpayer?.name || 'this taxpayer'}? This cannot be undone. Saved returns${keepFilings ? ' and filings' : ''} will be kept.`}
 	closedByBackdrop={!deleting}
 	closedByEscape={!deleting}
 >

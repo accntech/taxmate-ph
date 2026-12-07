@@ -12,9 +12,4 @@ export type {
   SelectOptionLike,
 } from "./helpers";
 
-export type SelectOption<TValue extends string = string> = {
-  value: TValue;
-  label: string;
-  description?: string;
-  disabled?: boolean;
-};
+export type { SelectOption } from "./select-base.svelte";

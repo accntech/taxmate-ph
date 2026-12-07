@@ -6,7 +6,7 @@
 	import Label from '../label/label.svelte';
 	import FieldErrors from '../field-errors/field-errors.svelte';
 
-	type SelectOption<TValue extends string> = { value: TValue; label: string; meta?: string };
+	type SelectOption<TValue extends string> = { value: TValue; label: string; meta?: string; group?: string };
 	let {
 		id,
 		value = $bindable<T>(),

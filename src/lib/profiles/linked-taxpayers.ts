@@ -34,6 +34,16 @@ export function alphaProfile(p: TaxpayerProfile, previous?: Profile): Profile {
 	};
 }
 
+export function alphaTaxpayerProfile(p: Profile): TaxpayerProfile {
+	const name = p.classification === 'I' && p.lastName && p.firstName
+		? [p.lastName, p.firstName, p.middleName].filter(Boolean).join(', ')
+		: p.name;
+	return {
+		...blank(p.tin, p.branch), taxpayerName: name, taxpayerClassification: p.classification,
+		rdoCode: p.rdo, address: p.address, contactNumber: p.phone
+	};
+}
+
 export function reliefOwner(p: TaxpayerProfile, previous?: ReliefOwner): ReliefOwner {
 	const individual = p.taxpayerClassification === 'I';
 	const names = p.taxpayerName.split(',').map(part => part.trim());

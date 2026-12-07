@@ -106,7 +106,8 @@ export function taxpayerEmailError(value: string, required = false): string {
 export function validateTaxpayerProfile(
 	profile: TaxpayerProfileInput & { id?: string },
 	rawTin?: string,
-	profiles: readonly TaxpayerProfile[] = []
+	profiles: readonly TaxpayerProfile[] = [],
+	registeredTin?: string
 ): ProfileValidationErrors {
 	const errors: ProfileValidationErrors = {};
 	if (!profile.taxpayerName.trim()) {
@@ -121,7 +122,8 @@ export function validateTaxpayerProfile(
 		errors.tin = 'Enter 9 TIN digits and a 3- to 5-digit branch code.';
 	} else if (profile.tin1 + profile.tin2 + profile.tin3 === '000000000') {
 		errors.tin = 'TIN cannot be all zeros.';
-	} else if (!hasValidLegacyTinChecksum(profile.tin1 + profile.tin2 + profile.tin3)) {
+	} else if (normalizeTinParts(profile) !== registeredTin &&
+		!hasValidLegacyTinChecksum(profile.tin1 + profile.tin2 + profile.tin3)) {
 		errors.tin = 'Check the nine-digit TIN. Its check digit is invalid.';
 	} else {
 		const id = normalizeTinParts(profile);
