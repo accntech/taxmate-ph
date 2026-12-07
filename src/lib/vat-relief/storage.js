@@ -6,13 +6,21 @@ import { readFile, stat, writeFile } from '@tauri-apps/plugin-fs';
 import { cleanOwner, decodeText, freshWorkspace, parseBackup } from './relief.js';
 
 import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
+import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { linkRelief } from '$lib/profiles/linked-taxpayers';
 const fileLimit = 32 * 1024 * 1024;
 export const desktop = isTauri();
 
 export async function loadWorkspace() {
+  const { workspace } = await loadWorkspaceWithProfiles();
+  return workspace;
+}
+
+export async function loadWorkspaceWithProfiles() {
   const data = await readSuiteWorkspace('vat-relief');
-  return linkRelief(data ? parseBackup(JSON.stringify(data)) : freshWorkspace());
+  const workspace = data ? parseBackup(JSON.stringify(data)) : freshWorkspace();
+  const profiles = await createProfileStoreClient().load();
+  return { workspace: await linkRelief(workspace, profiles), profiles };
 }
 
 export async function saveWorkspace(workspace) {

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { seedWorkspace } from './fixtures';
 import { findPdfText, inspectPdf } from './helpers/pdf-inspection';
 
 const profile = {
@@ -46,6 +47,48 @@ async function fillEntryDate(date: Locator, iso: string) {
 	await dayField.blur();
 }
 
+
+for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, theme: 'dark' }]) {
+	test(`switching from eBIRForms keeps the table visible until VAT Relief is ready at ${width}px in ${theme} mode`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 840 });
+		await seedWorkspace(page, theme, 'loaded', {}, undefined, { uiAgent: true });
+		await page.goto('/ebirforms/taxpayers');
+		const taxpayer = page.getByRole('link', { name: 'Example Services Corporation', exact: true });
+		await expect(taxpayer).toBeVisible({ timeout: 15_000 });
+		await page.evaluate(() => {
+			const native = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = native.invoke;
+			native.invoke = async (command: string, ...args: unknown[]) => {
+				if (command !== 'relief_load_workspace') return invoke(command, ...args);
+				await new Promise<void>(resolve => Reflect.set(window, 'releaseVatDirectory', resolve));
+				return null;
+			};
+		});
+
+		if (width === 390) await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+		await page.locator('a[href="/vat-relief"]').press('Enter');
+		await page.waitForFunction(() => typeof Reflect.get(window, 'releaseVatDirectory') === 'function');
+		expect(new URL(page.url()).pathname).toBe('/ebirforms/taxpayers');
+		await expect(taxpayer).toBeVisible();
+		await page.evaluate(() => Reflect.get(window, 'releaseVatDirectory')());
+
+		await expect(page).toHaveURL('/vat-relief');
+		await expect(page.getByRole('heading', { name: 'VAT Relief', exact: true })).toBeVisible();
+		await expect(taxpayer).toHaveAttribute('href', /\/vat-relief\/taxpayers\/.*\/listings$/);
+	});
+}
+
+test('VAT Relief retries a failed directory load', async ({ page }) => {
+	await page.addInitScript(profile => {
+		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([profile]));
+		localStorage.setItem('taxmate.vat-relief.v1', 'invalid JSON');
+	}, profile);
+	await page.goto('/vat-relief');
+	await expect(page.getByRole('heading', { name: 'Could not load taxpayers' })).toBeVisible();
+	await page.evaluate(() => localStorage.removeItem('taxmate.vat-relief.v1'));
+	await page.getByRole('button', { name: 'Retry', exact: true }).click();
+	await expect(page.getByRole('link', { name: profile.taxpayerName, exact: true })).toBeVisible();
+});
 
 test('VAT Relief offers taxpayer setup from an empty workspace', async ({ page }) => {
 	await page.goto('/vat-relief');
@@ -275,6 +318,15 @@ test('VAT taxpayer editor opens and saves a legacy profile with omitted contact 
 	await expect(editor.getByLabel('Contact number', { exact: true })).toHaveValue('', { timeout: 3000 });
 	await expect(editor.getByLabel('Email', { exact: true })).toHaveValue('');
 	await editor.getByLabel('Email', { exact: true }).fill('legacy@example.test');
+	await page.evaluate(() => {
+		const getItem = Storage.prototype.getItem;
+		Storage.prototype.getItem = function (key) {
+			if (key === 'taxmate.vat-relief.v1') Reflect.set(window, 'vatDirectoryPreloaded', true);
+			return getItem.call(this, key);
+		};
+	});
+	await page.getByRole('link', { name: 'Back to taxpayers', exact: true }).hover();
+	await page.waitForFunction(() => Reflect.get(window, 'vatDirectoryPreloaded') === true);
 	await editor.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page.getByRole('row').filter({ hasText: profile.taxpayerName })).toContainText('legacy@example.test');
 });

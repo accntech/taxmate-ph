@@ -1,5 +1,7 @@
 import { resolve } from '$app/paths';
 
+export const vatDirectoryData = 'taxmate:vat-relief-directory';
+
 const listingTypes = {
 	S: 'sales',
 	P: 'purchases',

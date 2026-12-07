@@ -102,9 +102,8 @@ export function alphaSnapshot(data: Workspace): Workspace {
 	return parseWorkspace(JSON.stringify({ ...data, profiles }));
 }
 
-export async function linkRelief(data: ReliefWorkspace): Promise<ReliefWorkspace> {
-	const client = createProfileStoreClient();
-	const profiles = await client.load();
+export async function linkRelief(data: ReliefWorkspace, profiles?: TaxpayerProfile[]): Promise<ReliefWorkspace> {
+	profiles ??= await createProfileStoreClient().load();
 	const mapping = new Map<string, string>();
 	for (const p of data.owners) {
 		const found = matchReliefTaxpayer(p, profiles);

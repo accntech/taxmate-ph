@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Button, ButtonLink, Card, Page, Select } from '$lib/components/ui';
   import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
   import { reliefOwner, reliefTaxpayerProfile, type ReliefOwner } from '$lib/profiles/linked-taxpayers';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
   import { cleanOwner, monthNames } from './relief.js';
+  import { vatDirectoryData } from './routes';
   import { loadWorkspace, saveWorkspace } from './storage.js';
 
   let { profileId }: { profileId?: string } = $props();
@@ -45,6 +47,11 @@
     savedStart = fiscalYearStart;
   }
 
+  async function afterProfileSave(id: string) {
+    await saveFiscalYearStart(id);
+    await invalidate(vatDirectoryData);
+  }
+
   function validateVatProfile(profile: TaxpayerProfile) {
     try {
       cleanOwner({ ...reliefOwner(profile), start: fiscalYearStart });
@@ -72,7 +79,7 @@
     vatRelief
     fallbackProfile={owner ? reliefTaxpayerProfile(owner) : undefined}
     validateAdditional={validateVatProfile}
-    onSaved={saveFiscalYearStart}
+    onSaved={afterProfileSave}
   >
     {#snippet additionalFields()}
       <Select label="Fiscal year starts" {options} bind:value={fiscalYearStart} />
