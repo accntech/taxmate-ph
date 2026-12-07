@@ -300,15 +300,16 @@ export function hasActivityAttachment(form: IncomeForm, values: Values): boolean
 }
 
 export function incomePaymentFieldIds(code: string): Set<string> {
-	if (code === '1701') return new Set();
 	const fields = importedFields[code as IncomeCode];
 	return new Set(fields.filter(field =>
+		(code === '1701' && field.section === 'Part III - Details of') ||
 		/^part\s+[ivx]+\s*-\s*details of payment$/i.test(field.section)
 	).map(field => field.id));
 }
 
 export function incomeOutputValues(form: IncomeForm, values: Values): Values {
-	const omitted = incomePaymentFieldIds(form.code);
+	// June 2013 drafts may still carry payment details for print and export.
+	const omitted = form.code === '1701' ? new Set<string>() : incomePaymentFieldIds(form.code);
 	const output = { ...values };
 	omitted.add('income:useSavedSpouse');
 	omitted.add(incomeProfileFieldList);

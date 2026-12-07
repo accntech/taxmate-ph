@@ -6,7 +6,6 @@ import { calculateJuneActivities, calculateRevisedActivities } from "./annual-ac
 import { calculateJuneConsolidation, calculateJuneReconciliation, calculateJuneSupplementalIncome } from "./annual-june-schedules";
 import { juneActivityFilerApplies, validateJuneActivities } from "./annual-june-activities";
 import { validateJuneAuditor } from "./annual-june-auditor";
-import { validateJune1701Payments } from "./annual-1701-payment";
 import { hasValidLegacyTinChecksum } from "$lib/profiles/legacy-tin-check";
 
 type Values = Record<string, string>;
@@ -997,7 +996,6 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
       errors[id("txtPg3Pt5I79LessPortion")] =
         "Deferred tax cannot exceed 50% of Item 26.";
     const payable = n("txtPg1Pt2I32TotalUponFiling");
-    Object.assign(errors, validateJune1701Payments(sourceValues, payable));
     if (payable < 0)
       require("rdoPg1Pt2Overpayment", "the overpayment disposition");
     const filing = legacy1701Filing;

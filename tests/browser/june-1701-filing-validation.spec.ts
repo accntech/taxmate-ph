@@ -25,35 +25,25 @@ const values = {
 };
 
 for (const width of [390, 1440]) {
-	test(`June 1701 reconciles positive Item 38–40 payments before presenting its once-only CPA notice at ${width}px`, async ({ page }) => {
+	test(`June 1701 hides saved payment details and presents its once-only CPA notice at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await seedWorkspace(page, 'light', 'loaded', profile, [{
 			id: 'june-1701-filing', taxpayerId, formCode: '1701', returnPeriod: '2017',
-			status: 'Draft', finalFlag: '0', updatedAt: 1, values
+			status: 'Draft', finalFlag: '0', updatedAt: 1, values: {
+				...values, 'frm1701:txtPg1Pt3I38CashAmount': '1',
+				'frm1701:txtPg1Pt3I39CheckMonth': '02/29/2017'
+			}
 		}]);
 		await page.goto(`${list}/1701?return=june-1701-filing`);
-		const cash = page.locator(field('txtPg1Pt3I38CashAmount'));
-		const check = page.locator(field('txtPg1Pt3I39CheckAmount'));
-		const other = page.locator(field('txtPg1Pt3I40OtherAmount'));
+		const payments = page.locator('input[id^="frm1701:txtPg1Pt3I"]');
 		const validate = page.getByRole('button', { name: 'Validate', exact: true });
 		const notice = page.getByRole('dialog', { name: 'CPA certificate required' });
-		await expect(cash).toBeVisible({ timeout: 20000 });
+		const payable = page.locator(field('txtPg1Pt2I32TotalUponFiling'));
+		await expect(payable).toBeVisible({ timeout: 20000 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		await cash.fill('1');
+		await expect(page.getByRole('heading', { name: /details of payment/i })).toHaveCount(0);
+		await expect(payments).toHaveCount(0);
 		await validate.click();
-		const mismatch = page.getByRole('button', { name: /payment.*(?:must equal|must match).*Item 32/i });
-		await expect(mismatch).toBeVisible();
-		await expect(notice).toHaveCount(0);
-		await mismatch.click();
-		await expect(cash).toBeFocused();
-
-		const payable = Number((await page.locator(field('txtPg1Pt2I32TotalUponFiling')).textContent())?.replace(/[^\d.]/g, ''));
-		expect(payable).toBeGreaterThan(100);
-		await cash.fill('16');
-		await check.fill('3');
-		await other.fill(String(payable - 19));
-		await validate.click();
-		await expect(mismatch).toHaveCount(0);
 		await expect(notice).toContainText(/150,000/);
 		await notice.getByRole('button', { name: 'OK', exact: true }).click();
 		await expect(page.locator(field('txtPg4Pt7I113ExternalTIN1'))).toBeFocused();
@@ -65,8 +55,14 @@ for (const width of [390, 1440]) {
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(list);
 		await openSavedReturn(page, /^Edit BIR Form 1701,/);
-		await expect(cash).toHaveValue('16');
-		await expect(check).toHaveValue('3');
+		await expect(payable).toBeVisible();
+		await expect(payments).toHaveCount(0);
+		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns
+			.find((record: { id: string }) => record.id === 'june-1701-filing').values);
+		expect(saved).toMatchObject({
+			'frm1701:txtPg1Pt3I38CashAmount': '1',
+			'frm1701:txtPg1Pt3I39CheckMonth': '02/29/2017'
+		});
 	});
 }
 
