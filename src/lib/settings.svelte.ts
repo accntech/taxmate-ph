@@ -15,6 +15,7 @@ export type Prefs = {
 	submissionMode: SubmissionMode;
 	birDispatcher: BirDispatcherConfig;
 	paperSize: PaperSize;
+	showPdfHeaderFooter: boolean;
 	uppercaseRecordText: boolean;
 	vatReliefRate: string;
 };
@@ -29,6 +30,7 @@ const defaultPrefs: Prefs = {
 	submissionMode: 'legacy_sftp',
 	birDispatcher: { ...defaultBirDispatcherConfig },
 	paperSize: 'long',
+	showPdfHeaderFooter: true,
 	uppercaseRecordText: true,
 	vatReliefRate: '12'
 };
@@ -107,6 +109,7 @@ class SettingsStore {
 					&& isBirClientVersion(birDispatcher.clientVersion);
 				this.prefs = {
 					...defaultPrefs, ...stored,
+					showPdfHeaderFooter: stored.showPdfHeaderFooter !== false,
 					uppercaseRecordText: stored.uppercaseRecordText !== false,
 					vatReliefRate: readVatReliefRate(stored.vatReliefRate),
 					submissionMode: stored.submissionMode === 'dry_run' ? 'dry_run' : 'legacy_sftp',

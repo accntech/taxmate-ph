@@ -1141,7 +1141,7 @@ for (const [code, count] of Object.entries(cases)) {
 				expect(firstPage).not.toContain(branchCode.padStart(5, '0'));
 			}
 			expect(pdfinfo).toMatch(new RegExp(`Pages:\\s+${count}\\b`));
-			await expect(print.locator('.withholding-page-footer')).toHaveText(Array(count).fill(/^\d{2}\/\d{2}\/\d{4}$/));
+			await expect(print.locator('.withholding-page-footer .pdf-report-source')).toHaveCount(count);
 			if (code === '1700') {
 				const [first, second, third, fourth] = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' }).split('\f');
 				const backgrounds = print.locator('.legacy-1700-print-background');
@@ -1175,7 +1175,7 @@ for (const [code, count] of Object.entries(cases)) {
 				const reportDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 				for (const [index, text] of [first, second, third, fourth].entries()) {
 					await expect(headers.nth(index)).toContainText(`Page ${index + 1} of 4`);
-					await expect(footers.nth(index)).toHaveText(reportDate);
+					await expect(footers.nth(index).locator('span').last()).toHaveText(reportDate);
 					expect(text).toContain('BIR Form No. 1700');
 					expect(text).toContain(`Page ${index + 1} of 4`);
 					expect(text).not.toContain('TaxMate PH');

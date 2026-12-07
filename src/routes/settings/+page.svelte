@@ -487,6 +487,17 @@
 	</span>
 {/snippet}
 
+{#snippet pdfHeaderFooterControl()}
+	<Switch
+		class="settings-switch"
+		aria-label="Show PDF header and footer"
+		checked={settings.prefs.showPdfHeaderFooter}
+		onCheckedChange={(checked) => settings.updatePrefs({ showPdfHeaderFooter: checked })}
+	>
+		{@render switchThumb()}
+	</Switch>
+{/snippet}
+
 {#snippet recordTextCaseControl()}
 	<Switch
 		class="settings-switch"
@@ -582,6 +593,7 @@
 	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
 		{@render sectionTitle('Defaults', 'Pre-filled values when you start new work.', Printer)}
 		{@render row('Paper size', 'Default page size for printouts and PDF exports.', paperControl)}
+		{@render row('Show PDF header and footer', 'Include the form number, page numbers, date, and temporary file path in exported PDFs.', pdfHeaderFooterControl)}
 		{@render row('VAT rate (%)', 'Used to calculate VAT Relief entries automatically.', vatRateControl, true)}
 	</Card>
 

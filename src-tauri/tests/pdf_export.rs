@@ -371,6 +371,39 @@ fn cancellation_before_render_does_not_start_renderer() {
     assert_eq!(error.message, "PDF export canceled.");
 }
 
+#[test]
+#[ignore = "requires EBIRFORMS_PDF_RENDERER and pdftotext"]
+fn chromium_renders_the_source_url_only_in_requested_footers() {
+    let root = tempfile::tempdir().unwrap();
+    let renderer = std::env::var("EBIRFORMS_PDF_RENDERER").unwrap();
+    let marker = "__EBIRFORMS_PRINT_SOURCE_URL__";
+    for show_footer in [true, false] {
+        let footer = if show_footer {
+            r#"<footer><span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span></footer>"#
+        } else {
+            ""
+        };
+        let destination = root.path().join("return.pdf");
+        let request: PdfExportRequest = serde_json::from_value(serde_json::json!({
+            "formCode": "0605", "paperSize": "letter", "suggestedFilename": "return.pdf",
+            "outputPath": destination,
+            "html": format!("<!doctype html><p>Literal form value {marker}</p>{footer}"),
+        }))
+        .unwrap();
+        render_pdf_export(request, &renderer, &Default::default()).unwrap();
+        let output = std::process::Command::new("pdftotext")
+            .arg(&destination)
+            .arg("-")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(text.contains("file:///"), show_footer, "{text}");
+        assert_eq!(text.contains("return.html"), show_footer, "{text}");
+        assert_eq!(text.matches(marker).count(), 1, "{text}");
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn successful_render_publishes_pdf_and_rejects_late_cancellation() {

@@ -10,7 +10,7 @@ import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-t
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
-import { buildPrintHtml, formatReportFormNumber } from './html';
+import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
 import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
@@ -338,7 +338,7 @@ function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): v
 	}
 }
 
-function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, centerBusinessTaxPages = false): void {
+function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, centerBusinessTaxPages: boolean, showHeaderFooter: boolean): void {
 	const margins = profile.margin.split(/\s+/).map(printLengthInPixels);
 	const width = printLengthInPixels(profile.width) - 2 * (margins[1] ?? margins[0]);
 	const height = printLengthInPixels(profile.height) - 2 * margins[0] - 0.5;
@@ -396,22 +396,27 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		frame.style.setProperty('--withholding-page-scale', String(Math.min(pageWidth / sourceWidth, heightScale, preferredScale)));
 		page.before(frame);
 		frame.append(page);
-		const header = document.createElement('div');
-		header.className = 'pdf-report-header withholding-page-header';
-		header.setAttribute('aria-hidden', 'true');
-		const formNumber = document.createElement('span');
-		formNumber.textContent = formatReportFormNumber(title);
-		const pageNumber = document.createElement('span');
-		pageNumber.textContent = `Page ${index + 1} of ${pages.length}`;
-		header.append(formNumber, pageNumber);
+		if (showHeaderFooter) {
+			const header = document.createElement('div');
+			header.className = 'pdf-report-header withholding-page-header';
+			header.setAttribute('aria-hidden', 'true');
+			const formNumber = document.createElement('span');
+			formNumber.textContent = formatReportFormNumber(title);
+			const pageNumber = document.createElement('span');
+			pageNumber.textContent = `Page ${index + 1} of ${pages.length}`;
+			header.append(formNumber, pageNumber);
 
-		const footer = document.createElement('div');
-		footer.className = 'pdf-report-footer withholding-page-footer';
-		footer.setAttribute('aria-hidden', 'true');
-		const date = document.createElement('span');
-		date.textContent = footerDate;
-		footer.append(date);
-		frame.append(header, footer);
+			const footer = document.createElement('div');
+			footer.className = 'pdf-report-footer withholding-page-footer';
+			footer.setAttribute('aria-hidden', 'true');
+			const source = document.createElement('span');
+			source.className = 'pdf-report-source';
+			source.textContent = PRINT_SOURCE_URL_PLACEHOLDER;
+			const date = document.createElement('span');
+			date.textContent = footerDate;
+			footer.append(source, date);
+			frame.append(header, footer);
+		}
 		// Layout zoom can change table row rounding and line wrapping. Fit the
 		// final mounted geometry, rather than assuming scaled source dimensions.
 		const packaged = page.classList.contains('packaged-print-page');
@@ -544,7 +549,16 @@ function fitIncomePrintedValues(surface: HTMLElement, fieldSelector = "[data-inc
 }
 
 /** Export a return through its source-specific printable layout. */
-export async function buildReturnReport(definition: FormDefinition, values: Record<string, string>, status: string, paperSize: PrintPaperSize, onProgress?: (completedSteps: number, stage: string) => void): Promise<string> {
+export async function buildReturnReport(
+	definition: FormDefinition,
+	values: Record<string, string>,
+	status: string,
+	paperSize: PrintPaperSize,
+	{ showHeaderFooter = true, onProgress }: {
+		showHeaderFooter?: boolean;
+		onProgress?: (completedSteps: number, stage: string) => void;
+	} = {}
+): Promise<string> {
 	const income = getIndividualIncomeForm(definition.code);
 	const corporate = getCorporateIncomeForm(definition.code);
 	const legacy1700 = income?.code === '1700';
@@ -649,7 +663,7 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			fitSourceFrames(surface);
 		}
 		const title = `BIR Form ${businessTax ? `${businessTaxFormNumber(businessTax.code)} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
-		fitPages(surface, profile, status, title, Boolean(businessTax));
+		fitPages(surface, profile, status, title, Boolean(businessTax), showHeaderFooter);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
 		if (income && !legacy1700) fitIncomePrintedValues(surface);
@@ -663,7 +677,8 @@ export async function buildReturnReport(definition: FormDefinition, values: Reco
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },
 			bodyHtml: `<div class="print-export-root${income || corporate || businessTax ? ' withholding-print' : ''}">${surface.innerHTML}</div>`,
 			styleHtml: `<style>${embedded.styles}${namedPage}</style>`,
-			assets: embedded.assets
+			assets: embedded.assets,
+			showChrome: showHeaderFooter
 		});
 	} finally {
 		try {

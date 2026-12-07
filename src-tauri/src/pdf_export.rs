@@ -334,6 +334,35 @@ impl<'de, R: tauri::Runtime> tauri::ipc::CommandArg<'de, R> for OptionalPdfProgr
     }
 }
 
+fn fill_print_source_url(html: String, input_url: &tauri::Url) -> String {
+    const FOOTER_SOURCE: &str =
+        r#"<span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span>"#;
+    if !html.contains(FOOTER_SOURCE) {
+        return html;
+    }
+
+    // File URLs already percent-encode angle brackets. Escape ampersands too
+    // so a directory name such as "&copy;" displays literally in HTML text.
+    let url_text = input_url.as_str().replace('&', "&amp;");
+    let source = format!(r#"<span class="pdf-report-source">{url_text}</span>"#);
+    html.replace(FOOTER_SOURCE, &source)
+}
+
+#[cfg(test)]
+#[test]
+fn print_source_url_escapes_the_path_and_preserves_literal_form_values() {
+    let input = tauri::Url::parse("file:///private/A&copy;/return.html").unwrap();
+    let value = "<p>__EBIRFORMS_PRINT_SOURCE_URL__</p>";
+    let source = r#"<span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span>"#;
+    let expected = r#"<span class="pdf-report-source">file:///private/A&amp;copy;/return.html</span>"#;
+
+    assert_eq!(fill_print_source_url(value.to_owned(), &input), value);
+    assert_eq!(
+        fill_print_source_url(format!("{value}{source}{source}"), &input),
+        format!("{value}{expected}{expected}")
+    );
+}
+
 pub fn render_pdf_export(
     request: PdfExportRequest,
     renderer: &str,
@@ -356,7 +385,7 @@ pub fn render_pdf_export_with_progress(
     let staged_pdf = directory.path().join("return.pdf");
     let input_url = tauri::Url::from_file_path(&input_path)
         .map_err(|_| PdfExportError::new("Could not convert export HTML path to a file URL."))?;
-    std::fs::write(&input_path, request.html)
+    std::fs::write(&input_path, fill_print_source_url(request.html, &input_url))
         .map_err(|error| PdfExportError::new(format!("Could not write export HTML: {error}")))?;
     {
         let state = job.0.lock().unwrap_or_else(|error| error.into_inner());

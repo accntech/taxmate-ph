@@ -32,7 +32,7 @@
 		busy = true;
 		const job = { id: crypto.randomUUID(), submitted: false, canceled: false };
 		pdfJob = job;
-		const paperSize = settings.prefs.paperSize;
+		const { paperSize, showPdfHeaderFooter } = settings.prefs;
 		try {
 			const suggestedFilename = buildPdfExportFilename({ tin: normalizeTinParts(getReturnTin(definition.code, values, profile)), formCode: definition.code,
 				period: getReturnPeriod(definition.code, values) });
@@ -44,8 +44,10 @@
 				if (pdfJob === job && !isCanceling && !job.canceled && progress.completedSteps >= pdfProgress.completedSteps) pdfProgress = progress;
 			};
 			const { buildReturnReport } = await import('$lib/printing/return-report');
-			const html = await buildReturnReport(definition, values, status, paperSize,
-				(completedSteps, stage) => updateProgress({ completedSteps, totalSteps: 7, stage }));
+			const html = await buildReturnReport(definition, values, status, paperSize, {
+				showHeaderFooter: showPdfHeaderFooter,
+				onProgress: (completedSteps, stage) => updateProgress({ completedSteps, totalSteps: 7, stage })
+			});
 			if (job.canceled) { toast.info('PDF export canceled.'); return; }
 			updateProgress({ completedSteps: 4, totalSteps: 7, stage: 'Starting PDF renderer' });
 			job.submitted = true;

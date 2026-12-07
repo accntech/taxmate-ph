@@ -132,7 +132,7 @@ describe('print HTML export', () => {
 		expect(html).toContain('background: #fff !important;')
 	})
 
-	test('adds a report header and a dated footer without the temporary source URL', () => {
+	test('adds a report header and a dated footer with a temporary source URL marker', () => {
 		const html = buildPrintHtml({
 			title: 'BIR Form 1601EQ',
 			profile: getPrintProfile('long'),
@@ -146,7 +146,7 @@ describe('print HTML export', () => {
 		expect(html).toContain('<span>BIR Form No. 1601-EQ</span>')
 		expect(html).toContain('<span>Page 1 of 1</span>')
 		expect(html).toContain('<div class="pdf-report-footer" aria-hidden="true">')
-		expect(html).not.toContain('__EBIRFORMS_PRINT_SOURCE_URL__')
+		expect(html).toContain('<span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span>')
 		expect(html).toContain('<span>28/05/2026</span>')
 		expect(html).toContain('--pdf-report-header-space: 0.36in;')
 		expect(html).toContain('margin-top: var(--pdf-report-header-space);')

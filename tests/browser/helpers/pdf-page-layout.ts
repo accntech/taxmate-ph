@@ -33,7 +33,7 @@ export function assertPdfFormSideRules(pages: PdfInspectionPage[], paper: string
 	}
 }
 
-export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string) {
+export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string, source = '__EBIRFORMS_PRINT_SOURCE_URL__') {
 	const { horizontal, vertical } = paperMargins(paper);
 	for (const [index, page] of pages.entries()) {
 		const topmost = (phrase: string) => findPdfText(page, phrase).sort((first, second) => first.y0 - second.y0)[0];
@@ -41,15 +41,17 @@ export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string
 		const pageNumber = topmost(`Page ${index + 1} of ${pages.length}`);
 		assert(title && pageNumber, `Page ${index + 1}: missing report title or page number`);
 		const footer = page.words.filter((word) => Math.abs(page.height - word.y1 - vertical) < 2);
-		assert(footer.length === 1 && /^\d{2}\/\d{2}\/\d{4}$/.test(footer[0].text),
-			`Page ${index + 1}: expected only a date in the report footer, found ${JSON.stringify(footer)}`);
-		const [date] = footer;
+		const sourceWord = footer.find(word => word.text === source);
+		const date = footer.find(word => /^\d{2}\/\d{2}\/\d{4}$/.test(word.text));
+		assert(footer.length === 2 && sourceWord && date,
+			`Page ${index + 1}: expected the source URL and date in the footer, found ${JSON.stringify(footer)}`);
 
 		// Text bounds include font metrics and Chromium rounds print edges to pixels.
 		const margins = [
 			{ edge: 'header left', actual: title.x0, expected: horizontal },
 			{ edge: 'header right', actual: page.width - pageNumber.x1, expected: horizontal },
 			{ edge: 'header top', actual: title.y0, expected: vertical },
+			{ edge: 'footer left', actual: sourceWord.x0, expected: horizontal },
 			{ edge: 'footer right', actual: page.width - date.x1, expected: horizontal },
 			{ edge: 'footer bottom', actual: page.height - date.y1, expected: vertical }
 		];
