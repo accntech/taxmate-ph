@@ -24,7 +24,9 @@
 	color: var(--fg);
 	background: var(--bg);
 	--bg: #f1f8fc;
-	--workspace-background: linear-gradient(180deg, #a6c8ee 0%, #e0f6fc 32%, #ffffff 50%, #fde1e5 68%, #f2aeba 100%);
+	--workspace-background-top: #a6c8ee;
+	--workspace-background-bottom: #f2aeba;
+	--workspace-background: linear-gradient(180deg, var(--workspace-background-top), #e0f6fc 32%, #ffffff 50%, #fde1e5 68%, var(--workspace-background-bottom));
 	--workspace-background-attachment: fixed;
 	--bg-elev: #ffffff;
 	--bg-elev-2: #e7f1fa;
@@ -95,6 +97,8 @@
 	--dark-catppuccin-border: #393b4c;
 	--bg: var(--dark-ebirforms-bg);
 	--workspace-background: none;
+	--workspace-background-top: var(--bg);
+	--workspace-background-bottom: var(--bg);
 	--workspace-background-attachment: scroll;
 	--bg-elev: var(--dark-ebirforms-panel);
 	--bg-elev-2: #1e2024;
@@ -218,6 +222,8 @@
 
 /* Alternate light palettes use a subtle accent wash. */
 :root:not([data-theme='dark']):is([data-palette='teal'], [data-palette='catppuccin']) {
+	--workspace-background-top: color-mix(in srgb, var(--accent-soft) 30%, var(--bg));
+	--workspace-background-bottom: var(--bg);
 	--workspace-background: linear-gradient(180deg, color-mix(in oklch, var(--accent-soft) 30%, transparent), transparent 17rem);
 	--workspace-background-attachment: scroll;
 }

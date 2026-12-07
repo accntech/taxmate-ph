@@ -23,6 +23,31 @@
         root.dataset.theme = theme;
         root.dataset.themeMode = mode;
         root.style.colorScheme = theme;
+
+        if (window.taxMateSystemBars) {
+          root.setAttribute('data-android-system-bars', '');
+          const sample = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          if (!sample) return;
+
+          const syncSystemBars = () => {
+            const styles = getComputedStyle(root);
+            const top = styles.getPropertyValue('--workspace-background-top').trim();
+            const bottom = styles.getPropertyValue('--workspace-background-bottom').trim();
+            if (!top || !bottom) return;
+            const rgb = (color) => {
+              sample.fillStyle = color;
+              sample.fillRect(0, 0, 1, 1);
+              const [red, green, blue] = sample.getImageData(0, 0, 1, 1).data;
+              return (red << 16) | (green << 8) | blue;
+            };
+            window.taxMateSystemBars.postMessage(JSON.stringify([rgb(top), rgb(bottom), root.dataset.theme === 'light']));
+          };
+          new MutationObserver(syncSystemBars).observe(root, {
+            attributes: true,
+            attributeFilter: ['data-theme', 'data-palette']
+          });
+          window.addEventListener('load', syncSystemBars, { once: true });
+        }
       })();
     </script>
     <style>

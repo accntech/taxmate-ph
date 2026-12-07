@@ -84,8 +84,28 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 @media screen {
+	html[data-android-system-bars],
+	html[data-android-system-bars] .window-titlebar {
+		background: var(--workspace-background), var(--bg);
+		background-attachment: fixed;
+		background-size: 100% 100dvh;
+		background-repeat: no-repeat;
+	}
+
+	html[data-android-system-bars] body {
+		background: transparent;
+	}
+
+	html[data-android-system-bars] .app-shell::after {
+		border-top-width: 0;
+	}
+
 	html[data-theme='dark'] .app-main {
 		background-color: color-mix(in srgb, var(--bg) 98.5%, white);
+	}
+
+	html[data-android-system-bars] .app-main {
+		background-color: transparent;
 	}
 
 	/* Start the desktop scrollbar below the title bar. Dialogs and the mobile
