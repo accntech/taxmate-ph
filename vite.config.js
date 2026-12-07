@@ -15,6 +15,8 @@ export default defineConfig(async ({ mode }) => ({
 	cacheDir: developmentCaches.get(mode),
 	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
 	optimizeDeps: {
+		// New source imports can leave the lockfile unchanged. Rebuild before serving them.
+		force: developmentCaches.has(mode),
 		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
 		include: ['pdf-lib', 'xlsx'],
 		entries: [
