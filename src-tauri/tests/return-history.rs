@@ -1,4 +1,4 @@
-use ebirforms_tauri_lib::return_history::{load_history, record_submission};
+use taxmate_ph_lib::return_history::{load_history, record_submission};
 use std::fs;
 
 fn xml(flag: &str) -> String {
@@ -61,7 +61,7 @@ fn rejects_non_submitted_records() {
 
 #[test]
 fn dry_run_preserves_prior_submission_without_adding_history() {
-    use ebirforms_tauri_lib::submission::{run_submission, SubmissionMode, SubmissionRequest};
+    use taxmate_ph_lib::submission::{run_submission, SubmissionMode, SubmissionRequest};
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("savefile");
     fs::create_dir_all(&dir).unwrap();

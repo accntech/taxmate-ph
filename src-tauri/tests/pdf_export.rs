@@ -1,4 +1,4 @@
-use ebirforms_tauri_lib::pdf_export::{
+use taxmate_ph_lib::pdf_export::{
     build_chromium_args, find_chromium_renderer,
     render_pdf_export, resolve_output_path, validate_export_request, PdfExportRequest,
 };
@@ -286,7 +286,7 @@ fn failed_render_preserves_existing_destination() {
 #[cfg(unix)]
 #[test]
 fn cancel_stops_running_renderer_and_preserves_destination() {
-    use ebirforms_tauri_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{
         os::unix::fs::PermissionsExt,
         sync::{Arc, Mutex},
@@ -353,7 +353,7 @@ fn cancel_stops_running_renderer_and_preserves_destination() {
 
 #[test]
 fn cancellation_before_render_does_not_start_renderer() {
-    use ebirforms_tauri_lib::pdf_export::{render_pdf_export, PdfExportJob};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export, PdfExportJob};
     let job = PdfExportJob::default();
     assert!(job.cancel());
     let request: PdfExportRequest = serde_json::from_value(serde_json::json!({
@@ -368,7 +368,7 @@ fn cancellation_before_render_does_not_start_renderer() {
 #[cfg(unix)]
 #[test]
 fn successful_render_publishes_pdf_and_rejects_late_cancellation() {
-    use ebirforms_tauri_lib::pdf_export::{render_pdf_export, PdfExportJob};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export, PdfExportJob};
     use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");
@@ -391,7 +391,7 @@ fn successful_render_publishes_pdf_and_rejects_late_cancellation() {
 #[cfg(unix)]
 #[test]
 fn progress_reports_completed_native_milestones_and_save_completion() {
-    use ebirforms_tauri_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{os::unix::fs::PermissionsExt, sync::Mutex};
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");
@@ -439,7 +439,7 @@ fn progress_reports_completed_native_milestones_and_save_completion() {
 #[cfg(unix)]
 #[test]
 fn progress_never_reports_saved_when_destination_copy_fails() {
-    use ebirforms_tauri_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{os::unix::fs::PermissionsExt, sync::Mutex};
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    ebirforms_tauri_lib::run()
+    taxmate_ph_lib::run()
 }

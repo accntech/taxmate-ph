@@ -11,7 +11,7 @@ use aes::{
     Aes256,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
-use ebirforms_tauri_lib::submission::{
+use taxmate_ph_lib::submission::{
     build_dispatcher_url, build_sftp_upload_plan, decrypt_dispatcher_secret,
     decrypt_native_return_copy, email_file_name, encrypt_native_return_copy,
     parse_dispatcher_response, run_submission, run_submission_with_passwords,
@@ -481,8 +481,8 @@ fn run_with_fixture_passwords(
     root: &std::path::Path,
     request: SubmissionRequest,
 ) -> Result<
-    ebirforms_tauri_lib::submission::SubmissionReceipt,
-    ebirforms_tauri_lib::submission::SubmissionError,
+    taxmate_ph_lib::submission::SubmissionReceipt,
+    taxmate_ph_lib::submission::SubmissionError,
 > {
     run_submission_with_passwords(
         root,
