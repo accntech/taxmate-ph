@@ -21,7 +21,7 @@ export type ImportDialogPreview = {
 
 export type ImportDialogSummary = {
   filename: string;
-  log: BlobPart;
+  log?: BlobPart;
   created: number;
   skippedDuplicates: number;
 };

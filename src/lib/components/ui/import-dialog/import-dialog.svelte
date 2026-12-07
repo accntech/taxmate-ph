@@ -24,9 +24,10 @@
   type Props = {
     open: boolean;
     title: string;
-    duplicateNote: string;
+    description?: string;
+    duplicateNote?: string;
     formatImportLabel: (count: number) => string;
-    downloadImportTemplate: () => Promise<ImportDialogTemplateResult>;
+    downloadImportTemplate: () => Promise<ImportDialogTemplateResult | void>;
     previewImport: (input: ImportDialogFileInput) => Promise<Preview>;
     commitImport: (
       input: ImportDialogFileInput,
@@ -36,6 +37,7 @@
   let {
     open = $bindable(false),
     title,
+    description,
     duplicateNote,
     formatImportLabel,
     downloadImportTemplate,
@@ -51,6 +53,7 @@
   let templateDownloading = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
   let dragging = $state(false);
+  let commitError = $state("");
   let operationVersion = 0;
 
   function reset() {
@@ -59,6 +62,7 @@
     file = null;
     preview = null;
     summary = null;
+    commitError = "";
     dragging = false;
     if (fileInput) fileInput.value = "";
   }
@@ -77,7 +81,7 @@
     templateDownloading = true;
     try {
       const r = await downloadImportTemplate();
-      saveBlob(new Blob([r.buffer], { type: XLSX_MIME }), r.filename);
+      if (r) saveBlob(new Blob([r.buffer], { type: XLSX_MIME }), r.filename);
     } catch {
       toast.danger("Could not download template.");
     } finally {
@@ -157,15 +161,16 @@
 
   async function runCommit(currentFile: File) {
     const version = operationVersion;
+    commitError = "";
     stage = "committing";
     try {
       const buffer = new Uint8Array(await currentFile.arrayBuffer());
       const result = await commitImport({ buffer, filename: currentFile.name });
       if (!open || version !== operationVersion) return;
       applyCommitResult(result);
-    } catch {
+    } catch (error) {
       if (!open || version !== operationVersion) return;
-      toast.danger("Could not import. Try again.");
+      commitError = error instanceof Error ? error.message : "Could not import. Try again.";
       stage = "preview";
     }
   }
@@ -178,19 +183,30 @@
   }
 
   function handleLogDownload() {
-    if (!summary) return;
+    if (summary?.log === undefined) return;
     saveBlob(new Blob([summary.log], { type: "text/plain" }), summary.filename);
   }
 
   function handlePickAnother() {
     preview = null;
+    commitError = "";
     file = null;
     if (fileInput) fileInput.value = "";
     stage = "chooser";
   }
 </script>
 
-<Dialog bind:open size="lg" {title} onOpenChange={handleOpenChange}>
+<Dialog
+  bind:open
+  size="lg"
+  class="excel-import-dialog-panel"
+  {title}
+  {description}
+  closedByBackdrop={stage !== "committing"}
+  closedByEscape={stage !== "committing"}
+  scrollBody
+  onOpenChange={handleOpenChange}
+>
   <input
     bind:this={fileInput}
     type="file"
@@ -202,7 +218,7 @@
   />
 
   {#if stage === "chooser"}
-    <div class={[stylex.attrs(importDialog.stage).class]}>
+    <div class={[stylex.attrs(importDialog.stage, importDialog.chooser).class]}>
       <Button
         type="button"
         size="normal"
@@ -212,6 +228,7 @@
         ondragleave={handleDragLeave}
         ondrop={handleDrop}
         sx={[importDialog.dropzone, dragging ? importDialog.dragging : null]}
+        class="excel-import-dropzone"
         aria-label="Choose .xlsx or .xls file"
       >
         <span
@@ -251,9 +268,9 @@
             <span>Download blank template</span>
           {/if}
         </Button>
-        <span class={[stylex.attrs(importDialog.duplicateNote).class]}
-          >{duplicateNote}</span
-        >
+        {#if duplicateNote}
+          <span class={[stylex.attrs(importDialog.duplicateNote).class]}>{duplicateNote}</span>
+        {/if}
       </div>
     </div>
   {:else if stage === "previewing"}
@@ -305,7 +322,7 @@
             {/each}
           </ul>
         </div>
-      {:else if preview.willCreate === 0}
+      {:else if duplicateNote && preview.willCreate === 0}
         <div class={[stylex.attrs(importDialog.duplicateNotice).class]}>
           Nothing new to import - all {preview.willSkipDuplicate} row{preview.willSkipDuplicate ===
           1
@@ -322,17 +339,22 @@
               {preview.willCreate}
             </div>
           </div>
-          <div class={[stylex.attrs(importDialog.stat).class]}>
-            <div class={[stylex.attrs(importDialog.statLabel).class]}>
-              Skip duplicate
+          {#if duplicateNote}
+            <div class={[stylex.attrs(importDialog.stat).class]}>
+              <div class={[stylex.attrs(importDialog.statLabel).class]}>
+                Skip duplicate
+              </div>
+              <div class={[stylex.attrs(importDialog.duplicateCount).class]}>
+                {preview.willSkipDuplicate}
+              </div>
             </div>
-            <div class={[stylex.attrs(importDialog.duplicateCount).class]}>
-              {preview.willSkipDuplicate}
-            </div>
-          </div>
+          {/if}
         </div>
       {/if}
 
+      {#if commitError}
+        <div role="alert" class={[stylex.attrs(importDialog.errors).class]}>{commitError}</div>
+      {/if}
       <div class={[stylex.attrs(importDialog.previewActions).class]}>
         <Button
           type="button"
@@ -398,30 +420,34 @@
             {summary.created}
           </div>
         </div>
-        <div class={[stylex.attrs(importDialog.stat).class]}>
-          <div class={[stylex.attrs(importDialog.statLabel).class]}>
-            Skipped
+        {#if duplicateNote}
+          <div class={[stylex.attrs(importDialog.stat).class]}>
+            <div class={[stylex.attrs(importDialog.statLabel).class]}>
+              Skipped
+            </div>
+            <div class={[stylex.attrs(importDialog.duplicateCount).class]}>
+              {summary.skippedDuplicates}
+            </div>
           </div>
-          <div class={[stylex.attrs(importDialog.duplicateCount).class]}>
-            {summary.skippedDuplicates}
-          </div>
-        </div>
+        {/if}
       </div>
 
       <div class={[stylex.attrs(importDialog.successActions).class]}>
-        <Button
-          type="button"
-          size="normal"
-          variant="outlined"
-          onclick={handleLogDownload}
-        >
-          <span
-            data-icon
-            class={[stylex.attrs([importDialog.actionIcon]).class]}
-            aria-hidden="true"><SolarIcon icon={glyphs.document} /></span
+        {#if summary.log !== undefined}
+          <Button
+            type="button"
+            size="normal"
+            variant="outlined"
+            onclick={handleLogDownload}
           >
-          <span>Download log</span>
-        </Button>
+            <span
+              data-icon
+              class={[stylex.attrs([importDialog.actionIcon]).class]}
+              aria-hidden="true"><SolarIcon icon={glyphs.document} /></span
+            >
+            <span>Download log</span>
+          </Button>
+        {/if}
         <Button
           type="button"
           size="normal"
@@ -436,6 +462,17 @@
 </Dialog>
 
 <style>
+  :global(dialog.taxmate-base-dialog:focus-visible:has(> .excel-import-dialog-panel)) {
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    :global(.excel-import-dropzone:focus-visible) {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+  }
+
   @layer overrides {
     :where(.error-list > :global(:not(:last-child))) {
       --sx-divide-y-reverse: 0;

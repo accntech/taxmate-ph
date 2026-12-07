@@ -9,6 +9,9 @@ export const importDialog = stylex.create({
     display: "grid",
     gap: "calc(var(--spacing) * 3)",
   },
+  chooser: {
+    paddingBlockStart: "var(--spacing)",
+  },
   dropzone: {
     display: "grid",
     minHeight: "calc(var(--spacing) * 32)",

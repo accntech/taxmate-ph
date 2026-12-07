@@ -1,14 +1,13 @@
 // @ts-nocheck
 // Ported source module, covered by RELIEF compatibility tests.
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { open, save } from '@tauri-apps/plugin-dialog';
-import { readFile, stat, writeFile } from '@tauri-apps/plugin-fs';
-import { cleanOwner, decodeText, freshWorkspace, parseBackup } from './relief.js';
+import { save } from '@tauri-apps/plugin-dialog';
+import { writeFile } from '@tauri-apps/plugin-fs';
+import { cleanOwner, freshWorkspace, parseBackup } from './relief.js';
 
 import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { linkRelief } from '$lib/profiles/linked-taxpayers';
-const fileLimit = 32 * 1024 * 1024;
 export const desktop = isTauri();
 
 export async function loadWorkspace() {
@@ -37,27 +36,6 @@ function snapshotWorkspace(workspace) {
     try { cleanOwner(owner); return true; } catch { return false; }
   });
   return parseBackup(JSON.stringify({ ...workspace, owners }));
-}
-
-export async function openDocument(name, extensions) {
-  if (desktop) {
-    const path = await open({ filters: [{ name, extensions }] });
-    if (!path) return null;
-    const info = await stat(path);
-    if (info.size > fileLimit) throw new Error('Choose a file of 32 MB or less.');
-    return { name: path.split(/[\\/]/).at(-1), text: decodeText(await readFile(path)) };
-  }
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = extensions.map((extension) => '.' + extension).join(',');
-  const file = await new Promise((resolve) => {
-    input.addEventListener('change', () => resolve(input.files?.[0]), { once: true });
-    input.addEventListener('cancel', () => resolve(null), { once: true });
-    input.click();
-  });
-  if (!file) return null;
-  if (file.size > fileLimit) throw new Error('Choose a file of 32 MB or less.');
-  return { name: file.name, text: decodeText(new Uint8Array(await file.arrayBuffer())) };
 }
 
 export async function saveDocument(filename, value) {

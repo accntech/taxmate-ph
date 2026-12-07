@@ -7,7 +7,7 @@ export type ListingField = { key: string; label: string; type: string; max: numb
 export type Counterparty = { id: string; identifier: string; label: string; fields: Record<string, string> };
 type ListingTaxpayer = { name: string; identifier: string };
 export type SavedListing = RecordRow & {
-  listing: string; listingType: string; period: string; status: string; entries: number; vat: string; vatAmount: string; href: string;
+  listing: string; listingType: string; kind: ListingKind; period: string; status: string; entries: number; vat: string; vatAmount: string; href: string;
 };
 export type ListingDetail = {
   screen: 'listing';
@@ -29,5 +29,5 @@ export type ListingDetail = {
 export type VatListingView =
   | { screen: 'loading' }
   | { screen: 'error'; heading: string; detail: string; retry: boolean }
-  | { screen: 'index'; taxpayer: ListingTaxpayer; rows: SavedListing[] }
+  | { screen: 'index'; taxpayer: ListingTaxpayer; fiscalYearStart: number; saving: boolean; rows: SavedListing[] }
   | ListingDetail;

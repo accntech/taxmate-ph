@@ -111,7 +111,12 @@
       </Button>
     </header>
     <section class="listing-index" aria-label="Saved VAT listings">
-      <RecordTable rows={view.rows} {columns} label="VAT listings" stateKey={`vat-listings-${taxpayerId}`} emptyMessage="No saved listings">
+      <RecordTable rows={view.rows} {columns} label="VAT listings" stateKey={`vat-listings-${taxpayerId}`} emptyMessage="No saved listings" compactActions>
+        {#snippet toolbarActions()}
+          <Button variant="secondary" size="sm" onclick={() => onaction('generate-quarter')}>
+            <span class="action-icon"><Icon icon={Download} /></span>Generate
+          </Button>
+        {/snippet}
         {#snippet cell(row, key)}
           {#if key === 'listing'}
             <strong>{row.listingType}</strong>
@@ -127,10 +132,27 @@
         {#snippet actions(row)}
           {@const archived = row.status === 'Archived'}
           {@const action = archived ? 'View' : 'Edit'}
-          <ButtonLink href={String(row.href)} data-listing-key={row.id} size="sm" variant="secondary"
-            aria-label={`${action} ${row.listingType} for ${displayMonth(String(row.period))}`}>
-            <span class="action-icon"><Icon icon={archived ? glyphs.folder : glyphs.pencil} /></span>{action}
-          </ButtonLink>
+          {@const label = `${row.listingType} for ${displayMonth(String(row.period))}`}
+          <div data-listing-key={row.id}>
+            <Menu label={`More actions for ${label}`} tooltip="More actions" align="right" disabled={view.saving}
+              triggerClass="vat-row-menu-trigger vat-listing-menu-trigger" panelClass="vat-row-menu-panel">
+              {#snippet trigger()}
+                <span class="action-icon more-icon"><Icon icon={glyphs.more} /></span>
+              {/snippet}
+              {#snippet content({ close })}
+                <MenuItem href={String(row.href)} variant="ghost" size="compact" aria-label={`${action} ${label}`} onSelect={close}>
+                  <span class="action-icon"><Icon icon={archived ? glyphs.folder : glyphs.pencil} /></span>{action}
+                </MenuItem>
+                <MenuItem variant="ghost" size="compact" onSelect={() => { close(); onaction(archived ? 'listing-restore' : 'listing-archive', row.id); }}>
+                  <span class="action-icon"><Icon icon={archived ? glyphs.refresh : glyphs.archive} /></span>{archived ? 'Restore' : 'Archive'}
+                </MenuItem>
+                <div class="listing-overflow-separator" role="separator"></div>
+                <MenuItem variant="destructive-soft" size="compact" onSelect={() => { close(); onaction('listing-delete', row.id); }}>
+                  <span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete
+                </MenuItem>
+              {/snippet}
+            </Menu>
+          </div>
         {/snippet}
       </RecordTable>
     </section>
@@ -156,8 +178,8 @@
           {/snippet}
           {#snippet content({ close })}
             {#if !detail.archived}
-              <MenuItem variant="ghost" size="compact" class="listing-overflow-item" onSelect={() => { close(); onaction('import-csv'); }}>
-                <span class="action-icon"><Icon icon={Upload} /></span>Import CSV
+              <MenuItem variant="ghost" size="compact" class="listing-overflow-item" onSelect={() => { close(); onaction('import-excel'); }}>
+                <span class="action-icon"><Icon icon={Upload} /></span>Import Excel
               </MenuItem>
             {/if}
             {#if detail.rows.length}
@@ -238,6 +260,7 @@
               onsearch={onquery}
               identifierKeys={hasCounterpartyTin ? ['tin', 'entryDetail'] : []}
               actions={detail.archived ? undefined : rowActions}
+              compactActions
               toolbarActions={entryTools}
             >
               {#snippet cell(row, column)}
@@ -253,19 +276,29 @@
             </RecordTable>
             {#snippet rowActions(row: RecordRow)}
               {@const descriptionId = 'vat-entry-description-' + row.id}
-              <span id={descriptionId} hidden>{[row.counterparty, row.entryDetail].filter(Boolean).join(' ')}</span>
-              <Tooltip label="Edit entry" placement="top" floating>
-                <Button variant="ghost" size="icon" class="edit-entry" aria-label="Edit entry" aria-describedby={descriptionId}
-                  data-action="row-edit" data-item={row.id} disabled={detail.saving} onclick={() => onaction('row-edit', row.id)}>
-                  <span class="action-icon"><Icon icon={glyphs.pencil} /></span>
-                </Button>
-              </Tooltip>
-              <Tooltip label="Remove entry" placement="top" floating>
-                <Button variant="ghost" size="icon" class="remove-entry" aria-label="Remove entry" aria-describedby={descriptionId}
-                  data-action="row-delete" data-item={row.id} disabled={detail.saving} onclick={() => onaction('row-delete', row.id)}>
-                  <span class="action-icon"><Icon icon={glyphs.trash} /></span>
-                </Button>
-              </Tooltip>
+              {@const description = [row.counterparty, row.entryDetail].filter(Boolean).join(' ')}
+              <div data-vat-entry-actions={row.id}>
+                <span id={descriptionId} hidden>{description}</span>
+                <Tooltip label="More actions" placement="top" floating>
+                  <Menu label={`More actions for ${description || 'entry'}`} align="right"
+                    disabled={detail.saving} triggerClass="vat-row-menu-trigger" panelClass="vat-row-menu-panel">
+                    {#snippet trigger()}
+                      <span class="action-icon more-icon"><Icon icon={glyphs.more} /></span>
+                    {/snippet}
+                    {#snippet content({ close })}
+                      <MenuItem variant="ghost" size="compact" aria-describedby={descriptionId}
+                        data-action="row-edit" data-item={row.id} onSelect={() => { close(); onaction('row-edit', row.id); }}>
+                        <span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit entry
+                      </MenuItem>
+                      <div class="listing-overflow-separator" role="separator"></div>
+                      <MenuItem variant="destructive-soft" size="compact" aria-describedby={descriptionId}
+                        data-action="row-delete" data-item={row.id} onSelect={() => { close(); onaction('row-delete', row.id); }}>
+                        <span class="action-icon"><Icon icon={glyphs.trash} /></span>Remove entry
+                      </MenuItem>
+                    {/snippet}
+                  </Menu>
+                </Tooltip>
+              </div>
             {/snippet}
           {:else}
             <section class="ledger" aria-labelledby="vat-entries-heading">
@@ -280,10 +313,10 @@
                     {@render restoreListing()}
                   </div>
                 {:else}
-                  <p class="muted">Add entries individually or import them from a CSV file.</p>
+                  <p class="muted">Add entries individually or import them from an Excel workbook.</p>
                   <div class="ledger-actions">
-                    <Button variant="secondary" size="sm" disabled={detail.saving} onclick={() => onaction('import-csv')}>
-                      <span class="action-icon"><Icon icon={Upload} /></span>Import CSV
+                    <Button variant="secondary" size="sm" disabled={detail.saving} onclick={() => onaction('import-excel')}>
+                      <span class="action-icon"><Icon icon={Upload} /></span>Import Excel
                     </Button>
                     {#if !detail.newListing}
                       <Button variant="ghost" size="sm" disabled={detail.saving} onclick={() => onaction('archive')}>
@@ -358,15 +391,12 @@
   .listing-entries :global(.listing-overflow-panel) { display: grid; inline-size: max-content; }
   .listing-entries :global(.listing-overflow-item) { width: 100%; justify-content: flex-start; }
   .listing-overflow-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
-  .listing-entries :global(.edit-entry:not(:disabled):hover) {
-    background: color-mix(in oklch, var(--accent) 22%, var(--bg-elev));
-    color: var(--accent);
-  }
+  :global(.vat-row-menu-trigger) { min-width: 1.875rem; min-height: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
+  :global(.menu-panel.vat-row-menu-panel) { display: flex; flex-direction: column; min-width: 12.5rem; }
+  :global(.vat-row-menu-panel [role="menuitem"]) { justify-content: flex-start; }
   h1:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   strong { font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; color: var(--fg-muted); }
-  .listing-entries :global(.remove-entry) { color: var(--destructive-button-fg); }
-  .listing-entries :global(.remove-entry:hover) { background: var(--destructive-button-hover-bg); }
   .entry-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .625rem 1rem; border-top: 1px solid var(--border-soft); }
   .listing-summary { min-width: 0; padding: .75rem 1rem; }
   .listing-totals { margin-block: .375rem 0; }

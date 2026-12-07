@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { deepStrictEqual, equal, match, throws } from 'node:assert/strict';
 import { test } from 'vitest';
-import { calculateVat, cleanRow, csvTemplate, decodeText, encodeDat, exportDat, filename, freshWorkspace, importCsv, parseBackup, relatedVatAmount, validateDat } from './relief.js';
+import { calculateVat, cleanRow, decodeText, encodeDat, exportDat, filename, freshWorkspace, parseBackup, relatedVatAmount, validateDat } from './relief.js';
 
 const taxpayer = {
   tin: '400123456', registered: 'EXAMPLE Ñ', rdo: '21A', start: '1',
@@ -35,14 +35,13 @@ test('purchase header carries both monthly input VAT buckets', () => {
   throws(() => exportDat(taxpayer, month, 'P', { rows, noncreditable: '73' }), /positive input VAT total/);
 });
 
-test('counterparty branches round-trip through CSV and backups without changing DAT', () => {
+test('counterparty branches round-trip through backups without changing DAT', () => {
   const owner = { ...taxpayer, id: 'test-owner' };
   const workspace = freshWorkspace();
   workspace.owners.push(owner);
   for (const [kind, amount] of [['S', 'taxable'], ['P', 'goods']]) {
-    const rows = importCsv(`tin,registered,${amount},vat,branch\n${party.tin},${party.registered},100,12,017\n`, kind, owner.tin);
+    const rows = [cleanRow(kind, { ...party, [amount]: '100', vat: '12', branch: '017' }, owner.tin)];
     equal(rows[0].branch, '00017');
-    match(csvTemplate(kind), /,branch\r\n$/);
     const key = `${owner.id}:${month}:${kind}`;
     workspace.months[key] = { archived: false, noncreditable: '0.00', rows: [{ id: crypto.randomUUID(), ...rows[0] }] };
     equal(parseBackup(JSON.stringify(workspace)).months[key].rows[0].branch, '00017');
@@ -61,8 +60,6 @@ test('counterparty branches round-trip through CSV and backups without changing 
   throws(() => cleanRow('S', { ...party, branch: '99A' }, owner.tin), /branch code/i);
   throws(() => cleanRow('S', { registered: party.registered, branch: '001' }, owner.tin), /TIN/);
   throws(() => cleanRow('P', { ...party, tin: owner.tin, branch: '00017' }, owner.tin), /matches the taxpayer TIN/);
-  throws(() => importCsv('registered,branch\nSERVICE,00017\n', 'V', owner.tin), /CSV template column names/);
-  equal(csvTemplate('I').includes('branch'), false);
 });
 
 test('importations and services place the payment fields in their legacy order', () => {

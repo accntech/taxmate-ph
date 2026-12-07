@@ -18,7 +18,7 @@ export default defineConfig(async ({ mode }) => ({
 		// New source imports can leave the lockfile unchanged. Rebuild before serving them.
 		force: developmentCaches.has(mode),
 		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
-		include: ['pdf-lib', 'xlsx'],
+		include: ['minkexcel', 'pdf-lib', 'xlsx'],
 		entries: [
 			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',

@@ -136,7 +136,8 @@ for (const width of [390, 1440]) {
 		await entryForm.getByRole('button', { name: 'Add entry' }).click();
 		await expect(entryForm).not.toBeVisible();
 		await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
-		await expect(page.getByRole('link', { name: /^Edit Sales for / })).toBeVisible();
+		const salesRowMenu = page.getByRole('button', { name: /^More actions for Sales for / });
+		await expect(salesRowMenu).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		const savedListings = page.getByRole('region', { name: 'Saved VAT listings' });
 		const listingTable = savedListings.getByRole('region', { name: 'VAT listings table', exact: true });
@@ -144,7 +145,8 @@ for (const width of [390, 1440]) {
 		await expect(listingTable).toHaveAttribute('tabindex', '0');
 		await page.screenshot({ path: info.outputPath('vat-listings.png'), fullPage: true });
 		await page.reload();
-		await page.getByRole('link', { name: /^Edit Sales for / }).click();
+		await salesRowMenu.click();
+		await page.getByRole('menuitem', { name: /^Edit Sales for / }).click();
 		await expect(page.getByText('SHARED COUNTERPARTY', { exact: true })).toBeVisible({ timeout: 30_000 });
 		const listingActions = page.getByRole('button', { name: 'More listing actions', exact: true });
 		await listingActions.click();
@@ -232,10 +234,12 @@ test('source backups retain records while linking to existing shared taxpayers',
 	await page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/vat-relief"]').click();
 	const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
 	await taxpayer.click();
-	const imported = page.getByRole('link', { name: 'Edit Sales for March 2026', exact: true });
+	const imported = page.getByRole('button', { name: 'More actions for Sales for March 2026', exact: true });
 	await imported.click();
+	await page.getByRole('menuitem', { name: 'Edit Sales for March 2026', exact: true }).click();
 	await expect(page.getByText('IMPORTED CUSTOMER', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Edit entry', exact: true }).click();
+	await page.getByRole('button', { name: /^More actions for IMPORTED CUSTOMER/ }).click();
+	await page.getByRole('menuitem', { name: 'Edit entry', exact: true }).click();
 	const edit = page.getByRole('form', { name: 'Edit sale', exact: true });
 	await expect(edit.getByLabel('Registered name', { exact: true })).toHaveValue('IMPORTED CUSTOMER');
 	await expect(edit.getByLabel('TIN / branch', { exact: true })).toHaveValue('999-003-333');
@@ -245,6 +249,7 @@ test('source backups retain records while linking to existing shared taxpayers',
 	await expect(imported).toBeVisible();
 	await page.reload();
 	await imported.click();
+	await page.getByRole('menuitem', { name: 'Edit Sales for March 2026', exact: true }).click();
 	await expect(page.getByText('IMPORTED CUSTOMER', { exact: true })).toBeVisible();
 	saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.vat-relief.v1')!));
 	expect(saved.owners).toHaveLength(1);

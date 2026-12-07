@@ -3,12 +3,13 @@
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 import { vatListingHref, vatListingsHref } from './routes';
 import { loadTinLibrary } from '$lib/profiles/tin-library';
+import { buildLibroVatZip } from './libro-dat';
 import {
-  cents, cleanOwner, cleanRow, csvTemplate, decimal, displayMonth, displayName, emptyMonth, encodeDat, exportDat,
-  filename, freshWorkspace, importCsv, isMonth, lists, localMonth, monthKey,
+  cents, cleanOwner, cleanRow, decimal, displayMonth, displayName, emptyMonth, encodeDat, exportDat,
+  filename, freshWorkspace, isMonth, lists, localMonth, monthKey,
   peso, totals, validateDat,
 } from './relief.js';
-import { loadWorkspace, openDocument, printReport, saveDocument, saveWorkspace } from './storage.js';
+import { loadWorkspace, printReport, saveDocument, saveWorkspace } from './storage.js';
 
 export function mountRelief(app, { taxpayerId, listing, onCreateListing, onAddEntry, onEditEntry, onNavigate, onView, onFocus, feedback }) {
 const controller = new AbortController();
@@ -68,7 +69,6 @@ function workbenchMarkup() {
 }
 
 const taxpayerIdentifier = ({ tin, branch }) => formatTinValue(tin + (branch ?? ''));
-const entryCount = (count) => count + (count === 1 ? ' entry' : ' entries');
 
 function taxpayerContext(taxpayer) {
   if (!taxpayer) return '<p>No taxpayer selected</p>';
@@ -95,11 +95,13 @@ function listingView() {
   if (!listing) return {
     screen: 'index',
     taxpayer,
+    fiscalYearStart: Number(current.start),
+    saving: savingListing,
     rows: listingsForOwner(current).map(([id, data]) => {
       const [, period, kind] = id.split(':');
       const vat = totals(kind, data.rows).vat;
       return {
-        id, period, listing: lists[kind].title + ' · ' + displayMonth(period), listingType: lists[kind].title,
+        id, period, kind, listing: lists[kind].title + ' · ' + displayMonth(period), listingType: lists[kind].title,
         status: data.archived ? 'Archived' : 'Saved',
         entries: data.rows.length, vat: decimal(vat), vatAmount: peso(vat), href: vatListingHref(current.id, period, kind),
       };
@@ -205,6 +207,24 @@ function createListingHref(month, kind) {
   return vatListingHref(taxpayerId, month, kind, true);
 }
 
+/** @param {string} year @param {string} quarter */
+async function downloadQuarter(year, quarter) {
+  if (state.busy) return false;
+  state.busy = true;
+  try {
+    const latest = await loadWorkspace();
+    const taxpayer = latest.owners.find(({ id }) => id === taxpayerId);
+    if (!taxpayer) throw new Error('This taxpayer is no longer available.');
+    if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
+    const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
+    const saved = await saveDocument(name, bytes);
+    if (saved) toast('VAT Relief ZIP saved.');
+    return saved;
+  } finally {
+    state.busy = false;
+  }
+}
+
 async function updateEntry(values, existing) {
   const data = currentMonth();
   const row = { id: existing?.id ?? crypto.randomUUID(), ...cleanRow(state.kind, values, owner().tin) };
@@ -230,8 +250,31 @@ async function saveEntry(values, editId) {
   }
 }
 
+/** @param {Record<string, string>[]} rows */
+async function importEntries(rows) {
+  const data = currentMonth();
+  if (disposed || state.loading || state.busy || state.loadError || !listing || routeError || data.archived) {
+    throw new Error('This listing is unavailable for import.');
+  }
+  state.busy = true;
+  try {
+    cleanOwner(owner());
+    const imported = rows.map(row => ({ ...row, id: crypto.randomUUID() }));
+    await saveMonth(selectedKey(), { ...data, rows: [...data.rows, ...imported] });
+    state.query = '';
+    clearToast();
+    render();
+  } finally {
+    state.busy = false;
+  }
+}
+
 function focusHeading() {
   onFocus('.vat-listing-screen h1');
+}
+
+function focusSavedListing(key) {
+  onFocus(`[data-listing-key="${CSS.escape(key)}"] .vat-listing-menu-trigger`, undefined, '.vat-listing-screen h1');
 }
 
 async function handleAction(action, item) {
@@ -246,6 +289,31 @@ async function handleAction(action, item) {
       cleanOwner(current);
       onCreateListing(state.month);
       break;
+    case 'listing-archive':
+    case 'listing-restore':
+    case 'listing-delete': {
+      if (listing || !current || !item?.startsWith(`${current.id}:`) || !Object.hasOwn(state.workspace.months, item)) break;
+      const monthData = state.workspace.months[item];
+      const [, month, kind] = item.split(':');
+      const name = `${lists[kind].title} · ${displayMonth(month)}`;
+      if (action === 'listing-restore' && monthData.archived) {
+        await saveMonth(item, { ...monthData, archived: false });
+        toast(`${name} restored.`);
+        focusSavedListing(item);
+      } else if (action === 'listing-archive' && !monthData.archived) {
+        confirm('Archive listing', `Archive ${name}? You can restore it from VAT listings.`, 'Archive listing', async () => {
+          await saveMonth(item, { ...monthData, archived: true });
+          toast(`${name} archived.`);
+          return { focusListing: item };
+        });
+      } else if (action === 'listing-delete') {
+        confirm('Delete listing', `Permanently delete ${name} and all its entries?`, 'Delete listing', async () => {
+          await saveMonth(item, null);
+          toast(`${name} deleted.`);
+        }, true);
+      }
+      break;
+    }
     case 'close-dialog':
       host.querySelector('#dialog').close();
       break;
@@ -289,26 +357,8 @@ async function handleAction(action, item) {
         state.query = '';
       }
       render();
-      onFocus(`[data-action="row-delete"][data-item="${CSS.escape(row.id)}"]`, row.id);
+      onFocus(`[data-vat-entry-actions="${CSS.escape(row.id)}"] .vat-row-menu-trigger`, row.id);
       toast(entryLabel(row) + ' restored.');
-      break;
-    }
-    case 'template':
-      if (await saveDocument('relief-' + state.kind.toLowerCase() + '-template.csv', csvTemplate(state.kind))) toast('CSV template saved.');
-      break;
-    case 'import-csv': {
-      const file = await openDocument('Comma or tab separated listings', ['csv', 'tsv']);
-      if (!file) break;
-      const rows = importCsv(file.text, state.kind, current.tin);
-      if (!rows.length) throw new Error('No listing entries were found in this file.');
-      const count = entryCount(rows.length);
-      if (state.message?.error) clearToast();
-      confirm('Import CSV entries', 'Add ' + count + ' to ' + lists[state.kind].title +
-        ' for ' + displayMonth(state.month) + '?', 'Import entries', async () => {
-        const imported = rows.map((row) => ({ id: crypto.randomUUID(), ...row }));
-        await saveMonth(selectedKey(), { ...data, rows: [...data.rows, ...imported] });
-        toast(count + ' imported.');
-      });
       break;
     }
     case 'export-dat': {
@@ -412,7 +462,8 @@ app.addEventListener('submit', async (event) => {
     for (const [control, disabled] of controls) control.disabled = disabled;
     state.busy = false;
   }
-  if (result) onNavigate(result);
+  if (result?.focusListing) focusSavedListing(result.focusListing);
+  else if (result) onNavigate(result);
 }, { signal: controller.signal });
 
 async function initialize() {
@@ -449,7 +500,7 @@ async function initialize() {
       if (feedback && !state.loadError && !routeError) toast(feedback.message);
       render();
       if (feedback) {
-        if (Object.hasOwn(state.workspace.months, feedback.key)) onFocus(`[data-listing-key="${CSS.escape(feedback.key)}"]`);
+        if (Object.hasOwn(state.workspace.months, feedback.key)) focusSavedListing(feedback.key);
         else focusHeading();
       }
     }
@@ -462,6 +513,9 @@ void initialize();
 return {
   action: perform,
   createListingHref,
+  downloadQuarter,
+  importEntries,
+  ownerTin: () => owner()?.tin,
   setQuery: (value) => { state.query = value; },
   addEntry: (values) => saveEntry(values),
   editEntry: (id, values) => saveEntry(values, id ?? ''),

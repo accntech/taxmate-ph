@@ -146,6 +146,7 @@ export function totals(kind, rows) {
 }
 
 export function cleanFields(fields, values) {
+  /** @type {Record<string, string>} */
   const clean = {};
   for (const { key, label, type, max } of fields) {
     let value = String(values[key] ?? '').trim();
@@ -376,33 +377,6 @@ export function validateDat(source, name = '') {
     report(1, 'Header totals must be numeric amounts with up to two decimal places.');
   }
   return result;
-}
-
-function csvColumnKeys(kind) {
-  const keys = lists[kind].columns.map(({ key }) => key);
-  if (kind === 'S' || kind === 'P') keys.push('branch');
-  return keys;
-}
-
-export function csvTemplate(kind) {
-  return csvColumnKeys(kind).join(',') + '\r\n';
-}
-
-export function importCsv(source, kind, ownerTin) {
-  const data = source.replace(/^\uFEFF/, '');
-  const [header, ...rows] = parseDelimited(data, data.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',');
-  const keys = csvColumnKeys(kind);
-  if (!header || new Set(header).size !== header.length || !header.every((key) => keys.includes(key))) {
-    throw new Error('Use the CSV template column names for ' + lists[kind].title.toLowerCase() + '.');
-  }
-  return rows.filter((row) => row.some(Boolean)).map((row, index) => {
-    try {
-      if (row.length !== header.length) throw new Error('The column count differs from the header.');
-      return cleanRow(kind, Object.fromEntries(header.map((key, offset) => [key, row[offset]])), ownerTin);
-    } catch (error) {
-      throw new Error('Record ' + (index + 2) + '. ' + error.message);
-    }
-  });
 }
 
 export function parseBackup(text) {

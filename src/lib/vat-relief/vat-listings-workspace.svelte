@@ -2,13 +2,15 @@
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Button, Dialog, Page, Select } from '$lib/components/ui';
+	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import EntryPage from './entry-page.svelte';
+	import { fiscalPeriodForMonth, fiscalQuarterOptions, fiscalYearLabel } from './fiscal-period';
 	import IconSprite from './icon-sprite.svelte';
 	import ListingScreen from './listing-screen.svelte';
 	import type { VatListingView } from './listing-view';
-	import { lists } from './relief.js';
+	import { lists, localMonth } from './relief.js';
+	import { desktop, saveDocument } from './storage.js';
 	import type { vatListingKind } from './routes';
 	import { mountRelief } from './workspace.js';
 	import './workspace.css';
@@ -25,12 +27,27 @@
 	let view = $state.raw<VatListingView>({ screen: 'loading' });
 	let query = $state('');
 	let creatingListing = $state(false);
+	let choosingQuarter = $state(false);
+	let generating = $state(false);
+	let exportYear = $state('');
+	let exportQuarter = $state('');
+	let exportError = $state('');
+	let importingListing = $state(false);
 	let listingMonth = $state('');
 	let listingKind = $state('S');
 	let listingError = $state('');
 	let pendingExit = $state<(() => void) | null>(null);
 	let entryNavigationPending = false;
 	const listingTypes = Object.entries(lists).map(([value, item]) => ({ value, label: item.title }));
+	const fiscalYearStart = $derived(view.screen === 'index' ? view.fiscalYearStart : 1);
+	const exportQuarters = $derived(fiscalQuarterOptions(fiscalYearStart));
+	const datPeriods = $derived(view.screen === 'index'
+		? view.rows.filter(row => row.entries > 0 && (row.kind === 'S' || row.kind === 'P'))
+			.map(row => fiscalPeriodForMonth(row.period, fiscalYearStart))
+		: []);
+	const exportYears = $derived([...new Set(datPeriods.map(period => period.year))].sort().reverse()
+		.map(year => ({ value: year, label: fiscalYearLabel(year, fiscalYearStart) })));
+	const hasQuarterEntries = $derived(datPeriods.some(period => period.year === exportYear && period.quarter === exportQuarter));
 	type EntryPageState = App.PageState & { vatEntryOrigin?: string };
 	const entryMode = $derived(page.url.searchParams.get('entry'));
 	const wantsEntry = $derived(entryMode === 'add' || entryMode === 'edit');
@@ -154,7 +171,7 @@
 				void focus('#vat-add-entry', entryId, '.vat-listing-screen h1');
 			} else if (previousMode === 'edit') {
 				const entryId = from.url.searchParams.get('row');
-				if (entryId) void focus(`[data-action="row-edit"][data-item="${CSS.escape(entryId)}"]`, entryId, '.vat-listing-screen h1');
+				if (entryId) void focus(`[data-vat-entry-actions="${CSS.escape(entryId)}"] .vat-row-menu-trigger`, entryId, '.vat-listing-screen h1');
 				else void focus('.vat-listing-screen h1');
 			}
 		}
@@ -165,6 +182,67 @@
 		const leave = pendingExit;
 		pendingExit = null;
 		leave?.();
+	}
+
+	function runListingAction(action: string, item?: string) {
+		if (action === 'generate-quarter') {
+			const latest = datPeriods[0] ?? fiscalPeriodForMonth(localMonth(), fiscalYearStart);
+			exportYear = latest.year;
+			exportQuarter = latest.quarter;
+			exportError = '';
+			choosingQuarter = true;
+			return;
+		}
+		if (action === 'import-excel') {
+			if (view.screen === 'listing' && !view.archived && !workspace?.busy()) importingListing = true;
+			return;
+		}
+		void workspace?.action(action, item);
+	}
+
+	async function downloadQuarter(event: SubmitEvent) {
+		event.preventDefault();
+		if (!workspace || generating || !hasQuarterEntries) return;
+		generating = true;
+		exportError = '';
+		try {
+			if (await workspace.downloadQuarter(exportYear, exportQuarter)) choosingQuarter = false;
+		} catch (error) {
+			exportError = error instanceof Error ? error.message : String(error);
+		} finally {
+			generating = false;
+		}
+	}
+
+	async function downloadImportTemplate() {
+		if (view.screen !== 'listing') throw new Error('Open a VAT listing first.');
+		const kind = view.kind;
+		const { listingWorkbookTemplate } = await import('./listing-workbook');
+		const template = listingWorkbookTemplate(kind);
+		if (desktop) {
+			await saveDocument(template.filename, new Uint8Array(template.buffer));
+			return;
+		}
+		return template;
+	}
+
+	async function previewImport({ buffer }: ImportDialogFileInput) {
+		if (view.screen !== 'listing' || !workspace) throw new Error('Open a VAT listing first.');
+		const kind = view.kind;
+		const ownerTin: string = workspace.ownerTin();
+		const { previewListingWorkbook } = await import('./listing-workbook');
+		return previewListingWorkbook(kind, ownerTin, buffer);
+	}
+
+	async function commitImport(input: ImportDialogFileInput) {
+		const preview = await previewImport(input);
+		if (!preview.canImport) return { kind: 'invalid', preview } as const;
+		if (!workspace) throw new Error('Open a VAT listing first.');
+		await workspace.importEntries(preview.rows);
+		return {
+			kind: 'committed',
+			summary: { filename: input.filename, created: preview.rows.length, skippedDuplicates: 0 }
+		} as const;
 	}
 
 	async function createListing(event: SubmitEvent) {
@@ -192,7 +270,7 @@
 		{:else}
 			<ListingScreen bind:this={listingScreen} {view} {taxpayerId} listingRoute={!!listing} {query}
 				onquery={value => { query = value; workspace?.setQuery(value); }}
-				onaction={(action, item) => void workspace?.action(action, item)}
+				onaction={runListingAction}
 			/>
 		{/if}
 		<div class="vat-relief-workspace">
@@ -200,6 +278,18 @@
 		</div>
 	</div>
 </Page>
+
+{#if view.screen === 'listing'}
+	<ImportDialog
+		bind:open={importingListing}
+		title={`Import ${view.listingType}`}
+		description={`Add entries to ${view.taxpayer.name} · ${view.month}. The blank template includes an Instructions sheet.`}
+		formatImportLabel={count => `Import ${count} ${count === 1 ? 'entry' : 'entries'}`}
+		{downloadImportTemplate}
+		{previewImport}
+		{commitImport}
+	/>
+{/if}
 
 <Dialog bind:open={creatingListing} title="Create listing" hideCloseButton>
 	<form id="vat-listing-create" class="listing-fields" novalidate onsubmit={createListing}>
@@ -227,6 +317,36 @@
 </Dialog>
 
 <Dialog
+	bind:open={choosingQuarter}
+	size="lg"
+	title="Generate VAT Relief files"
+	description="Download the monthly Sales and Purchases DAT files and the Excel reconciliation workbook."
+	closedByBackdrop={!generating}
+	closedByEscape={!generating}
+	hideCloseButton
+>
+	<form id="vat-quarter-export" onsubmit={downloadQuarter}>
+		<div class="listing-fields quarter-fields">
+			<Select label="Fiscal year" options={exportYears.length ? exportYears : [{ value: exportYear, label: fiscalYearLabel(exportYear, fiscalYearStart) }]}
+				bind:value={exportYear} disabled={generating || !exportYears.length} wrapLabels onchange={() => (exportError = '')} />
+			<Select label="Quarter" options={exportQuarters} bind:value={exportQuarter} disabled={generating} wrapLabels
+				onchange={() => (exportError = '')} />
+		</div>
+		{#if exportError}
+			<p class="quarter-feedback" role="alert">{exportError}</p>
+		{:else if !hasQuarterEntries}
+			<p class="quarter-feedback" role="status">No sales or purchases entries for this quarter.</p>
+		{/if}
+	</form>
+	{#snippet footer()}
+		<Button variant="secondary" disabled={generating} onclick={() => (choosingQuarter = false)}>Cancel</Button>
+		<Button type="submit" form="vat-quarter-export" disabled={generating || !hasQuarterEntries}>
+			{generating ? 'Generating…' : 'Download ZIP'}
+		</Button>
+	{/snippet}
+</Dialog>
+
+<Dialog
 	open={!!pendingExit}
 	onOpenChange={open => { if (!open) pendingExit = null; }}
 	title="Discard unfinished changes?"
@@ -240,7 +360,9 @@
 
 <style>
 	.listing-fields { display: grid; gap: 1rem; }
+	.quarter-feedback { margin-block: 0.75rem 0; }
 	@media (min-width: 40rem) {
 		.listing-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+		.quarter-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
 	}
 </style>
