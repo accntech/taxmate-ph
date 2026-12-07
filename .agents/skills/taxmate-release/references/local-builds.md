@@ -11,10 +11,11 @@ Check that Bun, Rust, the GitHub CLI, GnuPG, and the target tools below are avai
 | Tauri updater | `~/.config/taxmate-ph/desktop-updater/taxmate-ph-updater.key` and its `.pub` | `ph.taxmate.desktop.updater-signing` / `taxmate-ph-updater` |
 | Windows Authenticode | `~/.config/taxmate-ph/windows-signing/taxmate-ph-windows.p12` and public `TaxMate-PH-Windows.cer` | `ph.taxmate.desktop.windows-signing` / `taxmate-ph-windows` |
 | Android APK and AAB | `~/.config/taxmate-ph/android-signing/taxmate-ph-release.p12`, alias `taxmate-ph-release` | `ph.taxmate.desktop.android-release` / `taxmate-ph-release` |
-| macOS | Existing Ogie Galicia Apple Development identity `D941C45A54558439C9FD16988CE0FF698E4FEEDF`, team `5P3H8D8VLD` | Apple signing identity in Keychain |
+| macOS distribution | `Developer ID Application: Ogie Galicia (5P3H8D8VLD)` | Apple signing identity in Keychain |
+| macOS notarization | App Store Connect Team API key with the Developer role | `notarytool` profile `TaxMate-PH` |
 | Linux and Git tag | Ogie Galicia, OpenPGP fingerprint `2C4E56F434B0781B9C7D119650758CEC248865A4` | GnuPG |
 
-Confirm the identities are usable before building. Retrieve passwords with `security find-generic-password -s <service> -a <account> -w` inside the signing subprocess or a short-lived shell without tracing. Keep passwords out of command arguments and logs, and keep private keys out of containers, build exports and uploads. Use the previous updater and Android keys for update compatibility. Verify the expected public key or certificate against a prior trusted release when available. If an identity is unavailable or the user wants a different signer, resolve that before substituting a key. The Apple Development identity produces development-signed, unnotarized packages. Use Developer ID and the matching notarization setup if the user requests a publicly trusted macOS release.
+Confirm the identities are usable before building. Retrieve passwords with `security find-generic-password -s <service> -a <account> -w` inside the signing subprocess or a short-lived shell without tracing. Keep passwords out of command arguments and logs, and keep private keys out of containers, build exports and uploads. Use the previous updater and Android keys for update compatibility. Verify the expected public key or certificate against a prior trusted release when available. If an identity is unavailable or the user wants a different signer, resolve that before substituting a key.
 
 For Windows and macOS desktop builds, set these variables inside the build shell. Exit that shell or unset the password afterward.
 
@@ -28,15 +29,52 @@ export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 
 ## macOS arm64 and Intel
 
-Confirm the signing identity with `security find-identity -v -p codesigning`. Install both Rust targets and build using Xcode tools and the existing Tauri release wrapper. Set `APPLE_SIGNING_IDENTITY` to the chosen identity.
+Use Developer ID Application and Apple notarization for each new macOS build distributed on GitHub. Reuse the existing tickets when reuploading identical notarized files. Release-note edits and local test builds require no submission. Reserve Apple Development for local testing.
+
+### Preflight
+
+Verify the Developer ID identity and authenticate with the existing Keychain profile before the version bump. If the profile is missing or fails validation, restore it using the existing Team API key and its matching key ID and issuer ID. Use a protected local path for the `.p8` file. If a new certificate or API key is needed, follow the account setup for that credential and obtain any required approval before creating it. [Apple certificate setup](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) · [App Store Connect Team API keys](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/)
 
 ~~~sh
+security find-identity -v -p codesigning
+xcrun notarytool history --keychain-profile TaxMate-PH --output-format json
+~~~
+
+Restore the profile only if needed.
+
+~~~sh
+xcrun notarytool store-credentials TaxMate-PH --key "$notary_key_path" \
+  --key-id "$notary_key_id" --issuer "$notary_issuer_id"
+~~~
+
+### Build and submit
+
+Install both Rust targets and use the existing Tauri release wrapper with the updater environment from above. Use the Keychain profile for explicit DMG submissions. Leave Tauri's Apple notarization credential environment variables unset during these builds to avoid automatic duplicate submissions.
+
+~~~sh
+unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH
+export APPLE_SIGNING_IDENTITY='Developer ID Application: Ogie Galicia (5P3H8D8VLD)'
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 bun run build:desktop-release --ci --target aarch64-apple-darwin --bundles app,dmg --features ssh2/vendored-openssl
 bun run build:desktop-release --ci --target x86_64-apple-darwin --bundles app,dmg --features ssh2/vendored-openssl
 ~~~
 
-Stage each DMG, app archive and matching updater signature using its architecture-specific filename. With `codesign --verify --strict` verify each DMG. Extract each app archive and check `codesign --verify --deep --strict` and `codesign -dv --verbose=4` on the app. Use `lipo -archs` on the main executable to verify arm64 and x86_64 respectively. Check `CFBundleShortVersionString` against the release version.
+1. For each architecture, name the DMG as shown in the [publishing reference](publishing.md) and keep a writable copy of the exact signed `.app` inside it. Verify the app with `codesign --verify --deep --strict` and the DMG with `codesign --verify --strict` and `hdiutil verify`. Inspect the Developer ID signatures, secure timestamps, and the app's hardened runtime using `codesign -dv --verbose=4`. If the wrapper leaves the DMG unsigned, sign it with `codesign --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"` before submitting.
+2. Mount each image read-only and compare the included app's `CDHash` with the writable app's. Check `lipo -archs`, `CFBundleShortVersionString`, and the main executable's mode inside the image. Expect `arm64` and `x86_64` respectively and mode `755`. Preserve app modes when copying or extracting bundles. A restrictive umask can strip execute bits during extraction.
+3. Submit each final DMG once. Preserve the submitted copy, its SHA-256, submission time, JSON receipt, status, and log outside the upload directory. Resume by submission ID after a timeout. If the receipt was lost, use `history` to find the submission by filename and time, then compare the completed log's `sha256` to the preserved image before relying on its tickets. Continue waiting on the existing ID while Apple reports `In Progress`. For an invalid submission, read the log, fix the artifact, and submit the corrected DMG under a new ID. Review the log even when Apple reports `Accepted`.
+
+   ~~~sh
+   xcrun notarytool submit "$dmg" --keychain-profile TaxMate-PH --output-format json > "$submission_receipt"
+   submission_id="$(jq -er .id "$submission_receipt")"
+   xcrun notarytool wait "$submission_id" --keychain-profile TaxMate-PH --output-format json
+   xcrun notarytool log "$submission_id" "$notary_log" --keychain-profile TaxMate-PH
+   ~~~
+
+### Staple and verify
+
+1. Confirm Apple accepted the DMG, the log's `sha256` matches the submitted image, and `ticketContents` contains the writable app's `CDHash`. Each submission supplies tickets for the image and the app inside it. Staple a copy of the DMG and the writable copy of the matching app with `xcrun stapler staple`. Validate both with `xcrun stapler validate`. Stapling changes the disk image bytes, so keep the unstapled submission copy for retries. [Apple's notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+2. Assess the stapled DMG with `spctl --assess --type open --context context:primary-signature --verbose=4 "$stapled_dmg"`. Create the updater archive from the stapled app with `tar -czf "$archive" -C "$app_parent" 'TaxMate PH.app'`. Extract it into a fresh directory with `tar -xzpf "$archive"` to preserve modes. Verify the extracted app's signature, ticket, architecture, version, executable mode, and matching `CDHash`. Require Gatekeeper acceptance using `syspolicy_check distribution "$extracted_app"` or `spctl --assess --type execute --verbose=4 "$extracted_app"` on hosts without `syspolicy_check`.
+3. Generate a fresh Tauri signature for the final archive bytes with the existing updater key. Use `TAURI_SIGNING_PRIVATE_KEY_PATH` in place of `TAURI_SIGNING_PRIVATE_KEY` in the signing shell, and keep the updater password in the environment. Run `bun run tauri signer sign --app-version "$version" "$archive"`. Stage the DMG, updater archive, and matching `.sig` with the filenames in the [publishing reference](publishing.md). The updater archive uses the stapled app's ticket from the DMG submission.
 
 ## Windows x64 from macOS
 

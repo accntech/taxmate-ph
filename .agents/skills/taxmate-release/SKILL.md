@@ -1,6 +1,6 @@
 ---
 name: taxmate-release
-description: Release TaxMate PH from this repository. Bump its version, push main and a signed Git tag, build and sign local Windows x64, macOS arm64 and Intel, Linux x64, and Android artifacts, then upload them and publish GitHub release notes.
+description: Release TaxMate PH from this repository. Bump its version, push a signed Git tag, build and sign platform artifacts, notarize macOS builds, and publish on GitHub.
 ---
 
 # Release TaxMate PH
@@ -29,5 +29,5 @@ For distribution, follow [Publishing app updates](../../../docs/app-updates.md).
    ~~~
 
    If the tag already exists, compare the signed tag object, signer, and peeled SHA with the intended release. Fetch the existing tag if needed and reuse it only if it matches. A tag collision or published release with different contents needs user direction. GitHub can show an unknown signing key even when local OpenPGP verification succeeds. Report both results when they differ.
-2. Use separate `git archive` trees of the release SHA under ignored `output/` paths. This keeps platform build changes and generated Android files out of `main`. Assemble the five targets in a dedicated asset directory for that version and SHA. Follow the local-builds reference for packaging and verification.
-3. Follow the publishing reference to generate the updater manifest from verified artifact signatures, write release notes from the previous release diff, upload and verify every asset on a GitHub draft, then publish it as latest when requested. Report the release link, version, tag and SHA, platform signing results, and any install or update checks that could not run.
+2. Use separate `git archive` trees of the release SHA under ignored `output/` paths. This keeps platform build changes and generated Android files out of `main`. Assemble the five targets in a dedicated asset directory for that version and SHA. Before staging macOS assets for publication, complete [Developer ID signing, notarization, and Gatekeeper verification for both architectures](references/local-builds.md#macos-arm64-and-intel).
+3. Follow the publishing reference to generate the updater manifest from verified artifact signatures, write release notes from the previous release diff, upload and verify every asset on a GitHub draft, then publish it as latest when requested. Report the release link, version, tag and SHA, platform signing results, macOS notarization and Gatekeeper results for each architecture, and any install or update checks that could not run.

@@ -5,7 +5,7 @@ Publish the 16 assets below. Stage them and the six Tauri `.sig` files in a dire
 | Target | Asset and sidecars |
 | --- | --- |
 | Windows x64 | `TaxMate-PH-<version>-windows-x64-setup.exe` and `TaxMate-PH-Windows.cer` |
-| macOS arm64 and Intel | `TaxMate-PH-<version>-macos-{arm64,intel}.dmg` and the matching `.app.tar.gz` archives |
+| macOS arm64 and Intel | Stapled `TaxMate-PH-<version>-macos-{arm64,intel}.dmg` and matching `.app.tar.gz` archives containing the stapled apps |
 | Linux x64 | `TaxMate-PH-<version>-linux-x64.{AppImage,deb,rpm}`, an `.asc` per package, and `TaxMate-PH-Linux-signing-key.asc` |
 | Android | `TaxMate-PH-android.apk` and `TaxMate-PH-<version>-android.aab` |
 | Desktop updater | `latest.json` |
@@ -17,9 +17,9 @@ bun "$asset_tool" "$version" "$assets" manifest "$updater_public_key" --notes "$
 bun "$asset_tool" "$version" "$assets" list
 ~~~
 
-Before publishing, use the verification steps in [Publishing app updates](../../../../docs/app-updates.md). Test updating from the previous signed release on the available target machines or emulators. Record any missing runtime coverage alongside the package checks.
+Before publishing, require both macOS submissions to be `Accepted`, both disk image and app tickets to validate, and all [macOS Gatekeeper checks](local-builds.md#staple-and-verify) to pass. Use the verification steps in [Publishing app updates](../../../../docs/app-updates.md). Test updating from the previous signed release on the available target machines or emulators. Record any missing runtime coverage alongside the package checks.
 
-Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. Identify the Windows installer as self-signed and explain that interactive setup attempts to add the signing certificate to the current user's root store. Windows can still display its own trust or SmartScreen prompts. Describe the macOS builds as Apple Development signed and unnotarized when that identity is used. List the Linux detached signatures and the Android APK for direct installs.
+Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. Identify the Windows installer as self-signed and explain that interactive setup attempts to add the signing certificate to the current user's root store. Windows can still display its own trust or SmartScreen prompts. Describe the verified macOS builds as Developer ID signed and Apple-notarized. List the Linux detached signatures and the Android APK for direct installs.
 
 Use the authenticated GitHub repo `accntech/taxmate-ph` and an already verified signed tag. Create a draft only if it does not already exist. `--verify-tag` checks the remote tag's existence. The Git signature check and exact tag-to-commit comparison happen earlier.
 
