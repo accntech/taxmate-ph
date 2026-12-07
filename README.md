@@ -332,6 +332,9 @@ diagnostics there.
 
 ### Release checks
 
+See [Publishing app updates](docs/app-updates.md) for signed desktop updates
+and the Android APK channel.
+
 Record the public BIR source and applicable revision for each shipped form in the
 [BIR source register](docs/bir-source-register.md).
 Verify redistribution rights for bundled artwork, fonts, and other dependencies.

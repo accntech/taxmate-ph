@@ -43,6 +43,8 @@ hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 rmcp = { version = "1.8", default-features = false, features = ["server", "transport-streamable-http-server"] }
 subtle = "2"
+tauri-plugin-process = "2.4"
+tauri-plugin-updater = "2.14.1"
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tokio-util = "0.7"
 
@@ -50,6 +52,7 @@ tokio-util = "0.7"
 ssh2 = "0.9"
 
 [target.'cfg(target_os = "android")'.dependencies]
+semver = "1"
 ssh2 = { version = "0.9", features = ["vendored-openssl"] }
 
 [target.'cfg(unix)'.dependencies]

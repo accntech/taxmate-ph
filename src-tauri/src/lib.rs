@@ -1,4 +1,6 @@
 mod alphalist;
+#[path = "app-updates.rs"]
+mod app_updates;
 #[path = "vat-relief.rs"]
 mod vat_relief;
 mod tin_library;
@@ -77,6 +79,8 @@ pub fn run() {
     );
     #[cfg(desktop)]
     let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(agent_bridge::AgentBridge::default())
         .setup(|app| {
             agent_bridge::start(app.handle());
@@ -99,6 +103,9 @@ pub fn run() {
             tin_library::load_tin_library,
             tin_library::save_tin_library,
             desktop_platform,
+            app_updates::app_update_channel,
+            #[cfg(target_os = "android")]
+            app_updates::check_android_update,
             window_ready,
             window_chrome::window_appearance_sync,
             window_chrome::window_chrome_sync,

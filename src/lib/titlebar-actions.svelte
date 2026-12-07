@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { ThemeToggle, Tooltip } from '$lib/components/ui';
 	import { settings } from '$lib/settings.svelte';
+	import UpdateNotifications from './update-notifications.svelte';
+
+	let { restartBlocked }: { restartBlocked: boolean } = $props();
 </script>
 
 <ThemeToggle
@@ -34,6 +37,8 @@
 		</svg>
 	</a>
 </Tooltip>
+
+<UpdateNotifications {restartBlocked} />
 
 <style>
 	:global([data-app-topbar] .titlebar-action) {

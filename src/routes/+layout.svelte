@@ -321,7 +321,10 @@
 			onForward={historyPosition < lastHistoryPosition ? () => history.forward() : undefined}
 		>
 			{#snippet actions()}
-				<TitlebarActions />
+				<TitlebarActions restartBlocked={
+					workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting ||
+					(Boolean(page.params.formCode) && workspace.hasUnsavedChanges)
+				} />
 			{/snippet}
 		</Topbar>
 	</WindowTitlebar>
