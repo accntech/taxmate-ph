@@ -1,0 +1,159 @@
+.form-1621-image-page {
+	position: relative;
+	width: 816px;
+	height: 1248px;
+	background: #fff;
+}
+
+.form-1621-image-page > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.withholding-print-page:has(> :is(.form-1621-image-page, .form-1621-continuation)) > .pdf-form-border {
+	display: none;
+}
+
+.form-1621-overlay {
+	position: absolute;
+	box-sizing: border-box;
+	align-content: center;
+	padding-inline: 2px;
+	color: #000;
+	font-family: Arimo, Arial, sans-serif;
+	font-weight: 400;
+	line-height: 1;
+	white-space: pre;
+}
+
+.form-1621-comb {
+	display: grid;
+	padding-inline: 0;
+	text-align: center;
+}
+
+/* The standalone image pages supply their own report header and footer. */
+@media print {
+	.pdf-print-rendered:has(.form-1621-image-page) .print-preview-active {
+		margin: 0;
+	}
+}
+
+.form-1621-continuation {
+	box-sizing: border-box;
+	width: 816px;
+	min-height: 1248px;
+	padding: 54px 23.4px 24px 23.47px;
+	color: #161616;
+	background: #fff;
+	font: 12px/1.25 Arimo, Arial, sans-serif;
+}
+
+.form-1621-continuation :is(h1, h2, p, dl, dd) {
+	margin: 0;
+}
+
+.form-1621-continuation-header {
+	display: grid;
+	grid-template-columns: 17.5% minmax(0, 1fr);
+	border: 1px solid #111;
+	text-align: center;
+	align-items: stretch;
+}
+
+.form-1621-continuation-header > div {
+	display: grid;
+	align-content: center;
+	padding: 6px;
+}
+
+.form-1621-continuation-header > div + div {
+	border-left: 1px solid #111;
+}
+
+.form-1621-continuation-header strong {
+	font-size: 25px;
+	line-height: 1.12;
+}
+
+.form-1621-continuation-header h1 {
+	font-size: 19px;
+	line-height: 1.2;
+}
+
+.form-1621-continuation-identity {
+	display: grid;
+	grid-template-columns: 34.85% minmax(0, 1fr);
+}
+
+.form-1621-continuation :is(.form-1621-continuation-identity, .form-1621-continuation-extra) > div {
+	border: 1px solid #111;
+	border-top: 0;
+}
+
+.form-1621-continuation-identity > div + div {
+	border-left: 0;
+}
+
+.form-1621-continuation :is(dt, dd) {
+	padding: 2px 5px;
+	overflow-wrap: anywhere;
+}
+
+.form-1621-continuation dt {
+	background: #ddd;
+	border-bottom: 1px solid #111;
+}
+
+.form-1621-continuation h2 {
+	margin-top: 4px;
+	padding: 2px 5px;
+	border: 1px solid #111;
+	background: #ddd;
+	text-align: center;
+	font-size: inherit;
+	font-weight: 400;
+}
+
+.form-1621-continuation table {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+}
+
+.form-1621-continuation caption {
+	padding: 2px 5px;
+	border-inline: 1px solid #111;
+	background: #ddd;
+	text-align: left;
+}
+
+.form-1621-continuation :is(th, td) {
+	padding: 3px 4px;
+	border: 1px solid #111;
+	overflow-wrap: anywhere;
+	vertical-align: top;
+}
+
+.form-1621-continuation tbody :is(th, td) {
+	font-weight: 400;
+}
+
+.form-1621-continuation :is(thead, tfoot, tbody th) {
+	background: #ddd;
+}
+
+.form-1621-continuation tbody td {
+	text-align: center;
+}
+
+.form-1621-continuation tbody td:nth-child(2),
+.form-1621-continuation tfoot th {
+	text-align: left;
+}
+
+.form-1621-continuation :is(tbody, tfoot) .form-1621-amount {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}

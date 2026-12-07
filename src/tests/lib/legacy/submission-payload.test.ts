@@ -193,7 +193,7 @@ describe('direct eBIRForms submission coverage', () => {
 
 	it('keeps preparation-only revisions out of the live sender', () => {
 		const local = availableForms.filter(form => form.submission === 'local-only');
-		expect(local.map(form => form.code).sort()).toEqual(['2200ANv2018', '2200Av2020', '2200Mv2018', '2200Pv2020']);
+		expect(local.map(form => form.code).sort()).toEqual(['1621', '2200ANv2018', '2200Av2020', '2200Mv2018', '2200Pv2020']);
 		expect(local.some(form => supportsLegacySubmission(form.code))).toBe(false);
 	});
 

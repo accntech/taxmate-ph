@@ -130,6 +130,7 @@ for (const definition of withholdingDefinitions) {
   ...definition.schedules.flatMap(schedule => [...schedule.rows.flatMap(row => row.fields), ...(schedule.totals ?? [])])];
  const category = definition.code === '0605' ? 'Payment' : 'Withholding Tax';
  forms.push({ code: definition.code, title: definition.title, category, status: 'ready',
+  ...(definition.submission && { submission: definition.submission }),
   fields: allFields.map(field => ({ id: field.id, label: field.label,
    type: field.type === 'money' ? 'number' : field.type === 'date' ? 'text' : field.type,
    required: field.required, profileKey: field.profileKey, options: field.options?.map(option => option.value) })) });

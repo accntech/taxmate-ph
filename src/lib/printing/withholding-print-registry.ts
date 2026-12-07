@@ -31,6 +31,7 @@ const components: Record<string, () => Promise<ComponentModule>> = {
  '1604Ev2018': () => import('../forms/withholding/printing/form-1604ev2018-print.svelte'),
  '1604F': () => import('../forms/withholding/printing/form-1604f-print.svelte'),
  '1606': () => import('../forms/withholding/printing/form-1606-print.svelte'),
+ '1621': () => import('../forms/withholding/printing/form-1621-print.svelte'),
 };
 
 const overrides: Record<string, () => Promise<StyleModule>> = {
@@ -57,6 +58,7 @@ const overrides: Record<string, () => Promise<StyleModule>> = {
  '1604Ev2018': () => import('../forms/withholding/printing/form-1604ev2018-print.css?raw'),
  '1604F': () => import('../forms/withholding/printing/form-1604f-print.css?raw'),
  '1606': () => import('../forms/withholding/printing/form-1606-print.css?raw'),
+ '1621': () => import('../forms/withholding/printing/form-1621-print.css?raw'),
 };
 
 export async function getWithholdingPrintComponent(code: string): Promise<WithholdingPrintComponent> {

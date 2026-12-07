@@ -426,6 +426,27 @@ export function calculateWithholding(code: string, values: Values): Values {
       set("txtTotalD", institutions);
       break;
     }
+    case "1621": {
+      let baseCents = 0;
+      let taxCents = 0;
+      for (const row of schedules[0].rows) {
+        const withdrawn = readNumber(row.fields[3].id);
+        const withdrawnCents = Math.round(withdrawn * 100);
+        const withheldCents = Math.round(withdrawnCents * 6 / 100);
+        r[row.fields[4].id] = money(withheldCents / 100);
+        baseCents += withdrawnCents;
+        taxCents += withheldCents;
+      }
+      set("txtScheduleBase", baseCents / 100);
+      set("txtScheduleTax", taxCents / 100);
+      set("txt13Base", baseCents / 100);
+      set("txt13Tax", taxCents / 100);
+      add("txt17", "txt14", "txt15", "txt16");
+      set("txt18", n("txt13Tax") - n("txt17"));
+      penalty("txt19", "txt20", "txt21", "txt22");
+      add("txt23", "txt18", "txt22");
+      break;
+    }
     case "1602Qv2018": {
       let tax = 0;
       const decedentWithdrawalInactive = is1602QDecedentWithdrawalInactive(values);
@@ -689,6 +710,26 @@ export function validateWithholding(
       });
       if (!populated) continue;
       if (!["interest-books"].includes(schedule.id)) activeTaxRows++;
+      if (schedule.id === "estate-withdrawals") {
+        const [estate, tin, death, amount, withheld] = editable;
+        const deathDate = values[death.id]?.trim() ?? "";
+        const withheldDate = values[withheld.id]?.trim() ?? "";
+        if (!values[estate.id]?.trim()) errors[estate.id] = "Enter the name of the estate.";
+        if (!parseTin(values[tin.id]?.trim() ?? "")) errors[tin.id] = "Enter a valid estate TIN.";
+        if (!deathDate) errors[death.id] = "Enter the date of death.";
+        else if (deathDate > today) errors[death.id] ??= "Enter a date of death no later than today.";
+        if (number(values[amount.id]) <= 0) errors[amount.id] ??= "Enter a withdrawal greater than zero.";
+        if (!withheldDate) errors[withheld.id] = "Enter the date withheld.";
+        else if (!errors[withheld.id]) {
+          const year = withheldDate.slice(0, 4);
+          const quarter = `Q${Math.ceil(Number(withheldDate.slice(5, 7)) / 3)}`;
+          if (withheldDate > today) errors[withheld.id] = "Enter a withholding date no later than today.";
+          else if (validDate(deathDate) && withheldDate < deathDate)
+            errors[withheld.id] = "The withholding date cannot precede the date of death.";
+          else if (year !== text("txtYear") || quarter !== text("optQuarter"))
+            errors[withheld.id] = "Enter a withholding date in the selected year and quarter.";
+        }
+      }
       if (schedule.id === "treaty" && treatyCodes) {
         hasTreatyRow = true;
         const [treaty, atc, income] = editable;
@@ -782,7 +823,7 @@ export function validateWithholding(
   }
   if (
     text("optWithheld") === "Y" &&
-    d.schedules.some((s) => ["atc", "fringe", "interest"].includes(s.id)) &&
+    d.schedules.some((s) => ["atc", "fringe", "interest", "estate-withdrawals"].includes(s.id)) &&
     (requiresMainAtc ? !validMainAtc : activeTaxRows === 0)
   )
     errors[p + "optWithheld"] =

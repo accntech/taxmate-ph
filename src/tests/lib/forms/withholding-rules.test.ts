@@ -453,7 +453,7 @@ describe("final-copy validation and definitions", () => {
     ).toBe("2025Q2");
   });
   it("initializes every field and gives every form unique renderable IDs", () => {
-    expect(withholdingDefinitions).toHaveLength(22);
+    expect(withholdingDefinitions).toHaveLength(23);
     for (const d of withholdingDefinitions) {
       const fields = withholdingFields(d);
       expect(new Set(fields.map((f) => f.id)).size, d.code).toBe(fields.length);

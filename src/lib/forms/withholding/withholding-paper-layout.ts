@@ -131,6 +131,11 @@ const layouts: Record<string, PaperLayout> = {
 		...revisedAnnual, number: '1604-F', subtitle: 'of Income Payments Subjected to Final Withholding Taxes',
 		revision: 'January 2018', background: { topAgent: '8A', optRelief: '11', reliefDescription: '11A' }
 	},
+	1621: {
+		number: '1621', title: quarterlyReturn, subtitle: 'of Tax Withheld on the Amount Withdrawn from Decedent’s Deposit Account',
+		revision: 'January 2019', period: revisedQuarter, taxpayer: quarterlyTaxpayer, background: {},
+		scheduleItems: { 'estate-withdrawals': [1, 5] }
+	},
 	1606: {
 		number: '1606', title: 'Withholding Tax Remittance Return',
 		subtitle: 'For Onerous Transfer of Real Property Other than Capital Asset (Including Taxable and Exempt)', revision: 'July 1999 (ENCS)',
@@ -156,6 +161,7 @@ const supportingPages: Partial<Record<string, SupportingPage[]>> = {
 		{ title: 'Reference tables', reference: ['Schedule 5 · Tax treaty codes', 'Schedule 6 · Investment promotion agencies'] }
 	],
 	'1603Qv2018': [{ title: 'Fringe benefits tax computation', schedules: ['fringe'] }],
+	1621: [{ title: 'Part IV · Schedule', schedules: ['estate-withdrawals'] }],
 	'1604Ev2018': [{ title: 'Alphalist schedules', reference: [
 		'Schedule 3 · Payees subject to expanded withholding tax',
 		'Schedule 4 · Other payees whose payments are exempt from withholding'

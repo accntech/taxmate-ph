@@ -25,6 +25,7 @@ export type WithholdingSchedule = {
   rows: WithholdingRow[];
   totals?: WithholdingField[];
   repeatable?: boolean;
+  maxItems?: number;
 };
 export type WithholdingDefinition = {
   code: string;
@@ -40,6 +41,7 @@ export type WithholdingDefinition = {
   dateField?: string;
   totalField: string;
   source: string;
+  submission?: "local-only";
   sections: { id: string; title: string; fields: WithholdingField[] }[];
   schedules: WithholdingSchedule[];
 };
@@ -1390,13 +1392,62 @@ for (const code of ["1604C", "1604CF", "1604E", "1604Ev2018", "1604F"]) {
     );
   definitions.push(d);
 }
+{
+  const d = base("1621", "Quarterly Remittance Return of Tax Withheld on the Amount Withdrawn from Decedent’s Deposit Account", "quarter", "txt23", "revised");
+  const p = d.prefix;
+  d.source = "https://bir-cdn.bir.gov.ph/local/pdf/1621%20Jan%202019%20final.pdf";
+  d.minYear = 2019;
+  d.submission = "local-only";
+  d.sections.push(
+    section("computation", "Computation of tax", [
+      f(p, "txt13Atc", "13 ATC", "text", { readonly: true, defaultValue: "WI165" }),
+      m(p, "txt13Base", "13 Quarterly tax base", true),
+      f(p, "txt13Rate", "13 Tax rate", "text", { readonly: true, defaultValue: "6%" }),
+      m(p, "txt13Tax", "13 Tax withheld", true),
+      m(p, "txt14", "14 First-month remittance"),
+      m(p, "txt15", "15 Second-month remittance"),
+      m(p, "txt16", "16 Tax remitted on previously filed return"),
+      m(p, "txt17", "17 Total remittances made", true),
+      m(p, "txt18", "18 Tax still due / (Over-remittance)", true),
+      ...penalties(p, ["txt19", "txt20", "txt21"], "txt22"),
+      m(p, "txt23", "23 Total amount still due / (Over-remittance)", true),
+    ]),
+    section("signatory", "Signatory", [
+      f(p, "txtSignatory", "Printed name, designation and TIN"),
+      f(p, "txtAccreditation", "Accreditation or attorney’s roll number"),
+      f(p, "dateAccreditationIssue", "Accreditation issue date", "date"),
+      f(p, "dateAccreditationExpiry", "Accreditation expiry date", "date"),
+    ]),
+  );
+  const maxItems = 5;
+  d.schedules.push({
+    id: "estate-withdrawals",
+    title: "Schedule 1 · Details of tax withheld",
+    repeatable: true,
+    maxItems,
+    rows: Array.from({ length: maxItems }, (_, index) => {
+      const line = index + 1;
+      return { id: `estate-withdrawals-${line}`, label: String(line), fields: [
+        f(p, `txtEstateName${line}`, "Name of estate"),
+        f(p, `txtEstateTin${line}`, "Estate TIN"),
+        f(p, `dateOfDeath${line}`, "Date of death", "date"),
+        m(p, `txtWithdrawn${line}`, "Withdrawn amount"),
+        m(p, `txtTaxWithheld${line}`, "Amount of tax withheld", true),
+        f(p, `dateWithheld${line}`, "Date withheld", "date"),
+      ] };
+    }),
+    totals: [m(p, "txtScheduleBase", "6 Total withdrawn", true), m(p, "txtScheduleTax", "6 Total taxes withheld", true)],
+  });
+  definitions.push(d);
+}
+
 /** Source amended-return switches enable these prior-return credits. Other credits stay applicable. */
 export const withholdingPriorRemittanceFields: Readonly<Record<string, string>> = {
   "0619E": "txtTax15", "0619F": "txtTax16",
   "1600": "txtTax15", "1600WP": "txtTax13", "1601E": "txtTax15A", "1601F": "txtTax17",
   "1601FQ": "txtTax25", "1601C": "txtTax21A", "1601Cv2018": "txtTax28",
   "1600PTv2018": "txtPg1P2I19TaxRemittedInRtrn", "1600VTv2018": "txtPg1P2I19TaxRemittedInRtrn",
-  "1602": "txt34", "1602Qv2018": "txt20", "1603": "txt19", "1603Qv2018": "txtTax15", "1606": "txtLess"
+  "1602": "txt34", "1602Qv2018": "txt20", "1603": "txt19", "1603Qv2018": "txtTax15", "1606": "txtLess", "1621": "txt16"
 };
 
 // Presentation groups retain each field's original calculation and persistence key.
@@ -5642,7 +5693,7 @@ export function withholdingRowCountKey(
 // These legacy forms disable their withholding schedules when No is selected.
 const formsWithConditionalSchedules = new Set([
   "1600", "1600WP", "1600PTv2018", "1600VTv2018", "1601E", "1601F", "1601FQ",
-  "1602", "1602Qv2018", "1603Qv2018",
+  "1602", "1602Qv2018", "1603Qv2018", "1621",
 ]);
 
 export function withholdingSchedulesEnabled(

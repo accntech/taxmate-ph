@@ -7,7 +7,7 @@ import { formatFiveDigitBranchCode, taxpayerEmailError, type TaxpayerProfile } f
 import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
 import { calculate1601EQ, validate1601EQ } from './withholding/form-1601-eq/form-1601-eq-rules';
 import { create1601EQValues, form1601EQProfileValues } from './withholding/form-1601-eq/form-1601-eq-values';
-import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields } from './withholding/withholding-definitions';
+import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdingPriorRemittanceFields, withoutInactiveWithholdingScheduleValues } from './withholding/withholding-definitions';
 import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding/withholding-rules';
 import { getFormDefinition } from './index';
 import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
@@ -52,6 +52,7 @@ export function getReturnExportValues(code: string, values: Record<string, strin
   const id = 'frm1602Q:txtSched1Amount15';
   if (id in calculated) calculated[id] = '';
  }
+ if (code === '1621' && withholding) return withoutInactiveWithholdingScheduleValues(withholding, calculated);
  return calculated;
 }
 

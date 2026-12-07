@@ -233,7 +233,7 @@ fn accepts_all_selectable_withholding_versions_and_rejects_inactive_templates() 
         };
         assert_eq!(
             validate_export_request(&request).is_ok(),
-            !["0620", "1621", "unknown"].contains(&code),
+            !["0620", "unknown"].contains(&code),
             "{code}"
         );
     }

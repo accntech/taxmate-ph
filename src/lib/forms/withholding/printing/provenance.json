@@ -156,6 +156,14 @@
       "stylesheet": "src/lib/forms/withholding/printing/form-1606-print.css",
       "reviewed_snapshot_sha256": "ce650a7b1cbdc7a5cd8f466e048f7cf9dd4d27cc6f8a3b3c926e27eb36274f8d"
     },
+    "1621": {
+      "source": "src/lib/alphalist/lib/return-templates/1621.pdf",
+      "source_url": "https://bir-cdn.bir.gov.ph/local/pdf/1621%20Jan%202019%20final.pdf",
+      "sha256": "9b2e6c2d4754694ba8677b2dec040fb0aee06e6534f939139c0322f0f127c23c",
+      "component": "src/lib/forms/withholding/printing/form-1621-print.svelte",
+      "stylesheet": "src/lib/forms/withholding/printing/form-1621-print.css",
+      "maintenance": "The artwork is the user-supplied January 2019 BIR form already bundled in Alphalist. Render its two pages with pdftoppm -r 216 -gray -png. Overlay coordinates use the original 612 × 936 point pages."
+    },
     "1601EQ": {
       "source": "forms/BIR-Form1601EQ.hta",
       "sha256": "cd56bf18d1da2127d578af611fe8005fe49913a65781bb603b22b31bbe548b96",

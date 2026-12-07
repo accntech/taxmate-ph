@@ -29,6 +29,7 @@ export function nextScheduleDraft(definition: WithholdingDefinition, schedule: W
 } | null {
 	const allocated = allocatedSchedule(definition, schedule, values);
 	const occupied = new Set(activeScheduleRows(allocated, values).map(row => row.id));
+	if (allocated.maxItems !== undefined && occupied.size >= allocated.maxItems) return null;
 	const unused = allocated.rows.find(row => !occupied.has(row.id));
 	if (unused) return { schedule: allocated, row: unused, allocationPatch: {} };
 	if (!allocated.repeatable || allocated.rows.length >= 1000) return null;
@@ -63,7 +64,10 @@ export function validateScheduleDraft(definition: WithholdingDefinition, schedul
 export function writeScheduleItems(definition: WithholdingDefinition, schedule: WithholdingSchedule, items: string[][], values: Values): Values {
 	if (!isReorderableSchedule(schedule)) throw new Error('This schedule has fixed row identities.');
 	const current = allocatedSchedule(definition, schedule, values);
-	const limit = current.repeatable ? 1000 : current.rows.length;
+	// Older drafts can reorder their existing entries, including rows above a new limit.
+	const limit = current.maxItems !== undefined
+		? Math.max(current.maxItems, activeScheduleRows(current, values).length)
+		: current.repeatable ? 1000 : current.rows.length;
 	if (items.length > limit || items.some(item => item.length !== current.rows[0]?.fields.length)) {
 		throw new RangeError('Line items exceed the schedule capacity or have an invalid field shape.');
 	}

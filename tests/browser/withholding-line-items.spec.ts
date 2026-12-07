@@ -46,6 +46,23 @@ function scheduleList(page: Page, schedule: WithholdingSchedule) {
 	return page.getByRole('list', { name: `${schedule.title} line items`, exact: true });
 }
 
+test('Form 1621 Schedule 1 allows five items and reopens a slot after deletion', async ({ page }) => {
+	const schedule = await seededSchedule(page, '1621', 'estate-withdrawals', Array.from({ length: 5 }, (_, index) => [
+		`Estate ${index + 1}`, '123456789', '2017-04-01', '1000', '60', '2017-04-02'
+	]));
+	const panel = page.getByRole('region', { name: schedule.title, exact: true });
+	const add = panel.getByRole('button', { name: `Add line item to ${schedule.title}`, exact: true });
+	await expect(add).toBeDisabled();
+	await expect(panel.getByText('5 / 5 items', { exact: true })).toBeVisible();
+	await scheduleList(page, schedule).getByRole('button', { name: 'Edit line item 5', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete item', exact: true }).click();
+	await expect(add).toBeEnabled();
+	await expect(panel.getByText('4 / 5 items', { exact: true })).toBeVisible();
+	await panel.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(add).toBeDisabled();
+	await expect(scheduleList(page, schedule)).toContainText('Estate 5');
+});
+
 test('1601FQ hides withholding schedules on No and restores draft items on Yes', async ({ page }) => {
 	const schedule = await seededSchedule(page, '1601FQ', 'treaty', [['TT01', 'WI202', '1000', '5', '50']]);
 	const withheld = page.getByRole('radiogroup', { name: 'Any tax withheld?', exact: true });

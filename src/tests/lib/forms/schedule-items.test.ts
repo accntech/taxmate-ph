@@ -45,6 +45,24 @@ describe('schedule line-item mapping', () => {
 		expect(draft.allocationPatch).toEqual({ 'frm1601E:__rows:atc': '11' });
 		expect(values).toEqual(before);
 	});
+	it('caps Form 1621 at five active estates and preserves previously saved overflow', () => {
+		const definition = getWithholdingDefinition('1621')!;
+		const values = Object.fromEntries(Array.from({ length: 5 }, (_, index) => [
+			`frm1621:txtEstateName${index + 1}`, `Estate ${index + 1}`
+		]));
+		const schedule = definition.schedules[0];
+		const tuples = schedule.rows.map(row => scheduleItemValues(row, values));
+		expect(nextScheduleDraft(definition, schedule, values)).toBeNull();
+		expect(() => writeScheduleItems(definition, schedule, [...tuples, tuples[0]], values)).toThrow(RangeError);
+
+		const older = { ...values, 'frm1621:__rows:estate-withdrawals': '6', 'frm1621:txtEstateName6': 'Estate 6' };
+		const expanded = withholdingSchedules(definition, older)[0];
+		const existing = activeScheduleRows(expanded, older).map(row => scheduleItemValues(row, older));
+		expect(nextScheduleDraft(definition, schedule, older)).toBeNull();
+		expect(writeScheduleItems(definition, schedule, existing.toReversed(), older)['frm1621:txtEstateName6']).toBe('Estate 1');
+		expect(nextScheduleDraft(definition, schedule, { ...older, 'frm1621:txtEstateName2': '', 'frm1621:txtEstateName3': '' })?.row.id)
+			.toBe('estate-withdrawals-2');
+	});
 	it('rejects allocations beyond 1,000 and fixed row reordering', () => {
 		const definition = getWithholdingDefinition('1601E')!;
 		const values: Record<string, string> = { 'frm1601E:__rows:atc': '1000' };

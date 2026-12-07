@@ -148,20 +148,39 @@ export const formCommand = stylex.create({
     rowGap: "0.125rem",
     paddingBlock: "0.5rem"
   },
-  resultCategory: {
-    justifySelf: {
-      default: "start",
-      "@media (width >= 28rem)": "end"
+  formPickerOption: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) 1.125rem",
+    columnGap: "0.75rem",
+    rowGap: "0.125rem",
+    paddingBlock: "0.375rem",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: {
+      default: "transparent",
+      ":is([aria-selected=\"true\"])": "color-mix(in oklab, var(--accent) 48%, var(--border))"
     },
-    gridColumn: {
-      default: "1",
-      "@media (width >= 28rem)": "2"
-    },
-    gridRow: {
-      default: "auto",
-      "@media (width >= 28rem)": "1 / span 2"
-    },
-    alignSelf: "center"
+    backgroundColor: {
+      default: "transparent",
+      ":hover": "var(--bg-hover)",
+      ":is([aria-selected=\"true\"])": "color-mix(in oklab, var(--accent) 8%, var(--bg-elev))"
+    }
+  },
+  resultBadges: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "0.375rem",
+    gridColumn: "1",
+    marginTop: "0.125rem"
+  },
+  selectionMark: {
+    gridColumn: "2",
+    gridRow: "1 / span 3",
+    alignSelf: "center",
+    width: "1.125rem",
+    height: "1.125rem",
+    color: "var(--accent)"
   },
   resultTitle: {
     fontSize: "0.875rem",

@@ -42,6 +42,8 @@
 	const headingId = $props.id();
 	const annual = $derived(definition.period === 'year');
 	const propertyReturn = $derived(definition.code === '1606');
+	const estateReturn = $derived(definition.code === '1621');
+	const signatory = $derived(definition.sections.find(section => section.id === 'signatory'));
 	const installmentSale = $derived(propertyReturn && values['frm1606:transactionType'] === 'Installment sale');
 	const conflictingSellingPrices = $derived(propertyReturn && hasConflictingInstallmentPrices(values));
 	const sectionFields = $derived(definition.sections.flatMap(section => section.fields));
@@ -391,15 +393,23 @@
 					{@render scheduleEditor(schedule)}
 				{/each}
 				{#if group.fields.length > 1}
-					<div class="form-paper-field numbered" role="group" aria-label={displayLabel(group.fields[0].label)} data-computation-item={group.item}>
+					{@const estateSummary = estateReturn && group.item === '13'}
+					{@const groupLabel = estateSummary ? 'Tax withheld on deposit withdrawals' : displayLabel(group.fields[0].label)}
+					<div class="form-paper-field numbered" role="group" aria-label={groupLabel} data-computation-item={group.item}>
 						<span class="paper-item-number" aria-hidden="true">{group.item}</span>
 						<div class="computation-item-controls">
-							<p>{displayLabel(group.fields[0].label)}</p>
-							<div class="computation-item-inputs">
-								{#each [...group.fields].sort((a, b) => Number(a.type === 'money') - Number(b.type === 'money')) as field (field.id)}
-									{@render control(field, field.type === 'money' ? 'Amount' : 'Description')}
-								{/each}
-							</div>
+							<p>{groupLabel}</p>
+							{#if estateSummary}
+								<div class="return-detail-fields">
+									{#each group.fields as field (field.id)}{@render control(field)}{/each}
+								</div>
+							{:else}
+								<div class="computation-item-inputs">
+									{#each [...group.fields].sort((a, b) => Number(a.type === 'money') - Number(b.type === 'money')) as field (field.id)}
+										{@render control(field, field.type === 'money' ? 'Amount' : 'Description')}
+									{/each}
+								</div>
+							{/if}
 						</div>
 					</div>
 				{:else}
@@ -411,6 +421,15 @@
 			<p role="status" class="eq-amount-error form-paper-feedback">Correct the amounts to calculate the total.</p>
 		{/if}
 	</section>
+
+	{#if signatory}
+		<section aria-labelledby="return-signatory">
+			<h2 class="form-paper-heading" id="return-signatory">{signatory.title}</h2>
+			<div class="return-signatory-fields">
+				{#each signatory.fields as field (field.id)}{@render control(field)}{/each}
+			</div>
+		</section>
+	{/if}
 
 	{#if !annual && separateSchedules.length}
 		<section aria-labelledby="supporting-schedules">
@@ -525,6 +544,17 @@
 	.computation-item-controls { min-width: 0; }
 	.computation-item-controls > p { margin: 0 0 .5rem; font-size: .875rem; }
 	.computation-item-inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+	.return-detail-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+	.return-signatory-fields {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: end;
+		gap: .75rem;
+		padding: .75rem;
+	}
+	@container paper-form (min-width: 32rem) {
+		.return-signatory-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
 	.form-paper-field :global([data-slot="form-item"]:has(input[inputmode="numeric"])) { max-inline-size: 11rem; }
 	.form-paper-field :global([data-slot="form-item"]:has(input[placeholder="000-000-000-00000"])) { max-inline-size: 19rem; }
 	.form-paper-field :global([data-slot="currency-input"]),

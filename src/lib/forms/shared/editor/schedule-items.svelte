@@ -31,6 +31,7 @@
 	const addId = `${uid}-add`;
 	const dragHelpId = `${uid}-drag-help`;
 	const rows = $derived(activeScheduleRows(schedule, values, errors));
+	const itemLimit = $derived(schedule.maxItems ?? (schedule.repeatable ? null : schedule.rows.length));
 	const reorderable = $derived(isReorderableSchedule(schedule));
 	const calculated = $derived(calculateWithholding(definition.code, values));
 	const nextDraft = $derived(nextScheduleDraft(definition, schedule, values));
@@ -88,7 +89,7 @@
 	}
 
 	function primaryField(row: WithholdingRow) {
-		return row.fields.find(field => /payee name|^ATC$|treaty code/i.test(displayLabel(field.label)));
+		return row.fields.find(field => /payee name|name of estate|^ATC$|treaty code/i.test(displayLabel(field.label)));
 	}
 
 	function rowTitle(row: WithholdingRow) {
@@ -328,7 +329,7 @@
 {/snippet}
 
 {#snippet control(field: WithholdingField)}
-	{@const required = !!field.required || isRequiredRemittanceField(definition.code, schedule.id, field)}
+	{@const required = !!field.required || (!field.readonly && schedule.id === 'estate-withdrawals') || isRequiredRemittanceField(definition.code, schedule.id, field)}
 	{#if visible(field, editorValues)}
 		{#if field.readonly}
 			<CalculatedValue id={field.id} label={displayLabel(field.label)} value={draftInvalidAmounts && field.type === 'money' ? '' : display(field, draftCalculated[field.id] ?? draft[field.id] ?? '')} error={draftErrors[field.id] ?? ''} amountColumn={field.type === 'money'} />
@@ -346,9 +347,10 @@
 				error={draftErrors[field.id] ?? ''}
 				onchange={(value) => changeDraft(field, value)}
 			/>
-		{:else if schedule.id === 'payees' && /:dtSched:txtTin\d+$/.test(field.id)}
+		{:else if (schedule.id === 'payees' && /:dtSched:txtTin\d+$/.test(field.id)) ||
+			(schedule.id === 'estate-withdrawals' && /:txtEstateTin\d+$/.test(field.id))}
 			<div class="schedule-tin">
-				<TinInput id={field.id} label={displayLabel(field.label)} value={draft[field.id] ?? ''} error={draftErrors[field.id] ?? ''} onchange={(value) => changeDraft(field, value)} />
+				<TinInput id={field.id} label={displayLabel(field.label)} {required} value={draft[field.id] ?? ''} error={draftErrors[field.id] ?? ''} onchange={(value) => changeDraft(field, value)} />
 			</div>
 		{:else if field.type === 'money'}
 			<CurrencyInput allowNegative={field.allowNegative} id={field.id} label={displayLabel(field.label)} {required} value={draft[field.id] ?? ''} error={draftErrors[field.id] ?? ''} onchange={(value) => changeDraft(field, value)} />
@@ -384,7 +386,7 @@
 	<summary><span class="eq-disclosure-icon" aria-hidden="true"><AltArrowRight size={16} color="currentColor" /></span>{schedule.title}</summary>
 	<section aria-label={schedule.title}>
 		<div class="schedule-actions">
-			<span class="count">{rows.length}{schedule.repeatable ? '' : ` / ${schedule.rows.length}`} {rows.length === 1 ? 'item' : 'items'}</span>
+			<span class="count">{rows.length}{itemLimit === null ? '' : ` / ${itemLimit}`} {rows.length === 1 ? 'item' : 'items'}</span>
 			<Button id={addId} aria-label={`Add line item to ${schedule.title}`} variant="secondary" size="sm" disabled={!nextDraft} onclick={(event) => edit(undefined, undefined, event.currentTarget)}>Add item</Button>
 		</div>
 		{#if rows.length === 0}

@@ -66,6 +66,7 @@ pub fn validate_export_request(request: &PdfExportRequest) -> Result<(), PdfExpo
             | "1604Ev2018"
             | "1604F"
             | "1606"
+            | "1621"
             | "1700"
             | "1700v2018"
             | "1701"

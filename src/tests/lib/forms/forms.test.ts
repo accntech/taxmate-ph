@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { getFormDefinition, listForms } from '$lib/forms';
 
 describe('form metadata', () => {
-	it('lists all 79 selectable versions and preserves the first migrated form', () => {
+	it('lists all 80 selectable versions and preserves the first migrated form', () => {
 		const forms = listForms();
-		expect(forms).toHaveLength(79);
-		expect(new Set(forms.map(form => form.code)).size).toBe(79);
+		expect(forms).toHaveLength(80);
+		expect(new Set(forms.map(form => form.code)).size).toBe(80);
 		expect(listForms()[0].code).toBe('1601EQ');
 		expect(listForms().every(form => form.status === 'ready')).toBe(true);
 	});

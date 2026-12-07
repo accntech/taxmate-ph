@@ -21,6 +21,13 @@
 		['Corporate Income Tax', 'var(--warn)']
 	]);
 
+	function filingNotice(form: FormSummary) {
+		if (form.status !== 'ready') return;
+		if (form.submission === 'local-only') return 'BIR submission unavailable';
+		// BIR's July 4, 2025 Form 2552 advisory covers transactions at the revised rate.
+		if (form.code === '2552' || form.code === '2552v2018') return 'Manual filing at 0.1%';
+	}
+
 	let { forms, disabled = false, taxpayerName = '', status = '', oncancel, onselect }: {
 		forms: FormSummary[];
 		taxpayerName?: string;
@@ -128,17 +135,19 @@
 	<div id={`${uid}-results`} role="listbox" aria-label="BIR forms" class={stylex.attrs(formCommand.results, formCommand.formResults).class}>
 		{#each matches as form (form.code)}
 			{@const typeColor = form.status === 'ready' ? formTypeColors.get(form.category) : undefined}
+			{@const notice = filingNotice(form)}
+			{@const selected = active?.code === form.code}
 			<button
 				id={`${uid}-${form.code}`}
 				data-taxmate-agent={`BIR Form ${form.code}`}
 				type="button"
 				role="option"
-				aria-selected={active?.code === form.code}
+				aria-selected={selected}
 				disabled={disabled || form.status !== 'ready'}
 				tabindex="-1"
 				onpointermove={() => { if (form.status === 'ready') activeCode = form.code; }}
 				onclick={() => select(form.code)}
-				class={stylex.attrs(formCommand.result, formCommand.formResult).class}
+				class={stylex.attrs(formCommand.result, formCommand.formPickerOption).class}
 			>
 				<span class={stylex.attrs(formCommand.resultTitle).class}>
 					<SearchHighlight text={formLabel} indexes={form.labelIndexes} />
@@ -147,17 +156,22 @@
 				<span class={stylex.attrs(formCommand.resultDescription).class}>
 					<SearchHighlight text={form.title} indexes={form.titleIndexes} />
 				</span>
-				<span
-					class={[stylex.attrs(formCommand.resultCategory).class, { 'colored-form-type': typeColor }]}
-					style:--form-type-color={typeColor}
-				>
-					<Badge size="sm" class="form-type-badge">
-						{#if form.status === 'ready'}
-							<SearchHighlight text={form.category} indexes={form.categoryIndexes} />
-						{:else}
-							Coming soon
-						{/if}
-					</Badge>
+				<span class={stylex.attrs(formCommand.resultBadges).class}>
+					<span class={{ 'colored-form-type': typeColor }} style:--form-type-color={typeColor}>
+						<Badge size="sm" class="form-type-badge">
+							{#if form.status === 'ready'}
+								<SearchHighlight text={form.category} indexes={form.categoryIndexes} />
+							{:else}
+								Coming soon
+							{/if}
+						</Badge>
+					</span>
+					{#if notice}
+						<Badge size="sm" tone="warn" class="form-filing-badge">{notice}</Badge>
+					{/if}
+				</span>
+				<span aria-hidden="true" class={stylex.attrs(formCommand.selectionMark).class}>
+					{#if selected}<Icon icon={glyphs.checkCircle} />{/if}
 				</span>
 			</button>
 		{/each}
@@ -186,6 +200,14 @@
 		background-color: color-mix(in oklab, var(--form-type-color) 16%, var(--bg-elev));
 		border-color: color-mix(in oklab, var(--form-type-color) 40%, var(--bg-elev));
 		color: color-mix(in oklab, var(--form-type-color), var(--fg));
+	}
+
+	:global(.form-filing-badge) {
+		border-radius: 999px;
+		background-color: color-mix(in oklab, var(--warn-soft) 74%, var(--bg-elev));
+		color: color-mix(in oklab, var(--warn) 82%, var(--fg));
+		white-space: normal;
+		line-height: 1.25;
 	}
 
 	kbd { border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; font-family: inherit; font-size: 11px; line-height: 1.2; color: var(--fg-muted); }
