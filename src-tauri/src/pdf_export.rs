@@ -155,9 +155,11 @@ pub fn validate_export_request(request: &PdfExportRequest) -> Result<(), PdfExpo
     Ok(())
 }
 
-pub fn build_chromium_args(input_url: &str, output_pdf: &str) -> Vec<String> {
+pub fn build_chromium_args(input_url: &str, output_pdf: &str, profile_path: &str) -> Vec<String> {
     vec![
         "--headless=new".into(),
+        format!("--user-data-dir={profile_path}"),
+        "--no-first-run".into(),
         "--disable-gpu".into(),
         "--no-pdf-header-footer".into(),
         format!("--print-to-pdf={output_pdf}"),
@@ -371,7 +373,13 @@ pub fn render_pdf_export_with_progress(
     let log_file = std::fs::File::create(&log_path).map_err(|error| {
         PdfExportError::new(format!("Could not prepare PDF renderer log: {error}"))
     })?;
-    let args = build_chromium_args(input_url.as_str(), &staged_pdf.to_string_lossy());
+    // Give this render its own browser process even when Chrome or Edge is open.
+    let profile_path = directory.path().join("chromium-profile");
+    let args = build_chromium_args(
+        input_url.as_str(),
+        &staged_pdf.to_string_lossy(),
+        &profile_path.to_string_lossy(),
+    );
     let mut child = std::process::Command::new(renderer)
         .args(args)
         .stdout(std::process::Stdio::null())

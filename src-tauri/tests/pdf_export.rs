@@ -151,19 +151,25 @@ fn resolve_output_path_adds_pdf_extension_to_save_dialog_path() {
 
 #[test]
 fn build_chromium_args_uses_headless_pdf_export() {
-    let args = build_chromium_args("file:///tmp/1601eq.html", "/tmp/1601eq.pdf");
+    let args = build_chromium_args(
+        "file:///C:/Temp/PDF%20export/1601eq.html",
+        r"C:\Temp\PDF export\1601eq.pdf",
+        r"C:\Temp\PDF export\chromium-profile",
+    );
 
     assert_eq!(
         args,
         vec![
             "--headless=new",
+            r"--user-data-dir=C:\Temp\PDF export\chromium-profile",
+            "--no-first-run",
             "--disable-gpu",
             "--no-pdf-header-footer",
-            "--print-to-pdf=/tmp/1601eq.pdf",
+            r"--print-to-pdf=C:\Temp\PDF export\1601eq.pdf",
             "--print-to-pdf-no-header",
             "--run-all-compositor-stages-before-draw",
             "--virtual-time-budget=1000",
-            "file:///tmp/1601eq.html"
+            "file:///C:/Temp/PDF%20export/1601eq.html"
         ]
     );
 }
@@ -368,11 +374,26 @@ fn cancellation_before_render_does_not_start_renderer() {
 #[cfg(unix)]
 #[test]
 fn successful_render_publishes_pdf_and_rejects_late_cancellation() {
-    use taxmate_ph_lib::pdf_export::{render_pdf_export, PdfExportJob};
     use std::os::unix::fs::PermissionsExt;
+    use taxmate_ph_lib::pdf_export::{render_pdf_export, PdfExportJob};
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");
-    std::fs::write(&renderer, "#!/bin/sh\nfor arg in \"$@\"; do\n case \"$arg\" in --print-to-pdf=*) printf complete > \"${arg#--print-to-pdf=}\";; esac\ndone\n").unwrap();
+    std::fs::write(
+        &renderer,
+        r#"#!/bin/sh
+for arg in "$@"; do
+  case "$arg" in
+    --user-data-dir=*) profile=${arg#--user-data-dir=} ;;
+    --print-to-pdf=*) output=${arg#--print-to-pdf=} ;;
+  esac
+done
+if [ "$profile" != "${output%/*}/chromium-profile" ]; then
+  exit 0
+fi
+printf complete > "$output"
+"#,
+    )
+    .unwrap();
     std::fs::set_permissions(&renderer, std::fs::Permissions::from_mode(0o755)).unwrap();
     let destination = root.path().join("existing.pdf");
     std::fs::write(&destination, "existing document").unwrap();
