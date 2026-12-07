@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 
 const formsPath = '/ebirforms/taxpayers/' + taxpayerId + '/forms';
@@ -83,7 +83,7 @@ test('legacy metered periods reopen as month/year segments with the original val
 	await expect(page.getByText(/03\/2017/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 2);
 	await page.getByRole('button', { name: /Edit metered transaction 1/ }).click();
 	await expect(to.getByRole('spinbutton', { name: 'Month' })).toHaveValue('03');
@@ -111,7 +111,7 @@ test('the fourth documentary stamp row is committed, reopened and exported with 
 	await expect(row.locator('..').getByText('75.00', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 2);
 	await expect(row).toContainText('10,000.00');
 

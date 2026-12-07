@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formPath = `/ebirforms/taxpayers/${taxpayerId}/forms/1701A?new=true`;
 const id = (field: string) => `[id="frm1701A:${field}"]`;
@@ -54,7 +54,7 @@ test('keeps centavos for the 8% eligibility check after saving and reopening', a
 	await page.getByRole('button', { name: 'Validate', exact: true }).click();
 	await expect(page.getByRole('alert')).toContainText('Income above ₱3,000,000 is ineligible for the 8% rate.');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-	await page.getByRole('link', { name: /Edit BIR Form 1701A/ }).click();
+	await openSavedReturn(page, /Edit BIR Form 1701A/);
 	await goToReturnPage(page, 2);
 	await expect(sales).toHaveValue('3,000,000.01');
 	await page.getByRole('button', { name: 'Validate', exact: true }).click();

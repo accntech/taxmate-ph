@@ -28,7 +28,7 @@ describe('taxpayer load recovery presentation', () => {
   const { body } = render(TaxpayerList);
   const taxpayerLink = body.match(/<a\b[^>]*href="([^"]+)"[^>]*>\s*Sample Taxpayer\s*<\/a>/);
   expect(taxpayerLink?.[1]).toBe(`/ebirforms/taxpayers/${initialProfile.id}/forms`);
-  expect(body).toContain('Edit profile for Sample Taxpayer');
+  expect(body).not.toContain('Edit profile for Sample Taxpayer');
   expect(body).toContain('More actions for Sample Taxpayer');
   expect(body).not.toContain('>Archive</button>');
   expect(body).not.toContain('>Delete</button>');

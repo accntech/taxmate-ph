@@ -5,8 +5,6 @@
   import type { PageProps } from './$types';
   import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
   import { Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
-  import Icon from '$lib/components/ui/icon/icon.svelte';
-  import { glyphs } from '$lib/components/ui/icons';
   import TaxpayerDirectory, { taxpayerDirectoryRow } from '$lib/ebirforms/taxpayer-directory.svelte';
   import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
   import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
@@ -118,21 +116,22 @@
       <a href={vatListingsHref(row.id)} class={stylex.attrs(styles.taxpayerLink).class}>{row.name}</a>
     {/snippet}
     {#snippet actions(row)}
-      <ButtonLink
-        href={resolve('/vat-relief/taxpayers/[id]/edit', { id: row.id })}
-        size="sm"
-        variant="secondary"
-        aria-label={`Edit profile for ${row.name} · ${row.tin}`}
-      >
-        <span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
-      </ButtonLink>
-      {#if row.status !== 'Historical'}
+      {@const name = String(row.name)}
+      {@const links = {
+        name,
+        openHref: vatListingsHref(row.id),
+        editHref: resolve('/vat-relief/taxpayers/[id]/edit', { id: row.id }),
+        editLabel: `Edit profile for ${name} · ${row.tin}`
+      }}
+      {#if row.status === 'Historical'}
+        <TaxpayerRowMenu {...links} />
+      {:else}
         <TaxpayerRowMenu
-          name={String(row.name)}
+          {...links}
           archived={row.status === 'Archived'}
-          onArchive={() => void changeArchive(row.id, String(row.name), true)}
-          onRestore={() => void changeArchive(row.id, String(row.name), false)}
-          onDelete={() => { taxpayerToDelete = { id: row.id, name: String(row.name) }; deleteError = ''; }}
+          onArchive={() => void changeArchive(row.id, name, true)}
+          onRestore={() => void changeArchive(row.id, name, false)}
+          onDelete={() => { taxpayerToDelete = { id: row.id, name }; deleteError = ''; }}
         />
       {/if}
     {/snippet}
@@ -181,6 +180,5 @@
 </Dialog>
 
 <style>
-  .action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
   .directory-actions { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
 </style>

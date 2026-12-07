@@ -5,8 +5,6 @@
   import { resolve } from "$app/paths";
   import TaxpayerDeleteDialog from "$lib/ebirforms/taxpayer-delete-dialog.svelte";
   import TaxpayerRowMenu from "$lib/ebirforms/taxpayer-row-menu.svelte";
-  import Icon from "$lib/components/ui/icon/icon.svelte";
-  import { glyphs } from "$lib/components/ui/icons";
   import { buildTaxpayerRoute } from "$lib/apps/app-shell";
   import { ebirformsWorkspace as workspace } from "$lib/ebirforms/ebirforms-workspace.svelte";
   import { Button, ButtonLink, Page } from "$lib/components/ui";
@@ -110,16 +108,10 @@
       {/if}
     {/snippet}
     {#snippet actions(row)}
-      <ButtonLink
-        href={`${buildTaxpayerRoute(row.id)}/edit`}
-        size="sm"
-        variant="secondary"
-        aria-label={`Edit profile for ${row.name}`}
-      >
-        <span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
-      </ButtonLink>
       <TaxpayerRowMenu
         name={String(row.name)}
+        openHref={resolve("/ebirforms/taxpayers/[id]/forms", { id: row.id })}
+        editHref={`${buildTaxpayerRoute(row.id)}/edit`}
         archived={row.status === "Archived"}
         onArchive={() => void archiveProfile(row.id, String(row.name))}
         onRestore={() => void workspace.restoreTaxpayerProfile(row.id)}
@@ -137,12 +129,3 @@
   bind:taxpayer={taxpayerToDelete}
   onDeleted={(id) => { if (archivedNotice?.id === id) archivedNotice = null; }}
 />
-
-<style>
-  .action-icon {
-    display: block;
-    flex: none;
-    width: 1rem;
-    height: 1rem;
-  }
-</style>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const labels = [
 	'External auditor or accredited tax agent',
@@ -126,7 +126,7 @@ for (const [code, accreditation, issueDate, savedAccreditation] of [
 		await expect(page).toHaveURL(returns);
 		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns[0].values);
 		expect(saved).toMatchObject({ ...savedAccreditation, [issueDate]: '01/15/2024' });
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await goToReturnPage(page, 2);
 		await expect(number).toHaveValue(accreditation);
 		await expect(date.getByRole('spinbutton', { name: 'Year', exact: true })).toHaveValue('2024');

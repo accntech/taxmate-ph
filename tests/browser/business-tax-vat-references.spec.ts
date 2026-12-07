@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 
@@ -116,6 +116,6 @@ test('April 2024 VAT validates a specified credit amount before adding it to the
 	await expect(output(workspace, 'frm2550qv2024:otherCreditsNo19')).toHaveText('50.00');
 	await workspace.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form 2550Qv2024/ }).click();
+	await openSavedReturn(page, /^Edit BIR Form 2550Qv2024/);
 	await expect(output(workspace, 'frm2550qv2024:otherCreditsNo19')).toHaveText('50.00');
 });

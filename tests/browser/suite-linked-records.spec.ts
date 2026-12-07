@@ -6,7 +6,7 @@ const profile = {
 	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', contactNumber: '', email: 'shared@example.test', category: 'P'
 };
 
-test('TIN Library uses the shared taxpayer actions and combines TIN with branch', async ({ page }) => {
+test('TIN Library uses the shared taxpayer actions and combines TIN with branch', async ({ page }, testInfo) => {
 	await page.addInitScript(p => {
 		const key = 'taxmate.taxpayer-profiles.v1';
 		if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify([p]));
@@ -26,35 +26,58 @@ test('TIN Library uses the shared taxpayer actions and combines TIN with branch'
 	await expect(page.getByRole('columnheader', { name: 'TIN / branch', exact: true })).toBeVisible();
 	const row = page.getByRole('row').filter({ hasText: profile.taxpayerName });
 	await expect(row.getByRole('cell', { name: '001-234-563-00008', exact: true })).toBeVisible();
-	await row.getByRole('link', { name: `Edit profile for ${profile.taxpayerName}` }).click();
+	const more = row.getByRole('button', { name: `More actions for ${profile.taxpayerName}` });
+	await expect(page.getByRole('columnheader', { name: 'Actions', exact: true })).toHaveText('');
+	await expect(more.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
+	await more.click();
+	await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText(['Edit', 'Archive', 'Delete']);
+	await page.screenshot({ path: testInfo.outputPath('tin-library-actions.png'), animations: 'disabled' });
+	await page.getByRole('menuitem', { name: `Edit profile for ${profile.taxpayerName}` }).click();
 	await expect(page.getByRole('textbox', { name: 'Taxpayer name', exact: true })).toHaveValue(profile.taxpayerName);
 	await page.getByRole('link', { name: 'Cancel', exact: true }).click();
-	const more = row.getByRole('button', { name: `More actions for ${profile.taxpayerName}` });
 	await more.click();
-	await page.getByRole('menuitem', { name: 'Archive taxpayer', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	await page.getByRole('button', { name: 'Undo archive', exact: true }).click();
 	await expect(row).toBeVisible();
 	await more.click();
-	await page.getByRole('menuitem', { name: 'Archive taxpayer', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	await page.getByRole('button', { name: 'Clear Status filter', exact: true }).click();
 	await expect(row.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
 	await more.click();
-	await page.getByRole('menuitem', { name: 'Restore taxpayer', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Restore', exact: true }).click();
 	await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 	await more.click();
-	await page.getByRole('menuitem', { name: 'Delete taxpayer…', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
 	const confirmation = page.getByRole('dialog', { name: 'Delete taxpayer?' });
 	await expect(confirmation).toContainText(profile.taxpayerName);
 	await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
 	await expect(row).toBeVisible();
 	await more.click();
-	await page.getByRole('menuitem', { name: 'Delete taxpayer…', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
 	await confirmation.getByRole('button', { name: 'Delete taxpayer', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	await page.reload();
 	await expect(page.getByText(/No TINs yet/)).toBeVisible();
+});
+
+test('a library-only TIN can be edited from its row menu', async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('taxmate.tin-library.v1', JSON.stringify([{
+			id: '999002222:00000', tin: '999002222', branch: '00000', name: 'LIBRARY COMPANY',
+			lastName: '', firstName: '', middleName: '', address: '', address2: '', birthDate: '', sources: ['TIN Library']
+		}]));
+	});
+	await page.goto('/tin-library');
+	await page.getByRole('button', { name: 'More actions for LIBRARY COMPANY', exact: true }).click();
+	const menu = page.getByRole('menu');
+	await expect(menu.getByRole('menuitem')).toHaveText(['Edit']);
+	await menu.getByRole('menuitem', { name: 'Edit LIBRARY COMPANY', exact: true }).click();
+	const editor = page.getByRole('dialog', { name: 'Edit TIN Library entry' });
+	await editor.getByLabel('Address line 1', { exact: true }).fill('NEW LIBRARY ADDRESS');
+	await editor.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('row').filter({ hasText: 'LIBRARY COMPANY' })).toContainText('NEW LIBRARY ADDRESS');
 });
 
 for (const width of [390, 1440]) {

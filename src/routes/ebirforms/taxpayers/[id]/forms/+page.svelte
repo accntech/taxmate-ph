@@ -322,7 +322,7 @@
 			</p>
 		{/if}
 		{#if !storageReady}<p role="alert" class={stylex.attrs(styles.error).class}>{workspace.statusMessage}</p>{/if}
-		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`}
+		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
 			initialFilters={{ status: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission'] }}
 			emptyMessage="No returns created yet. Choose Create return to get started.">
 			{#snippet cell(row, key)}
@@ -342,20 +342,13 @@
 				{@const editable = row.access === 'editable'}
 				{@const primaryAction = editable ? 'Edit' : 'View'}
 				{@const primaryLabel = `${primaryAction} BIR Form ${row.form}, ${row.period}`}
-				{#snippet primaryContent()}
-					<span class="action-icon"><Icon icon={editable ? glyphs.pencil : glyphs.folder} /></span>
-					{primaryAction}
-				{/snippet}
-				{#if busy || !storageReady}
-					<Button variant="secondary" size="sm" disabled aria-label={primaryLabel}>{@render primaryContent()}</Button>
-				{:else}
-					<ButtonLink href={route(row.id, String(row.form))} variant="secondary" size="sm" aria-label={primaryLabel}>{@render primaryContent()}</ButtonLink>
-				{/if}
 				<Menu label={`More actions for BIR Form ${row.form}, ${row.period}`} tooltip="More actions" align="right" disabled={busy || !storageReady} triggerClass="form-actions-trigger" panelClass="form-actions-panel">
-					{#snippet trigger()}<span class="action-icon"><Icon icon={glyphs.more} /></span>{/snippet}
+					{#snippet trigger()}<span class="action-icon vertical-trigger"><Icon icon={glyphs.more} /></span>{/snippet}
 					{#snippet content({ close })}
 						<div class={stylex.attrs(styles.menuContent).class}>
-						<p class="action-heading">BIR Form {row.form} · {row.period}</p>
+						<MenuItem href={route(row.id, String(row.form))} aria-label={primaryLabel} variant="ghost" size="compact" class="form-action" onSelect={close}>
+							<span class="action-icon"><Icon icon={editable ? glyphs.pencil : glyphs.folder} /></span>{primaryAction}
+						</MenuItem>
 						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); row.access === 'archived' ? restoreForm(row.id) : archiveForm(row.id); }}><span class="action-icon"><Icon icon={row.access === 'archived' ? glyphs.refresh : glyphs.archive} /></span>{row.access === 'archived' ? 'Restore' : 'Archive'}</MenuItem>
 						{#if editable}
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void finalize(row.id); }}><span class="action-icon"><Icon icon={glyphs.checkCircle} /></span>Mark as final</MenuItem>
@@ -411,7 +404,7 @@
 	:global(.form-actions-trigger) { min-width: 1.875rem; min-height: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
 	:global(.form-actions-panel) { min-width: 12.5rem; max-width: calc(100vw - 1rem); }
 	.action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
-	.action-heading { max-width: 15rem; padding: .375rem .625rem; color: var(--fg-subtle); font-size: 10.5px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; }
+	.vertical-trigger { rotate: 90deg; }
 	:global(.form-action) { width: 100%; min-height: 2rem; justify-content: flex-start; gap: .5rem; padding: .375rem .625rem; font-size: 12.5px; }
 	:global(.form-action[data-button-variant="ghost"]) { font-weight: 400; }
 	.action-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }

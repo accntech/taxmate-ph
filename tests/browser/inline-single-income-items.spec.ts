@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const cases: {
@@ -75,7 +75,7 @@ for (const { code, page: pageNumber, variant, values, rows } of cases) {
 		if (code === '1700') {
 			await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 			await expect(page).toHaveURL(formsPath);
-			await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+			await openSavedReturn(page);
 			await goToReturnPage(page, pageNumber);
 			for (const [, description, amount] of rows) {
 				await expect(page.locator(`input[id="${description}"]`)).toHaveValue('Sample');

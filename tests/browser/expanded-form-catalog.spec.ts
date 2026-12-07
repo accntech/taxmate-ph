@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = '/ebirforms/taxpayers/' + taxpayerId + '/forms';
 const capitalPaymentArtwork = new Map([
@@ -95,7 +95,7 @@ for (const code of newRevisions) {
 		await expect(page.locator('.eq-errors')).toBeVisible();
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(formsPath);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(sheets).toHaveValue('7');
 		await verifyEditorPages(page, i => info.outputPath(code + '-desktop-' + i + '.png'));
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -212,7 +212,7 @@ for (const { code, due, surchargeId, values } of documentaryCases) {
 			finalFlag: '0', updatedAt: 1794441600000, returnPeriod: '', values
 		}]);
 		await page.goto(formsPath);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		const surcharge = page.locator(`.business-tax-paper input[id="${surchargeId}"]`);
 		await surcharge.fill('5');
 		await surcharge.press('Tab');
@@ -220,7 +220,7 @@ for (const { code, due, surchargeId, values } of documentaryCases) {
 		await expect(page.getByRole('region', { name: `BIR Form ${code} workspace` }).getByText('Return passed validation.', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(formsPath);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(surcharge).toHaveValue(/5/);
 		await capturePdfRequest(page);
 		await page.getByRole('button', { name: 'Print PDF', exact: true }).click();

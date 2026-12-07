@@ -80,7 +80,17 @@ test('a different taxpayer TIN does not replace the original identity in a suspe
 test('profile editing blocks navigation while saving', async ({ page }) => {
 	await seedWorkspace(page);
 	await page.goto(taxpayersPath);
-	await page.getByRole('link', { name: 'Edit profile for Example Services Corporation' }).click({ timeout: 15_000 });
+	const actions = page.getByRole('button', { name: 'More actions for Example Services Corporation', exact: true });
+	await expect(actions).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByRole('link', { name: 'Edit profile for Example Services Corporation' })).toHaveCount(0);
+	await actions.press('ArrowDown');
+	const open = page.getByRole('menuitem', { name: 'Open', exact: true });
+	await expect(open).toBeFocused();
+	await open.press('ArrowDown');
+	const edit = page.getByRole('menuitem', { name: 'Edit profile for Example Services Corporation', exact: true });
+	await expect(edit).toBeFocused();
+	await edit.press('Enter');
+	await expect(page).toHaveURL(`${profilePath}/edit`);
 	const save = page.getByRole('button', { name: 'Save profile', exact: true });
 	await expect(save).toBeVisible({ timeout: 15_000 });
 	await page.evaluate(() => {
@@ -131,7 +141,8 @@ test('return deletion cannot be dismissed after confirmation until it finishes',
 test('return row Edit exposes the form and period to assistive technology', async ({ page }) => {
 	await seedWorkspace(page);
 	await page.goto(formsPath);
-	await expect(page.getByRole('link', { name: `Edit ${formName}, 2026Q2` })).toBeVisible({ timeout: 15_000 });
+	await page.getByRole('button', { name: `More actions for ${formName}, 2026Q2`, exact: true }).click({ timeout: 15_000 });
+	await expect(page.getByRole('menuitem', { name: `Edit ${formName}, 2026Q2`, exact: true })).toBeVisible();
 });
 
 test('return archive and undo announce the record outcome', async ({ page }) => {

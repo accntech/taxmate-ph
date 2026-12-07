@@ -4,7 +4,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
-	import { Badge, Button, ButtonLink, Dialog, Input, Label, Page } from '$lib/components/ui';
+	import { Badge, Button, ButtonLink, Dialog, Input, Label, MenuItem, Page } from '$lib/components/ui';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import { formatTinValue } from '$lib/components/ui/tin-input/tin';
@@ -42,7 +42,7 @@
 		{ key: 'tin', label: 'TIN / branch' },
 		{ key: 'address', label: 'Address' },
 		{ key: 'sources', label: 'Used in' },
-		{ key: 'status', label: 'Status' }
+		{ key: 'status', label: 'Status', fitContent: true }
 	];
 	const filters = [{
 		key: 'status',
@@ -179,6 +179,7 @@
 				{columns}
 				{filters}
 				{loading}
+				compactActions
 				label="TIN Library"
 				stateKey="tin-library-v2"
 				searchPlaceholder="Search name or TIN"
@@ -201,25 +202,22 @@
 					{@const profileId = String(row.profileId)}
 					{#if profileId}
 						{@const name = String(row.profileName)}
-						<ButtonLink
-							href={`${resolve('/ebirforms/taxpayers/[id]/edit', { id: profileId })}?from=tin-library`}
-							size="sm"
-							variant="secondary"
-							aria-label={`Edit profile for ${name}`}
-						>
-							<span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
-						</ButtonLink>
 						<TaxpayerRowMenu
 							{name}
+							editHref={`${resolve('/ebirforms/taxpayers/[id]/edit', { id: profileId })}?from=tin-library`}
 							archived={row.status === 'Archived'}
 							onArchive={() => void changeArchive(profileId, name, true)}
 							onRestore={() => void changeArchive(profileId, name, false)}
 							onDelete={() => { taxpayerToDelete = { id: profileId, name }; }}
 						/>
 					{:else}
-						<Button variant="secondary" size="sm" aria-label={`Edit ${row.name}`} onclick={() => editEntry(row.id)}>
-							<span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
-						</Button>
+						<TaxpayerRowMenu name={String(row.name)}>
+							{#snippet items(close)}
+								<MenuItem variant="ghost" size="compact" class="taxpayer-action" aria-label={`Edit ${row.name}`} onSelect={() => { close(); editEntry(row.id); }}>
+									<span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
+								</MenuItem>
+							{/snippet}
+						</TaxpayerRowMenu>
 					{/if}
 				{/snippet}
 			</RecordTable>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
@@ -37,7 +37,7 @@ test('1701-MS validates a saved short filing period against the Philippine month
 	await expect(issue).toHaveCount(0);
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
-	await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '1701MS' }));
 	await expect(month).toHaveValue('08');
 });
 
@@ -164,7 +164,7 @@ test('1701-MS reveals representative data when opening a saved draft', async ({ 
 			?.values['frm1701MS:authorizeRepresentative'];
 	});
 	expect(savedTin).toBe('00123456700089');
-	await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '1701MS' }));
 	await expect(representativeTin).toHaveValue('001-234-567-00089');
 });
 
@@ -275,7 +275,7 @@ test('1701-MS edits Item 9 inline beside Item 7 and reopens both filers’ credi
 	}
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
-	await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '1701MS' }));
 	await goToReturnPage(page, 2);
 	await expect(description).toHaveValue('Payment certificate');
 	await expect(taxpayer).toHaveValue('150');
@@ -333,7 +333,7 @@ test('1701-MS Item 10B accepts both printed totals directly', async ({ page }, t
 
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
-	await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '1701MS' }));
 	await goToReturnPage(page, 2);
 	await expect(taxpayerTotal).toHaveValue('1,425');
 	await expect(spouseTotal).toHaveValue('650');
@@ -434,7 +434,7 @@ for (const width of [1440, 390]) {
 
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(/\/forms$/);
-		await page.getByRole('row').filter({ hasText: '1701MS' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page.getByRole('row').filter({ hasText: '1701MS' }));
 		await goToReturnPage(page, 2);
 		await expect(subtotal).toHaveText('₱1,525');
 		await expect(schedule.getByText('Sample deductible expense')).toBeVisible();

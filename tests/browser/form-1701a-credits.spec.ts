@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 test('1701A keeps cleared election credits blank after saving and reopening', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {
@@ -37,7 +37,7 @@ test('1701A keeps cleared election credits blank after saving and reopening', as
 	}
 	await expect(foreignTaxNumber).toHaveCount(0);
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-	await page.getByRole('row').filter({ hasText: '1701A' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '1701A' }));
 
 	for (const election of [amended, foreignTaxCredits]) {
 		await expect(election.getByRole('radio', { name: 'No', exact: true })).toBeChecked();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const route = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const id = (name: string) => `[id="frm1701:${name}"]`;
@@ -42,7 +42,7 @@ test('June 1701 validation opens the offending activity and preserves other acti
 		return draft.values['frm1701:txtPg1mScAI4ISpecialTaxRateC1SP2'];
 	});
 	expect(savedRate).toBe('5');
-	await page.getByRole('link', { name: /^Edit BIR Form 1701,/ }).click();
+	await openSavedReturn(page, /^Edit BIR Form 1701,/);
 	await goToReturnPage(page, 13);
 	await page.getByRole('combobox', { name: 'Activity', exact: true }).click();
 	await page.getByRole('option', { name: 'Special-rate activity 2', exact: true }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { formPath, seedWorkspace, taxpayerId } from './fixtures';
+import { formPath, seedWorkspace, taxpayerId, openSavedReturn, returnRowMenuItem } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { printSavedReturn } from './helpers/return-pdf';
 
@@ -114,7 +114,7 @@ test('asks before leaving a changed return and keeps edits when the user stays',
 	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 	await dialog.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(formPath.split('/1601EQ')[0]);
-	await page.getByRole('link', { name: /^Edit BIR Form/ }).click();
+	await openSavedReturn(page, /^Edit BIR Form/);
 	await expect(year).toHaveValue('2026');
 });
 
@@ -126,8 +126,7 @@ test('protects an uploaded return in the list and through its direct link', asyn
 	}]);
 	const formsPath = formPath.split('/1601EQ')[0];
 	await page.goto(formsPath);
-	await expect(page.getByRole('link', { name: /View BIR Form 1601EQ/ })).toBeVisible({ timeout: 2_000 });
-	await page.getByRole('button', { name: /More actions/ }).click();
+	await expect(await returnRowMenuItem(page, /View BIR Form 1601EQ/)).toBeVisible({ timeout: 2_000 });
 	for (const name of ['Mark as final', 'Submit to BIR', 'Prepare locally', 'Delete…']) {
 		await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
 	}

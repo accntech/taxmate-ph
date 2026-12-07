@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const list = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const field = (name: string) => `[id="frm1701:${name}"]`;
@@ -64,7 +64,7 @@ for (const width of [390, 1440]) {
 
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(list);
-		await page.getByRole('link', { name: /^Edit BIR Form 1701,/ }).click();
+		await openSavedReturn(page, /^Edit BIR Form 1701,/);
 		await expect(cash).toHaveValue('16');
 		await expect(check).toHaveValue('3');
 	});

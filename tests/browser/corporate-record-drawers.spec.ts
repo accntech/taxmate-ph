@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { printSavedReturn } from './helpers/return-pdf';
 
 const base = `/ebirforms/taxpayers/${taxpayerId}/forms`;
@@ -112,7 +112,7 @@ for (const code of ['1702Q', '1702Qv2008C']) {
    await printed.close();
    await page.getByRole('button', { name: 'Not now', exact: true }).click();
   }
-  await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+  await openSavedReturn(page);
   await expect(description).toHaveValue('Prior payment');
   await expect(description).toHaveAttribute('required', '');
   await expect(amount).toHaveValue('1,200.00');

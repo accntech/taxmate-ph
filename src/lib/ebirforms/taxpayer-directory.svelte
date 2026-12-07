@@ -53,7 +53,7 @@
     { key: 'rdo', label: 'RDO' },
     { key: 'category', label: 'Category' },
     { key: 'email', label: 'Email' },
-    { key: 'status', label: 'Status' }
+    { key: 'status', label: 'Status', fitContent: true }
   ];
   const hasHistorical = $derived(rows.some(row => row.status === 'Historical'));
   const filters = $derived([
@@ -103,6 +103,7 @@
     initialFilters={{ status: hasHistorical ? ['Active', 'Historical'] : ['Active'] }}
     emptyMessage="No saved taxpayers yet. Choose New taxpayer to begin."
     {actions}
+    compactActions
   >
     {#snippet cell(row, key)}
       {#if key === 'name'}

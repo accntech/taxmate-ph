@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const base = '/ebirforms/taxpayers/' + taxpayerId + '/forms';
 
@@ -49,7 +49,7 @@ test('legacy Form 1801 shows Item 16 once above four independently editable answ
 	await groups[3].getByRole('radio', { name: 'No' }).check();
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(base);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	for (const [index, answer] of ['Yes', 'Yes', 'No', 'No'].entries()) {
 		await expect(groups[index].getByRole('radio', { name: answer })).toBeChecked();
 	}
@@ -77,7 +77,7 @@ for (const [code, atcItem, atcKey, natureKey] of [
 
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(base);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(atc).toContainText('DO122');
 		const saved = await page.evaluate(([atcKey, natureKey]) => {
 			const draft = JSON.parse(localStorage.getItem('ebirforms-created-returns-v1') ?? '{}').returns
@@ -148,7 +148,7 @@ test('another taxable basis is opt-in and a populated historical basis remains v
 	await expect(page.locator('output[id="frm2000OT:Sched2:txtTaxableBase"]')).toHaveText('55,000.00');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(base);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 2);
 	await expect(otherDescription).toHaveValue('Existing taxable basis');
 	await expect(page.locator('output[id="frm2000OT:Sched2:txtTaxableBase"]')).toHaveText('55,000.00');

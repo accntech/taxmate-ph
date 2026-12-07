@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 async function openReturn(page: Page, code: string) {
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);
@@ -81,7 +81,7 @@ for (const [code, monthId, dayId, yearId] of [
 		await expect(day).toHaveValue('');
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(/\/forms$/);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(month).toHaveValue('07');
 		await expect(day).toHaveValue('');
 		await expect(year).toHaveValue('2019');
@@ -91,7 +91,7 @@ for (const [code, monthId, dayId, yearId] of [
 		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns
 			.find((record: { id: string }) => record.id === 'stock-filing-date').values);
 		expect(saved).toMatchObject({ [monthId]: '07', [dayId]: '20', [yearId]: '2019' });
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(day).toHaveValue('20');
 		await page.setViewportSize({ width: 390, height: 960 });
 		const sidebar = page.locator('aside.sidebar');

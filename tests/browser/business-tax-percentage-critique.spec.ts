@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { TaxpayerProfileInput } from '../../src/lib/profiles/profile';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 async function openDraft(page: Page, formCode: string, classification: TaxpayerProfileInput['taxpayerClassification'], values: Record<string, string>) {
 	await page.routeWebSocket('**/*', socket => socket.close());
@@ -33,7 +33,7 @@ test('2551Qv2018 uses the standard quarter labels and a separate rate prompt', a
 	await expect(election).toHaveText('Select income tax rate');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
-	await page.getByRole('row').filter({ hasText: '2024Q4' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '2024Q4' }));
 	await expect(quarter).toHaveText('Fourth Quarter');
 });
 
@@ -65,7 +65,7 @@ test('2551Qv2018 uses one year-end control for calendar and fiscal returns', asy
 	await expect(month).toHaveValue('06');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
-	await page.getByRole('row').filter({ hasText: '2024Q3' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page.getByRole('row').filter({ hasText: '2024Q3' }));
 	await expect(month).toHaveValue('06');
 	await expect(year).toHaveValue('2024');
 	await accounting.getByRole('radio', { name: 'Calendar' }).check();

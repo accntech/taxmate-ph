@@ -3,13 +3,36 @@
   import Icon from '$lib/components/ui/icon/icon.svelte';
   import { glyphs } from '$lib/components/ui/icons';
 
-  let { name, archived, onArchive, onRestore, onDelete }: {
-    name: string;
+  import type { Snippet } from 'svelte';
+
+  type Actions = {
+    items?: undefined;
+    editHref?: string;
     archived: boolean;
     onArchive: () => void;
     onRestore: () => void;
     onDelete: () => void;
-  } = $props();
+  } | {
+    items?: undefined;
+    editHref: string;
+    archived?: never;
+    onArchive?: never;
+    onRestore?: never;
+    onDelete?: never;
+  } | {
+    items: Snippet<[() => void]>;
+    editHref?: never;
+    archived?: never;
+    onArchive?: never;
+    onRestore?: never;
+    onDelete?: never;
+  };
+
+  let { name, openHref, editLabel, items, editHref, archived, onArchive, onRestore, onDelete }: {
+    name: string;
+    openHref?: string;
+    editLabel?: string;
+  } & Actions = $props();
 </script>
 
 <Menu
@@ -20,23 +43,45 @@
   panelClass="taxpayer-actions-panel"
 >
   {#snippet trigger()}
-    <span class="action-icon"><Icon icon={glyphs.more} /></span>
+    <span class="action-icon vertical-trigger"><Icon icon={glyphs.more} /></span>
   {/snippet}
   {#snippet content({ close })}
-    <p class="action-heading">{name}</p>
-    {#if archived}
-      <MenuItem variant="ghost" size="compact" class="taxpayer-action" onSelect={() => { close(); onRestore(); }}>
-        <span class="action-icon"><Icon icon={glyphs.refresh} /></span>Restore taxpayer
-      </MenuItem>
+    {#if items}
+      {@render items(close)}
     {:else}
-      <MenuItem variant="ghost" size="compact" class="taxpayer-action" onSelect={() => { close(); onArchive(); }}>
-        <span class="action-icon"><Icon icon={glyphs.folder} /></span>Archive taxpayer
-      </MenuItem>
+      {#if openHref}
+        <MenuItem href={openHref} variant="ghost" size="compact" class="taxpayer-action" onSelect={close}>
+          <span class="action-icon"><Icon icon={glyphs.open} /></span>Open
+        </MenuItem>
+      {/if}
+      {#if editHref}
+        <MenuItem
+          href={editHref}
+          aria-label={editLabel ?? `Edit profile for ${name}`}
+          variant="ghost"
+          size="compact"
+          class="taxpayer-action"
+          onSelect={close}
+        >
+          <span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
+        </MenuItem>
+      {/if}
+      {#if archived}
+        <MenuItem variant="ghost" size="compact" class="taxpayer-action" onSelect={() => { close(); onRestore?.(); }}>
+          <span class="action-icon"><Icon icon={glyphs.refresh} /></span>{editHref ? 'Restore' : 'Restore taxpayer'}
+        </MenuItem>
+      {:else if onArchive}
+        <MenuItem variant="ghost" size="compact" class="taxpayer-action" onSelect={() => { close(); onArchive?.(); }}>
+          <span class="action-icon"><Icon icon={glyphs.folder} /></span>{editHref ? 'Archive' : 'Archive taxpayer'}
+        </MenuItem>
+      {/if}
+      {#if onDelete}
+        <div class="action-separator" role="separator"></div>
+        <MenuItem variant="destructive-soft" size="compact" class="taxpayer-action" onSelect={() => { close(); onDelete?.(); }}>
+          <span class="action-icon"><Icon icon={glyphs.trash} /></span>{editHref ? 'Delete' : 'Delete taxpayer…'}
+        </MenuItem>
+      {/if}
     {/if}
-    <div class="action-separator" role="separator"></div>
-    <MenuItem variant="destructive-soft" size="compact" class="taxpayer-action" onSelect={() => { close(); onDelete(); }}>
-      <span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete taxpayer…
-    </MenuItem>
   {/snippet}
 </Menu>
 
@@ -53,17 +98,9 @@
     max-width: calc(100vw - 1rem);
   }
   .action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
-  .action-heading {
-    max-width: 15rem;
-    padding: 0.375rem 0.625rem;
-    color: var(--fg-subtle);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    overflow-wrap: anywhere;
-  }
-  :global(.taxpayer-action) {
+  .vertical-trigger { rotate: 90deg; }
+  :global(.taxpayer-actions-panel > .taxpayer-action) {
+    display: flex;
     width: 100%;
     min-height: 2rem;
     justify-content: flex-start;

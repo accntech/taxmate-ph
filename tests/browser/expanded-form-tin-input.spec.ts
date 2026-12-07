@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = '/ebirforms/taxpayers/' + taxpayerId + '/forms';
 
@@ -72,7 +72,7 @@ for (const form of ['1801', '1801v2018']) {
 			return fieldIds.map(id => draft.values[id]);
 		}, ids);
 		expect(segments).toEqual(['004', '032', '567', '00009']);
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(tin).toHaveValue('004-032-567-00009');
 	});
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 test('1704 groups the incorporation dates and aligns taxable income with the computation amounts', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 1040 });
@@ -51,7 +51,7 @@ test('1704 edits bounded income additions and preserves the numbered slots of a 
 		status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values
 	}]);
 	await page.goto(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 2);
 	const schedule = page.getByRole('region', { name: '14 · Tax-exempt income' });
 	const add = schedule.getByRole('button', { name: 'Add tax-exempt income' });
@@ -85,7 +85,7 @@ test('1704 edits bounded income additions and preserves the numbered slots of a 
 
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 2);
 	await expect(schedule).toContainText('New ninth addition');
 	await expect(editTenth).toBeVisible();
@@ -216,7 +216,7 @@ test('revised Form 1707 masks party TINs in summaries and keeps the original TIN
 	await expect(sellers).not.toContainText('123-456-789-00001');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await sellers.getByRole('button', { name: /Edit seller 1: Example Seller/ }).click();
 	await expect(drawer.getByRole('textbox', { name: 'TIN', exact: true })).toHaveValue('123-456-789-00001');
 	await expect(addressInput).toHaveValue(address);

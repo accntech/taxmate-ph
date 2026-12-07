@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const code = '2552v2018';
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
@@ -121,7 +121,7 @@ test('revised 2552 shows stock transaction entry only for the selected schedule'
 	await expect(stockExchange.getByText('Example Stock Seller')).toBeVisible();
 	await workspace.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form 2552v2018/ }).click();
+	await openSavedReturn(page, /^Edit BIR Form 2552v2018/);
 
 	await goToReturnPage(page, 1);
 	await selectTransaction(page, /initial public offering · primary/i);

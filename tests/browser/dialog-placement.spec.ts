@@ -34,14 +34,44 @@ test('mobile form picker remains a bottom sheet', async ({ page }) => {
 	await expect(dialog.getByRole('button', { name: 'Create return', exact: true })).toBeInViewport({ ratio: 1 });
 });
 
-for (const [theme, width] of [['dark', 1000], ['light', 390]] as const) {
-	test(`delete confirmation has a distinct action footer in ${theme} mode at ${width}px`, async ({ page }) => {
+for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
+	test(`delete confirmation has a distinct action footer in ${theme} mode at ${width}px`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width, height: 700 });
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await seedWorkspace(page, theme);
 		await page.goto('/ebirforms/taxpayers');
-		await page.getByRole('button', { name: 'More actions for Example Services Corporation' }).click();
-		const menuAction = page.getByRole('menuitem', { name: 'Delete taxpayer…' });
+		const actionsHeading = page.getByRole('columnheader', { name: 'Actions', exact: true });
+		const actions = page.getByRole('button', { name: 'More actions for Example Services Corporation' });
+		await expect(actionsHeading).toHaveText('', { timeout: 15_000 });
+		await expect(actions.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
+		await expect(actions.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', '5.625px');
+		const statusGap = await actions.evaluate(button => {
+			const status = button.closest('td')!.previousElementSibling!.firstElementChild!;
+			return button.getBoundingClientRect().left - status.getBoundingClientRect().right;
+		});
+		expect(statusGap).toBeLessThan(36);
+		const extraActionWidth = await actions.evaluate(button => {
+			const cell = button.closest('td')!;
+			const { paddingLeft, paddingRight } = getComputedStyle(cell);
+			return cell.offsetWidth - (button as HTMLButtonElement).offsetWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+		});
+		expect(Math.abs(extraActionWidth)).toBeLessThanOrEqual(1);
+		await actions.click();
+		const menu = page.getByRole('menu');
+		await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'Archive', 'Delete']);
+		await expect(menu.getByRole('menuitem', { name: 'Open', exact: true })).toHaveAttribute('href', `/ebirforms/taxpayers/${taxpayerId}/forms`);
+		await page.screenshot({ path: testInfo.outputPath(`taxpayer-actions-${theme}-${width}.png`), animations: 'disabled' });
+		const panel = (await menu.boundingBox())!;
+		let previousBottom = panel.y;
+		for (const item of await menu.getByRole('menuitem').all()) {
+			const bounds = (await item.boundingBox())!;
+			expect(bounds.x).toBeGreaterThanOrEqual(panel.x);
+			expect(bounds.x + bounds.width).toBeLessThanOrEqual(panel.x + panel.width);
+			expect(bounds.y).toBeGreaterThanOrEqual(previousBottom);
+			previousBottom = bounds.y + bounds.height;
+		}
+		expect(previousBottom).toBeLessThanOrEqual(panel.y + panel.height);
+		const menuAction = menu.getByRole('menuitem', { name: 'Delete', exact: true });
 		const fill = theme === 'dark' ? 'rgba(245, 95, 121, 0.1)' : 'rgba(255, 60, 53, 0.1)';
 		const hover = theme === 'dark' ? 'rgba(245, 95, 121, 0.14)' : 'rgba(255, 60, 53, 0.14)';
 		await expect(menuAction).toHaveCSS('background-color', fill);

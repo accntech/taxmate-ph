@@ -6,6 +6,7 @@
     locked?: boolean;
     numeric?: boolean;
     minWidth?: string;
+    fitContent?: boolean;
   };
   export type RecordFilter = {
     key: string;
@@ -43,6 +44,7 @@
     emptyMessage = "No records yet.",
     cell,
     actions,
+    compactActions = false,
     toolbarActions,
     searchKeys,
     searchValue,
@@ -60,6 +62,7 @@
     emptyMessage?: string;
     cell?: Snippet<[RecordRow, string]>;
     actions?: Snippet<[RecordRow]>;
+    compactActions?: boolean;
     toolbarActions?: Snippet;
     searchKeys?: string[];
     searchValue?: string;
@@ -283,10 +286,15 @@
               dir={sortDirection === "ascending" ? "asc" : "desc"}
               align={column.numeric ? "end" : "start"}
               minWidth={column.minWidth}
+              class={column.fitContent ? "fit-content" : undefined}
               onclick={() => sort(column.key)}
             />
           {/each}
-          {#if actions}<th scope="col" class="actions-heading">Actions</th>{/if}
+          {#if actions}
+            <th scope="col" class="actions-heading" aria-label={compactActions ? "Actions" : undefined}>
+              {#if !compactActions}Actions{/if}
+            </th>
+          {/if}
         </tr></thead
       >
       <tbody>
@@ -313,7 +321,7 @@
                   >{#if cell}{@render cell(row, column.key)}{:else}{row[
                       column.key
                     ] ?? "—"}{/if}</td
-                >{/each}{#if actions}<td class="actions-cell"
+                >{/each}{#if actions}<td class={["actions-cell", compactActions && "compact-actions"]}
                   ><div class="row-actions">{@render actions(row)}</div></td
                 >{/if}</tr
             >{/each}{/if}
@@ -428,10 +436,17 @@
     text-align: right;
   }
   .actions-heading,
-  .actions-cell {
+  .actions-cell,
+  .table-scroll :global(th.fit-content) {
     width: 1%;
     white-space: nowrap;
+  }
+  .actions-heading,
+  .actions-cell {
     text-align: right;
+  }
+  .actions-cell.compact-actions {
+    padding-inline: 0.375rem;
   }
   .actions-heading {
     padding: 0.5rem 0.75rem;

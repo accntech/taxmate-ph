@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const returns = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const ncr = 'National Capital Region (NCR)';
@@ -57,7 +57,7 @@ test('excise place selections cascade independently and preserve saved names and
 
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(returns);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await expect(region).toContainText('Region III (Central Luzon)');
 	await expect(province).toContainText('Bulacan');
 	await expect(city).toContainText('Norzagaray');

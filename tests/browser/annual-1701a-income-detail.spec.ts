@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { printSavedReturn } from './helpers/return-pdf';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
@@ -88,7 +88,7 @@ for (const { item, atc, total } of [
 		async function saveAndReopen() {
 			await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 			await expect(page).toHaveURL(list);
-			await page.getByRole('row').filter({ hasText: '1701A' }).getByRole('link', { name: /^Edit BIR Form / }).click();
+			await openSavedReturn(page.getByRole('row').filter({ hasText: '1701A' }));
 			await goToReturnPage(page, 2);
 		}
 		await saveAndReopen();

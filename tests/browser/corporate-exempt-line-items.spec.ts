@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { printSavedReturn } from './helpers/return-pdf';
 
 const base = `/ebirforms/taxpayers/${taxpayerId}/forms`;
@@ -94,7 +94,7 @@ test('1702EX Schedule 3 adds, edits and deletes income in a side drawer', async 
 
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(base);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 4);
 	await expect(count(2)).toBeVisible();
 	await expect(service).toBeVisible();
@@ -141,7 +141,7 @@ test('1702EX retains saved continuation entries and calculated totals', async ({
 		[id('txtPg4S3I3_2Col2')]: '450',
 	});
 
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 4);
 	for (const name of ['Existing rental', 'Existing fee']) {
 		await income.getByRole('button', { name, exact: true }).click();
@@ -278,7 +278,7 @@ for (const code of ['1702EXv2018', '1702EXv2018C']) test(`${code} adds each cust
 	await expect(printedField('txtPg3Pt6S1I18TotOrdinaryAllowableItemDeduc')).toHaveValue('675');
 	await printed.close();
 	await page.getByRole('button', { name: 'Not now', exact: true }).click();
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await goToReturnPage(page, 3);
 	await expect(heading).toHaveText(`${title} (5/6)`);
 	await expect(list.getByRole('button', { name: 'Saved expense', exact: true })).toBeVisible();

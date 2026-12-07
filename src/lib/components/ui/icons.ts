@@ -20,6 +20,7 @@ import MoreOutlined from "@solar-icons/svelte/category/ui/Linear/MenuDots.svelte
 import Pencil from "@solar-icons/svelte/category/messages/Linear/Pen.svelte";
 import Archive from "@solar-icons/svelte/category/notes/Linear/Archive.svelte";
 import Folder from "@solar-icons/svelte/category/folders/Linear/Folder.svelte";
+import SquareTopDown from "@solar-icons/svelte/category/arrows-action/Linear/SquareTopDown.svelte";
 import Restart from "@solar-icons/svelte/category/arrows/Linear/Restart.svelte";
 
 import Printer from "@solar-icons/svelte/category/devices/Linear/Printer.svelte";
@@ -52,4 +53,5 @@ export const glyphs = {
   archive: Archive,
   refresh: Restart,
   folder: Folder,
+  open: SquareTopDown,
 };

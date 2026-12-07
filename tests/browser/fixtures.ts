@@ -1,10 +1,22 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { TaxpayerProfileInput } from '../../src/lib/profiles/profile';
 import type { CreatedReturn } from '../../src/lib/ebirforms/created-returns';
 
 export const taxpayerId = '0012345630008';
 export const formPath = `/ebirforms/taxpayers/${taxpayerId}/forms/1601EQ?return=review-return`;
 export const captureTestPdfs = process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1';
+
+export async function returnRowMenuItem(scope: Page | Locator, name = /^Edit BIR Form /) {
+	const menuName = new RegExp(name.source.replace(/(?:Edit|View) BIR Form/, 'More actions for BIR Form'), name.flags);
+	const trigger = scope.getByRole('button', { name: menuName });
+	await expect(trigger).toBeVisible({ timeout: 15_000 });
+	if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+	return scope.getByRole('menu', { name: menuName }).getByRole('menuitem', { name });
+}
+
+export async function openSavedReturn(scope: Page | Locator, name?: RegExp) {
+	await (await returnRowMenuItem(scope, name)).click();
+}
 
 export async function openDesignSystemFixture(page: Page) {
 	await page.goto('/');

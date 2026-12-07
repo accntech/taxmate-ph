@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const returns = '/ebirforms/taxpayers/' + taxpayerId + '/forms';
 
@@ -121,7 +121,7 @@ test('annual stock calendar filer enters a year and reopens it as a year', async
 	await year.fill('2025');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(returns);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await expect(year).toHaveValue('2025');
 });
 
@@ -132,11 +132,10 @@ test('saving a return preserves historical payment details in the workpaper', as
 		values: { 'frm1706:paymentNumber1': 'PAYMENT-EXAMPLE-4321' }
 	}]);
 	await page.goto(returns);
-	const edit = page.getByRole('link', { name: /^Edit BIR Form / });
-	await edit.click();
+	await openSavedReturn(page);
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(returns);
-	await edit.click();
+	await openSavedReturn(page);
 	await page.evaluate(() => {
 		const bridge = Reflect.get(window, '__TAURI_INTERNALS__');
 		bridge.transformCallback = () => 1;

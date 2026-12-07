@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { formPath, seedWorkspace, taxpayerId } from './fixtures';
+import { formPath, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 
@@ -36,7 +36,7 @@ test('opening 1601EQ skips the income and generic withholding editor modules', a
  });
  await seedWorkspace(page);
  await page.goto(formsPath);
- await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+ await openSavedReturn(page);
  await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toHaveValue('2026', { timeout: 15_000 });
  expect(unrelatedEditors).toEqual([]);
 });
@@ -45,8 +45,7 @@ for (const action of ['open', 'create'] as const) {
  test(`${action} a form from the list without reloading saved returns and taxpayers`, async ({ page }) => {
   await seedWorkspace(page);
   await page.goto(formsPath);
-  const savedForm = page.getByRole('link', { name: /^Edit BIR Form / });
-  await expect(savedForm).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /^More actions for BIR Form / })).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => {
    const tauri = (window as typeof window & {
     __TAURI_INTERNALS__: { invoke: (command: string, ...args: unknown[]) => Promise<unknown> };
@@ -69,7 +68,7 @@ for (const action of ['open', 'create'] as const) {
    await page.getByRole('button', { name: 'Create return', exact: true }).click();
    await page.getByRole('option').filter({ hasText: '1601EQ' }).click();
   } else {
-   await savedForm.click();
+   await openSavedReturn(page);
   }
   await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toHaveValue('2026', { timeout: 15_000 });
   const storageReads = await page.evaluate(() => performance.getEntriesByType('mark')

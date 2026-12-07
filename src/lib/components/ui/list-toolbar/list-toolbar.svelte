@@ -20,8 +20,8 @@
 <div class="list-toolbar">
   <div class="query-controls">
     <div class="search">{@render search?.()}</div>
-    <div class="chips">{@render chips?.()}</div>
     <div class="filters">{@render filters?.()}</div>
+    <div class="chips">{@render chips?.()}</div>
   </div>
   <div class="actions">
     <div class="view-controls">{@render density?.()}{@render columns?.()}</div>

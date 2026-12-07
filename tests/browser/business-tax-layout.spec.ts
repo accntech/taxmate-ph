@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
+import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 
@@ -77,7 +77,7 @@ for (const [code, label, monthId, yearId, values] of [
 		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns
 			.find((record: { id: string }) => record.id === 'layout-sample').values);
 		expect(saved).toMatchObject({ ...values, [monthId]: '09', [yearId]: '2019' });
-		await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+		await openSavedReturn(page);
 		await expect(period.getByRole('spinbutton', { name: 'Month' })).toHaveValue('09');
 	});
 }
@@ -262,7 +262,7 @@ test('revised VAT links directly to a source total and adds credits from Item 19
 	await expect(total).toHaveText('325.00');
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(formsPath);
-	await page.getByRole('link', { name: /^Edit BIR Form / }).click();
+	await openSavedReturn(page);
 	await expect(total).toHaveText('325.00');
 	await expect(details.getByRole('textbox', { name: 'Details' })).toHaveValue('Credit example');
 	await expect(summary.getByRole('group', { name: 'Credit or payment 2' }).getByRole('textbox', { name: 'Details' })).toHaveValue('Payment example');
