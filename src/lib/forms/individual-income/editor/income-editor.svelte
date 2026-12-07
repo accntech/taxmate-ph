@@ -1704,7 +1704,7 @@
 		{#if form.quarter && !['Estate', 'Trust'].includes(values['frm1701q:optTaxpayerType'])}
 			<div class="income-spouse-action">
 				{#if includesSpouse}
-					<Button variant="secondary" size="sm" data-agent-confirm="delete" onclick={() => setValue('income:useSavedSpouse', 'N')}>Remove spouse from this return</Button>
+					<Button variant="danger" size="sm" data-agent-confirm="delete" onclick={() => setValue('income:useSavedSpouse', 'N')}>Remove spouse from this return</Button>
 				{:else if profile.spouse}
 					<Button variant="secondary" size="sm" onclick={() => setValue('income:useSavedSpouse', 'Y')}>Use saved spouse details</Button>
 				{:else}
@@ -1723,7 +1723,7 @@
 				onchange={(value) => currentActivity = value} />
 			<Button variant="secondary" size="sm" onclick={addJuneActivity}>Add activity</Button>
 			{#if juneActivities.filter(activity => activity.regime === juneActivity?.regime).length > 1}
-				<Button variant="secondary" size="sm" onclick={removeJuneActivity}>Remove activity</Button>
+				<Button variant="danger" size="sm" onclick={removeJuneActivity}>Remove activity</Button>
 			{/if}
 			{#if removedActivity}<Button variant="ghost" size="sm" onclick={undoJuneActivityRemoval}>Undo removal</Button>{/if}
 		</div>

@@ -2,7 +2,7 @@
   import { Button } from "../button/base";
   import { idleWarning } from "./idle-warning.styles";
 
-  import * as stylex from "@stylexjs/stylex";
+  import Logout from "@solar-icons/svelte-v2/linear/logout-3";
   import { Dialog } from "../dialog/base";
 
   type Props = {
@@ -28,13 +28,10 @@
   description="You'll be signed out in {remainingSeconds}s due to inactivity."
 >
   {#snippet footer()}
-    <button
-      type="button"
-      class={[stylex.attrs(idleWarning.signOutButton).class]}
-      onclick={onsignout}
-    >
+    <Button variant="destructive-soft" onclick={onsignout}>
+      <Logout size={16} aria-hidden="true" />
       Sign out now
-    </button>
+    </Button>
     <Button
       type="button"
       variant="accent-soft"

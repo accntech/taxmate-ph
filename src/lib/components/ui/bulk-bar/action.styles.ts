@@ -64,40 +64,6 @@ export const bulkAction = stylex.create({
       ":disabled": "45%",
     },
   },
-  danger: {
-    color: {
-      default: "var(--fg-muted)",
-      "@media (hover: hover)": {
-        default: null,
-        ":hover": "var(--danger)",
-      },
-    },
-    borderColor: {
-      default: "transparent",
-      "@media (hover: hover)": {
-        default: null,
-        ":hover": "color-mix(in oklch,var(--danger) 40%,transparent)",
-      },
-      ":focus-visible": "color-mix(in oklch,var(--danger) 60%,var(--border))",
-    },
-    backgroundColor: {
-      default: null,
-      "@media (hover: hover)": {
-        default: null,
-        ":hover": "var(--danger-soft)",
-      },
-    },
-    "--sx-shadow": {
-      default: null,
-      ":focus-visible":
-        "0 0 0 3px var(--sx-shadow-color, color-mix(in oklch,var(--danger) 18%,transparent))",
-    },
-    boxShadow: {
-      default: null,
-      ":focus-visible":
-        "var(--sx-inset-shadow), var(--sx-inset-ring-shadow), var(--sx-ring-offset-shadow), var(--sx-ring-shadow), var(--sx-shadow)",
-    },
-  },
   neutral: {
     color: {
       default: "var(--fg-muted)",
@@ -149,8 +115,8 @@ export const bulkAction = stylex.create({
     borderWidth: "2px",
   },
   dangerSpinner: {
-    borderColor: "color-mix(in oklch,var(--danger) 30%,transparent)",
-    borderTopColor: "var(--danger)",
+    borderColor: "color-mix(in oklch,var(--destructive-button-fg) 30%,transparent)",
+    borderTopColor: "var(--destructive-button-fg)",
   },
   neutralSpinner: {
     borderColor: "color-mix(in oklch,var(--accent) 30%,transparent)",

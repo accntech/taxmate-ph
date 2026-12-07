@@ -7,34 +7,25 @@
 
   type Props = {
     children?: Snippet;
-    hasHeader: boolean;
     scrollBody: boolean;
     scrollFade: boolean;
   };
 
-  let { children, hasHeader, scrollBody, scrollFade }: Props = $props();
+  let { children, scrollBody, scrollFade }: Props = $props();
 </script>
 
 {#if children}
   {#if scrollBody && scrollFade}
     <ScrollFade
-      class={stylex.attrs(
-        hasHeader && dialogBody.belowHeader,
-        dialogBody.fadeFrame,
-      ).class}
-      trackClass={[dialogBody.scrollable, dialogBody.fadeTrack]}
+      class={['taxmate-modal-body', stylex.attrs(dialogBody.fadeFrame).class].join(' ')}
+      trackClass={dialogBody.scrollable}
     >
       {@render children()}
     </ScrollFade>
   {:else}
     <div
       data-dialog-scroll-region={scrollBody ? "" : undefined}
-      class={[
-        stylex.attrs(
-          hasHeader && dialogBody.belowHeader,
-          scrollBody && dialogBody.scrollable,
-        ).class,
-      ]}
+      class={['taxmate-modal-body', stylex.attrs(scrollBody && dialogBody.scrollable).class]}
     >
       {@render children()}
     </div>

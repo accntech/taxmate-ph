@@ -37,11 +37,7 @@
       stylex.attrs(
         bulkAction.root,
         pending ? bulkAction.pending : bulkAction.idle,
-        variant === "destructive-soft"
-          ? button.destructiveSoft
-          : variant === "danger"
-            ? bulkAction.danger
-            : bulkAction.neutral,
+        variant === "default" ? bulkAction.neutral : button.destructiveSoft,
       ).class,
     ]}
   >

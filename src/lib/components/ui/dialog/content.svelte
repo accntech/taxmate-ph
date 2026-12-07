@@ -56,27 +56,17 @@
           : dialogContent.overflowClipped,
       sx,
     ],
-    ["dialog-panel", className].flat(Infinity).filter(Boolean).join(" "),
+    ["dialog-panel taxmate-modal-panel", className].flat(Infinity).filter(Boolean).join(" "),
   )}
 >
   {#if showCloseButton}
-    <DialogCloseButton sx={dialogContent.closeButton} />
+    <DialogCloseButton />
   {/if}
-  {#if showHeading}
-    <div class={[stylex.attrs(dialogContent.heading).class]}>
-      <div
-        class={[stylex.attrs(dialogContent.accentEdge).class]}
-        aria-hidden="true"
-      ></div>
-      <DialogHeader
-        {title}
-        {description}
-        {titleId}
-        {descId}
-        {showCloseButton}
-      />
+  {#if showHeading && hasHeader}
+    <div class="taxmate-modal-heading">
+      <DialogHeader {title} {description} {titleId} {descId} />
     </div>
   {/if}
-  <DialogBody {children} {hasHeader} {scrollBody} {scrollFade} />
+  <DialogBody {children} {scrollBody} {scrollFade} />
   <DialogFooter {footer} />
 </div>

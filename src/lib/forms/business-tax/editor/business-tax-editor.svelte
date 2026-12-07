@@ -490,7 +490,7 @@
 								{@render control(field)}
 							{/each}
 							{#if section.repeat && rows.length > section.repeat.initial && !isReadOnly?.()}
-								<Button size="sm" variant="ghost" aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
+								<Button size="sm" variant="danger" aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
 									onclick={() => void removeRow(section, index)}>Remove</Button>
 							{/if}
 						</div>
@@ -649,7 +649,7 @@
 				{/if}
 			{:else if rows.length && section.columns}
 				{#snippet removeScheduleRow(index: number)}
-					<Button size="sm" variant="ghost" aria-label={`Remove row ${index + 1}`} onclick={() => removeRow(section, index)}>Remove row</Button>
+					<Button size="sm" variant="danger" aria-label={`Remove row ${index + 1}`} onclick={() => removeRow(section, index)}>Remove row</Button>
 				{/snippet}
 				<BusinessTaxEntryTable title={section.title} columns={section.editorTable?.columns ?? section.columns}
 					rows={rows.map(row => (section.editorTable?.row(row, calculated) ?? row)
@@ -674,7 +674,7 @@
 												onclick={(event) => void openEditItem(section, row, index, event.currentTarget)}>Edit item</Button>
 										{/if}
 										{#if removableRows}
-											<Button size="sm" variant="ghost" aria-label={`Remove row ${index + 1}`} onclick={() => removeRow(section, index)}>Remove row</Button>
+											<Button size="sm" variant="danger" aria-label={`Remove row ${index + 1}`} onclick={() => removeRow(section, index)}>Remove row</Button>
 										{/if}
 									</div>
 								{/if}

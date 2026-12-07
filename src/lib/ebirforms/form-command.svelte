@@ -169,7 +169,7 @@
 		{/if}
 	</div>
 	{#if status}<p role="alert" class={stylex.attrs(formCommand.status).class}>{status}</p>{/if}
-	<div class={stylex.attrs(formCommand.footer).class}>
+	<div class="taxmate-modal-footer taxmate-command-footer">
 		<div class={stylex.attrs(formCommand.footerStatus).class}>
 			<Button variant="ghost" size="sm" onclick={oncancel}>Cancel</Button>
 			<p role="status" class={stylex.attrs(formCommand.hint).class}><span class="font-mono">{matches.length}</span> {matches.length === 1 ? 'form' : 'forms'} found</p>

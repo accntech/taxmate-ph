@@ -24,7 +24,7 @@
   aria-label="Close"
   {...styleAttributes(
     [closeButton.root, sx],
-    ["", className].flat(Infinity).filter(Boolean).join(" "),
+    ["taxmate-modal-close", className].flat(Infinity).filter(Boolean).join(" "),
   )}
 >
   <span

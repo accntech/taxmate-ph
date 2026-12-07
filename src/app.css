@@ -2,6 +2,8 @@
 @import './lib/components/ui/styles/reset.css';
 @import './lib/components/ui/theme.css';
 @import './lib/components/ui/styles/list-controls.css';
+@import './lib/components/ui/dialog/dialog-surface.css';
+@import './lib/components/ui/button/native-destructive-action.css';
 
 /* Numeric entry may use type="text" to preserve leading zeroes and formatting. */
 .font-mono,

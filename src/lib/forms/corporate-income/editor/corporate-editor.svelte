@@ -609,7 +609,7 @@
 								});
 							}}>Add {group.label.toLowerCase()}</Button>
 							{#if count > 0}
-								<Button size="sm" variant="ghost" data-agent-confirm="delete" onclick={() => {
+								<Button size="sm" variant="danger" data-agent-confirm="delete" onclick={() => {
 									const id = new RegExp(`${instances[count - 1].id}(?!\\d)`);
 									const patch = Object.fromEntries(Object.keys(values).filter(key => id.test(key)).map(key => [key, '']));
 									onvaluechange({ ...patch, [group.countField]: String(count - 1) });

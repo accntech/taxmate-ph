@@ -951,49 +951,7 @@ footer {
 .nav-scrim {
   display: none;
 }
-dialog {
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 30px 100px #122d3255;
-  width: 680px;
-  max-width: calc(100vw - 30px);
-  max-height: 90dvh;
-  color: var(--fg);
-  overflow: hidden;
-}
-dialog::backdrop {
-  background: #14281dc0;
-  backdrop-filter: blur(3px);
-}
-dialog form {
-  display: flex;
-  flex-direction: column;
-  max-height: 89dvh;
-}
-.modal-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 28px;
-  border-bottom: 1px solid var(--line);
-}
-.modal-heading .eyebrow {
-  margin-bottom: 8px;
-  font-size: 8px;
-}
-.modal-heading h2 {
-  font-size: 21px;
-}
-.modal-
-.modal-footer {
-  padding: 18px 28px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  justify-content: end;
-  gap: 10px;
-  background: var(--bg-elev);
-}
+.alphalist-dialog { --native-modal-width: 680px; }
 .form-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1372,13 +1330,6 @@ dialog form {
     min-width: 40px;
     height: 40px;
   }
-  .modal-heading {
-    padding: 21px;
-  }
-  .modal-
-  .modal-footer {
-    padding: 17px 22px;
-  }
   .form-fields {
     gap: 17px;
   }
@@ -1387,13 +1338,6 @@ dialog form {
   .form-fields textarea {
     min-height: 44px;
     font-size: 16px !important;
-  }
-  dialog {
-    max-width: calc(100vw - 20px);
-    max-height: 94dvh;
-  }
-  dialog form {
-    max-height: 93dvh;
   }
   .calculation {
     flex-direction: column;
@@ -1498,9 +1442,6 @@ dialog form {
   .coverage-grid p {
     font-size: 11px;
   }
-  .modal-heading h2 {
-    font-size: 19px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -1519,7 +1460,6 @@ dialog form {
 .module-nav :focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
 h1 { font-family:var(--font-serif);font-size:1.8rem;letter-spacing:-.03em; }
 input,select,textarea { background:var(--bg-input);color:var(--fg);border-color:var(--border); }
-dialog { margin:auto;background:var(--bg-elev);color:var(--fg); }
 button.primary,.button.primary { background:var(--accent);color:var(--accent-fg); }
 button.primary:hover,.button.primary:hover { background:var(--accent-hover); }
 .workspace-content { padding:0;min-width:0; }

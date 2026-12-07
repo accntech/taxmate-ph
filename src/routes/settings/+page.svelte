@@ -485,7 +485,7 @@
 {/snippet}
 
 {#snippet resetControl()}
-	<Button variant="secondary" onclick={() => (resetOpen = true)}>
+	<Button variant="danger" onclick={() => (resetOpen = true)}>
 		<TrashBin size={16} color="currentColor" />
 		Reset preferences
 	</Button>
@@ -733,7 +733,7 @@
 							{/if}
 							{#if submissionLog}
 								<Button
-									variant="secondary"
+									variant="danger"
 									size="sm"
 									disabled={!canClearLog || logClearing || logCopying}
 									onclick={(event) => {

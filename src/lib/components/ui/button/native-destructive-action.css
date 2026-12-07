@@ -1,0 +1,18 @@
+:is(.alphalist-workspace, .vat-relief-workspace) button.taxmate-destructive-action:is(.button, .icon-button, .primary, .secondary) {
+  border-color: transparent;
+  border-radius: var(--destructive-button-radius);
+  background: var(--destructive-button-bg);
+  color: var(--destructive-button-fg);
+  font-weight: 550;
+  gap: 0.375rem;
+}
+
+:is(.alphalist-workspace, .vat-relief-workspace) button.taxmate-destructive-action:disabled {
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  :is(.alphalist-workspace, .vat-relief-workspace) button.taxmate-destructive-action:is(.button, .icon-button, .primary, .secondary):hover:not(:disabled) {
+    background: var(--destructive-button-hover-bg);
+  }
+}

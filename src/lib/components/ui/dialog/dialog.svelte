@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { DialogClose } from '@ui-sdk/svelte/dialog';
+	import DialogCloseButton from './close-button.svelte';
 	import * as stylex from '@stylexjs/stylex';
 	import SdkModal from './sdk-modal.svelte';
 	import { wrapperStyles } from './dialog-wrapper.styles';
 	import type { Snippet } from 'svelte';
-	import CloseCircle from '@solar-icons/svelte/category/ui/Linear/CloseCircle.svelte';
 
 	type Size = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
@@ -59,39 +58,27 @@
 	aria-describedby={description ? descId : undefined}
 	class={["taxmate-dialog", stylex.attrs(wrapperStyles.focus, wrapperStyles.root, wrapperStyles.surface, sizeStyles[size]).class]}
 >
-	<div
-		class={[
-			stylex.attrs(wrapperStyles.panel, wrapperStyles.panelSurface, layout === 'command' ? wrapperStyles.commandPadding : wrapperStyles.defaultPadding).class,
-			className
-		]}
-	>
-		{#if layout !== 'command'}<div class={stylex.attrs(wrapperStyles.dragHandle).class}></div>{/if}
+	<div class={['taxmate-modal-panel', stylex.attrs(wrapperStyles.panel).class, className]}>
 		{#if showCloseButton}
-			<DialogClose
-				type="button"
-				aria-label="Close"
-				class={stylex.attrs(wrapperStyles.closeButton).class}
-			>
-				<CloseCircle size={17} color="currentColor" aria-hidden="true" />
-			</DialogClose>
+			<DialogCloseButton />
 		{/if}
-		{#if title}
-			<h2 id={titleId} class={layout === 'command' ? stylex.attrs(wrapperStyles.hiddenHeading).class : stylex.attrs(wrapperStyles.title).class}>
-				{title}
-			</h2>
-		{/if}
-		{#if description}
-			<p id={descId} class={layout === 'command' ? stylex.attrs(wrapperStyles.hiddenHeading).class : stylex.attrs(wrapperStyles.description, !!title && wrapperStyles.descriptionSpacing).class}>
-				{description}
-			</p>
+		{#if title || description}
+			<div class={layout === 'command' ? stylex.attrs(wrapperStyles.hiddenHeading).class : 'taxmate-modal-heading'}>
+				{#if title}
+					<h2 id={titleId} class="taxmate-modal-title">{title}</h2>
+				{/if}
+				{#if description}
+					<p id={descId} class="taxmate-modal-description">{description}</p>
+				{/if}
+			</div>
 		{/if}
 		{#if children}
-			<div class={layout === 'command' ? stylex.attrs(wrapperStyles.commandBody).class : stylex.attrs(wrapperStyles.body, !!(title || description) && wrapperStyles.bodySpacing).class}>
+			<div class={layout === 'command' ? stylex.attrs(wrapperStyles.commandBody).class : ['taxmate-modal-body', stylex.attrs(wrapperStyles.body).class]}>
 				{@render children()}
 			</div>
 		{/if}
 		{#if footer}
-			<div class={stylex.attrs(wrapperStyles.footer).class}>
+			<div class="taxmate-modal-footer">
 				{@render footer()}
 			</div>
 		{/if}

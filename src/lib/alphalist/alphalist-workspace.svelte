@@ -21,6 +21,7 @@
   import CheckCircle from "@solar-icons/svelte-v2/linear/check-circle";
   import DangerCircle from "@solar-icons/svelte-v2/linear/danger-circle";
   import Close from "@solar-icons/svelte-v2/linear/close";
+  import CloseSquare from "@solar-icons/svelte-v2/linear/close-square";
   import TrashBin from "@solar-icons/svelte-v2/linear/trash-bin-trash";
   import Pen from "@solar-icons/svelte-v2/linear/pen";
   import ArrowLeft from "@solar-icons/svelte-v2/linear/arrow-left";
@@ -1184,7 +1185,7 @@
                           >
                             <FileCheck size={15} />{certificate}
                           </button>{/each}<button
-                            class="icon-button danger-text"
+                            class="icon-button taxmate-destructive-action"
                             aria-label={`Delete ${displayName(e.values)}`}
                             onclick={() => confirmDelete("entry", e.id)}
                           >
@@ -1270,7 +1271,7 @@
             >
               <Download size={16} />Export DAT
             </button><button
-              class="icon-button danger-text"
+              class="icon-button taxmate-destructive-action"
               aria-label="Delete filing"
               onclick={() => confirmDelete("filing", filing.id)}
             >
@@ -1381,6 +1382,8 @@
   </div>{/if}
 
 <dialog
+  class="taxmate-native-modal taxmate-modal-panel alphalist-dialog"
+  aria-labelledby="alphalist-dialog-title"
   bind:this={dialog}
   oncancel={(event) => {
     if (busy) { event.preventDefault(); return; }
@@ -1388,43 +1391,40 @@
     modalError = "";
   }}
 >
-  <form onsubmit={saveModal}>
-    <div class="modal-heading">
-      <div>
-        <div class="eyebrow">ALPHALIST WORKSPACE</div>
-        <h2>
-          {modal === "profile"
-            ? profileDraft.id
-              ? "Edit withholding agent"
-              : "Add withholding agent"
-            : modal === "filing"
-              ? "Create a filing"
-              : modal === "entry"
-                ? entryDraft.id
-                  ? "Edit record"
-                  : "Add record"
-                : modal === "recipient"
-                  ? "Recipient details"
-                  : modal === "delete"
-                    ? "Confirm deletion"
-                    : modal === "official-return" && officialReturn
-                      ? `BIR Form ${returnNames[officialReturn]}`
-                    : modal === "import" || modal === "directory"
-                      ? "Review import"
-                      : "Restore workspace"}
-        </h2>
-      </div>
+  <form data-record-editor onsubmit={saveModal}>
+    <div class="taxmate-modal-heading">
+      <h2 id="alphalist-dialog-title" class="taxmate-modal-title">
+        {modal === "profile"
+          ? profileDraft.id
+            ? "Edit withholding agent"
+            : "Add withholding agent"
+          : modal === "filing"
+            ? "Create a filing"
+            : modal === "entry"
+              ? entryDraft.id
+                ? "Edit record"
+                : "Add record"
+              : modal === "recipient"
+                ? "Recipient details"
+                : modal === "delete"
+                  ? "Confirm deletion"
+                  : modal === "official-return" && officialReturn
+                    ? `BIR Form ${returnNames[officialReturn]}`
+                  : modal === "import" || modal === "directory"
+                    ? "Review import"
+                    : "Restore workspace"}
+      </h2>
       <button
-        class="icon-button"
+        class="taxmate-modal-close"
         type="button"
         aria-label="Close dialog"
         disabled={busy}
         onclick={closeModal}
       >
-        <Close size={21} />
+        <CloseSquare size={16} aria-hidden="true" />
       </button>
     </div>
-    <div class="modal-body" inert={busy}>
+    <div class="taxmate-modal-body" inert={busy}>
       {#if modalError}<div class="alert error" role="alert">
           <DangerCircle size={18} />
           <div class="preserve-lines">{modalError}</div>
@@ -1788,17 +1788,17 @@
           </p>
         </div>{/if}
     </div>
-    <div class="modal-footer">
+    <div class="taxmate-modal-footer">
       <button
-        class="secondary"
+        class="secondary taxmate-modal-action taxmate-modal-cancel"
         type="button"
         disabled={busy}
         onclick={closeModal}
       >
         Cancel
       </button><button
-        class:danger={modal === "delete"}
-        class="primary"
+        class:taxmate-destructive-action={modal === "delete" || modal === "restore"}
+        class="primary taxmate-modal-action"
         disabled={busy || (modal === "official-return" && (
           (prefillReturn && !!officialPeriod?.missing.length && !inactiveReturnMonths) ||
           (prefillReturn && filing?.form === "1601FQ" && !noReturnTreaty)

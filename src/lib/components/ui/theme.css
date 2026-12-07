@@ -46,6 +46,10 @@
 	--warn-soft: #fff2d6;
 	--danger: #c93327;
 	--danger-soft: #ffe5e2;
+	--destructive-button-radius: 0.5rem;
+	--destructive-button-fg: #e02e2a;
+	--destructive-button-bg: #ff3c351a;
+	--destructive-button-hover-bg: #ff3c3524;
 	--info: #2b65a3;
 	--info-soft: #e4eefb;
 	--sidebar-w: 17.5rem;
@@ -114,6 +118,9 @@
 	--warn-soft: #30291e;
 	--danger: #d9a4a4;
 	--danger-soft: #362528;
+	--destructive-button-fg: #ff6764;
+	--destructive-button-bg: #f55f791a;
+	--destructive-button-hover-bg: #f55f7924;
 	--info: #aabddd;
 	--info-soft: #242f42;
 	--ring: color-mix(in oklch, var(--accent) 60%, transparent);

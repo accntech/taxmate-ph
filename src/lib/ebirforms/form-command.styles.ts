@@ -201,19 +201,6 @@ export const formCommand = stylex.create({
     lineHeight: "calc(1 / 0.75)",
     color: "var(--danger)"
   },
-  footer: {
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "0.75rem",
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderColor: "var(--border-soft)",
-    backgroundColor: "var(--bg)",
-    paddingInline: "0.75rem",
-    paddingBlock: "0.5rem"
-  },
   footerStatus: {
     display: "flex",
     minWidth: 0,

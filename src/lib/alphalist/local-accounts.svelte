@@ -9,6 +9,7 @@
 
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import Logout from "@solar-icons/svelte-v2/linear/logout-3";
   let { access, onstatus }: {
     access: LocalAccess;
     onstatus: (status: LocalAccess) => Promise<void>;
@@ -78,10 +79,13 @@
       <p>Signed in as <strong>{access.username}</strong>{access.administrator ? " · Administrator" : " · Operator"}</p>
       <div class="actions">
         <button class="secondary" disabled={pending} onclick={() => begin("change_password")}>Change password</button>
-        <button class="secondary" disabled={pending} onclick={() => run("sign_out")}>Sign out</button>
+        <button class="secondary taxmate-destructive-action" disabled={pending} onclick={() => run("sign_out")}>
+          <Logout size={16} aria-hidden="true" />
+          Sign out
+        </button>
         {#if access.administrator}
           <button class="secondary" disabled={pending} onclick={() => begin("add")}>Add operator</button>
-          <button class="secondary" disabled={pending} onclick={() => begin("disable")}>Turn off local accounts</button>
+          <button class="secondary taxmate-destructive-action" disabled={pending} onclick={() => begin("disable")}>Turn off local accounts</button>
         {/if}
       </div>
       {#if access.administrator && access.operators.length}
@@ -89,7 +93,7 @@
           {#each access.operators as operator (operator)}
             <li>
               {operator}
-              <button class="secondary" disabled={pending} aria-label={`Remove ${operator}`} onclick={() => begin("remove", operator)}>Remove</button>
+              <button class="secondary taxmate-destructive-action" disabled={pending} aria-label={`Remove ${operator}`} onclick={() => begin("remove", operator)}>Remove</button>
             </li>
           {/each}
         </ul>
@@ -127,7 +131,7 @@
       {#if mode === "disable"}<p>Turning this off removes the local administrator and operator sign-ins.</p>{/if}
       {#if mode === "remove"}<p>Remove <strong>{name}</strong> from this device?</p>{/if}
       <div class="actions">
-        <button class="primary" disabled={pending}>{pending ? "Please wait…" : locked ? "Sign in" : mode && titles[mode]}</button>
+        <button class="primary" class:taxmate-destructive-action={mode === "disable" || mode === "remove"} disabled={pending}>{pending ? "Please wait…" : locked ? "Sign in" : mode && titles[mode]}</button>
         {#if mode}
           <button class="secondary" disabled={pending} type="button" onclick={() => begin("")}>Cancel</button>
         {/if}

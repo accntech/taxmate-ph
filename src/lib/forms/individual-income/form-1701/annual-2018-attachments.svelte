@@ -118,7 +118,7 @@
 				<Button type="button" size="sm" variant="secondary" onclick={() => void changeActivities(onaddactivity)}>Add activity</Button>
 			{/if}
 			{#if activitySlots.length > 1}
-				<Button type="button" size="sm" variant="secondary" onclick={() => void changeActivities(onremoveactivity)}>Remove activity</Button>
+				<Button type="button" size="sm" variant="danger" onclick={() => void changeActivities(onremoveactivity)}>Remove activity</Button>
 			{/if}
 			{#if canUndoActivityRemoval}
 				<Button type="button" size="sm" variant="secondary" onclick={() => void changeActivities(onundoactivity)}>Undo removal</Button>

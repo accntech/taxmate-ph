@@ -155,32 +155,12 @@
     border-color: color-mix(in oklch, var(--accent) 60%, var(--border));
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent);
   }
-  [data-button-variant="destructive-ghost"] {
+  :is([data-button-variant="destructive-ghost"], [data-button-variant="destructive-soft"]) {
     border-color: transparent;
-    background: transparent;
-    color: var(--danger);
-  }
-  [data-button-variant="destructive-ghost"]:hover {
-    background: var(--danger-soft);
-  }
-  [data-button-variant="destructive-soft"] {
-    border-color: transparent;
-    background: var(--destructive-button-bg, var(--danger-soft));
-    color: var(
-      --destructive-button-fg,
-      color-mix(in oklab, var(--danger) 80%, var(--fg))
-    );
-  }
-  [data-button-variant="destructive-soft"]:hover {
-    background: var(
-      --destructive-button-hover-bg,
-      color-mix(in oklch, var(--danger) 10%, var(--danger-soft))
-    );
-  }
-  [data-button-variant="destructive-ghost"]:focus-visible,
-  [data-button-variant="destructive-soft"]:focus-visible {
-    border-color: color-mix(in oklch, var(--danger) 60%, var(--border));
-    box-shadow: 0 0 0 3px color-mix(in oklch, var(--danger) 18%, transparent);
+    border-radius: var(--destructive-button-radius);
+    background: var(--destructive-button-bg);
+    color: var(--destructive-button-fg);
+    font-weight: 550;
   }
   @media (prefers-reduced-motion: reduce) {
     .taxmate-button {

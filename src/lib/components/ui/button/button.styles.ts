@@ -62,48 +62,6 @@ export const button = stylex.create({
         "0 0 0 3px color-mix(in oklch, var(--accent) 35%, transparent)",
     },
   },
-  destructive: {
-    borderColor: "var(--danger)",
-    backgroundColor: {
-      default: "var(--danger)",
-      ":hover": "color-mix(in oklch, var(--danger) 85%, black)",
-    },
-    color: "white",
-    boxShadow: {
-      default: null,
-      ":focus-visible":
-        "0 0 0 3px color-mix(in oklch, var(--danger) 45%, transparent)",
-    },
-  },
-  destructiveGhost: {
-    borderColor: {
-      default: "transparent",
-      ":focus-visible": "color-mix(in oklch, var(--danger) 60%, var(--border))",
-    },
-    backgroundColor: { default: "transparent", ":hover": "var(--danger-soft)" },
-    color: "var(--danger)",
-    boxShadow: {
-      default: null,
-      ":focus-visible":
-        "0 0 0 3px color-mix(in oklch, var(--danger) 18%, transparent)",
-    },
-  },
-  destructiveOutlined: {
-    borderColor: {
-      default: "color-mix(in oklch, var(--danger) 35%, var(--border))",
-      ":focus-visible": "color-mix(in oklch, var(--danger) 60%, var(--border))",
-    },
-    backgroundColor: {
-      default: "var(--bg-elev)",
-      ":hover": "var(--danger-soft)",
-    },
-    color: "var(--danger)",
-    boxShadow: {
-      default: null,
-      ":focus-visible":
-        "0 0 0 3px color-mix(in oklch, var(--danger) 18%, transparent)",
-    },
-  },
   primarySoft: {
     borderColor: {
       default: "transparent",
@@ -149,24 +107,24 @@ export const button = stylex.create({
       "background-color,border-color,color,box-shadow,opacity,transform",
   },
   destructiveSoft: {
+    borderRadius: "var(--destructive-button-radius)",
+    fontWeight: 550,
     borderColor: {
       default: "transparent",
-      ":focus-visible": "color-mix(in oklch, var(--danger) 60%, var(--border))",
+      ":focus-visible": "color-mix(in oklch, var(--destructive-button-fg) 60%, var(--border))",
     },
     backgroundColor: {
-      default: "var(--destructive-button-bg, var(--danger-soft))",
+      default: "var(--destructive-button-bg)",
       "@media (hover: hover)": {
         default: null,
-        ":hover":
-          "var(--destructive-button-hover-bg, color-mix(in oklch, var(--danger) 10%, var(--danger-soft)))",
+        ":hover": "var(--destructive-button-hover-bg)",
       },
     },
-    color:
-      "var(--destructive-button-fg, color-mix(in oklab, var(--danger) 80%, var(--fg)))",
+    color: "var(--destructive-button-fg)",
     boxShadow: {
       default: null,
       ":focus-visible":
-        "0 0 0 3px color-mix(in oklch, var(--danger) 18%, transparent)",
+        "0 0 0 3px color-mix(in oklch, var(--destructive-button-fg) 18%, transparent)",
     },
     transitionProperty:
       "background-color,border-color,color,box-shadow,opacity,transform",

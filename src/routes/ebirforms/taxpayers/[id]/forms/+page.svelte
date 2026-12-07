@@ -372,7 +372,7 @@
 						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>
-							<MenuItem variant="destructive-ghost" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>
+							<MenuItem variant="destructive-soft" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>
 						{/if}
 						</div>
 					{/snippet}
@@ -412,6 +412,7 @@
 	:global(.form-actions-panel) { min-width: 12.5rem; max-width: calc(100vw - 1rem); }
 	.action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
 	.action-heading { max-width: 15rem; padding: .375rem .625rem; color: var(--fg-subtle); font-size: 10.5px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; }
-	:global(.form-action) { width: 100%; min-height: 2rem; justify-content: flex-start; gap: .5rem; padding: .375rem .625rem; font-size: 12.5px; font-weight: 400; }
+	:global(.form-action) { width: 100%; min-height: 2rem; justify-content: flex-start; gap: .5rem; padding: .375rem .625rem; font-size: 12.5px; }
+	:global(.form-action[data-button-variant="ghost"]) { font-weight: 400; }
 	.action-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
 </style>

@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { dialogFooter } from "./footer.styles";
-
-  import * as stylex from "@stylexjs/stylex";
   import type { Snippet } from "svelte";
 
   type Props = {
@@ -12,7 +9,7 @@
 </script>
 
 {#if footer}
-  <div class={[stylex.attrs(dialogFooter.root).class]}>
+  <div class="taxmate-modal-footer">
     {@render footer()}
   </div>
 {/if}
