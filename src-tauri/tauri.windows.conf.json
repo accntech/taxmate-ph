@@ -13,6 +13,8 @@
     },
     "windows": {
       "nsis": {
+        "headerImage": "windows/installer-header.bmp",
+        "sidebarImage": "windows/installer-sidebar.bmp",
         "installerHooks": "windows/installer-hooks.nsh"
       }
     }
