@@ -1,6 +1,6 @@
 use serde_json::Value;
 use std::{fs, io::Write, path::PathBuf};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager};
 
 const WORKSPACE_LIMIT: u64 = 32 * 1024 * 1024;
 
@@ -42,8 +42,14 @@ pub fn relief_save_workspace(app: AppHandle, workspace: Value) -> Result<(), Str
     Ok(())
 }
 
+#[cfg(desktop)]
 #[tauri::command]
-pub fn relief_print_report(window: WebviewWindow) -> Result<(), String> {
+pub fn relief_print_report(window: tauri::WebviewWindow) -> Result<(), String> {
     window.print().map_err(|err| err.to_string())
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+pub fn relief_print_report() -> Result<(), String> {
+    Err("VAT Relief report printing is available in the desktop app.".into())
+}

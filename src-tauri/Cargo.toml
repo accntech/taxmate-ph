@@ -26,7 +26,6 @@ getrandom = "0.4"
 pbkdf2 = "0.12"
 sha1 = "0.10"
 sha2 = "0.10"
-ssh2 = "0.9"
 tauri = { version = "2", features = ["macos-private-api"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
@@ -46,6 +45,12 @@ rmcp = { version = "1.8", default-features = false, features = ["server", "trans
 subtle = "2"
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tokio-util = "0.7"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+ssh2 = "0.9"
+
+[target.'cfg(target_os = "android")'.dependencies]
+ssh2 = { version = "0.9", features = ["vendored-openssl"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
