@@ -46,6 +46,7 @@ describe('profile loading recovery', () => {
 		expect(workspace.hasLoadedProfiles).toBe(true);
 		expect(workspace.profileLoadErrorDetails).toBe('');
 		expect(workspace.profiles[0].taxpayerName).toBe('Loaded Taxpayer');
+		expect(workspace.statusMessage).toBe('');
 	});
 
 	it('retains previously loaded records and active form edits when a reload fails', async () => {

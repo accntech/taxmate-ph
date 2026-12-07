@@ -513,7 +513,7 @@ class EbirformsWorkspace {
 					this.profiles = savedProfiles;
 					const selected = savedProfiles.find(item => item.id === this.selectedProfileId) ?? savedProfiles[0];
 					this.selectTaxpayerProfile(selected.id);
-					this.statusMessage = 'Taxpayer profiles loaded from disk.';
+					this.statusMessage = '';
 				} catch (error) {
 					this.profileLoadState = 'error';
 					this.profileLoadError = 'Taxpayer profiles could not be loaded. Try again.';
