@@ -56,10 +56,6 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	pointer-events: none;
 	border: 1px solid var(--app-frame-border);
 	border-width: 1px 0 0 1px;
-	border-radius: 12px 0 0 12px;
-	/* Mask only the outer corners, including the light theme's gradient. */
-	box-shadow: 0 0 0 12px var(--bg);
-	clip-path: inset(0);
 	transition: left 190ms var(--ease-sidebar);
 }
 
@@ -73,6 +69,12 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 
 .app-shell .sidebar > footer {
 	border-top: 0;
+}
+
+@media (width < 48rem) {
+	.app-shell .sidebar:not([data-mobile-open='true']) {
+		box-shadow: none;
+	}
 }
 
 .app-shell > .sidebar + button {
@@ -152,6 +154,13 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 @media (min-width: 48rem) {
+	.app-shell::after {
+		border-radius: 12px 0 0 12px;
+		/* Mask only the outer corners, including the light theme's gradient. */
+		box-shadow: 0 0 0 12px var(--bg);
+		clip-path: inset(0);
+	}
+
 	.app-shell {
 		--app-frame-left: var(--sidebar-w);
 	}

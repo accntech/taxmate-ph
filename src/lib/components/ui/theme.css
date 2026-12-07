@@ -367,11 +367,13 @@
 		font-size: 0.85rem;
 		font-weight: 700;
 		box-shadow: var(--shadow-ui-lg);
+		opacity: 0;
 		transform: translateY(-140%);
 		transition: transform 160ms var(--ease-ui);
 	}
 
 	.skip-link:focus {
+		opacity: 1;
 		transform: translateY(0);
 	}
 

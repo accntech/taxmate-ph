@@ -418,6 +418,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.025em;
+    white-space: nowrap;
   }
   td {
     padding: 1.1rem 0.75rem;
