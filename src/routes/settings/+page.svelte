@@ -11,7 +11,9 @@
 		type SubmissionLog, type SubmissionPasswordStatus
 	} from '$lib/tauri/submission';
 	import { copyAgentAccessToken, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus } from '$lib/tauri/agent-bridge';
+	import { getVersion } from '@tauri-apps/api/app';
 	import { isTauri } from '@tauri-apps/api/core';
+	import { version as packageVersion } from '../../../package.json';
 	import Settings from '@solar-icons/svelte/category/settings/Linear/Settings.svelte';
 	import Palette from '@solar-icons/svelte/category/tools/Linear/Palette.svelte';
 	import Printer from '@solar-icons/svelte/category/devices/Linear/Printer.svelte';
@@ -29,7 +31,7 @@
 	import ChevronUp from '@solar-icons/svelte/category/arrows/Linear/AltArrowUp.svelte';
 	import { onMount, tick, type Snippet, type Component } from 'svelte';
 
-	const appVersion = '0.1.0';
+	let appVersion = $state(packageVersion);
 
 	const colorThemes: { value: ColorTheme; label: string; description: string }[] = [
 		{ value: 'ebirforms', label: 'eBIRForms', description: 'Classic blue / red' },
@@ -66,6 +68,7 @@
 	onMount(() => {
 		dispatcherTestAvailable = isTauri();
 		if (dispatcherTestAvailable) {
+			void getVersion().then(version => { appVersion = version; }).catch(() => {});
 			void getAgentBridgeStatus().then(status => { agentBridge = status; }).catch(() => {});
 		}
 	});
