@@ -258,11 +258,16 @@
 			{@const Icon = selected ? BillListFilled : BillList}
 			<Icon {size} color="currentColor" />
 		{:else if id === 'tin-library'}
+			{@const squircle = 'M12 2C21.4 2 22 2.6 22 12S21.4 22 12 22 2 21.4 2 12 2.6 2 12 2Z'}
+			{@const digits = `M6.4 8.7 8.6 7.3H10V15.2H11.3V16.7H6.4V15.2H8.4V9.2L6.4 10.4Z
+				M12.4 9.9A2.8 2.8 0 0 1 18 9.9C18 12 15.1 13.4 14.2 15.2H18V16.7H12.3V16
+				C12.3 13.3 16.4 11.5 16.4 9.9A1.2 1.2 0 0 0 14 9.9Z`}
 			<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
 				{#if selected}
-					<path fill="currentColor" d="M3.5 7 7 5h1v12h2v2H3.5v-2H6V8l-1.5.9zM12 8a4 4 0 0 1 8 0c0 2.1-1.6 3.7-3.1 5.2-1.3 1.3-2.5 2.5-2.8 3.8H20v2h-8v-1c0-2.8 1.9-4.7 3.5-6.2C16.8 10.4 18 9.2 18 8a2 2 0 0 0-4 0z" />
+					<path fill="currentColor" fill-rule="evenodd" d={`${squircle} ${digits}`} />
 				{:else}
-					<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 7 3-2v14m-3 0h6m3-11a3 3 0 0 1 6 0c0 3-6 6-6 9v2h6" />
+					<path fill="none" stroke="currentColor" stroke-width="1.5" d={squircle} />
+					<path fill="currentColor" d={digits} />
 				{/if}
 			</svg>
 		{:else}
