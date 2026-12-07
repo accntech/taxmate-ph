@@ -923,8 +923,7 @@
 		</div>
 
 		<p class={stylex.attrs(styles.aboutDescription).class}>
-			Proof-of-concept cross-platform app for Philippine BIR tools. Not an official BIR application
-			and not intended for production tax filing or regulatory compliance.
+			TaxMate PH is a cross-platform app for Philippine BIR tools. Not an official BIR application.
 		</p>
 
 		<div class={stylex.attrs(styles.links).class}>
