@@ -11,6 +11,20 @@
 	type Phase = 'checking' | 'current' | 'check-error' | 'downloading' | 'download-error'
 		| 'available' | 'ready' | 'installing' | 'install-error' | 'restarting' | 'restart-required';
 
+	const statuses = {
+		checking: { title: 'Checking for updates…', icon: glyphs.sync, tone: 'info' },
+		current: { title: 'TaxMate PH is up to date.', icon: glyphs.checkCircle, tone: 'success' },
+		'check-error': { title: 'Could not check for updates.', icon: glyphs.warningTriangle, tone: 'warn' },
+		downloading: { title: 'Downloading update…', icon: glyphs.download, tone: 'info' },
+		'download-error': { title: 'Could not download the update.', icon: glyphs.warningTriangle, tone: 'warn' },
+		available: { title: 'Update available', icon: glyphs.download, tone: 'info' },
+		ready: { title: 'Update ready to install', icon: glyphs.checkCircle, tone: 'success' },
+		installing: { title: 'Installing update…', icon: glyphs.sync, tone: 'info' },
+		'install-error': { title: 'Could not install the update.', icon: glyphs.warningTriangle, tone: 'warn' },
+		restarting: { title: 'Restarting TaxMate PH…', icon: glyphs.refresh, tone: 'info' },
+		'restart-required': { title: 'Restart required', icon: glyphs.refresh, tone: 'warn' }
+	} satisfies Record<Phase, { title: string; icon: typeof glyphs.sync; tone: 'info' | 'success' | 'warn' }>;
+
 	const checkInterval = 4 * 60 * 60 * 1000;
 	const panelId = $props.id();
 	let { restartBlocked }: { restartBlocked: boolean } = $props();
@@ -25,6 +39,7 @@
 	let androidUpdate: AndroidUpdate | null = null;
 	let trigger = $state<HTMLButtonElement>();
 	let panel = $state<HTMLElement>();
+	const status = $derived(statuses[phase]);
 	const badge = $derived(
 		phase === 'available' ? 'update available' :
 		phase === 'ready' || phase === 'install-error' ? 'update ready' :
@@ -51,6 +66,7 @@
 
 	async function checkForUpdates() {
 		phase = 'checking';
+		version = '';
 		try {
 			if (channel === 'android') {
 				androidUpdate = await checkAndroidUpdate();
@@ -137,6 +153,10 @@
 	function dismissOnEscape(event: KeyboardEvent) {
 		if (!open || event.key !== 'Escape') return;
 		event.preventDefault();
+		closePanel();
+	}
+
+	function closePanel() {
 		open = false;
 		trigger?.focus();
 	}
@@ -161,50 +181,53 @@
 
 	{#if open}
 		<section bind:this={panel} id={panelId} class="notifications" aria-labelledby={`${panelId}-title`}>
-			<h2 id={`${panelId}-title`}>Notifications</h2>
+			<div class="notification-header">
+				<h2 id={`${panelId}-title`}>Notifications</h2>
+				<Button variant="ghost" size="icon" aria-label="Close notifications" onclick={closePanel}>
+					<glyphs.closeCircle size={16} color="currentColor" aria-hidden="true" />
+				</Button>
+			</div>
 			<div class="notification-content">
-				<div role="status">
-					{#if version}<p class="release-title">TaxMate PH {version}</p>{/if}
-					{#if phase === 'checking'}
-						<p>Checking for updates…</p>
-					{:else if phase === 'current'}
-						<p>TaxMate PH is up to date.</p>
-					{:else if phase === 'check-error'}
-						<p>Could not check for updates.</p>
-					{:else if phase === 'downloading'}
-						<p>Downloading update…{percent === undefined ? '' : ` ${percent}%`}</p>
-					{:else if phase === 'download-error'}
-						<p>Could not download the update.</p>
-					{:else if phase === 'available'}
-						<p>Download the signed APK, then open it to install the update on Android.</p>
-					{:else if phase === 'ready'}
-						<p>{restartBlocked ? 'Save your return or wait for the current operation to finish.' : 'Ready to install. Save your work before restarting.'}</p>
-					{:else if phase === 'installing'}
-						<p>Installing update…</p>
-					{:else if phase === 'install-error'}
-						<p>Could not install the update. Try again when your work is saved.</p>
-					{:else if phase === 'restarting'}
-						<p>Restarting TaxMate PH…</p>
-					{:else}
-						<p>Update installed. Restart TaxMate PH to use it.</p>
+				<div class="notification-status" data-tone={status.tone}>
+					<span class="status-icon" aria-hidden="true">
+						<status.icon size={16} color="currentColor" />
+					</span>
+					<div class="status-copy" role="status">
+						<p class="status-title">{status.title}{phase === 'downloading' && percent !== undefined ? ` ${percent}%` : ''}</p>
+						{#if version}<p class="release-title">TaxMate PH {version}</p>{/if}
+						{#if phase === 'available'}
+							<p>Download the signed APK, then open it to install the update on Android.</p>
+						{:else if phase === 'ready'}
+							<p>{restartBlocked ? 'Save your return or wait for the current operation to finish.' : 'Save your work before restarting.'}</p>
+						{:else if phase === 'install-error'}
+							<p>Try again when your work is saved.</p>
+						{:else if phase === 'restart-required'}
+							<p>Restart TaxMate PH to use the installed update.</p>
+						{/if}
+						{#if apkOpenError}<p class="download-message">Could not open the APK download. Try again.</p>{/if}
+					</div>
+					{#if phase === 'downloading'}
+						<progress max="100" value={percent} aria-label="Update download"></progress>
 					{/if}
-					{#if apkOpenError}<p>Could not open the APK download. Try again.</p>{/if}
 				</div>
-				{#if phase === 'downloading'}
-					<progress max="100" value={percent} aria-label="Update download"></progress>
-				{:else if phase === 'current'}
-					<Button size="sm" variant="secondary" onclick={checkForUpdates}>Check for updates</Button>
-				{:else if phase === 'check-error'}
-					<Button size="sm" variant="secondary" onclick={checkForUpdates}>Try again</Button>
-				{:else if phase === 'download-error'}
-					<Button size="sm" variant="secondary" onclick={downloadUpdate}>Retry download</Button>
-				{:else if phase === 'available'}
-					<Button size="sm" onclick={downloadApk}>Download APK</Button>
-				{:else if phase === 'ready' || phase === 'install-error'}
-					<Button size="sm" onclick={installUpdate} disabled={restartBlocked}>Restart to update</Button>
-				{:else if phase === 'restart-required'}
-					<Button size="sm" onclick={restart} disabled={restartBlocked}>Restart TaxMate PH</Button>
-				{/if}
+				<div class="notification-actions">
+					{#if phase === 'current'}
+						<Button size="sm" variant="secondary" onclick={checkForUpdates}>
+							<glyphs.sync size={16} color="currentColor" aria-hidden="true" />
+							Check for updates
+						</Button>
+					{:else if phase === 'check-error'}
+						<Button size="sm" variant="secondary" onclick={checkForUpdates}>Try again</Button>
+					{:else if phase === 'download-error'}
+						<Button size="sm" variant="secondary" onclick={downloadUpdate}>Retry download</Button>
+					{:else if phase === 'available'}
+						<Button size="sm" onclick={downloadApk}>Download APK</Button>
+					{:else if phase === 'ready' || phase === 'install-error'}
+						<Button size="sm" onclick={installUpdate} disabled={restartBlocked}>Restart to update</Button>
+					{:else if phase === 'restart-required'}
+						<Button size="sm" onclick={restart} disabled={restartBlocked}>Restart TaxMate PH</Button>
+					{/if}
+				</div>
 			</div>
 		</section>
 	{/if}
@@ -226,40 +249,108 @@
 	}
 
 	.notifications {
+		--notification-width: 22rem;
 		position: absolute;
-		inset: calc(100% + 4px) clamp(12px, calc(var(--desktop-titlebar-right-inset, 0px) + 16px), 100vw - 332px) auto auto;
-		width: min(320px, calc(100vw - 24px));
+		inset-block-start: calc(100% + 8px);
+		inset-inline-end: clamp(12px, calc(var(--desktop-titlebar-right-inset, 0px) + 16px), 100vw - var(--notification-width) - 12px);
+		inline-size: min(var(--notification-width), calc(100vw - 24px));
+		max-block-size: calc(100dvh - var(--desktop-titlebar-height, 35px) - 20px);
+		overflow: auto;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
+		border-radius: calc(var(--radius-panel) + 4px);
 		background: var(--bg-elev);
 		box-shadow: var(--shadow-ui-md);
 		color: var(--fg);
 		font-size: 13px;
 	}
 
+	.notification-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 8px 12px 8px 16px;
+	}
+
 	.notifications h2 {
-		padding: 10px 12px;
-		border-bottom: 1px solid var(--border);
-		font-size: inherit;
+		font-size: 14px;
 		font-weight: 600;
 	}
 
 	.notification-content {
 		display: grid;
-		justify-items: start;
-		gap: 10px;
-		padding: 12px;
-		color: var(--fg-muted);
+		gap: 12px;
+		padding: 0 12px 12px;
 	}
 
-	.release-title {
-		margin-bottom: 4px;
+	.notification-status {
+		--status-color: var(--info);
+		--status-surface: var(--info-soft);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: 10px 12px;
+		padding: 12px;
+		border-radius: var(--radius-panel);
+		background: var(--status-surface);
+	}
+
+	.notification-status[data-tone='success'] {
+		--status-color: var(--success);
+		--status-surface: var(--success-soft);
+	}
+
+	.notification-status[data-tone='warn'] {
+		--status-color: var(--warn);
+		--status-surface: var(--warn-soft);
+	}
+
+	.status-icon {
+		display: grid;
+		place-items: center;
+		inline-size: 32px;
+		block-size: 32px;
+		border-radius: var(--radius-field);
+		background: color-mix(in oklch, var(--status-color) 12%, transparent);
+		color: var(--status-color);
+	}
+
+	.status-copy {
+		display: grid;
+		gap: 4px;
+		align-self: center;
+		color: var(--fg-muted);
+		line-height: 1.45;
+		overflow-wrap: anywhere;
+	}
+
+	.status-title {
 		color: var(--fg);
+		font-size: 14px;
 		font-weight: 600;
 	}
 
+	.release-title {
+		font-size: 12px;
+		font-weight: 500;
+	}
+
+	.download-message {
+		color: var(--danger);
+	}
+
+	.notification-actions {
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	.notification-actions:empty {
+		display: none;
+	}
+
 	progress {
-		width: 100%;
-		accent-color: var(--accent);
+		grid-column: 2;
+		inline-size: 100%;
+		accent-color: var(--status-color);
 	}
 </style>

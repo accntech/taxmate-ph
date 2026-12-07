@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function stubUpdates(page: Page, channel: 'desktop' | 'android' | null, failFirstCheck = false) {
+async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current' | null, failFirstCheck = false) {
 	await page.addInitScript(({ channel, failFirstCheck }) => {
 		const calls: string[] = [];
 		let checkAttempts = 0;
@@ -14,7 +14,7 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | null, fa
 				invoke: async (command: string, args?: { url?: string; onEvent?: { onmessage: (event: unknown) => void } }) => {
 					calls.push(command);
 					switch (command) {
-						case 'app_update_channel': return channel;
+						case 'app_update_channel': return channel === 'current' ? 'desktop' : channel;
 						case 'desktop_platform': return channel === 'android' ? 'android' : 'macos';
 						case 'check_android_update':
 							return {
@@ -25,6 +25,7 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | null, fa
 						case 'plugin:updater|check':
 							checkAttempts += 1;
 							if (failFirstCheck && checkAttempts === 1) throw new Error('offline');
+							if (channel === 'current') return null;
 							return { rid: 1, currentVersion: '0.1.0', version: '0.2.0' };
 						case 'plugin:updater|download':
 							args?.onEvent?.onmessage({ event: 'Started', data: { contentLength: 100 } });
@@ -41,6 +42,23 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | null, fa
 function updateCalls(page: Page) {
 	return page.evaluate(() => Reflect.get(window, 'updateCalls') as string[]);
 }
+
+test('shows the current status and returns focus when the panel is closed', async ({ page }, testInfo) => {
+	await stubUpdates(page, 'current');
+	const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+	await bell.focus();
+	await page.keyboard.press('Enter');
+	const panel = page.getByRole('region', { name: 'Notifications' });
+	await expect(panel.getByRole('status')).toHaveText('TaxMate PH is up to date.');
+	await expect(panel.getByRole('button', { name: 'Check for updates' })).toBeVisible();
+	await panel.screenshot({ path: testInfo.outputPath('notifications-current.png') });
+	await page.keyboard.press('Tab');
+	const close = panel.getByRole('button', { name: 'Close notifications' });
+	await expect(close).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(panel).toBeHidden();
+	await expect(bell).toBeFocused();
+});
 
 test('downloads a desktop update automatically and restarts only on request', async ({ page }, testInfo) => {
 	await stubUpdates(page, 'desktop');
