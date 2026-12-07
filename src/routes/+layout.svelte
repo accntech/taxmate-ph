@@ -9,6 +9,7 @@
 		buildTaxpayerRoute,
 		type SuiteNavItem
 	} from '$lib/apps/app-shell';
+	import { setRegisterTaxpayerTin } from '$lib/apps/taxpayer-breadcrumb';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 	import { formatTinInput } from '$lib/profiles/profile';
@@ -84,10 +85,21 @@
 	}
 
 	const navItems = listSuiteNavItems();
+	let readTaxpayerTin = $state.raw<(() => string | undefined) | undefined>();
+	setRegisterTaxpayerTin((readTin) => {
+		readTaxpayerTin = readTin;
+		return () => {
+			if (readTaxpayerTin === readTin) readTaxpayerTin = undefined;
+		};
+	});
 
 	let pathname = $derived(page.url.pathname);
 	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library)(?:\/|$)/.test(pathname));
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
+	const taxpayerCrumbs: Crumb[] = $derived.by(() => {
+		const tin = readTaxpayerTin?.();
+		return tin ? [{ label: tin, monospace: true }] : [];
+	});
 	let crumbs: Crumb[] = $derived.by(() => {
 		if (onSettings) return [{ label: 'Settings' }];
 
@@ -96,37 +108,39 @@
 			const { id, filingId, recordId } = page.params;
 			const screen = page.data.alphaScreen;
 			if (screen === 'profile-new') return [directory, { label: 'New taxpayer' }];
-			if (screen === 'profile-edit') return [directory, { label: 'Edit taxpayer' }];
+			const trail = [directory, ...taxpayerCrumbs];
+			if (screen === 'profile-edit') return [...trail, { label: 'Edit taxpayer' }];
 			const filings = { label: id ? 'Filings' : 'All filings', href: alphaFilingsHref(id) };
-			if (screen === 'filing-new') return [directory, filings, { label: 'Create filing' }];
+			if (screen === 'filing-new') return [...trail, filings, { label: 'Create filing' }];
 			if (filingId) {
 				if (screen === 'record-new' || screen === 'record-edit') {
-					return [directory, filings, { label: 'Filing', href: alphaFilingHref(filingId, id) },
+					return [...trail, filings, { label: 'Filing', href: alphaFilingHref(filingId, id) },
 						{ label: recordId ? 'Edit record' : 'Add record' }];
 				}
-				return [directory, filings, { label: 'Filing' }];
+				return [...trail, filings, { label: 'Filing' }];
 			}
-			return [directory, { label: filings.label }];
+			return [...trail, { label: filings.label }];
 		}
 
 		if (pathname.startsWith('/vat-relief/taxpayers/')) {
 			const directory = { label: 'VAT Relief', href: '/vat-relief' };
 			if (pathname === '/vat-relief/taxpayers/new') return [directory, { label: 'New taxpayer' }];
 			const { id, month, listingType } = page.params;
-			if (pathname.endsWith('/edit')) return [directory, { label: 'Edit taxpayer' }];
+			const trail = [directory, ...taxpayerCrumbs];
+			if (pathname.endsWith('/edit')) return [...trail, { label: 'Edit taxpayer' }];
 			if (id && month && listingType) {
 				const kind = vatListingKind(listingType);
 				const listings = { label: 'VAT listings', href: vatListingsHref(id) };
-				if (!kind || !isMonth(month)) return [directory, listings, { label: 'VAT listing' }];
+				if (!kind || !isMonth(month)) return [...trail, listings, { label: 'VAT listing' }];
 				const label = `${vatLists[kind].title} · ${displayMonth(month)}`;
 				const entry = page.url.searchParams.get('entry');
 				if (entry === 'add' || entry === 'edit') {
 					const href = vatListingHref(id, month, kind, page.url.searchParams.get('new') === 'true');
-					return [directory, listings, { label, href }, { label: `${entry === 'edit' ? 'Edit' : 'Add'} ${vatLists[kind].singular}` }];
+					return [...trail, listings, { label, href }, { label: `${entry === 'edit' ? 'Edit' : 'Add'} ${vatLists[kind].singular}` }];
 				}
-				return [directory, listings, { label }];
+				return [...trail, listings, { label }];
 			}
-			return [directory, { label: 'VAT listings' }];
+			return [...trail, { label: 'VAT listings' }];
 		}
 
 		if (pathname === '/ebirforms/taxpayers' || pathname.startsWith('/ebirforms/taxpayers/')) {

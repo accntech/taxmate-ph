@@ -11,6 +11,7 @@
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
   import { createProfileStoreClient } from '$lib/tauri/profile-store';
+  import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { onMount, tick } from "svelte";
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
@@ -264,6 +265,11 @@
   const activeAgent = $derived(
     data.profiles.find((p) => p.id === activeProfile),
   );
+  useTaxpayerBreadcrumb(() => {
+    if (!ready || loadFailed || accountLocked) return;
+    if (currentId) return filingTin;
+    if (activeAgent) return formatTinValue(activeAgent.tin + activeAgent.branch);
+  });
   const editingTaxpayerId = $derived(screen === 'profile-edit' ? activeProfile : undefined);
   const showTaxpayerEditor = $derived(ready && !loadFailed && !accountLocked
     && (screen === 'profile-new' || (editingTaxpayerId && activeAgent)));

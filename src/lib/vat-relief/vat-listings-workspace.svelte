@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
 	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import EntryPage from './entry-page.svelte';
@@ -25,6 +26,11 @@
 	let listingScreen = $state.raw<ReturnType<typeof ListingScreen>>();
 	let addedEntryId: string | undefined;
 	let view = $state.raw<VatListingView>({ screen: 'loading' });
+	useTaxpayerBreadcrumb(() => {
+		if (page.params.id === taxpayerId && (view.screen === 'index' || view.screen === 'listing')) {
+			return view.taxpayer.identifier;
+		}
+	});
 	let query = $state('');
 	let creatingListing = $state(false);
 	let choosingQuarter = $state(false);

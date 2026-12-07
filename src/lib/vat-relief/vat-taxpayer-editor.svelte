@@ -2,7 +2,10 @@
   import { onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { Button, ButtonLink, Card, Page, Select } from '$lib/components/ui';
+  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
   import { reliefOwner, reliefTaxpayerProfile, type ReliefOwner } from '$lib/profiles/linked-taxpayers';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
@@ -14,6 +17,11 @@
   let owner = $state.raw<ReliefOwner>();
   let loading = $state(true);
   let error = $state('');
+  useTaxpayerBreadcrumb(() => {
+    if (!loading && !error && owner && page.params.id === profileId) {
+      return formatTinValue(owner.tin + (owner.branch ?? ''));
+    }
+  });
   let fiscalYearStart = $state('1');
   let savedStart = '1';
   const options = monthNames.map((label: string, index: number) => ({ value: String(index + 1), label }));
