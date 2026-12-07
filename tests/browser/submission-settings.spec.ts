@@ -254,7 +254,7 @@ test('saving a blank backup keeps it disabled after reload and displays the prim
  await page.reload();
  await expect(backup).toHaveValue('');
 
- await page.getByRole('link', { name: /^eBIRForms Prepare/ }).click();
+ await page.getByRole('link').and(page.locator('[href="/ebirforms/taxpayers"]')).click();
  await page.getByRole('link', { name: 'Example Services Corporation', exact: true }).click();
  await page.evaluate(() => {
   const native = Reflect.get(window, '__TAURI_INTERNALS__');

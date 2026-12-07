@@ -66,15 +66,7 @@ export const themeToggle = stylex.create({
     width: "calc(var(--spacing) * 3.75)",
     height: "calc(var(--spacing) * 3.75)",
   },
-  cycleLightIcon: {
-    width: "calc(var(--spacing) * 3.75)",
-    height: "calc(var(--spacing) * 3.75)",
-  },
-  cycleDarkIcon: {
-    width: "calc(var(--spacing) * 3.75)",
-    height: "calc(var(--spacing) * 3.75)",
-  },
-  cycleSystemIcon: {
+  cycleIcon: {
     width: "calc(var(--spacing) * 3.75)",
     height: "calc(var(--spacing) * 3.75)",
   },

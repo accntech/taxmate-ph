@@ -58,9 +58,9 @@ pub enum AppearanceMode {
     System,
 }
 
-/// Apply backing and native appearance together on the UI thread.
+/// Apply backing and native appearance together.
 #[tauri::command]
-pub fn window_appearance_sync(
+pub async fn window_appearance_sync(
     window: tauri::WebviewWindow,
     mode: Option<AppearanceMode>,
     color: Option<tauri::window::Color>,
@@ -68,6 +68,27 @@ pub fn window_appearance_sync(
     if window.label() != "main" {
         return Err("Window appearance is available only to the main window".into());
     }
+    #[cfg(target_os = "macos")]
+    {
+        let (sender, receiver) = tokio::sync::oneshot::channel();
+        let native_window = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let result = apply_appearance(&native_window, mode, color);
+                let _ = sender.send(result);
+            })
+            .map_err(|error| error.to_string())?;
+        receiver.await.map_err(|error| error.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    apply_appearance(&window, mode, color)
+}
+
+fn apply_appearance(
+    window: &tauri::WebviewWindow,
+    mode: Option<AppearanceMode>,
+    color: Option<tauri::window::Color>,
+) -> Result<(), String> {
     if let Some(color) = color {
         window
             .set_background_color(Some(color))
@@ -80,6 +101,13 @@ pub fn window_appearance_sync(
             AppearanceMode::System => None,
         };
         window.set_theme(theme).map_err(|error| error.to_string())?;
+        #[cfg(target_os = "macos")]
+        if matches!(window.is_fullscreen(), Ok(false)) {
+            // AppKit can lay out the standard window buttons again after applying a theme.
+            if let Err(error) = macos::center_traffic_lights(window) {
+                eprintln!("Unable to restore traffic-light position: {error}");
+            }
+        }
     }
     Ok(())
 }
@@ -121,9 +149,24 @@ pub async fn window_chrome_sync(
             let _ = sender.send(result);
         }).map_err(|error| error.to_string())?;
         receiver.await.map_err(|error| error.to_string())??;
-        Ok(Geometry { extended: !fullscreen, height: 35.0, left_inset: 88.0, right_inset: 0.0 })
+        Ok(Geometry {
+            extended: !fullscreen,
+            height: if fullscreen { 35.0 } else { macos::TITLEBAR_HEIGHT },
+            left_inset: if fullscreen { 0.0 } else { macos::TITLEBAR_LEFT_INSET },
+            right_inset: 0.0,
+        })
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (dark, fullscreen);
+        window.set_decorations(false).map_err(|error| error.to_string())?;
+        let decorated = window.is_decorated().map_err(|error| error.to_string())?;
+        Ok(Geometry {
+            extended: !decorated,
+            ..Geometry::default()
+        })
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
         let _ = (dark, fullscreen);
         Ok(Geometry::default())

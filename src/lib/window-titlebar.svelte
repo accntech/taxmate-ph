@@ -32,11 +32,15 @@
 		if (!isTauri()) return;
 		let active = true;
 		const updateCaption = () => {
-			customCaption = document.documentElement.hasAttribute('data-windows-titlebar');
+			const root = document.documentElement;
+			customCaption = root.hasAttribute('data-windows-titlebar') || root.hasAttribute('data-linux-titlebar');
 			void refreshMaximized().catch(() => {});
 		};
 		const observer = new MutationObserver(updateCaption);
-		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-windows-titlebar'] });
+		observer.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-windows-titlebar', 'data-linux-titlebar']
+		});
 		updateCaption();
 		const stopChrome = startWindowChrome();
 		let unlisten: (() => void) | undefined;
@@ -56,6 +60,7 @@
 	{@render children()}
 	{#if customCaption}
 		<div class="window-controls" aria-label="Window controls">
+			<span class="caption-divider" aria-hidden="true"></span>
 			<button type="button" aria-label="Minimize window" title="Minimize" onclick={() => captionAction('minimize')}>
 				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
 			</button>
@@ -101,7 +106,17 @@
 	}
 
 	.window-titlebar :global([data-app-topbar] svg) { width: 16px; height: 16px; }
+	:global(html[data-linux-titlebar]) .window-titlebar { --desktop-titlebar-right-inset: 138px; }
 	.window-controls { position: absolute; top: 0; right: 0; display: flex; height: 35px; }
+	.caption-divider {
+		position: absolute;
+		right: 100%;
+		align-self: center;
+		width: 1px;
+		height: 16px;
+		background: var(--border);
+		pointer-events: none;
+	}
 	.window-controls button { display: grid; place-items: center; width: 46px; height: 100%; color: var(--fg); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 	.window-controls button:hover, .window-controls button:global(.is-hovered) { background: var(--bg-hover); }
 	.window-controls button:active { background: var(--bg-active, var(--bg-hover)); }

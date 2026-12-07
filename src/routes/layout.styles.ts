@@ -149,6 +149,10 @@ export const styles = stylex.create({
     "fontWeight": 500
   },
   "mainColumn": {
-    "minWidth": "0px"
+    "minWidth": "0px",
+    "gridColumn": {
+      "default": null,
+      "@media (width >= 48rem)": "2"
+    }
   }
 });

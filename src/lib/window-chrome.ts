@@ -221,18 +221,24 @@ export function startWindowChrome(): () => void {
   let observer: MutationObserver | undefined;
   let settled: number | undefined;
   let revision = 0;
+  let isMac = false;
+  let linuxCaption = false;
   let appearanceUpdate = Promise.resolve();
 
-  async function syncMacFullscreen() {
+  async function syncCaptionFullscreen() {
     const current = ++revision;
     try {
       const fullscreen = await appWindow.isFullscreen();
       if (active && current === revision) {
-        root.toggleAttribute("data-tauri-fullscreen", fullscreen);
-        await invoke("window_chrome_sync", { dark: root.dataset.theme === "dark", fullscreen });
+        if (isMac) {
+          root.toggleAttribute("data-tauri-fullscreen", fullscreen);
+          await invoke("window_chrome_sync", { dark: root.dataset.theme === "dark", fullscreen });
+        } else if (linuxCaption) {
+          root.toggleAttribute("data-linux-titlebar", !fullscreen);
+        }
       }
     } catch {
-      // Keep the reserved traffic-light space when native state is unavailable.
+      // Retain the last known caption layout when native state is unavailable.
     }
   }
 
@@ -241,11 +247,21 @@ export function startWindowChrome(): () => void {
       const platform = await invoke<string>("desktop_platform");
       if (!active || !["macos", "windows", "linux"].includes(platform)) return;
       root.dataset.tauriPlatform = platform;
+      isMac = platform === "macos";
       if (platform === "windows") {
         stopWindows = await startWindowsChrome();
         if (!active) { stopWindows(); return; }
       }
-      if (platform === "macos") await syncMacFullscreen();
+      if (platform === "linux") {
+        const chrome = await invoke<WindowChrome>("window_chrome_sync", {
+          dark: root.dataset.theme === "dark",
+          fullscreen: false,
+        }).catch(() => undefined);
+        if (!active) return;
+        linuxCaption = chrome?.extended === true;
+        root.toggleAttribute("data-linux-titlebar", linuxCaption);
+      }
+      if (isMac || linuxCaption) await syncCaptionFullscreen();
       // Allow the mounted shell and platform insets to reach layout before reveal.
       // A hidden native window need not deliver animation frames, so do not wait
       // for requestAnimationFrame here.
@@ -279,18 +295,16 @@ export function startWindowChrome(): () => void {
         attributeFilter: ["data-theme", "data-theme-mode", "data-palette"],
       });
       syncAppearance();
-      if (platform === "windows") {
-        return;
-      }
-      if (platform !== "macos") return;
-      document.addEventListener("fullscreenchange", syncMacFullscreen);
-      await syncMacFullscreen();
+      if (!isMac && !linuxCaption) return;
+      document.addEventListener("fullscreenchange", syncCaptionFullscreen);
+      await syncCaptionFullscreen();
       if (!active) return;
       const stop = await appWindow.onResized(() => {
-        void syncMacFullscreen();
+        void syncCaptionFullscreen();
+        if (!isMac) return;
         if (settled !== undefined) window.clearTimeout(settled);
         // AppKit may report its final fullscreen state after the resize callback.
-        settled = window.setTimeout(() => void syncMacFullscreen(), 250);
+        settled = window.setTimeout(() => void syncCaptionFullscreen(), 250);
       });
       if (active) unlisten = stop;
       else stop();
@@ -304,10 +318,11 @@ export function startWindowChrome(): () => void {
     revision++;
     if (settled !== undefined) window.clearTimeout(settled);
     observer?.disconnect();
-    document.removeEventListener("fullscreenchange", syncMacFullscreen);
+    document.removeEventListener("fullscreenchange", syncCaptionFullscreen);
     unlisten?.();
     stopWindows?.();
     root.removeAttribute("data-tauri-platform");
     root.removeAttribute("data-tauri-fullscreen");
+    root.removeAttribute("data-linux-titlebar");
   };
 }

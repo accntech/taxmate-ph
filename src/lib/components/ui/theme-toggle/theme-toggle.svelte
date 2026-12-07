@@ -5,6 +5,7 @@
   import { glyphs } from "../glyphs";
 
   import { themeToggle } from "./theme-toggle.styles";
+  import ThemeToggleIcon from "./theme-toggle-icon.svelte";
 
   import { styleAttributes } from "../styles/style-attributes";
 
@@ -13,11 +14,19 @@
   import { resetMode, setMode, userPrefersMode } from "mode-watcher";
   import { Tooltip } from "../tooltip";
 
+  type ThemeMode = "light" | "system" | "dark";
+
   let {
     sx,
     class: className = "",
     variant = "segmented",
-  }: { class?: string; variant?: "segmented" | "cycle" } & {
+    mode,
+    onModeChange,
+  }: {
+    class?: string;
+    variant?: "segmented" | "cycle";
+    mode?: ThemeMode;
+    onModeChange?: (mode: ThemeMode) => void;
     sx?: stylex.StyleXStyles;
   } = $props();
 
@@ -27,19 +36,23 @@
     { pref: "dark", label: "Dark theme" },
   ] as const;
 
+  const currentMode = $derived(mode ?? userPrefersMode.current ?? "system");
   const activeIndex = $derived(
-    Math.max(
-      0,
-      options.findIndex((o) => o.pref === userPrefersMode.current),
-    ),
+    options.findIndex((option) => option.pref === currentMode),
   );
 
   let leftExt = $state(0);
   let rightExt = $state(0);
   let collapseTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function selectTheme(pref: "light" | "system" | "dark") {
-    if (pref === userPrefersMode.current) return;
+  function applyMode(pref: ThemeMode) {
+    if (onModeChange) onModeChange(pref);
+    else if (pref === "system") resetMode();
+    else setMode(pref);
+  }
+
+  function selectTheme(pref: ThemeMode) {
+    if (pref === currentMode) return;
     const newIdx = options.findIndex((o) => o.pref === pref);
     const fromIdx = activeIndex;
 
@@ -52,8 +65,7 @@
       rightExt = newIdx;
     }, 160);
 
-    if (pref === "system") resetMode();
-    else setMode(pref);
+    applyMode(pref);
   }
 
   const cycleOrder = ["light", "dark", "system"] as const;
@@ -64,6 +76,7 @@
   } as const;
 
   let mounted = $state(false);
+  const showMode = $derived(mounted || mode !== undefined);
   onMount(() => {
     leftExt = activeIndex;
     rightExt = activeIndex;
@@ -71,17 +84,14 @@
   });
 
   function cycleTheme() {
-    const current = userPrefersMode.current ?? "system";
-    const idx = cycleOrder.indexOf(current as (typeof cycleOrder)[number]);
-    const next = cycleOrder[(idx + 1) % cycleOrder.length];
-    if (next === "system") resetMode();
-    else setMode(next);
+    const idx = cycleOrder.indexOf(currentMode);
+    applyMode(cycleOrder[(idx + 1) % cycleOrder.length]);
   }
 </script>
 
 {#if variant === "cycle"}
   <Tooltip
-    label={mounted ? cycleLabel[userPrefersMode.current ?? "system"] : "Theme"}
+    label={showMode ? cycleLabel[currentMode] : "Theme"}
     placement="bottom"
   >
     <Button
@@ -90,34 +100,18 @@
         [themeToggle.cycleButton, sx],
         [className].flat(Infinity).filter(Boolean).join(" "),
       )}
-      aria-label={mounted
-        ? cycleLabel[userPrefersMode.current ?? "system"]
-        : "Theme"}
+      aria-label={showMode ? cycleLabel[currentMode] : "Theme"}
       onclick={cycleTheme}
     >
-      {#if !mounted}
+      {#if !showMode}
         <span
           class={[stylex.attrs(themeToggle.placeholder).class]}
           aria-hidden="true"
         ></span>
-      {:else if userPrefersMode.current === "light"}
-        <span
-          data-icon
-          class={[stylex.attrs([themeToggle.cycleLightIcon]).class]}
-          aria-hidden="true"><SolarIcon icon={glyphs.sun} /></span
-        >
-      {:else if userPrefersMode.current === "dark"}
-        <span
-          data-icon
-          class={[stylex.attrs([themeToggle.cycleDarkIcon]).class]}
-          aria-hidden="true"><SolarIcon icon={glyphs.moon} /></span
-        >
       {:else}
-        <span
-          data-icon
-          class={[stylex.attrs([themeToggle.cycleSystemIcon]).class]}
-          aria-hidden="true"><SolarIcon icon={glyphs.monitor} /></span
-        >
+        <span data-icon class={stylex.attrs(themeToggle.cycleIcon).class}>
+          <ThemeToggleIcon mode={currentMode} />
+        </span>
       {/if}
     </Button>
   </Tooltip>
@@ -138,7 +132,7 @@
       ></span>
     {/if}
     {#each options as { pref, label } (pref)}
-      {@const on = mounted && userPrefersMode.current === pref}
+      {@const on = showMode && currentMode === pref}
       <Tooltip {label} placement="bottom">
         <Button
           type="button"

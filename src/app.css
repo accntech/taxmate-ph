@@ -22,7 +22,8 @@ html[data-tauri-platform='linux'] {
 }
 
 html[data-tauri-platform='macos']:not([data-tauri-fullscreen]) {
-	--desktop-titlebar-left-inset: 88px;
+	--desktop-titlebar-height: 40px;
+	--desktop-titlebar-left-inset: 78px;
 }
 
 html[data-tauri-platform='windows'][data-windows-titlebar] {
@@ -86,25 +87,48 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	html[data-theme='dark'] .app-main {
 		background-color: color-mix(in srgb, var(--bg) 98.5%, white);
 	}
+
+	/* Start the desktop scrollbar below the title bar. Dialogs and the mobile
+	   sidebar already lock body scrolling. */
+	html[data-tauri-platform] {
+		overflow: hidden;
+	}
+
+	html[data-tauri-platform] body {
+		margin-top: var(--app-shell-top);
+		height: calc(100dvh - var(--app-shell-top));
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	html:is([data-tauri-platform='windows'], [data-tauri-platform='linux']) body {
+		overscroll-behavior-y: none;
+	}
+
+	html[data-tauri-platform] .app-shell {
+		min-height: calc(100dvh - var(--app-shell-top));
+		padding-top: 0;
+	}
 }
 
-/* Keep the Windows scrollbar out of the native caption area. The body remains
-   the scroll owner so dialogs and the mobile sidebar can use the existing lock. */
-html[data-tauri-platform='windows'] {
-	overflow: hidden;
-}
+@media screen and (not (forced-colors: active)) and (not (prefers-contrast: more)) {
+	html[data-tauri-platform] body::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
 
-html[data-tauri-platform='windows'] body {
-	margin-top: var(--app-shell-top);
-	height: calc(100dvh - var(--app-shell-top));
-	min-height: 0;
-	overflow-y: auto;
-	overscroll-behavior-y: none;
-}
+	html[data-tauri-platform] body::-webkit-scrollbar-track {
+		background-color: transparent;
+	}
 
-html[data-tauri-platform='windows'] .app-shell {
-	min-height: calc(100dvh - var(--app-shell-top));
-	padding-top: 0;
+	html[data-tauri-platform] body::-webkit-scrollbar-thumb {
+		border-radius: 999px;
+		background-color: color-mix(in srgb, var(--fg) var(--page-scrollbar-opacity, 0%), transparent);
+	}
+
+	html[data-tauri-platform] body::-webkit-scrollbar-thumb:active {
+		--page-scrollbar-opacity: 30%;
+	}
 }
 
 @media (min-width: 48rem) {
@@ -120,10 +144,21 @@ html[data-tauri-platform='windows'] .app-shell {
 		border-right-width: 0;
 		border-radius: 0;
 	}
+}
 
-	html[data-tauri-platform='windows'] .app-shell .sidebar {
+@media screen and (min-width: 48rem) {
+	html[data-tauri-platform] .app-shell .sidebar {
 		/* Sticky offsets are relative to the body scrollport below the titlebar. */
 		top: 0;
+	}
+
+	html[data-tauri-platform='macos'] .app-shell .sidebar {
+		/* Keep the sidebar outside the body scrollport's elastic movement. */
+		position: fixed;
+		top: var(--app-shell-top);
+		left: 0;
+		width: var(--app-frame-left);
+		transition: width 190ms var(--ease-sidebar);
 	}
 }
 

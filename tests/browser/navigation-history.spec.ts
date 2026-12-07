@@ -78,3 +78,48 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 	await forms.hover();
 	await expect(tooltip).toBeHidden();
 });
+
+test('sidebar icon divider follows collapse, expand, and reduced motion', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto('/tin-library');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+	const divider = toggle.locator('svg path').last();
+	const position = () => divider.evaluate(path => path.getBoundingClientRect().x);
+	const expanded = await position();
+
+	const collapse = await toggle.evaluate(async button => {
+		const path = button.querySelector('svg path:last-child')!;
+		button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		// Allow Svelte to apply the new sidebar state before sampling the transition.
+		await new Promise(requestAnimationFrame);
+		const animation = path.getAnimations()[0];
+		if (!animation?.effect) return null;
+		animation.pause();
+		animation.currentTime = Number(animation.effect.getTiming().duration) / 2;
+		const middle = path.getBoundingClientRect().x;
+		animation.finish();
+		return { middle, end: path.getBoundingClientRect().x };
+	});
+	expect(collapse).not.toBeNull();
+	expect(collapse!.middle).toBeLessThan(expanded);
+	expect(collapse!.end).toBeLessThan(collapse!.middle);
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect.poll(position).toBe(expanded);
+
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	expect(await position()).toBe(collapse!.end);
+	expect(await divider.evaluate(path => path.getAnimations().length)).toBe(0);
+
+	const shell = page.locator('.app-shell');
+	await expect(shell).toHaveAttribute('data-collapsed', 'true');
+	await page.setViewportSize({ width: 390, height: 700 });
+	await expect(shell).not.toHaveAttribute('data-collapsed', 'true');
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.keyboard.press('Escape');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});

@@ -27,6 +27,7 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import WindowTitlebar from '$lib/window-titlebar.svelte';
+	import TitlebarActions from '$lib/titlebar-actions.svelte';
 	import { Sidebar, Topbar, type Crumb } from '$lib/components/ui';
 	import { Tooltip } from '$lib/components/ui/tooltip';
 	import { refreshDevStylesheet } from '$lib/components/ui/stylex-dev';
@@ -46,10 +47,10 @@
 	let historyPosition = $state(0);
 	let firstHistoryPosition = $state(0);
 	let lastHistoryPosition = $state(0);
-	const windowsScrollPositions = new Map<number, number>();
+	const desktopScrollPositions = new Map<number, number>();
 	beforeNavigate(() => {
-		if (document.documentElement.dataset.tauriPlatform === 'windows') {
-			windowsScrollPositions.set(historyPosition, document.body.scrollTop);
+		if (document.documentElement.hasAttribute('data-tauri-platform')) {
+			desktopScrollPositions.set(historyPosition, document.body.scrollTop);
 		}
 	});
 	afterNavigate((navigation) => {
@@ -61,9 +62,9 @@
 			historyPosition += 1;
 			lastHistoryPosition = historyPosition;
 		}
-		if (document.documentElement.dataset.tauriPlatform === 'windows') {
+		if (document.documentElement.hasAttribute('data-tauri-platform')) {
 			if (navigation.type === 'popstate') {
-				document.body.scrollTop = windowsScrollPositions.get(historyPosition) ?? 0;
+				document.body.scrollTop = desktopScrollPositions.get(historyPosition) ?? 0;
 			} else if (navigation.from?.url.pathname !== navigation.to?.url.pathname && !navigation.to?.url.hash) {
 				// Query-only navigation (including return pagination) keeps its scroll.
 				document.body.scrollTop = 0;
@@ -149,6 +150,58 @@
 	onMount(() => settings.init());
 	onMount(() => {
 		if (!isTauri()) return;
+		const { body } = document;
+		const thumbOpacity = 30;
+		const idleDelay = 600;
+		const fadeDuration = 240;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let idleTimer: number | undefined;
+		let fadeFrame = 0;
+
+		function hidePageScrollbar() {
+			body.style.removeProperty('--page-scrollbar-opacity');
+		}
+
+		function fadePageScrollbar() {
+			idleTimer = undefined;
+			if (reducedMotion.matches) {
+				hidePageScrollbar();
+				return;
+			}
+
+			const fadeStart = performance.now();
+			// WebKit does not repaint the thumb during a CSS color transition.
+			function drawFade() {
+				const remaining = 1 - (performance.now() - fadeStart) / fadeDuration;
+				if (remaining <= 0) {
+					hidePageScrollbar();
+					return;
+				}
+				body.style.setProperty('--page-scrollbar-opacity', `${thumbOpacity * remaining}%`);
+				fadeFrame = window.requestAnimationFrame(drawFade);
+			}
+			fadeFrame = window.requestAnimationFrame(drawFade);
+		}
+
+		function showPageScrollbar() {
+			if (idleTimer === undefined) {
+				window.cancelAnimationFrame(fadeFrame);
+				body.style.setProperty('--page-scrollbar-opacity', `${thumbOpacity}%`);
+			}
+			window.clearTimeout(idleTimer);
+			idleTimer = window.setTimeout(fadePageScrollbar, idleDelay);
+		}
+
+		body.addEventListener('scroll', showPageScrollbar, { passive: true });
+		return () => {
+			body.removeEventListener('scroll', showPageScrollbar);
+			window.clearTimeout(idleTimer);
+			window.cancelAnimationFrame(fadeFrame);
+			hidePageScrollbar();
+		};
+	});
+	onMount(() => {
+		if (!isTauri()) return;
 		const subscription = import('$lib/ui-agent').then(({ listenForUiAgentRequests }) => listenForUiAgentRequests());
 		void subscription.catch(error => console.warn('TaxMate UI agent could not start', error));
 		return () => { void subscription.then(unlisten => unlisten?.()).catch(() => {}); };
@@ -211,9 +264,14 @@
 		<Topbar
 			{crumbs}
 			onMenu={handleMenu}
+			sidebarExpanded={isMobile ? mobileOpen : !settings.sidebarCollapsed}
 			onBack={historyPosition > firstHistoryPosition ? () => history.back() : undefined}
 			onForward={historyPosition < lastHistoryPosition ? () => history.forward() : undefined}
-		/>
+		>
+			{#snippet actions()}
+				<TitlebarActions />
+			{/snippet}
+		</Topbar>
 	</WindowTitlebar>
 
 	<div class="app-shell" data-collapsed={settings.sidebarCollapsed && !isMobile ? 'true' : undefined}>
