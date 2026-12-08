@@ -180,8 +180,16 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	await expect(page.getByRole('heading', { name: 'VAT listings', exact: true })).toBeVisible({ timeout: 45_000 });
 	const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
 	const taxpayerTin = breadcrumb.getByText('001-234-563-00008', { exact: true });
+	const taxpayerLink = breadcrumb.getByRole('link', { name: '001-234-563-00008', exact: true });
 	const main = page.getByRole('main');
 	await expect(taxpayerTin).toBeVisible();
+	await taxpayerLink.click();
+	await expect(page).toHaveURL(`/vat-relief/taxpayers/${profile.id}/edit`);
+	await expect(main.getByRole('heading', { name: 'Edit taxpayer', exact: true })).toBeVisible();
+	await expect(taxpayerTin).toBeVisible();
+	await expect(taxpayerLink).toHaveCount(0);
+	await page.goBack();
+	await expect(page).toHaveURL(listingsPath);
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Create listing', exact: true }).click({ timeout: 5000 });
 	const createDialog = page.getByRole('dialog', { name: 'Create listing' });
@@ -209,7 +217,7 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Add sale', exact: true }).first().click();
 	const addForm = page.getByRole('form', { name: 'Add sale', exact: true });
-	await expect(taxpayerTin).toBeVisible();
+	await expect(taxpayerLink).toHaveAttribute('href', `/vat-relief/taxpayers/${profile.id}/edit`);
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
 	const tinInput = addForm.getByLabel('TIN / branch', { exact: true });
 	await tinInput.fill('99900222200712');
@@ -1771,6 +1779,8 @@ test('phone VAT listings offer a direct listing link and keep entry actions in v
 	await page.goto(listingsPath);
 	const listings = page.getByRole('region', { name: 'VAT listings table' });
 	await expect(listings).toBeVisible({ timeout: 15_000 });
+	const header = page.getByRole('banner', { name: 'Mobile navigation' });
+	await expect(header.getByRole('link', { name: 'VAT Relief', exact: true })).toHaveAttribute('href', '/vat-relief');
 	await listings.getByRole('link', { name: /Sales.*March 2025/ }).click({ timeout: 3000 });
 	await expect(page).toHaveURL(salesPath);
 	const add = page.getByRole('button', { name: 'Add sale', exact: true });
@@ -1781,7 +1791,7 @@ test('phone VAT listings offer a direct listing link and keep entry actions in v
 	const editor = page.getByRole('form', { name: 'Add sale', exact: true });
 	const submit = editor.getByRole('button', { name: 'Add entry', exact: true });
 	await expect(submit).toBeInViewport();
-	const headerBack = page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Sales · March 2025', exact: true });
+	const headerBack = header.getByRole('link', { name: 'Sales · March 2025', exact: true });
 	const inlineBack = page.getByRole('button', { name: 'Back to listing', exact: true });
 	await expect(headerBack).toBeVisible();
 	await expect(inlineBack).toBeHidden({ timeout: 3000 });

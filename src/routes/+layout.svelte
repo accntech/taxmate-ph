@@ -9,7 +9,7 @@
 		buildTaxpayerRoute,
 		type SuiteNavItem
 	} from '$lib/apps/app-shell';
-	import { setRegisterTaxpayerTin } from '$lib/apps/taxpayer-breadcrumb';
+	import { setRegisterTaxpayerBreadcrumb, type ReadTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
 	import { formatTinInput } from '$lib/profiles/profile';
@@ -99,11 +99,11 @@
 		mobileBackReaders = [...mobileBackReaders, read];
 		return () => { mobileBackReaders = mobileBackReaders.filter(reader => reader !== read); };
 	});
-	let readTaxpayerTin = $state.raw<(() => string | undefined) | undefined>();
-	setRegisterTaxpayerTin((readTin) => {
-		readTaxpayerTin = readTin;
+	let readTaxpayerBreadcrumb = $state.raw<ReadTaxpayerBreadcrumb>();
+	setRegisterTaxpayerBreadcrumb((readBreadcrumb) => {
+		readTaxpayerBreadcrumb = readBreadcrumb;
 		return () => {
-			if (readTaxpayerTin === readTin) readTaxpayerTin = undefined;
+			if (readTaxpayerBreadcrumb === readBreadcrumb) readTaxpayerBreadcrumb = undefined;
 		};
 	});
 
@@ -111,8 +111,8 @@
 	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library)(?:\/|$)/.test(pathname));
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	const taxpayerCrumbs: Crumb[] = $derived.by(() => {
-		const tin = readTaxpayerTin?.();
-		return tin ? [{ label: tin, monospace: true }] : [];
+		const taxpayer = readTaxpayerBreadcrumb?.();
+		return taxpayer ? [{ ...taxpayer, monospace: true }] : [];
 	});
 	let crumbs: Crumb[] = $derived.by(() => {
 		if (onSettings) return [{ label: 'Settings' }];
@@ -194,7 +194,8 @@
 	});
 
 	const currentWorkspace = $derived(navItems.find(isCurrent));
-	const mobileParent = $derived(crumbs.slice(0, -1).findLast(crumb => crumb.href));
+	// Profile editor links are shortcuts, so keep mobile Back on the workspace hierarchy.
+	const mobileParent = $derived(crumbs.slice(0, -1).findLast(crumb => crumb.href && crumb !== taxpayerCrumbs[0]));
 	const mobileBack = $derived(mobileBackReaders.map(read => read()).findLast(Boolean));
 	const vatEntry = $derived(page.url.searchParams.get('entry'));
 	const focusedEditor = $derived(

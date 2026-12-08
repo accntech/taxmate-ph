@@ -268,8 +268,12 @@
   );
   useTaxpayerBreadcrumb(() => {
     if (!ready || loadFailed || accountLocked) return;
-    if (currentId) return filingTin;
-    if (activeAgent) return formatTinValue(activeAgent.tin + activeAgent.branch);
+    const taxpayer = currentId ? filingAgent : activeAgent;
+    if (!taxpayer) return;
+    return {
+      label: formatTinValue(taxpayer.tin + taxpayer.branch),
+      href: screen === 'profile-edit' ? undefined : resolve('/alphalist/taxpayers/[id]/edit', { id: taxpayer.id })
+    };
   });
   const editingTaxpayerId = $derived(screen === 'profile-edit' ? activeProfile : undefined);
   const showTaxpayerEditor = $derived(ready && !loadFailed && !accountLocked

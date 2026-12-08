@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
 	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
@@ -28,7 +29,10 @@
 	let view = $state.raw<VatListingView>({ screen: 'loading' });
 	useTaxpayerBreadcrumb(() => {
 		if (page.params.id === taxpayerId && (view.screen === 'index' || view.screen === 'listing')) {
-			return view.taxpayer.identifier;
+			return {
+				label: view.taxpayer.identifier,
+				href: resolve('/vat-relief/taxpayers/[id]/edit', { id: taxpayerId })
+			};
 		}
 	});
 	let query = $state('');

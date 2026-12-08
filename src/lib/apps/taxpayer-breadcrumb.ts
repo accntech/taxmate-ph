@@ -1,13 +1,13 @@
 import { createContext, onMount } from 'svelte';
 
-type ReadTaxpayerTin = () => string | undefined;
+export type ReadTaxpayerBreadcrumb = () => { label: string; href?: string } | undefined;
 
-const [getRegisterTaxpayerTin, setRegisterTaxpayerTin] =
-	createContext<(readTin: ReadTaxpayerTin) => () => void>();
+const [getRegisterTaxpayerBreadcrumb, setRegisterTaxpayerBreadcrumb] =
+	createContext<(readBreadcrumb: ReadTaxpayerBreadcrumb) => () => void>();
 
-export { setRegisterTaxpayerTin };
+export { setRegisterTaxpayerBreadcrumb };
 
-export function useTaxpayerBreadcrumb(readTin: ReadTaxpayerTin) {
-	const register = getRegisterTaxpayerTin();
-	onMount(() => register(readTin));
+export function useTaxpayerBreadcrumb(readBreadcrumb: ReadTaxpayerBreadcrumb) {
+	const register = getRegisterTaxpayerBreadcrumb();
+	onMount(() => register(readBreadcrumb));
 }

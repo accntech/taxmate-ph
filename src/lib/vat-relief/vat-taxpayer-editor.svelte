@@ -19,7 +19,7 @@
   let error = $state('');
   useTaxpayerBreadcrumb(() => {
     if (!loading && !error && owner && page.params.id === profileId) {
-      return formatTinValue(owner.tin + (owner.branch ?? ''));
+      return { label: formatTinValue(owner.tin + (owner.branch ?? '')) };
     }
   });
   let fiscalYearStart = $state('1');
