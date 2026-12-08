@@ -259,3 +259,25 @@ fn existing_submission_date_takes_priority_and_prevents_another_copy_claiming_it
     );
     assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
 }
+
+#[test]
+fn external_submission_dates_do_not_claim_automatic_uploads() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    let mut external = submitted_copy();
+    external["id"] = json!("external-copy");
+    external["submissionChannel"] = json!("efps");
+    external["submittedAt"] = external["updatedAt"].clone();
+    snapshot["returns"]
+        .as_array_mut()
+        .unwrap()
+        .extend([external, submitted_copy()]);
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    save_history(
+        root.path(),
+        &[upload("matching-upload", UPLOADED_AT, "00012")],
+    );
+
+    snapshot["returns"][2]["submittedAt"] = json!(UPLOADED_AT);
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
+}

@@ -21,6 +21,7 @@ export * from './number-input';
 export * from './radio-group';
 export * from './calculated-value';
 export * from './date-input';
+export * from './date-time-input';
 export * from './audit-panel';
 export * from './audit-section';
 export * from './autocomplete';

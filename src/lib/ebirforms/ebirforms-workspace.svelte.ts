@@ -6,7 +6,11 @@ import { isRevisedActivityRollupField } from '$lib/forms/individual-income/form-
 import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
 import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/short-returns/annual-short';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
-import { deleteStoredDrafts, getReturnAccess, hasReturnUpload, loadCreatedReturnsData, saveCreatedReturnsData, type CreatedReturn, type CreatedReturnStatus } from './created-returns';
+import {
+	canRecordExternalSubmission, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
+	loadCreatedReturnsData, parseExternalSubmissionTime, saveCreatedReturnsData,
+	type CreatedReturn, type CreatedReturnStatus, type ExternalSubmissionChannel
+} from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
@@ -405,6 +409,32 @@ class EbirformsWorkspace {
 		return record;
 	}
 
+	async recordExternalSubmission(id: string, channel: ExternalSubmissionChannel, dateTime: string): Promise<boolean> {
+		const record = this.#returnForLifecycleChange(id);
+		if (!record) return false;
+		if (!canRecordExternalSubmission(record)) {
+			this.statusMessage = 'This return cannot be updated with an external submission.';
+			return false;
+		}
+		const submittedAt = parseExternalSubmissionTime(dateTime);
+		if (submittedAt === undefined) {
+			this.statusMessage = 'Enter a valid submission date and time.';
+			return false;
+		}
+		const updatedAt = Date.now();
+		if (submittedAt > updatedAt) {
+			this.statusMessage = 'The submission date and time cannot be in the future.';
+			return false;
+		}
+		const submitted: CreatedReturn = {
+			...record, status: 'Submitted', finalFlag: '1', submittedAt, submissionChannel: channel, updatedAt
+		};
+		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? submitted : item))) return false;
+		if (this.activeReturnId === id) this.openReturn(id);
+		this.statusMessage = 'External submission saved.';
+		return true;
+	}
+
 	async archiveReturn(id: string): Promise<boolean> {
 		const record = this.#returnForLifecycleChange(id);
 		if (!record) return false;
@@ -441,7 +471,7 @@ class EbirformsWorkspace {
 		const record = this.#returnForLifecycleChange(id);
 		if (!record) return false;
 		if (hasReturnUpload(record)) {
-			this.statusMessage = 'Uploaded returns can be archived.';
+			this.statusMessage = 'Submitted returns can be archived.';
 			return false;
 		}
 		if (!await this.#persistWorkingCopies(this.createdReturns.filter(item => item.id !== id))) return false;

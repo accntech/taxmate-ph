@@ -14,6 +14,8 @@
     name?: string;
     id?: string;
     disabled?: boolean;
+    required?: boolean;
+    granularity?: "minute" | "second";
     invalid?: boolean;
     size?: "sm" | "md";
   };
@@ -27,11 +29,19 @@
     name,
     id,
     disabled = false,
+    required = false,
+    granularity = "minute",
     invalid = false,
     size = "md",
   }: Props = $props();
 
-  const parsedValue = $derived(parseTimeValue(value) ? value.trim() : null);
+  const trimmed = $derived(value.trim());
+  const validTime = $derived(granularity === "second"
+    ? /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(trimmed)
+    : parseTimeValue(trimmed) !== null);
+  const parsedValue = $derived(validTime ? trimmed : null);
+  const segmentLabels: Record<string, string> = { hour: "Hour", minute: "Minute", second: "Second", dayPeriod: "AM or PM" };
+  const segmentPlaceholders: Record<string, string> = { hour: "HH", minute: "MM", second: "SS", dayPeriod: "AM" };
   const invalidState = $derived(invalid || ariaInvalid === true || ariaInvalid === "true");
 </script>
 
@@ -41,6 +51,8 @@
   {id}
   {name}
   {disabled}
+  {required}
+  {granularity}
   hourCycle={12}
   locale="en-US"
   aria-label={ariaLabel}
@@ -64,7 +76,7 @@
           <TimeInputSegment
             {segment}
             aria-describedby={describedBy}
-            aria-label={isPeriod ? "AM or PM" : segment.type === "hour" ? "Hour" : "Minute"}
+            aria-label={segmentLabels[segment.type]}
             class={[
               stylex.attrs(isPeriod ? timeInput.period : timeInput.digit, timeInput.editable).class,
               "time-input-segment",
@@ -73,7 +85,7 @@
             {#snippet render({ props })}
               <input
                 {...props}
-                placeholder={isPeriod ? "AM" : segment.type === "hour" ? "HH" : "MM"}
+                placeholder={segmentPlaceholders[segment.type]}
                 aria-invalid={invalid || ariaInvalid || undefined}
               />
             {/snippet}

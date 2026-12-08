@@ -53,7 +53,7 @@
 	const taxpayerHref = $derived(resolve('/ebirforms/taxpayers/[id]/edit', { id: params.id }));
 	const readOnly = $derived(workspace.activeReturnAccess !== 'editable');
 	const readOnlyMessage = $derived(workspace.activeReturnAccess === 'uploaded'
-		? 'This saved working copy is read-only because the return has an upload record.'
+		? 'This saved working copy is read-only because a submission has been recorded.'
 		: workspace.activeReturnAccess === 'archived'
 			? 'Restore this return from the Tax Returns list before making changes.'
 			: 'Reopen as draft from the Tax Returns list before making changes.');

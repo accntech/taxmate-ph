@@ -28,6 +28,7 @@ struct WorkingReturn {
     status: String,
     updated_at: u64,
     submitted_at: Option<u64>,
+    submission_channel: Option<String>,
     values: HashMap<String, String>,
     final_flag: String,
     archived: Option<bool>,
@@ -86,6 +87,7 @@ pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
         data["returns"].as_array().is_some_and(|rows| {
             rows.iter().any(|row| {
                 row["formCode"] == "1601EQ"
+                    && row["submissionChannel"].is_null()
                     && row["status"] == "Submitted"
                     && row["finalFlag"] == "1"
                     && (row["submittedAt"].is_null() || row["submittedAt"] == row["updatedAt"])
@@ -162,6 +164,7 @@ fn reconcile_submission_dates(
 
 fn submission_candidates(row: &WorkingReturn, history: &[SubmittedReturn]) -> Vec<usize> {
     if row.form_code != "1601EQ"
+        || row.submission_channel.is_some()
         || (row.submitted_at.is_none() && (row.status != "Submitted" || row.final_flag != "1"))
     {
         return Vec::new();

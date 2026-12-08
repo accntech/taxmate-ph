@@ -103,6 +103,8 @@ test('mark final and submit update the selected table row without entering the e
 	await expect(row.getByRole('cell').nth(4)).toHaveText(/^Nov 29, 2026(?:,| at) 1:30:42 AM$/);
 	await expect(page).toHaveURL(tablePath);
 	expect(await page.evaluate(() => (window as any).submittedRequest.mode)).toBe('legacy_sftp');
+	await menu(page);
+	await expect(page.getByRole('menuitem', { name: 'Set manual submission date', exact: true })).toHaveCount(0);
 });
 
 test('invalid finalization stays in table with a link to fix the selected form', async ({ page }) => {
@@ -189,3 +191,90 @@ test('native submission failure is visible and leaves the return unsubmitted', a
  await expect(page.getByRole('alert')).toContainText('/test/submission.log');
  await expect(page.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
 });
+
+for (const [channel, theme, width] of [['eFPS', 'light', 1440], ['Legacy eBIRForms', 'dark', 390]] as const) {
+	test(`records and corrects an external submission from ${channel}`, async ({ page }, testInfo) => {
+		await page.setViewportSize({ width, height: 900 });
+		await seedWorkspace(page, theme, 'loaded', {}, undefined, { persistReturns: true, uiAgent: channel === 'eFPS' });
+		await page.clock.setFixedTime(new Date('2026-11-28T17:30:42Z'));
+		await page.goto(tablePath);
+		await menu(page);
+		await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'Set manual submission date', exact: true });
+		const date = dialog.getByRole('group', { name: 'Date submitted', exact: true });
+		const month = date.getByRole('spinbutton', { name: 'Month', exact: true });
+		const day = date.getByRole('spinbutton', { name: 'Day', exact: true });
+		const year = date.getByRole('spinbutton', { name: 'Year', exact: true });
+		const time = dialog.getByRole('group', { name: 'Time submitted', exact: true });
+		const hour = time.getByLabel('Hour', { exact: true });
+		const minute = time.getByLabel('Minute', { exact: true });
+		const second = time.getByLabel('Second', { exact: true });
+		const period = time.getByLabel('AM or PM', { exact: true });
+		await expect(year).toHaveValue('');
+		const calendarButton = date.getByRole('button', { name: 'Open calendar' });
+		await calendarButton.click();
+		const calendar = page.getByRole('dialog', { name: 'Choose date', exact: true });
+		await expect(calendar).toBeInViewport();
+		await page.screenshot({ path: testInfo.outputPath('submission-calendar.png'), animations: 'disabled' });
+		await page.keyboard.press('Escape');
+		await expect(calendarButton).toBeFocused();
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('combobox', { name: 'Filing method' }).click();
+		await page.getByRole('option', { name: channel, exact: true }).click();
+		await page.screenshot({ path: testInfo.outputPath('external-submission.png'), animations: 'disabled' });
+
+		await year.fill('2026');
+		await month.fill('11');
+		await day.fill('30');
+		await hour.fill('11');
+		await minute.fill('15');
+		await second.fill('31');
+		await period.press('p');
+		await dialog.getByRole('button', { name: 'Save submission' }).click();
+		await expect(dialog.getByRole('alert')).toContainText('future');
+		await calendarButton.click();
+		await calendar.locator('[data-iso="2026-11-28"]').click();
+		await expect(day).toHaveValue('28');
+		if (channel === 'eFPS') {
+			await page.evaluate(() => {
+				const native = (window as any).__TAURI_INTERNALS__;
+				const invoke = native.invoke;
+				native.invoke = (command: string, args: unknown) => {
+					if (command === 'save_working_returns') {
+						native.invoke = invoke;
+						throw new Error('Disk unavailable for review');
+					}
+					return invoke(command, args);
+				};
+			});
+			await dialog.getByRole('button', { name: 'Save submission' }).click();
+			await expect(dialog.getByRole('alert')).toContainText('Disk unavailable for review');
+			await expect(day).toHaveValue('28');
+			await expect(second).toHaveValue('31');
+			expect(await page.evaluate(() =>
+				JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns[0].status
+			)).toBe('Draft');
+		}
+		await dialog.getByRole('button', { name: 'Save submission' }).click();
+		await expect(dialog).toBeHidden();
+
+		await page.reload();
+		await expect(page.getByText(channel, { exact: true })).toBeVisible();
+		if (width < 768) await page.getByRole('button', { name: 'Show table view' }).click();
+		await expect(page.getByText(/^Nov 28, 2026(?:,| at) 11:15:31 PM$/)).toBeVisible();
+		await menu(page);
+		await expect(page.getByRole('menuitem', { name: 'Submit to BIR' })).toHaveCount(0);
+		await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
+		await expect(year).toHaveValue('2026');
+		await expect(day).toHaveValue('28');
+		await expect(hour).toHaveValue('11');
+		await expect(second).toHaveValue('31');
+		await expect(period).toHaveValue('PM');
+		await page.screenshot({ path: testInfo.outputPath('saved-submission-time.png'), animations: 'disabled' });
+		await hour.fill('10');
+		await minute.fill('30');
+		await second.fill('00');
+		await dialog.getByRole('button', { name: 'Save submission' }).click();
+		await expect(page.getByText(/^Nov 28, 2026(?:,| at) 10:30:00 PM$/)).toBeVisible();
+	});
+}

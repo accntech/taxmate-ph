@@ -46,8 +46,8 @@ export async function goToReturnPage(page: Page, target: number) {
 }
 
 /** Isolated browser data: native calls never reach the user's saved profiles. */
-export async function seedWorkspace(page: Page, theme = 'light', profileState: 'loaded' | 'empty' | 'error' | 'error-once' = 'loaded', profileOverrides: Partial<TaxpayerProfileInput> = {}, returns?: CreatedReturn[], options: { persistProfile?: boolean; uiAgent?: boolean; defaultReturnValues?: CreatedReturn['values'] } = {}) {
-	await page.addInitScript(({ taxpayerId, theme, profileState, profileOverrides, returns, persistProfile, uiAgent, defaultReturnValues }) => {
+export async function seedWorkspace(page: Page, theme = 'light', profileState: 'loaded' | 'empty' | 'error' | 'error-once' = 'loaded', profileOverrides: Partial<TaxpayerProfileInput> = {}, returns?: CreatedReturn[], options: { persistProfile?: boolean; persistReturns?: boolean; uiAgent?: boolean; defaultReturnValues?: CreatedReturn['values'] } = {}) {
+	await page.addInitScript(({ taxpayerId, theme, profileState, profileOverrides, returns, persistProfile, persistReturns, uiAgent, defaultReturnValues }) => {
 		localStorage.setItem('taxmate-ph-theme', theme);
 		const profile = {
 			id: taxpayerId, tin1: '001', tin2: '234', tin3: '563', branchCode: '0008',
@@ -68,12 +68,14 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 			'frm1601EQ:txtTaxBase13': '100000', 'frm1601EQ:txtRemittanceFirstMonth': '1234.56',
 			...defaultReturnValues
 		};
-		localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify({
-			version: 1, archivedTaxpayerIds: [], returns: returns ?? [{
-				id: 'review-return', taxpayerId, formCode: '1601EQ', returnPeriod: '2026Q2',
-				status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values
-			}]
-		}));
+		if (!persistReturns || !localStorage.getItem('ebirforms-created-returns-v1')) {
+			localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify({
+				version: 1, archivedTaxpayerIds: [], returns: returns ?? [{
+					id: 'review-return', taxpayerId, formCode: '1601EQ', returnPeriod: '2026Q2',
+					status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values
+				}]
+			}));
+		}
 		let profileLoadAttempts = 0;
 		let agentListener: ((event: unknown) => unknown) | undefined;
 		let closeListener: ((event: unknown) => unknown) | undefined;

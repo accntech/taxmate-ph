@@ -1,4 +1,9 @@
-/** App-managed working copies. Successful BIR uploads remain in return history. */
+/** App-managed working copies. Successful TaxMate uploads remain in return history. */
+export const externalSubmissionChannels = {
+ efps: 'eFPS',
+ 'legacy-ebirforms': 'Legacy eBIRForms'
+} as const;
+export type ExternalSubmissionChannel = keyof typeof externalSubmissionChannels;
 export type CreatedReturnStatus = 'Draft' | 'Final' | 'Submitted' | 'For resubmission' | 'Simulated';
 export type CreatedReturn = {
  id: string;
@@ -7,8 +12,9 @@ export type CreatedReturn = {
  returnPeriod: string;
  status: CreatedReturnStatus;
  updatedAt: number;
- /** Latest successful upload for this working copy and return period, in Unix milliseconds. */
+ /** Latest recorded submission for this working copy and return period, in Unix milliseconds. */
  submittedAt?: number;
+ submissionChannel?: ExternalSubmissionChannel;
  values: Record<string, string>;
  finalFlag: string;
  archived?: boolean;
@@ -24,6 +30,24 @@ export function getReturnAccess(record: CreatedReturn): 'editable' | 'final' | '
  if (record.archived) return 'archived';
  if (hasReturnUpload(record)) return 'uploaded';
  return record.status === 'Final' ? 'final' : 'editable';
+}
+
+export function canRecordExternalSubmission(record: CreatedReturn): boolean {
+ return !record.archived && (record.submissionChannel !== undefined || !hasReturnUpload(record));
+}
+
+const philippineTimeOffset = 8 * 60 * 60 * 1000;
+
+export function formatExternalSubmissionTime(timestamp: number): string {
+ return new Date(timestamp + philippineTimeOffset).toISOString().slice(0, 19);
+}
+
+export function parseExternalSubmissionTime(value: string): number | undefined {
+ if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return;
+ const dateTime = value.length === 16 ? `${value}:00` : value;
+ const timestamp = Date.parse(`${dateTime}+08:00`);
+ if (!Number.isFinite(timestamp) || timestamp < 0 || formatExternalSubmissionTime(timestamp) !== dateTime) return;
+ return timestamp;
 }
 
 export function isTaxpayerDraft(record: CreatedReturn, taxpayerId: string): boolean {
@@ -56,6 +80,7 @@ function isCreatedReturn(value: unknown): value is CreatedReturn {
   && (!('archived' in value) || typeof value.archived === 'boolean')
   && typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)
   && (!('submittedAt' in value) || (typeof value.submittedAt === 'number' && Number.isFinite(new Date(value.submittedAt).getTime())))
+  && (!('submissionChannel' in value) || (typeof value.submissionChannel === 'string' && Object.hasOwn(externalSubmissionChannels, value.submissionChannel)))
   && isObject(value.values) && Object.values(value.values).every(item => typeof item === 'string');
 }
 export function loadCreatedReturnsData(): CreatedReturnsData {

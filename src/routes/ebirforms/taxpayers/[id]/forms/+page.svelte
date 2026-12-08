@@ -9,7 +9,10 @@
 	import { ebirformsListData } from '$lib/ebirforms/list-data';
 	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { getReturnAccess, hasReturnUpload, isTaxpayerDraft, type CreatedReturn } from '$lib/ebirforms/created-returns';
+	import {
+		canRecordExternalSubmission, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
+		hasReturnUpload, isTaxpayerDraft, type CreatedReturn, type ExternalSubmissionChannel
+	} from '$lib/ebirforms/created-returns';
 	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '$lib/forms/form-runtime';
 	import { getFormDefinition } from '$lib/forms';
 	import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
@@ -17,7 +20,7 @@
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
-	import { Badge, Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
+	import { Badge, Button, ButtonLink, DateTimeInput, Dialog, Page, Select } from '$lib/components/ui';
 	import Menu from '$lib/components/ui/menu/menu.svelte';
 	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -37,6 +40,15 @@
 	let reopenId = $state('');
 	let reopening = $state(false);
 	let reopenError = $state('');
+	let externalRecord = $state.raw<CreatedReturn>();
+	let externalChannel = $state<ExternalSubmissionChannel | ''>('');
+	let externalDate = $state('');
+	let externalTime = $state('');
+	let externalError = $state('');
+	let savingExternal = $state(false);
+	const filingMethods = Object.entries(externalSubmissionChannels).map(([value, label]) => ({
+		value: value as ExternalSubmissionChannel, label
+	}));
 	let draftDeletion: { taxpayerId: string; confirmationId: string; ids: string[] } | null = null;
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
@@ -67,7 +79,9 @@
 	const rows = $derived(workspace.createdReturns.filter(record => record.taxpayerId === params.id).map(record => ({
 		id: record.id, form: record.formCode, period: record.returnPeriod,
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
-		access: getReturnAccess(record), manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
+		access: getReturnAccess(record), canRecordExternal: Number(canRecordExternalSubmission(record)),
+		submissionChannel: record.submissionChannel ? externalSubmissionChannels[record.submissionChannel] : '',
+		manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
 		amount: getReturnAmount(record.formCode, record.values) === undefined ? '—' : Number(getReturnAmount(record.formCode, record.values)!.replaceAll(',', ''))
 	})));
 	function route(id: string, code: string) {
@@ -89,6 +103,38 @@
 	}
 	function returnDescription(record: CreatedReturn) {
 		return `BIR Form ${record.formCode}, ${record.returnPeriod}`;
+	}
+	function openExternalSubmission(id: string) {
+		const record = recordForAction(id);
+		if (!record || !canRecordExternalSubmission(record)) return;
+		externalChannel = record.submissionChannel ?? '';
+		const dateTime = record.submittedAt === undefined ? '' : formatExternalSubmissionTime(record.submittedAt);
+		externalDate = dateTime.slice(0, 10);
+		externalTime = dateTime.slice(11);
+		externalError = '';
+		externalRecord = record;
+	}
+	async function saveExternalSubmission(event: SubmitEvent) {
+		event.preventDefault();
+		const record = externalRecord && recordForAction(externalRecord.id);
+		if (!record || savingExternal) return;
+		if (!externalChannel) {
+			externalError = 'Choose the filing method.';
+			return;
+		}
+		savingExternal = true;
+		externalError = '';
+		try {
+			if (!await workspace.recordExternalSubmission(record.id, externalChannel, `${externalDate}T${externalTime}`)) {
+				externalError = workspace.statusMessage;
+				return;
+			}
+			clearErrors();
+			recordNotice = { message: `External submission saved for ${returnDescription(record)}.` };
+			externalRecord = undefined;
+		} finally {
+			savingExternal = false;
+		}
 	}
 	async function archiveForm(id: string) {
 		const record = recordForAction(id);
@@ -283,6 +329,7 @@
 			return;
 		}
 		draftDeletion = null;
+		externalRecord = undefined;
 	});
 </script>
 
@@ -346,6 +393,7 @@
 					<Badge size="sm" tone={row.status === 'Submitted' ? 'success' : row.status === 'Final' ? 'info' : row.status === 'For resubmission' ? 'warn' : 'neutral'}>
 						{row.status}{row.access === 'uploaded' && row.status !== 'Submitted' && typeof row.submittedAt === 'number' ? ' · prior upload' : ''}
 					</Badge>
+					{#if row.submissionChannel}<small class="external-submission-channel">{row.submissionChannel}</small>{/if}
 				{:else if key === 'submittedAt'}
 					<span class={stylex.attrs(styles.updatedAt).class}>{typeof row.submittedAt === 'number' ? date(row.submittedAt) : '—'}</span>
 				{:else if key === 'updatedAt'}<span class={[stylex.attrs(styles.updatedAt).class, "font-mono"]}>{date(Number(row.updatedAt))}</span>
@@ -375,6 +423,12 @@
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
 								<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
 								{live ? 'Submit to BIR' : 'Prepare locally'}
+							</MenuItem>
+						{/if}
+						{#if row.canRecordExternal}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); openExternalSubmission(row.id); }}>
+								<span class="action-icon"><Icon icon={glyphs.checkCircle} /></span>
+								Set manual submission date
 							</MenuItem>
 						{/if}
 						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
@@ -411,11 +465,32 @@
 		<Button disabled={reopening || busy || !storageReady} onclick={reopenForm}>{reopening ? 'Reopening…' : 'Reopen as draft'}</Button>
 	{/snippet}
 </Dialog>
+<Dialog open={!!externalRecord}
+	onOpenChange={(open) => { if (!open && !savingExternal) externalRecord = undefined; }}
+	closedByBackdrop={!savingExternal} closedByEscape={!savingExternal} hideCloseButton
+	title="Set manual submission date"
+	description={externalRecord ? `${returnDescription(externalRecord)}. Saving marks this copy as submitted and read-only.` : undefined}>
+	<form id="external-submission" class="external-submission-form" onsubmit={saveExternalSubmission}>
+		<Select label="Filing method" placeholder="Choose a filing method" bind:value={externalChannel}
+			options={filingMethods} required disabled={savingExternal} />
+		<DateTimeInput dateLabel="Date submitted" timeLabel="Time submitted" help="Philippine time (UTC+8)"
+			bind:date={externalDate} bind:time={externalTime} required disabled={savingExternal} />
+		{#if externalError}<p role="alert" class={stylex.attrs(styles.error).class}>{externalError}</p>{/if}
+	</form>
+	{#snippet footer()}
+		<Button variant="secondary" disabled={savingExternal} onclick={() => externalRecord = undefined}>Cancel</Button>
+		<Button type="submit" form="external-submission" disabled={savingExternal || busy || !storageReady}>
+			{savingExternal ? 'Saving…' : 'Save submission'}
+		</Button>
+	{/snippet}
+</Dialog>
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
 <Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 
 <style>
+	.external-submission-channel { display: block; margin-top: .25rem; color: var(--fg-muted); }
+	.external-submission-form { display: grid; gap: .75rem; }
 	:global(.form-actions-trigger) { min-width: 1.875rem; min-height: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
 	:global(.form-actions-panel) { min-width: 12.5rem; max-width: calc(100vw - 1rem); }
 	.action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
