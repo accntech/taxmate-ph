@@ -193,7 +193,12 @@
 						<status.icon size={16} color="currentColor" />
 					</span>
 					<div class="status-copy" role="status">
-						<p class="status-title">{status.title}{phase === 'downloading' && percent !== undefined ? ` ${percent}%` : ''}</p>
+						<div class="status-heading">
+							<p class="status-title">{status.title}</p>
+							{#if phase === 'downloading' && percent !== undefined}
+								<span class="download-percent" aria-hidden="true">{percent}%</span>
+							{/if}
+						</div>
 						{#if version}<p class="release-title">TaxMate PH {version}</p>{/if}
 						{#if phase === 'available'}
 							<p>Download the signed APK, then open it to install the update on Android.</p>
@@ -207,7 +212,12 @@
 						{#if apkOpenError}<p class="download-message">Could not open the APK download. Try again.</p>{/if}
 					</div>
 					{#if phase === 'downloading'}
-						<progress max="100" value={percent} aria-label="Update download"></progress>
+						<div class="download-progress" role="progressbar" aria-label="Update download" aria-valuenow={percent}>
+							<span
+								class="download-progress-fill"
+								style:inline-size={percent === undefined ? undefined : `${percent}%`}
+							></span>
+						</div>
 					{/if}
 				</div>
 				<div class="notification-actions">
@@ -330,6 +340,19 @@
 		font-weight: 600;
 	}
 
+	.status-heading {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.download-percent {
+		color: var(--status-color);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
 	.release-title {
 		font-size: 12px;
 		font-weight: 500;
@@ -348,9 +371,35 @@
 		display: none;
 	}
 
-	progress {
-		grid-column: 2;
-		inline-size: 100%;
-		accent-color: var(--status-color);
+	.download-progress {
+		grid-column: 1 / -1;
+		block-size: calc(var(--spacing) * 1.5);
+		overflow: hidden;
+		border-radius: 9999px;
+		background-color: color-mix(in srgb, var(--status-color) 22%, var(--status-surface));
+	}
+
+	.download-progress-fill {
+		display: block;
+		block-size: 100%;
+		border-radius: inherit;
+		background-color: var(--status-color);
+	}
+
+	.download-progress:not([aria-valuenow]) .download-progress-fill {
+		inline-size: 40%;
+		animation: download-activity 1.4s ease-in-out infinite;
+	}
+
+	@keyframes download-activity {
+		from { transform: translateX(-100%); }
+		to { transform: translateX(250%); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.download-progress:not([aria-valuenow]) .download-progress-fill {
+			animation: none;
+			margin-inline: auto;
+		}
 	}
 </style>
