@@ -166,7 +166,6 @@ function normalizePrintMetadata($: CheerioAPI, root: Html, code: string) {
 	}
 	if (code === '2200ANv2018') {
 		const tin = root.find('[id="frm2200ANv2018:txtPage2TIN"]').first();
-		// The HTA joins the profile segments into its display field at runtime.
 		for (const [index, length] of [3, 3, 3, 5].entries()) {
 			if (index) tin.before('-');
 			tin.before($('<input>').attr({
@@ -259,7 +258,7 @@ const artwork = new Map(Object.entries<string>(JSON.parse(readFileSync(registry,
 const files = new Map<string, Buffer | string>();
 
 for (const code of formArtworkDirs.keys()) {
-	const { html, provenance } = pkg.form(code);
+	const html = pkg.form(code);
 	const $ = parseHtml(html);
 	const document = $('<div>');
 	const pages = sourcePages($, code);
@@ -290,7 +289,7 @@ for (const code of formArtworkDirs.keys()) {
 		document.append(page.append(paper));
 	}
 	const target = join(pkg.root, businessTax, 'printing', 'packaged-print-templates', code.toLowerCase() + '.html');
-	files.set(target, provenance + '\n' + $.html(document.contents(), { xmlMode: false }) + '\n');
+	files.set(target, $.html(document.contents(), { xmlMode: false }) + '\n');
 	console.log(code, pages.length, 'sheets');
 }
 const sortedArtwork = Object.fromEntries(Array.from(artwork).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));

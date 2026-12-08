@@ -1,5 +1,4 @@
-// Detail order comes from the retained generator in BIRALPHA74/FORMS/mn1604CF OLD.SCT.
-// Technical Annex A-2009 describes the same schedule payloads.
+// Technical Annex A-2009 describes these schedule payloads.
 const employee = ["tin", "branch_code", "last_name", "first_name", "middle_name"];
 const payee = ["tin", "branch_code", "registered_name", "last_name", "first_name", "middle_name"];
 const dates = ["employment_from", "employment_to"];

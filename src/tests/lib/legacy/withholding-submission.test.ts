@@ -49,7 +49,6 @@ describe('withholding installer payloads', () => {
 		expect(result?.xml).not.toContain('=secret');
 		expect(result?.xml).toMatch(/^<\?xml version='1\.0'\?>\n {12}<div>/);
 		expect(result?.xml).toMatch(/\n {12}\n {12}All Rights Reserved BIR 2012\.0$/);
-		// Replay ran the packaged serializer against synthetic DOM controls with file I/O and encryption stubbed.
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex')).toBe(sha256);
 	});
 

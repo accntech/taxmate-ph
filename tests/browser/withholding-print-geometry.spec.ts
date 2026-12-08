@@ -206,7 +206,6 @@ for (const [code, prefix] of [['1600PTv2018', 'frm1600PT:'], ['1600VTv2018', 'fr
 		const print = await printForm(page, code);
 		const tin = await print.locator(`[id="${prefix}txtPg1TIN4"]`).boundingBox();
 		const rdo = await print.locator('#rdoContainer').boundingBox();
-		// The original 54 nonbreaking spaces placed the RDO value ~271 source pixels after TIN.
 		const scale = await print.locator('.withholding-print-page').first().evaluate(element => Number((element as HTMLElement).style.getPropertyValue('--withholding-page-scale')));
 		const originalGap = (rdo!.x - tin!.x - tin!.width) / scale;
 		expect(originalGap).toBeGreaterThan(260);

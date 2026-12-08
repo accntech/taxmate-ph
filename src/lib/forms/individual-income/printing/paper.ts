@@ -46,8 +46,7 @@ export function fitLegacyIncomePrintValues(root: ParentNode): void {
 }
 
 export function renderIncomePrintChoices(root: ParentNode, form: IncomeForm): void {
-	// These native HTA print handlers expose the selected label in place of the
-	// dropdown. Keep the original slot while taking the control off the page.
+	// Display the selected label in the dropdown's slot.
 	if (!['1700v2018', '1701v2018', '1701A', '1701Q', '1701Qv2018'].includes(form.code)) return;
 	for (const control of root.querySelectorAll<HTMLSelectElement>('select[data-income-field]')) {
 		const label = document.createElement('span');

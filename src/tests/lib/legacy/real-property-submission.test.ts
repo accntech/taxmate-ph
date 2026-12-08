@@ -48,10 +48,6 @@ describe('Form 1706 installer submission copy', () => {
 	});
 
 	it('matches the original HTA cleartext record order and serialization', () => {
-		// Independently replayed saveEncryptedProfile(true) from the 7.9.6.2
-		// BIR-Form1706.hta (SHA-256 dfad8412f91520d68a27114613e21043306dde3175ff372c20cc00f3260bfd42).
-		// The replay used the HTA's frmMain controls, inserted the three RDO selects,
-		// populated the synthetic cash-sale values above, and stubbed all I/O.
 		expect(createHash('sha256').update(prepare()?.xml ?? '').digest('hex'))
 			.toBe('8aa0ace97bb8f886e2656760334d5f4e7d281118f084f988ceeb4d2b8978992e');
 	});

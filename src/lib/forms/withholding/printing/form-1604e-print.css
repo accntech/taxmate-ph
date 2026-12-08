@@ -222,7 +222,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1604E"] .wh-inline-f99c236f78b6{;width:20%}
 .withholding-print[data-form-code="1604E"] .wh-inline-73554c7a4248{;text-align: left;}
 .withholding-print[data-form-code="1604E"] .wh-inline-02c6c5e8e0da{;border-left: 3px solid #000;}
-/* Legacy IE size-only intrinsic widths, calibrated from original0605 outer inset-border curves. Other sizes are interpolated. Explicit source widths take precedence. */
 .withholding-print[data-form-code="1604E"] .wh-source-size-2{box-sizing:border-box;width:3.45em}
 .withholding-print[data-form-code="1604E"] .wh-source-size-4{box-sizing:border-box;width:4.275em}
 .withholding-print[data-form-code="1604E"] .wh-source-size-5{box-sizing:border-box;width:4.725em}

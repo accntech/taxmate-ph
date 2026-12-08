@@ -28,7 +28,6 @@ function checkLegacyInsuranceRates(code: string, values: Values): void {
 		const atc = value.replace(/-prior$/, '');
 		if (!row || (atc !== 'PT120' && atc !== 'PT130')) continue;
 		const rateId = monthly ? 'txtTaxRate' + row : `frm2551:txtTax${row}D`;
-		// The legacy HTAs select these fixed rates from the bundled atcCodes.xml.
 		const installerRate = atc === 'PT120' ? 2 : monthly ? 10 : 4;
 		if (values[rateId] && Number(values[rateId]) !== installerRate) {
 			throw new Error(`The installer cannot represent the selected ${atc} rate for electronic filing on Form ${code}.`);
@@ -37,7 +36,6 @@ function checkLegacyInsuranceRates(code: string, values: Values): void {
 }
 
 function installerYearMonth(code: string, month: string): string {
-	// These two options were shipped without the leading zero in the original quarterly VAT return.
 	return code === '2550Q' && /^(08|09)$/.test(month) ? month.slice(1) : month;
 }
 

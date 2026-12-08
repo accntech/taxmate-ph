@@ -10,8 +10,6 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 	timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
 });
 
-// Fixed Schedule 1 slots and the April 2014 return's rates in 7.9.6.2 atcCodes.xml.
-// XA056 has two classifications through 2016. Only the single 2017 slot is unambiguous.
 const products = [
 	['XA035', 1, 1, [0.15, 0.20, 0.20, 0.20]], ['XA036', 1, 2, [20, 20, 20.80, 21.63]],
 	['XA061', 2, 1, [260, 270.40, 281.22, 292.47]], ['XA062', 2, 2, [728, 757.12, 787.40, 818.90]],

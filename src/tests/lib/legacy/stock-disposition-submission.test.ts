@@ -36,9 +36,6 @@ describe('Form 1707 April 2021 installer submission copy', () => {
 	});
 
 	it('matches the original HTA cleartext order and field representation', () => {
-		// Replayed the original 7.9.6.2 BIR-Form1707v2021.hta saveEncryptedProfile(true)
-		// with this synthetic cash sale, MSHTA text fallback, and in-memory I/O.
-		// SHA-256 of the original HTA: 9f7e0f78582b78f7a16576bc2cf668cfeaf0680d1454c0ecbb124cfea84692b9.
 		expect(createHash('sha256').update(prepare()?.xml ?? '').digest('hex'))
 			.toBe('ea5343a82c621acd0ad22cbcad48e72f1fc393fcaf65a94c6a14d6b5f1be2ed6');
 	});
@@ -108,9 +105,6 @@ describe('Form 1707 January 2018 installer submission copy', () => {
 	});
 
 	it('matches the January 2018 source replay across all records', () => {
-		// Replayed the January 2018 HTA in the 7.9.6.2 package using the
-		// synthetic whole-peso case above and IE name fallback with in-memory I/O.
-		// Original HTA SHA-256: ab6f2df2be0de8f9b6562e65489414cf3e256b7bde73ddb12bd17be488266ec4.
 		expect(createHash('sha256').update(prepareHistorical({ stockValue1: '15003' })?.xml ?? '').digest('hex'))
 			.toBe('c785b88fa8b1d3f3ba4d4b758f33da9e5ef60d942c9b25ad86d9ad4258e692dc');
 	});

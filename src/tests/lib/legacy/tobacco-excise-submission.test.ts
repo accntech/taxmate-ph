@@ -30,9 +30,6 @@ describe('January 2020 Form 2200-T installer submission copy', () => {
 	});
 
 	it('matches the original ordered 278-record RDO cleartext', () => {
-		// Replayed BIR-Form2200Tv2020.hta saveEncryptedProfile(true) from
-		// eBIRForms 7.9.6.2 with the synthetic sale and in-memory I/O.
-		// HTA SHA-256: 8ac4eaa1aa8fd5cc323e62133c6841bd9e8696bd719d27e08f1eef1d201dfe78
 		expect(createHash('sha256').update(prepare()?.xml ?? '').digest('hex'))
 			.toBe('7f7cf56e220bb523f6b6f3a6ab8d7ea0fe572a68b720cf33982eb5c423ff14d6');
 	});

@@ -1,4 +1,3 @@
-// Schedule dependencies from the June 2013 HTA Compute_* handlers, in calculation order.
 export const legacyScheduleTotals = [
 	{
 		outputs: ['txtPg3S1I4Total'],

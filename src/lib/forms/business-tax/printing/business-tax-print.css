@@ -112,7 +112,6 @@
 .business-tax-print-form .mediumBold { font-weight: 700; }
 .business-tax-print-form.original-continuation { width: 800px; }
 
-/* Form 2552v2018 uses the packaged style2014.css heading and table sizes. */
 .business-tax-print-form .FormHeader {
 	text-align: center;
 	border-bottom: 1px solid #000;

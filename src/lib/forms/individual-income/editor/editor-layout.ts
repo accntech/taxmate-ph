@@ -155,7 +155,6 @@ const fieldLabels: Record<string, string> = {
 	'frm1701q:optMethodOfDeduction': 'Method of deduction'
 };
 
-// Labels recovered from the exact v7.9.6.2 source rows, excluding value cells.
 const sourceRowLabels: Record<string, Record<string, string>> = {
   "1700": {
     "frm1700:txtPg1Pt1I6RDOCode": "RDO Code",

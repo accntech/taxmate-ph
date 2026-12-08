@@ -548,7 +548,6 @@ export function createWithholdingPrintModel(
         ? result.value === binding.choice
         : !!binding.checked;
     if (code === "1606" && /:opt27[A-D]$/.test(binding.id)) {
-      // The original tickCheckboxWithValue marks the corresponding entered FMV.
       const amounts = [
         "txtFMVLand",
         "txtFMVImprovements",

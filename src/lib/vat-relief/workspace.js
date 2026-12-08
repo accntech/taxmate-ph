@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Ported source module, covered by RELIEF compatibility tests.
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 import { vatListingHref, vatListingsHref } from './routes';
 import { loadTinLibrary } from '$lib/profiles/tin-library';

@@ -34,9 +34,6 @@ describe('Form 1707 July 1999 installer submission copy', () => {
 	});
 
 	it('matches the original cleartext record order and field representation', () => {
-		// Replayed the 7.9.6.2 BIR-Form1707.hta saveEncryptedProfile(true) with
-		// this synthetic sale and in-memory I/O. HTA SHA-256:
-		// 2d7db1157a9ef251271cd36683829d8bda33767cea7a9adff1c67d3276835a93
 		expect(createHash('sha256').update(prepare()?.xml ?? '').digest('hex'))
 			.toBe('4c47baa81b8d718605a06ac6d06b994a8deed830ced9a57ea18d45600a052bf9');
 	});

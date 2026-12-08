@@ -9,7 +9,6 @@ type Values = Record<string, string>;
 type WireValue = string | boolean;
 type Payload = { xml: string; returnPeriod: string; formCode: string };
 
-// The package numbers these selector controls in catalog order.
 const form0605Atcs = getWithholdingAtcs('0605').map(record => record.code);
 
 const interestAndCompensationRadios: Readonly<Record<string, string>> = {
@@ -94,7 +93,6 @@ export function supportsWithholdingSubmission(code: string): boolean {
 	return Object.hasOwn(withholdingControlLayouts, code);
 }
 
-/** Reconstructs the form's pre-encryption RDO copy from its original ordered form controls. */
 export function serializeWithholdingSubmission(
 	code: string,
 	draft: Values,

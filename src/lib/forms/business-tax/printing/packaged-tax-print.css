@@ -1042,7 +1042,6 @@
 	line-height: 1.2;
 }
 
-/* The legacy tax computation rows are separate tables inside the same form grid. */
 .packaged-print-page table:not(:has(table)):has(input[id^='frm1707:txtPg1P2I' i]),
 .packaged-print-page table.RowSubTable:has(> tbody > tr > td.ContentRight > input[id*=':txtPg1P3I' i]) {
 	width: 100%;
@@ -1529,7 +1528,6 @@
 .packaged-stock-corporation-type:not(:empty)::before { content: '('; }
 .packaged-stock-corporation-type:not(:empty)::after { content: ')'; }
 
-/* The 7.9.6.2 petroleum print action narrows its interactive 1,800 px schedule. */
 .packaged-print-page[data-packaged-code='2200Pv2020'][data-source-page='2'] {
 	width: 1000px;
 }

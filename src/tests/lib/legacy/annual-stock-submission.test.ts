@@ -75,9 +75,6 @@ describe('Form 1707-A April 2021 installer submission copy', () => {
 	});
 
 	it('matches the original HTA cleartext record order and initialized values', () => {
-		// Replayed the 7.9.6.2 BIR-Form1707Av2021.hta saveEncryptedProfile(true)
-		// against an initialized frmMain with the synthetic gain above and in-memory I/O.
-		// SHA-256 of the original HTA: 9fa3fa93cfdd9003c4ff39097bcad0f988d1146dc2e10cd91e1659f7717a6183.
 		expect(createHash('sha256').update(prepare()?.xml ?? '').digest('hex'))
 			.toBe('65bb2d8973da0798589b4766c64d107fced9061f7c3ba865737ea92b6df67334');
 	});

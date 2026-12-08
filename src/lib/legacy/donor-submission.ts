@@ -19,7 +19,6 @@ function formatAmount(value: string, fallback = '0.00'): string {
 	return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }
 
-/** Clear-text RDO copy from BIR-Form1800v2018.hta `saveEncryptedProfile`. */
 export function serializeDonorSubmission(values: Values) {
 	const date = eventDate(values, dateFields);
 	if (!date || validateTransferDate(values, dateFields, true, 'donation')[dateFields.month]) return undefined;
@@ -80,7 +79,6 @@ export function serializeDonorSubmission(values: Values) {
 	}
 	for (const key of ['TotalDeductionsAllowed', 'TotalReturnNetGifts', 'TotalPriorNetGifts', 'TotalNetGifts36', 'TotalNetGiftsSubjectToTax']) amount(key);
 
-	// The installer initializes five rows and adds more with zero-based controls.
 	const personalRows = Math.max(5, scheduleCount(values, id, 'scheduleA').length);
 	const realRows = Math.max(5, scheduleCount(values, id, 'scheduleB').length);
 	for (let index = 0; index < personalRows; index++) {
@@ -108,7 +106,6 @@ export function serializeDonorSubmission(values: Values) {
 	add('numOfDays', '0');
 	text('txtLineBus');
 
-	// The final flag and submission modals are outside the first closing frmMain tag.
 	const separator = '    \n            ';
 	const body = records.map(([control, value]) => `<div>${control}=${value}${control}=</div>${separator}`).join('');
 	return {

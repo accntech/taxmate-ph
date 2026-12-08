@@ -28,9 +28,6 @@ describe('June 2006 Form 2000 submission encoding', () => {
 			record('Sched1AtcCode24', 'false')
 		]) expect(result?.xml).toContain(control);
 		expect(result?.xml.split(field('optSection:_2', 'false'))).toHaveLength(3);
-		// BIR-Form2000.hta SHA-256 02bd090ccec2aa01a201c3d78e6ba1d49e6bac705df5e1abf4d0f83535c9e715.
-		// The replay executes the original modal, calculations, filename and
-		// saveEncryptedProfile(true) with 114 native controls and in-memory file capture.
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))
 			.toBe('e53cb7d052203eb589b4ab320265c2d006a6d847ad938d4d2a297b1432dc1f39');
 	});

@@ -87,7 +87,6 @@ function legacySupplementalAmounts(
   }, 0);
 }
 
-// The June 2013 HTA sums these regime amounts in field blur and detail-save handlers.
 const legacyRegimeAmountRows = [
   ["txtPg4Sc3I", [1, 2, 3, 5]],
   ["txtPg4Sc3AI", [1, 2, 4]],

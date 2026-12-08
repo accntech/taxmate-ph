@@ -21,9 +21,6 @@ function currency(value: number, grouped: boolean): string {
 	return (grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole) + '.' + cents;
 }
 
-/** frmMain control order and transforms in the 1600-PT and 1600-VT installer HTAs.
- * getRdo, getATCCode and changedrpATCList insert the runtime controls.
- */
 export function serializeVatPercentageSubmission(code: string, values: Values):
 	{ xml: string; returnPeriod: string; formCode: string } | undefined {
 	if (!supportsVatPercentageSubmission(code)) return undefined;

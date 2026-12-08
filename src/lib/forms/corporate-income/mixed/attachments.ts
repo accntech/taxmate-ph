@@ -58,7 +58,6 @@ export function mixedActivityRollupField(code: string, id: string): boolean {
   return /[AB]$/.test(id) && targets.has(id.slice(0, -1));
 }
 
-/** Each project retains the IDs produced by the Windows addAttachment handler. */
 export function calculateMixedActivities(
   code: string,
   values: CorporateValues,

@@ -1,4 +1,3 @@
-// Column order follows the active DAT writers in the installed Alphalist forms.
 // Dollar-prefixed columns come from the filing and the other columns from the entry.
 export type DatSchedule = {
   detail: readonly string[];

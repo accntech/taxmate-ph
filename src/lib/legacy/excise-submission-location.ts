@@ -1,8 +1,5 @@
 import legacyLocations from './excise-submission-location-codes.json';
 
-// Normalized geographic names and code relationships from eBIRForms 7.9.6.2
-// xml/region.xml, xml/province.xml, and xml/city.xml (2200C records).
-// The register preserves the original option values, including their leading zeros.
 function locationName(value: string) {
 	return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 		.replace(/\b(?:city of|municipality of|city)\b/g, ' ')

@@ -1,5 +1,3 @@
-// Ordered frmMain controls from the Offline eBIRForms 7.9.6.2 HTA resources 214–222.
-// The RDO dropdowns and dynamic schedule markers occupy their native insertion positions.
 export type BusinessTaxControl = string
 	| readonly [id: string, initial: string]
 	| readonly [id: string, initial: boolean, group: string, option: string];

@@ -82,7 +82,6 @@ function readSchedule(field: (key: string) => string, kind: 'gains' | 'losses', 
 	});
 }
 
-/** Uses each original HTA's cleartext RDO record order and OTHERS schedule convention. */
 export function serializeAnnualStockSubmission(values: Record<string, string>, code: '1707A' | '1707Av2021' = '1707Av2021') {
 	const legacy = code === '1707A';
 	const gainCapacity = legacy ? 7 : 4;
@@ -101,8 +100,6 @@ export function serializeAnnualStockSubmission(values: Record<string, string>, c
 
 	if (!validIsoDate(yearEnd) || (period !== 'C' && period !== 'F') || (!individual && atc !== 'IC110')
 		|| !['Y', 'N'].includes(amended) || !['Y', 'N'].includes(relief)) return undefined;
-	// RMO 18-2022 confirms the TRAIN/CREATE rate changes by taxpayer type. The
-	// older HTA has only the graduated rates and no field to distinguish corporation types.
 	if (legacy && yearEnd >= '2018-01-01') {
 		throw new Error('The historical Form 1707-A encoder supports the prior graduated rates for year-ends through 2017.');
 	}

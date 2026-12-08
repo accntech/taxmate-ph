@@ -2,7 +2,6 @@ use super::{SftpUploadPlan, SubmissionError};
 use ssh2::Session;
 use std::{fs, io, net::TcpStream, path::Path, time::Duration};
 
-// Preserve the legacy uploader handshake and transfer behavior.
 pub(super) fn upload(plan: &SftpUploadPlan) -> Result<(), SubmissionError> {
     let tcp = TcpStream::connect((plan.host.as_str(), plan.port))
         .map_err(|error| SubmissionError::new(format!("SFTP connection failed: {error}")))?;

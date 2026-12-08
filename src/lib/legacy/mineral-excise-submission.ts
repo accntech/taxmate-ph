@@ -44,7 +44,6 @@ function amount(value: string, label: string) {
 	return result;
 }
 
-// string-util.js formatCurrency rounds the magnitude before applying the sign.
 function installerRound(value: number) {
 	return Math.sign(value) * Math.floor(Math.abs(value) * 100 + 0.50000000001) / 100;
 }
@@ -101,8 +100,6 @@ function readSchedule(values: Values, actual: boolean, removalAddress: string) {
 		for (const [key] of columns) slot[key] += row[key];
 	}
 
-	// The installed computeF/computeJ functions populate different columns
-	// for different fixed ATCs. Require each column to agree with the draft.
 	fixed.forEach((row, index) => {
 		const provisional = index >= 2 && index <= 4 ? row.localTaxableValue * (provisionalRates[index] / 100) : 0;
 		const final = index === 0 ? row.taxableVolume * 10 : index === 1 ? row.importedTaxableValue * 0.02 : 0;

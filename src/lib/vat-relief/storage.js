@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Ported source module, covered by RELIEF compatibility tests.
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';

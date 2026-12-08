@@ -158,7 +158,7 @@ function writeValue(key: string, entry: Entry, filing: Filing) {
 
 function compensationIssues(entry: Entry) {
   const amount = (key: string) => cents(entry.values[key] || "0");
-  // The BIR validator compares these subtotals in whole pesos.
+  // Compare subtotals in whole pesos.
   const matches = (total: string, components: string[]) =>
     Math.trunc(amount(total) / 100) ===
     Math.trunc(components.reduce((sum, key) => sum + amount(key), 0) / 100);

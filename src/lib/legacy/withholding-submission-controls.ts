@@ -1,6 +1,3 @@
-// Serialized control order and initial values from eBIRForms v7.9.6.0 HTAs.
-// Disabled controls are included. Hidden, button, password and file controls are excluded.
-// RDO dropdowns inserted by getRdo() are listed at their original DOM positions.
 export type WithholdingControl = readonly [id: string, initial?: string | boolean, option?: string];
 type ControlLayout = { separator: string; footer: string; controls: readonly WithholdingControl[] };
 export const withholdingControlLayouts: Readonly<Partial<Record<string, ControlLayout>>> = {

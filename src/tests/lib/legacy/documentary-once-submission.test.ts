@@ -64,10 +64,6 @@ describe('January 2018 Form 2000-OT submission encoding', () => {
 	});
 
 	it('matches the complete clear-text package from the original serializer', () => {
-		// BIR-Form2000OTv2018.hta SHA-256 4932998731a55d1170db2b32621a6a9d009fcf4c55543616fbb037c5788e670f.
-		// Replay saveEncryptedProfile(true) with the original 125 frmMain controls,
-		// DO122, the buyer and capital-asset options, the date and current page, and
-		// in-memory stubs for filesystem and encryption calls.
 		const result = serialize(calculate({ ...transaction, [p + 'ATC']: 'DO122', [p + 'rbTransNature']: 'capital' }));
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))
 			.toBe('b37b8be749ab28f2d4c79a2adb4889eddf51f6627c5fd1e2f8dde8cbef0942df');

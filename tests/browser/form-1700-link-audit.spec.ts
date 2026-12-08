@@ -100,7 +100,6 @@ for (const width of [390, 1440]) {
 
 async function checkSourceExamples(page: Page, code: string, state: FilingState) {
 	const joint = state !== 'single';
-	// Expected targets follow the original HTA's printed particulars and A/B columns.
 	const examples = code === '1700' ? [
 		['From Part IV, Item 14A · Taxpayer', 'frm1700:txtPg2Pt4I14C1'],
 		['From Part IV, Item 19A · Taxpayer', 'frm1700:txtPg2Pt4I19C1'],

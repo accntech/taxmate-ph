@@ -21,7 +21,6 @@ const blank = (tin: string, branch = '00000'): TaxpayerProfile => ({
 });
 
 export function alphaProfile(p: TaxpayerProfile, previous?: Profile): Profile {
-	// Keep five significant branch digits visible; the legacy DAT writer rejects them explicitly.
 	const branch = String(Number(p.branchCode || 0)).padStart(4, '0');
 	const individual = p.taxpayerClassification === 'I';
 	const names = p.taxpayerName.split(',').map(part => part.trim());

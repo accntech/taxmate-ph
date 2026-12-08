@@ -38,7 +38,6 @@ function legacyVatRows(code: string, values: Values): Insertions {
 	const quarterly = code === '2550Q';
 	const prefix = quarterly ? 'frm2550q:' : 'frm2550m:';
 	const count = (schedule: string) => rowNumbers(values, `taxmate:vat:legacy:${schedule}:count`);
-	// ATC checkbox positions follow getPopulateATC and atcCodes.xml in the installer.
 	const catalog = legacyVatAtcs(quarterly).map(({ value }) => value);
 	const taxColumns = ['txtAtcCde', 'txtAmountSales', 'txtOutputTax'].map(id => prefix + id);
 	const selected = selectedAtcs(values, count('1').map(index => index + 1), taxColumns[0], taxColumns, catalog);

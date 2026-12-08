@@ -7,8 +7,6 @@ import { resolveExciseSubmissionLocation } from './excise-submission-location';
 const formCode = '2200AN';
 const prefix = 'frm2200AN:';
 
-// The 7.9.6.2 atcCodes.xml ordered rows for form 2200AN include four
-// different hybrid brackets sharing one ATC. Their empty slots still serialize.
 const automobileSlots = [
 	'XG021', 'XG022', 'XG023', 'XG024', 'XG031', 'XG032', 'XG033', 'XG034',
 	'XG041', 'XG042', 'XG043', 'XG044', 'XG051', 'XG052', 'XG053', 'XG054', 'XG055',
@@ -33,7 +31,6 @@ type Other = Schedule & { atc: string; detail: string; rate: number };
 
 const empty = (): Schedule => ({ exemptUnits: 0, taxableUnits: 0, exemptValue: 0, taxableValue: 0, due: 0 });
 
-// Input blur validation and the installer wire currency limits.
 function rawAmount(value: string, label: string) {
 	const amount = moneyValue(value);
 	if (Math.abs(amount) >= 1_000_000_000_000 || Number(moneyString(amount)) !== amount) {
@@ -51,8 +48,6 @@ function currency(amount: number) {
 function verifyAutomobileAmount(row: Schedule, slot: number, date: string) {
 	const product = automobileProducts.find(({ code }) => code === automobileSlots[slot]);
 	// RMC 60-2003 Q1 established October 4, 2003 as the RA 9224 bracket start.
-	// The TRAIN brackets apply from January 1, 2018. The legacy editor models
-	// only the RA 9224 automobile brackets.
 	if (date < '2003-10-04' || date >= '2018-01-01' || !product) {
 		throw new Error('Form 2200-AN historical automobile brackets can be used from October 4, 2003 through 2017.');
 	}
@@ -192,7 +187,6 @@ export function serializeAutomobileExciseSubmission(values: Values, now = new Da
 		entries.forEach((row, i) => {
 			const stem = 'listSched1x' + section;
 			add(stem + 'B' + i, row.exemptUnits ? currency(row.exemptUnits) : '0');
-			// The Category 2 taxable-unit input has this short ID in the shipped HTML.
 			add(section === 1 ? stem + 'C' + i : String(i), row.taxableUnits ? currency(row.taxableUnits) : '0');
 			add(stem + 'D' + i, currency(row.exemptValue));
 			add(stem + 'E' + i, currency(row.taxableValue));

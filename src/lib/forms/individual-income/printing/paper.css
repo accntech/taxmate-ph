@@ -9,8 +9,6 @@
 	line-height: normal;
 }
 .individual-income-sheet[hidden] { display: none !important; }
-/* Importing the page content strips the HTA's #formPaper ancestor. Restore its
-   table rule so nested tables use their available column width. */
 .individual-income-sheet table {
 	width: 100%;
 }
@@ -73,7 +71,6 @@
 .individual-income-sheet { color-scheme: light; }
 .individual-income-sheet input[type='checkbox'] { accent-color: #000; }
 
-/* The June 2013 print layer is a fixed coordinate surface from the BIR package. */
 .individual-income-sheet.legacy-1700-ocr {
 	width: 810px;
 	height: 1250px;

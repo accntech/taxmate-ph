@@ -31,7 +31,6 @@ function installerAmount(amount: number): string {
 	return (amount < 0 ? '-' : '') + whole + '.' + String(cents % 100).padStart(2, '0');
 }
 
-/** The July 1999 HTA's ordered, unencrypted saveEncryptedProfile records. */
 export function serializeLegacyStockDispositionSubmission(values: Record<string, string>) {
 	const field = (name: string) => values[prefix + name] ?? '';
 	const money = (name: string) => moneyValue(field(name));
@@ -68,7 +67,6 @@ export function serializeLegacyStockDispositionSubmission(values: Record<string,
 		if ((collectionDate && (!validIsoDate(collectionDate) || collectionDate < date))
 			|| !/^[1-9]\d*$/.test(field('installments'))
 			|| ['instPrice', 'periodInstallment', 'firstYearCollection', 'installmentTax'].some(name => !field(name).trim())) return undefined;
-		// Item 22 is disabled and valueToItem22 copies Item 17G into it.
 		if (installerAmount(money('installmentTax')) !== installerAmount(money('firstYearCollection'))) {
 			throw new Error('The July 1999 Form 1707 installer copies Item 17G into Item 22. Submission cannot preserve the two different amounts.');
 		}

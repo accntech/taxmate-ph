@@ -204,7 +204,6 @@
 	width: 100%;
 }
 
-/* The package uses separate tables for schedule headings and entry rows. */
 .stock-2018 #Part4to5 table:has(> tbody > tr:first-child > td[width="2%"]) {
 	table-layout: fixed;
 }

@@ -1097,7 +1097,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1600PTv2018"] .wh-inline-505b613e7130{text-align:right}
 .withholding-print[data-form-code="1600PTv2018"] .wh-inline-905008530ca9{text-align:center}
 .withholding-print[data-form-code="1600PTv2018"] .wh-inline-6ba3f1fb8968{text-align:right}
-/* Legacy IE size-only intrinsic widths, calibrated from original0605 outer inset-border curves. Other sizes are interpolated. Explicit source widths take precedence. */
 .withholding-print[data-form-code="1600PTv2018"] .wh-source-size-1{box-sizing:border-box;width:3.009375em}
 .withholding-print[data-form-code="1600PTv2018"] .wh-source-size-4{box-sizing:border-box;width:4.275em}
 .withholding-print[data-form-code="1600PTv2018"] .wh-source-size-15{box-sizing:border-box;width:9.128571em}
@@ -1149,7 +1148,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1600PTv2018"] .wh-page-1600ptv2018-1 { width: 825px; }
 .withholding-print[data-form-code="1600PTv2018"] .wh-page-1600ptv2018-2 { width: 820px; }
 
-/* Preserve the original 54-NBSP spacer separating the source RDO column. */
 .withholding-print[data-form-code="1600PTv2018"] [id="frm1600PT:txtPg1TIN4"] + .ContentBold {
  margin-left: 190px;
 }

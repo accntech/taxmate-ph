@@ -58,7 +58,6 @@ export function serializeStockDisposition2018Submission(values: Record<string, s
 	return serializeDisposition('1707v2018', values);
 }
 
-/** Common RDO form order and revision differences from the original 7.9.6.2 HTAs. */
 function serializeDisposition(code: Revision, values: Record<string, string>) {
 	const historical = code === '1707v2018';
 	const prefix = 'frm' + code + ':';
@@ -239,7 +238,6 @@ function serializeDisposition(code: Revision, values: Record<string, string>) {
 		add('txtPg2P4Sch2NoOfShares' + row, detail?.quantity ?? '0.00');
 		add('txtPg2P4Sch2StockCertNo' + row, detail?.certificate ?? '');
 		const taxableValue = formattedAmount(detail?.value ?? 0);
-		// The January 2018 HTA reads the control by name but writes its literal ID.
 		if (historical && row === 1) records.push(['txtPg2P4Sch2TaxBaseSellPrice1:test', taxableValue]);
 		else add('txtPg2P4Sch2TaxBaseSellPrice' + row, taxableValue);
 	}
@@ -251,8 +249,7 @@ function serializeDisposition(code: Revision, values: Record<string, string>) {
 	mapped('txtPg2P4Sch3TotAmount');
 	for (const id of ['txtLOB', 'txtCurrentPage', 'txtMaxPage']) mapped(id);
 
-	// The stock continuation is split into two native tables. The file stores all
-	// names first, then the quantity, certificate and amount triples.
+	// Serialize all names before the quantity, certificate and amount triples.
 	stockExtra.forEach(({ title }, index) => add('txtPg2Pt4S2_' + (index + 1) + 'Col1', title));
 	stockExtra.forEach(({ quantity, certificate, value }, index) => {
 		const id = 'txtPg2Pt4S2_' + (index + 1) + 'Col';

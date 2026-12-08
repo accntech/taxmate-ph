@@ -5,7 +5,6 @@ import type { SubmissionRecord } from './business-tax-submission-rows';
 const formCode = '1800';
 const id = (suffix: string) => 'frm1800:' + suffix;
 const dateFields = { month: id('txtDateMonth'), day: id('txtDateDay'), year: id('txtDateYear') };
-// The brackets and limits used in the July 1999 installer's compute25AB.
 const relativeBands = [
 	[10_000_000, 1_004_000, .15], [5_000_000, 404_000, .12], [3_000_000, 204_000, .10],
 	[1_000_000, 44_000, .08], [500_000, 14_000, .06], [200_000, 2_000, .04], [100_000, 0, .02]
@@ -17,7 +16,6 @@ function currency(value: number): string {
 	return `${value < 0 ? '-' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }
 
-/** Clear-text RDO copy from BIR-Form1800.hta `saveEncryptedProfile`. */
 export function serializeLegacyDonorSubmission(values: Values) {
 	const date = eventDate(values, dateFields);
 	if (!date || validateTransferDate(values, dateFields, false, 'donation')[dateFields.month]) return undefined;
@@ -84,7 +82,6 @@ export function serializeLegacyDonorSubmission(values: Values) {
 		const field = (row: number, key: string) => values[scheduleField(id, schedule, row, key)] ?? '';
 		const rows = scheduleCount(values, id, schedule).filter(row => details.some(key => field(row, key).trim())
 			|| moneyValue(field(row, 'stranger')) || moneyValue(field(row, 'relative')));
-		// The installer reconstructs contiguous rows by counting the checkbox records.
 		for (const [index, row] of rows.entries()) {
 			const stranger = moneyValue(field(row, 'stranger'));
 			const relative = moneyValue(field(row, 'relative'));

@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Ported source module, covered by RELIEF compatibility tests.
 const field = (key, label, type = 'text', max = 50) => ({ key, label, type, max });
 const amount = (key, label) => field(key, label, 'amount', 16);
 const date = (key, label) => field(key, label, 'date');

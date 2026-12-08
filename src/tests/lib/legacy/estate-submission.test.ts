@@ -58,11 +58,6 @@ describe('January 2018 Form 1801 submission', () => {
 	});
 
 	it('matches the original clear-text copy including initialized dynamic schedules', () => {
-		// BIR-Form1801v2018.hta SHA-256 73a61ea30fc8d5a5bf371d618f24805ee8a89dcd8f4adad219a75bae0b19f5bf.
-		// Replay two rows per original Add function with the source tables' existing
-		// rows and totals in place, then run the original calculate_Part4
-		// routine and saveEncryptedProfile in memory. Set the date and page, the
-		// resident flag and deduction, and Item 17 from the supplied taxRate.xml.
 		const result = serialize(calculate({}));
 		expect(result?.xml.match(/<div>/g)).toHaveLength(212);
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))

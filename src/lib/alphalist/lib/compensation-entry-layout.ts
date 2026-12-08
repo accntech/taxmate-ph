@@ -1,7 +1,6 @@
 import type { Field } from "./domain";
 import type { EntrySection } from "./payment-entry-layout";
 
-// Original sources: sched1de.scx/sct and sched2de.scx/sct, Pageframe1 pages 1–3.
 // These definitions affect presentation only; stored keys and export order stay intact.
 export function compensationEntrySections(schedule: string, fields: Field[]): EntrySection[] {
   const minimumWage = schedule === "D2";

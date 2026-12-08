@@ -44,10 +44,6 @@ describe('July 2003 Form 1801 submission', () => {
 	});
 
 	it('matches the complete original clear-text copy for a zero-balance estate', () => {
-		// BIR-Form1801.hta SHA-256 22b8566aef54a2c608ffdf9bf500f8449c5f631b3f5ac22322879aba2c69fe39.
-		// Run the installed getDrives() to initialize the export selector.
-		// Replay saveEncryptedProfile(true) with the original 111 controls, blank
-		// schedules, the transaction date, the dynamic RDO default, and in-memory writes.
 		const result = serialize(calculate({}));
 		expect(result?.xml).toContain('<div>driveSelectTPExport=0driveSelectTPExport=</div>');
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))

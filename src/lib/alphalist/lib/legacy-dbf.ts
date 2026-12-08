@@ -71,7 +71,7 @@ export function readLegacyDbf(bytes: Uint8Array, required: readonly string[]) {
   return function* records(): Generator<{ line: number; row: DbfRow }> {
     for (let index = 0; index < count; index++) {
       const offset = headerLength + index * recordLength;
-      if (bytes[offset] === 0x2a) continue; // FoxPro deleted record flag.
+      if (bytes[offset] === 0x2a) continue;
       if (bytes[offset] !== 0x20)
         throw new Error(`Invalid DBF record flag at row ${index + 1}.`);
       const row: DbfRow = {};
@@ -96,8 +96,6 @@ function branch(code: string) {
   return /^\d{1,4}$/.test(code) ? code.padStart(4, "0") : code;
 }
 
-// ALPHADTL's stored DBF names come from its field descriptors. Long names are
-// the corresponding EFSBIR.DBC field aliases, including collision suffixes.
 export const detailAliases: Record<string, string> = {
   registered_name: "registered",
   middle_name: "middle_nam",

@@ -90,7 +90,6 @@ function putValue(slot: HTMLElement, field: BusinessTaxField, value: string, raw
 }
 
 function indexSlots(surface: HTMLElement): Map<string, HTMLElement[]> {
-	// The HTA uses these overlay controls to demonstrate field positions.
 	for (const slot of surface.querySelectorAll('.packaged-image-coordinate-layer :is(span, font)[id]')) {
 		slot.textContent = '';
 	}

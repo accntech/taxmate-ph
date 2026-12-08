@@ -49,9 +49,6 @@ describe('June 2006 Form 2000-OT submission encoding', () => {
 	});
 
 	it('matches the complete clear-text package from the installed form', () => {
-		// BIR-Form2000OT.hta SHA-256 7cfdc01174c6bd3086c343e1a6ba5b4036f90dc62c23868c3fe49d7adc903190.
-		// Replay the original ATC list, DS125 selection, share calculations and
-		// saveEncryptedProfile(true) with 78 controls and in-memory file capture.
 		const result = serialize(calculate({
 			[p + 'NatureOfTrans']: 'shares', [p + 'txtATC']: 'DO125', [p + 'txt12G']: 'EXAMPLE CORP',
 			[p + 'txt12H']: '12345678900001', [p + 'txt12L']: '170.00'

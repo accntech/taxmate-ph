@@ -36,10 +36,6 @@ export type ArchivedExcelMap = {
   calculation?: ArchivedExcelCalculation;
 };
 
-// These shape names belong to the installed DATA/Templates workbooks.
-// The monthly computation ranges match the FoxPro print routines and end
-// immediately above the existing total formulas. The annual tables call for
-// remittance information from the corresponding filed returns.
 export const archivedExcelMaps: Record<ArchivedExcelCode, ArchivedExcelMap> = {
   "1600": {
     sheet: "1600 page 1",
@@ -105,7 +101,6 @@ export const archivedExcelMaps: Record<ArchivedExcelCode, ArchivedExcelMap> = {
     },
   },
   "1604cf": {
-    // The separate Templates/1604CF(1).XLT uses different rectangle IDs.
     sheet: "FORM",
     year: "Rectangle 37",
     amended: ["Rectangle 73", "Rectangle 133"],

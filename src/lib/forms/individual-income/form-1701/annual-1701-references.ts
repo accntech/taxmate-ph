@@ -17,7 +17,6 @@ function add(references: References, from: string, label: string, target: string
 	(references[prefix + from] ??= []).push({ label, target: prefix + target, ...options });
 }
 
-// June 2013 source anchors use globally numbered items and Schedule 1–9 totals.
 for (const [column, person] of [['C1', 'A'], ['C2', 'B']]) {
 	add(june, 'txtPg1Pt2I26IncomeTax', `From Item 72${person}`, `txtPg3Pt5I72TotalIncomeTax${column}`);
 	add(june, 'txtPg1Pt2I27LessTotalTax', `From Item 76${person}`, `txtPg3Pt5I76TotalTax${column}`);

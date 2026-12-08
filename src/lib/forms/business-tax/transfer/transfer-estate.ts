@@ -189,7 +189,6 @@ const ordinaryRevised = [
 	['Vanishing', 'Property previously taxed'], ['Transfer', 'Transfers for public use'], ['Others', 'Other allowable deductions']
 ];
 function deductionIds(revised: boolean) {
-	// The July 2003 source’s field suffixes are reversed relative to the printed headers.
 	return revised ? ordinaryRevised.map(([key, label]) => [label, revisedId('sched5' + key + 'Exc'), revisedId('sched5' + key + 'Conj')]) :
 		ordinaryLegacy.map((label, index) => [label, legacyId(`txtSc5Conjugal${index + 1}`), legacyId(`txtSc5Exclusive${index + 1}`)]);
 }

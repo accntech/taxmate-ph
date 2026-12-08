@@ -1,4 +1,3 @@
-/** Match the check-digit helper used by the legacy Validate handlers. */
 export function hasValidLegacyTinChecksum(tin: string): boolean {
 	if (!/^\d{9}$/.test(tin) || ['000000000', '222222222', '999999999'].includes(tin)) return false;
 
@@ -6,7 +5,6 @@ export function hasValidLegacyTinChecksum(tin: string): boolean {
 	for (let index = 0; index < 8; index++) {
 		const shifted = (Number(tin[index]) + 8 - index) % 10;
 		const product = shifted * (256 >> index);
-		// The native helper repeatedly sums decimal digits to obtain a single digit.
 		if (product > 0) sum += (product - 1) % 9 + 1;
 	}
 	const expected = (10 - sum % 10) % 10;

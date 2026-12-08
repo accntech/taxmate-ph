@@ -16,7 +16,6 @@ function currency(value: number): string {
 	return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }
 
-/** Clear-text RDO format and field order from BIR-Form2000OTv2018.hta `saveEncryptedProfile`. */
 export function serializeDocumentaryOnceSubmission(values: Values) {
 	const read = (name: string) => values[prefix + name] ?? '';
 	const date = revisedDocumentaryOnce.period(values);
@@ -47,7 +46,6 @@ export function serializeDocumentaryOnceSubmission(values: Values) {
 	const shareColumn = atc === 'DO125' ? 'DSTPaid' : 'ParValOfShares';
 	const shareBase = Array.from({ length: shareRows }, (_, index) => moneyValue(shareValue(shareColumn, index)))
 		.reduce((total, amount) => total + amount, 0);
-	// TaxComputation in the installer uses different unit rounding on DO102 and DO122.
 	const installerTax = atc === 'DO122' ? Math.round(propertyBase / 1000) * 15
 		: atc === 'DO102' ? Math.floor(shareBase / 200) * 1.5 : shareBase * 0.5;
 	if (currency(propertyBase) !== currency(moneyValue(read('txtTax15')))
@@ -83,7 +81,6 @@ export function serializeDocumentaryOnceSubmission(values: Values) {
 	for (const key of ['txtTax19', 'txtTax20A', 'txtTax20B', 'txtTax20C', 'txtTax20D', 'txtTax21']) add(key, currency(moneyValue(read(key))));
 	for (const part of ['TIN1', 'TIN2', 'TIN3', 'BranchCode', 'TaxpayerName']) text('txtPg2' + part, 'txt' + part);
 
-	// The original schedules contain blank base rows and support appending more native fields.
 	for (let index = 0; index < Math.max(5, propertyRows); index++) {
 		records.push(['chkSchedule1ADelete' + index, false]);
 		for (const column of ['OCTNo', 'TaxDecNo', 'Loc']) add('sched1A:txt' + column + index, propertyValue(column, index));

@@ -22,9 +22,6 @@ const summary = [
 ] as const;
 const calculators = ['35', '36', '40', '140', '150'];
 
-// The installed atcCodes.xml lists these at the same indexes for 2013–2017.
-// The generic XT010, XT155 and XT120 editor classifications lack the data
-// required to choose a legacy product or inspection slot.
 const productSlots: Record<string, number> = { XT020: 3, XT035: 4, XT036: 5, XT040: 6 };
 const inspectionSlots: Record<string, number> = { XT080: 0, XT090: 1, XT100: 2, XT110: 3 };
 const inspectionRates: Record<string, number> = { XT080: 0.5, XT090: 0.1, XT100: 0.02, XT110: 0.03 };
@@ -42,8 +39,6 @@ function amount(raw: string, label: string) {
 	return value;
 }
 
-// string-util2014.js roundDownComputation truncates the fractional text
-// after stabilizing multiplication and addition to 14 significant digits.
 function roundDown(value: number) {
 	const [integer, decimal = ''] = Number(value.toPrecision(14)).toString().split('.');
 	return Number(integer + '.' + decimal.slice(0, 2));

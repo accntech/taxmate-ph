@@ -61,7 +61,6 @@ function revisedSchedules(values: Values, schedule: number): Record<string, Subm
 		[stem + 'PopTable1st']: table(revisedTradeColumns.slice(0, 3), 1),
 		[stem + 'PopTable2nd']: table(revisedTradeColumns.slice(3), 4)
 	};
-	// With multiple Add More rows, the installer displays their subtotal in row five.
 	const subtotal = moneyString(overflow.reduce((total, row) => total + moneyValue(values[field + 'TaxDue' + row]), 0));
 	for (const column of revisedTradeColumns.slice(0, 7)) values[field + column + '5'] = 'OTHERS';
 	if (schedule === 1) values[field + 'TaxRate5'] = '6/10 of 1%';
@@ -106,7 +105,6 @@ export function prepareStockSubmission(code: string, draft: Values) {
 		}
 	}
 
-	// Schedule 1 uses a fixed rate label in both its main and Add More tables.
 	for (const row of range(rowCount(values, 'stockTradeRows1', 5))) {
 		values[prefix + 'txtPg2Pt5Sch1TaxRate' + row] = '6/10 of 1%';
 	}

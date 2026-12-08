@@ -50,10 +50,6 @@ describe('January 2018 Form 1800 submission encoding', () => {
 	});
 
 	it('matches the original clear-text copy with default control state', () => {
-		// BIR-Form1800v2018.hta SHA-256 2970cdb380b8506284bffaefb260731d526ba8a58a38dadeec688da26a5e35f3.
-		// Replay saveEncryptedProfile(true) with the 168 frmMain controls in order, the
-		// dynamic RDO select at 000, and the donation date and current page set by init.
-		// Use in-memory stubs for file writes and encryption.
 		const result = serialize(date);
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))
 			.toBe('8fb18cd09ff5d667d9c2f1be75a67bb164a7a76427327c77c11b40df603ebf0c');

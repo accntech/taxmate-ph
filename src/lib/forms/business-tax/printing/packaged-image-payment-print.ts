@@ -1,7 +1,6 @@
 type PaymentField = { id: string; value: string };
 type PaymentText = { start: number; end: number; text: string; align?: 'left' | 'right' };
 
-// Cell positions on the 1700 × 2600 eBIRForms 2200-S page-one image, Part IV.
 const rowTop: Record<string, number> = { '27': 2186, '28': 2228, '29': 2270, '30': 2340 };
 const paymentFontSize = 11;
 const minimumPaymentFontSize = 8.5;
@@ -107,7 +106,6 @@ function stockPaymentText(column: number, value: string): PaymentText[] {
 	}
 }
 
-// Cell positions on the original eBIRForms payment images.
 const legacyPaymentPositions = {
 	'1706': {
 		width: 990, height: 165,

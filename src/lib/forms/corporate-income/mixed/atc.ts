@@ -10,7 +10,6 @@ export function legacyMixedOtherAtcElected(values: CorporateValues): boolean {
 export const legacyMixedSpecialRate = "frm1702MX:drpPg3Sc1I11CB";
 export const legacyMixedReliefRate = "frm1702MX:txtPg2Pt4I34SpecialTaxRate";
 
-// Rates in the June 2013 source package's atcCodes.xml for form 1702MX.
 const legacyAtcRates: Record<string, readonly number[]> = {
   IC010: [30],
   IC011: [0],

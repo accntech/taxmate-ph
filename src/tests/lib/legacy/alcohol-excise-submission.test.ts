@@ -25,7 +25,6 @@ describe('April 2014 Form 2200-A RDO submission', () => {
 		for (const [name, value] of [['xa1_taxable1', '1,000.00'], ['xa1_taxable2', '10.00'], ['txtTax18', '416.30'], ['txtTax26', '0.00']]) {
 			expect(payload?.xml).toContain(`<div>${prefix}${name}=${value}${prefix}${name}=</div>`);
 		}
-		// The original installer calculations and saveEncryptedProfile(true) produced these 134 records.
 		expect(createHash('sha256').update(payload?.xml ?? '').digest('hex'))
 			.toBe('a24dd0ae0063f2fe3e9ed21d21c303877be33eeed8809e96268376d45f758b63');
 	});

@@ -62,8 +62,6 @@ export function serializeCosmeticExciseSubmission(values: Values) {
 	if (!place) throw new Error('Choose a place of business that appears in the eBIRForms Form 2200-C location list.');
 	const [region, province, city] = place;
 
-	// saveEncryptedProfile serializes the actual HTA results. Rounding an
-	// incompatible TaxMate total here would send a different amount to BIR.
 	if (wholePesoTotals.some(name => !Number.isInteger(moneyValue(field(name))))) {
 		throw new Error('Form 2200-C installer totals use whole pesos. The saved amounts cannot be represented without changing the totals.');
 	}
@@ -90,7 +88,7 @@ export function serializeCosmeticExciseSubmission(values: Values) {
 	add('txtPg1Pt1I8RegisteredAddress2', field('registeredAddress2'));
 	add('txPg1I8ZipCode', field('zipCode'));
 	add('txtPg1Pt1I9ContactNumber', field('contact'));
-	// The email is the exception to the source's uppercasing rule.
+	// Preserve the email address's casing.
 	rows.push([wire + 'txtPg1Pt1I10Email', escape(field('email') || values.txtEmail || '')]);
 	add('txtPg1Pt1I11Region', region);
 	add('txtPg1Pt1I11Province', province);
@@ -126,8 +124,6 @@ export function serializeCosmeticExciseSubmission(values: Values) {
 	const count = manner === 'deposit' ? 0 : businessTaxRowCount(values, input + 'schedule1:count', 0, slots);
 	for (let row = 1; row <= slots; row++) {
 		const rowValue = (source: string) => currency(row <= count ? field(`schedule1:${row}:${source}`) : '');
-		// The HTA couples the three procedure counts to total billed, not to
-		// the tax amount. A zero-excise row can still have a billed amount.
 		const counts = scheduleColumns.slice(0, 3).map(([source]) => rowValue(source));
 		const billed = rowValue('amountBilled') !== '0.00';
 		if (billed ? counts.some(value => value === '0.00') : counts.some(value => value !== '0.00')) {

@@ -266,7 +266,6 @@ export function calculateAnnual(code: string, values: Values, computed?: Set<str
       set(comp(7), tax(n(comp(6)), year));
       set(field(16), [13, 14, 15].reduce((total, item) => total + activeAmount(field(item)), 0));
       set(field(17), deduction === "OSD" ? n(field(10)) * 0.4 : 0);
-      // Source methodRate uses net sales less OSD, excluding cost of sales.
       set(
         field(18),
         deduction === "OSD"
@@ -280,8 +279,6 @@ export function calculateAnnual(code: string, values: Values, computed?: Set<str
       const eight = (item: number) => `txtPg3IShed3_${item}${column}`;
       set(eight(28), n(eight(26)) + n(eight(27)));
       set(eight(30), n(eight(28)) - activeAmount(eight(29)));
-      // Deterministically clear a former tax at zero, correcting the source's
-      // missing equality branch in computeTxtPg3Sc3I31.
       set(eight(31), Math.max(0, n(eight(30))) * 0.08);
       set(eight(32), n(comp(7)) + n(eight(31)));
       const compensationOnly = atcRate !== undefined ? atcRate === "" :

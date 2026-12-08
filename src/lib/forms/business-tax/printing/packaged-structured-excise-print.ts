@@ -107,7 +107,6 @@ function sourceRow(
 }
 
 function labelUpperAlcoholBracket(slot: (id: string) => HTMLInputElement | undefined): void {
-	// Both fermented-liquor brackets in the package repeat the lower-price label.
 	const table = slot('frm2200Av2020:txtSched1_3A_2020A_Export')?.closest('table');
 	const bracket = [...table?.rows ?? []].find(row => row.cells[0]?.textContent?.trim() === 'XA056');
 	const description = bracket?.cells[1]?.querySelector('p');

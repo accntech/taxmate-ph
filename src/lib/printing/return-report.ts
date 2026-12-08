@@ -64,7 +64,6 @@ function snapshotControls(surface: HTMLElement): void {
 	for (const textarea of surface.querySelectorAll('textarea')) textarea.textContent = textarea.value;
 }
 
-/** Enclose fixed source tables, including the border restored from printme(). */
 function fitSourceFrames(surface: HTMLElement): void {
 	for (const frame of surface.querySelectorAll<HTMLElement>('#formPaper')) {
 		frame.style.setProperty('--print-frame-border-width', getComputedStyle(frame).borderRightWidth);
@@ -257,8 +256,6 @@ function printContentBoxes(page: HTMLElement): DOMRect[] {
 
 const legacyEqTableWidth = 813;
 
-// The legacy raster files include white space outside the printed form rules.
-// Left, right, top, and bottom of the printed rules in the original image pixels.
 const legacy1700Borders = [[30, 821, 76, 1147], [30, 820, 30, 1130], [30, 815, 30, 1149], [46, 828, 65, 849]];
 const legacy1701Borders = [[24, 798, 69, 1102], [25, 820, 45, 1104], [25, 820, 45, 980], [24, 820, 58, 1092],
 	[21, 806, 47, 1080], [21, 806, 63, 1100], [21, 808, 63, 1091], [21, 806, 63, 1096],

@@ -7,9 +7,6 @@ const revision = '2000v2018';
 const minimumScheduleRows = 3;
 const charterLabel = 'Is the duration of the charter/contract is 6 months or less?';
 
-// 7.9.6.2 BIR-Form2000v2018.hta computeSched1TaxDue, and the 2000 entries of xml/atcCodes.xml.
-// Compare against the editor's computed amount because the official package sometimes
-// uses proportional rates where TaxMate applies the statutory rate to each fraction.
 const unitRates: Readonly<Record<string, readonly [label: string, divisor: number, amount: number]>> = {
 	DS101: ['P2.00/P200', 200, 2],
 	DS102: ['P1.50/P200', 200, 1.5],
@@ -183,7 +180,6 @@ export function serializeDocumentarySubmission(code: string, values: Values) {
 	}
 	text('txtLineBus');
 
-	// The revised HTA ends frmMain before the enrollment and final-flag controls.
 	const tab = '    \n            ';
 	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {

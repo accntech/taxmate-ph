@@ -242,7 +242,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1602"] .wh-inline-020751d90ce2{;width:122px}
 .withholding-print[data-form-code="1602"] .wh-inline-149f36d2e133{;width:54px}
 .withholding-print[data-form-code="1602"] .wh-inline-3476ba68144e{;width:213px}
-/* Legacy IE size-only intrinsic widths, calibrated from original0605 outer inset-border curves. Other sizes are interpolated. Explicit source widths take precedence. */
 .withholding-print[data-form-code="1602"] .wh-source-size-2{box-sizing:border-box;width:3.45em}
 .withholding-print[data-form-code="1602"] .wh-source-size-3{box-sizing:border-box;width:3.825em}
 .withholding-print[data-form-code="1602"] .wh-source-size-4{box-sizing:border-box;width:4.275em}
@@ -294,7 +293,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1602"] .wh-page-1602-1 { width: 867.34375px; }
 .withholding-print[data-form-code="1602"] .wh-page-1602-2 { width: 807.78125px; }
 
-/* Footer strips follow their enclosing form width instead of legacy raster dimensions. */
 @layer withholding-inline-important {
  .withholding-print[data-form-code="1602"] .imgClass,
  .withholding-print[data-form-code="1602"] .imgClass > :is(table, img) {

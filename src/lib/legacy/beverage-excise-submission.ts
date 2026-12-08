@@ -63,7 +63,6 @@ function beverageSchedule(values: Values, actual: boolean) {
 				|| additional.some(row => row.atc === otherAtc && row.rate === rate)) {
 				throw new Error(`Schedule 1 row ${i} needs a unique, complete Form 2200-S additional ATC entry.`);
 			}
-			// The installer truncates each additional row's product to centavos.
 			if (BigInt(due) !== (BigInt(volume) * BigInt(rate)) / 100n) {
 				throw new Error(`Schedule 1 row ${i} would change the tax amount when sent through the Form 2200-S installer.`);
 			}

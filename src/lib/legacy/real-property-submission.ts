@@ -18,8 +18,6 @@ const controls = [
 	'txtTax txtRate txtLess txtTaxDue txtSurcharge txtInterest txtCompromise txtTotalPenalties txtTotal opt37:_1 opt37:_2'
 ].join(' ').split(' ');
 
-// The packaged print map locates the same native inputs. Dynamic select IDs and
-// controls outside the print surface are supplied from the original HTA below.
 const mappedFields = new Map(Object.entries(capitalPrintFields['1706']).flatMap(([source, targets]) =>
 	targets.filter(target => target.startsWith(prefix)).map(target => [target.slice(prefix.length), source] as const)
 ));
@@ -38,13 +36,11 @@ const alwaysMoneyControls = new Set([
 ]);
 
 function installerAmount(amount: number): string {
-	// The 7.9.6.2 formatCurrency helper rounds absolute values, then restores the sign.
 	const cents = Math.floor(Math.abs(amount) * 100 + 0.50000000001);
 	const whole = String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 	return (amount < 0 ? '-' : '') + whole + '.' + String(cents % 100).padStart(2, '0');
 }
 
-/** BIR-Form1706.hta's saveEncryptedProfile record order, before native compression and encryption. */
 export function serializeRealPropertySubmission(values: Record<string, string>) {
 	const field = (name: string) => values[prefix + name] ?? '';
 	const money = (name: string) => moneyValue(field(name));
@@ -87,8 +83,6 @@ export function serializeRealPropertySubmission(values: Record<string, string>) 
 	const overpayment = field('overpayment');
 	if (money('payable') < 0 && !['R', 'T'].includes(overpayment)) return undefined;
 
-	// Item 30E's installer uses twenty free-form schedule cells. TaxMate's five
-	// named schedule values cannot be placed in those cells with verified parity.
 	if (individual && field('principalResidence') === 'Y' && field('replaceResidence') === 'Y'
 		&& field('reinvestProceeds') === 'Y') {
 		throw new Error('Form 1706 submission does not support the principal-residence schedule in Item 30E.');
@@ -99,7 +93,6 @@ export function serializeRealPropertySubmission(values: Record<string, string>) 
 	const valuations = [declaredLand + declaredImprovements, zonalLand + birImprovements,
 		zonalLand + declaredImprovements, declaredLand + birImprovements];
 	const fmv = isCashOrForeclosure ? Math.max(...valuations) : 0;
-	// compareFMVLI changes the native result only when one combination strictly wins.
 	if (fmv > 0 && valuations.filter(value => installerAmount(value) === installerAmount(fmv)).length > 1) {
 		throw new Error('Form 1706 submission cannot reproduce the installer calculation for tied fair market values.');
 	}

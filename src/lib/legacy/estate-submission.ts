@@ -24,7 +24,6 @@ const business = [['Name', 'name'], ['Address', 'address'], ['Rdo', 'rdo', 'rdo'
 const propertyClasses = ['RR', 'CR', 'CL', 'GL', 'A', 'X', 'RC', 'CC', 'PS', 'GP', 'I', 'APD'];
 
 function currency(value: number): string {
-	// The package's formatCurrency rounds the absolute amount before applying its sign.
 	const rounded = Math.floor(Math.abs(value) * 100 + 0.50000000001) / 100;
 	const [whole, cents] = rounded.toFixed(2).split('.');
 	return `${value < 0 ? '-' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
@@ -44,7 +43,6 @@ function columnValue(value: string, format: Column[2]): string | undefined {
 	return value;
 }
 
-/** Clear-text RDO copy from BIR-Form1801v2018.hta `saveEncryptedProfile`. */
 export function serializeEstateSubmission(values: Values) {
 	const date = eventDate(values, dateFields);
 	if (!date || validateTransferDate(values, dateFields, true, 'death')[dateFields.month]) return undefined;
@@ -63,7 +61,6 @@ export function serializeEstateSubmission(values: Values) {
 	if (conjugal < 0) throw new Error('The installer would compute a different surviving spouse share for this estate. Choose the applicable filing channel.');
 	const spouse = moneyValue(currency(conjugal / 2));
 	const signedTaxable = num('txtNetEst_C') - spouse;
-	// taxRate.xml supplies 0.06 and computeNo18 only applies it to a positive estate.
 	const expectedDue = currency(Math.max(0, signedTaxable) * 0.06);
 	if (currency(spouse) !== currency(num('txtShareSpouse_C')) || expectedDue !== currency(num('txtEstTaxDue'))) {
 		throw new Error('The installer would compute a different surviving spouse share or tax due for this estate. Choose the applicable filing channel.');
@@ -143,7 +140,7 @@ export function serializeEstateSubmission(values: Values) {
 			const row = index + 1;
 			const value = columnValue(values[scheduleField(id, source, row, key)] ?? '', format);
 			if (value === undefined) throw new Error(`The electronic package cannot represent the ${key} on ${title}, row ${row}.`);
-			// The bundled row builder emits an unquoted select ID with a trailing apostrophe.
+			// Retain the trailing apostrophe in the serialized property-class field ID.
 			const suffix = `${wire}${target}_${row}${format === 'propertyClass' ? "'" : ''}`;
 			return { suffix, value, empty: value === '' || (format === 'rdo' && value === '000'), zero: value === '0.00' };
 		})));

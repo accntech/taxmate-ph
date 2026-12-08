@@ -42,8 +42,6 @@ const addressAndStatus: SectionDefinition = {
   keys: ["address1", "address2", "status_code"],
 };
 
-// Original control positions and TabIndex values, not SCX record order.
-// Static evidence for every schedule is in docs/form-layout-audit-other.json.
 const layouts: Record<string, SectionDefinition[]> = {
   "1601EQ:D1": [recipient, payment],
   "1601EQ:D2": [recipient, exemptIncome],

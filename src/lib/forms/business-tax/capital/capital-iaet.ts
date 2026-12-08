@@ -2,9 +2,6 @@ import { fieldIds, addDateError, dateField, endOfMonth, finishTax, penaltyFields
 import { amount, count, exportVisible, profile, range, section, sum, textField, tinFields, total, type Values } from '../percentage/percentage-fields';
 import { moneyString, moneyValue, type BusinessTaxDefinition, type BusinessTaxSection } from '../types';
 
-// BIR package Form 1704, June 2003 (ENCS), items 13–28 and Schedule 1.
-// RA 11534 section 8 repealed NIRC section 29. RR 5-2021 section 6 defines the last applicable year-end.
-// https://bir-cdn.bir.gov.ph/local/pdf/RR%20NO.%205%20-%202021.pdf
 const id = fieldIds('1704');
 const scheduleTitle = 'Schedule 1 · Reasonable needs of the business';
 const reserveCategories = 'Schedule 1 · Qualifying reserve categories';
@@ -27,7 +24,6 @@ const additions: BusinessTaxSection[] = otherAdditions.map(([item, key, title, i
 	...section(`${item} · ${title}`, [], '2'),
 	editorDrawer: { title: 'Particulars', amount: 'Amount', itemLabel, fixedSlots: true },
 	repeat: {
-		// The package prints ten fixed description and amount pairs. Materialize all ten so sparse drafts keep their original item numbers.
 		countKey: id(`${key}Rows`), initial: additionSlots, max: additionSlots, printRows: additionSlots,
 		row: (index) => [
 			textField(id(`${key}${index}Description`), `${item}${String.fromCharCode(63 + index * 2)} Particulars`),

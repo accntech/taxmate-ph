@@ -546,7 +546,6 @@ for (const code of [
   if (final) treatySchedule(d);
   else if (revised) relief(d);
   if (["1600", "1601E"].includes(code)) {
-    // Original enableSelTreaty adds the N/A special-law ATC; WP disables relief.
     d.sections[0].fields.push(
       select(p, "optRelief", "Payees availing of special-law relief?", yesNo, {
         defaultValue: "N",
@@ -1313,7 +1312,6 @@ for (const code of ["1604C", "1604CF", "1604E", "1604Ev2018", "1604F"]) {
       f(p, "txtTCT", "TCT / OCT / CCT number", "text", { required: true }),
       f(p, "txtArea", "Area sold (square metres)", "number"),
       f(p, "txtTaxDC", "Tax declaration number"),
-      // Original Item 18 has no checked default or mandatory-validation branch.
       select(
         p,
         "j_id394",
@@ -1441,7 +1439,7 @@ for (const code of ["1604C", "1604CF", "1604E", "1604Ev2018", "1604F"]) {
   definitions.push(d);
 }
 
-/** Source amended-return switches enable these prior-return credits. Other credits stay applicable. */
+/** These prior-return credits apply only to amended returns. */
 export const withholdingPriorRemittanceFields: Readonly<Record<string, string>> = {
   "0619E": "txtTax15", "0619F": "txtTax16",
   "1600": "txtTax15", "1600WP": "txtTax13", "1601E": "txtTax15A", "1601F": "txtTax17",
@@ -5570,8 +5568,6 @@ export function getWithholdingAtcs(code: string, category?: string, period?: { y
     : records;
 }
 
-// The installer reads treatyCodes.xml only through the declared treatyCount of 44.
-// The monthly dropdown's insertion loop omits the last loaded code (GB).
 const monthlyTreatyCodes = [
   "NA", "AU", "AT", "BH", "BD", "BE", "BR", "BN", "CA", "CN", "CZ", "DK",
   "FI", "FR", "DE", "HU", "IN", "ID", "IL", "IT", "JP", "KR", "KW", "MY",

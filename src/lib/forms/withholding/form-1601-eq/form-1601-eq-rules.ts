@@ -45,8 +45,7 @@ export function calculate1601EQ(values: Record<string, string>): Record<string, 
 	for (const row of form1601EQRows) {
 		const active = withheld && text(values, `txtATC${row}`) !== '';
 		const rate = active ? get1601EQRate(text(values, `txtATC${row}`), text(values, 'optCategory'), Number(text(values, 'txtYear'))) : undefined;
-		// Rate is selected by the ATC catalogue, as in the original selector. Imported
-		// or manually altered rate fields cannot change the resulting tax computation.
+		// Use the ATC catalogue rate even when the stored rate differs.
 		if (active) {
 			result[id(`txtTaxRate${row}`)] = rate ?? '';
 			const base = normalizeCurrencyInput(values[id(`txtTaxBase${row}`)] ?? '');

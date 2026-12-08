@@ -11,7 +11,6 @@ function add(from: string, label: string, target: string, owner: January1700Refe
 	(references[prefix + from] ??= []).push({ label, target: prefix + target, owner });
 }
 
-// January 2018 HTA goToItem anchors cite A/B amounts within the same filer.
 for (const [column, owner] of [['A', 'Taxpayer'], ['B', 'Spouse']] as const) {
 	add(`txtPg1I26${column}`, `From Part V.A, Item 47${column}`, `txtPg2I47${column}`, owner);
 	add(`txtPg1I26${column}`, `From Part V.B, Item 53${column}`, `txtPg2I53${column}`, owner);

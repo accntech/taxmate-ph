@@ -1,5 +1,3 @@
-// Selector positions from the installer ATC XML and each HTA loader predicate.
-// Preserve duplicate rows and their rates, including cross-revision matches.
 export const withholdingSubmissionAtcs: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 	"1600": {
 		P: [

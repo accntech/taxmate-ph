@@ -58,11 +58,6 @@ describe('Form 1704 installer submission', () => {
 	});
 
 	it('matches the full clear-text package produced by the original serializer', () => {
-		// BIR-Form1704.hta SHA-256 cd4f9f3556902b2aab747d7a17940f890d35e6af94df76e23ce9b2fe9eb32fa0.
-		// Run the installed getDrives() to initialize the export selector.
-		// Replay saveEncryptedProfile(true) with frmMain controls in source order, insert
-		// the dynamic RDO select with default 000, and set the original monthEnd and
-		// txtYearEnded controls to 12 and 2020. File and encryption calls are in-memory stubs.
 		const result = serialize({ 'frm1704:periodKind': 'C', 'frm1704:yearEnded': '2020' });
 		const digest = createHash('sha256').update(result?.xml ?? '').digest('hex');
 		expect(digest).toBe('cba307d01e5a4dcf2c48dce00b973f51c6cc6676df97881692cbc60514d75482');

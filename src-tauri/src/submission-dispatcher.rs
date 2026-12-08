@@ -1,7 +1,6 @@
 use super::{DispatcherSettings, SubmissionError};
 use std::collections::BTreeMap;
 
-// The installer accepts object literals, but its eval must never be reproduced.
 // Parse a bounded, data-only scalar subset; require the entire input to be data.
 const MAX_RESPONSE_BYTES: usize = 16 * 1024;
 

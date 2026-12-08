@@ -103,7 +103,6 @@ function personColumn(column: string, columnsPerPerson: number, regimes: string[
 	return { person, column: `${person === 'taxpayer' ? 'Taxpayer' : 'Spouse'} · ${regimes[index % columnsPerPerson]}` };
 }
 
-/** Column meanings follow the January 2018 HTA headings, independently of field-ID suffixes. */
 export function annual2018EditorLayout(field: IncomeEditorField): Annual2018Layout {
 	const name = field.id.split(':').at(-1)!;
 	const baseAmount = name.match(/^txtPg[234]I(Shed[234]|Sc6|Part[78])_(\d+)[AB]$/);

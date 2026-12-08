@@ -185,7 +185,6 @@ ${arimoFontFaceCss}
 				inset-block: calc(55px * var(--legacy-print-scale)) 0;
 			}
 
-			/* Chromium rounds the A4 legacy print origin one CSS pixel right. */
 			html[data-paper-size='a4'] .legacy-container:has(> .pdf-form-border) {
 				left: -1px;
 			}

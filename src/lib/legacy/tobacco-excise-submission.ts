@@ -38,7 +38,6 @@ const pageThree = [
 	'xt190', 'xt200'
 ];
 
-// Rates in the installed Schedule 1, listed in its 2020–2023 order.
 const datedRows: Record<string, [family: string, rates: readonly number[]]> = {
 	XT020: ['2', [1.97, 2.05, 2.13, 2.22]],
 	XT035: ['3A', [20, 20, 20, 20]],
@@ -77,7 +76,6 @@ function currency(cents: number) {
 function tobaccoLocation(region: string, province: string, city: string) {
 	const location = resolveExciseSubmissionLocation(region, province, city);
 	if (location?.[2] !== '0060400000') return location;
-	// The 2200-T inline list uses a different Madalag code from the shared XML list.
 	return [location[0], location[1], '060400000'] as const;
 }
 

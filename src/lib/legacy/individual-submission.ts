@@ -83,12 +83,6 @@ function checked(value: string): boolean {
 	return !['', 'false', '0', 'N', 'off'].includes(value);
 }
 
-/** RDO copy serialization for the individual returns in the 7.9.6.0 installer.
- * The ordered control lists come from each BIR-Form*.hta frmMain, including RDO
- * selectors inserted by the load functions. EX/SP template controls and 1701A
- * repository rows are expanded at their original DOM locations.
- * Source functions: saveEncryptedProfile and createXMLFileName in each form.
- */
 export function serializeIndividualSubmission(code: string, values: Values): IndividualSubmission | undefined {
 	if (!supportsIndividualSubmission(code)) return;
 	const spec = specs[code];

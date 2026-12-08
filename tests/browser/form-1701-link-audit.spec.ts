@@ -63,8 +63,6 @@ async function openReturn(page: Page, code: string, width: number, state: Filing
 }
 
 async function checkSourceExamples(page: Page, code: string, state: FilingState) {
-	// These expected destinations follow the A/B ownership headings in the legacy HTA,
-	// independently of the target metadata used by the exhaustive interaction sweep.
 	const examples = code === '1701' ? [
 		['From Item 72A · Taxpayer', 'frm1701:txtPg3Pt5I72TotalIncomeTaxC1', '3'],
 		['From Item 76A · Taxpayer', 'frm1701:txtPg3Pt5I76TotalTaxC1', '3'],

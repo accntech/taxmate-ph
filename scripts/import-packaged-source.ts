@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,11 +40,7 @@ export function openPackage(script: string) {
 	function form(code: string) {
 		const resource = `BIR-Form${code}.hta`;
 		const raw = readVerified(resolve(source, 'forms', resource));
-		const hash = createHash('sha256').update(raw).digest('hex');
-		return {
-			html: new TextDecoder('utf-8', { fatal: true }).decode(raw),
-			provenance: `<!-- eBIRForms 7.9.6.2 ${resource} SHA256 ${hash} -->`
-		};
+		return new TextDecoder('utf-8', { fatal: true }).decode(raw);
 	}
 
 	return { source, root, readVerified, form };

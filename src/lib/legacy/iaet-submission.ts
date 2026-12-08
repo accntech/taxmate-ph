@@ -16,7 +16,6 @@ function installerAmount(value: string): string {
 	return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }
 
-/** Original control order and delimiters from BIR-Form1704.hta's `saveEncryptedProfile`. */
 export function serializeIaetSubmission(values: Record<string, string>) {
 	const field = (name: string) => values[prefix + name] ?? '';
 	const periodKind = field('periodKind');
@@ -24,7 +23,6 @@ export function serializeIaetSubmission(values: Record<string, string>) {
 	const month = periodKind === 'C' ? '12' : field('endMonth').padStart(2, '0');
 	if (periodKind !== 'C' && periodKind !== 'F') return undefined;
 	if (iaetForm.validate?.(values)[prefix + 'yearEnded']) return undefined;
-	// The original month handler treats a December year-end as a calendar filing.
 	const fiscalYear = month !== '12';
 	const amended = field('amended') === 'Y';
 	const records: [string, string | boolean][] = [];
@@ -44,7 +42,6 @@ export function serializeIaetSubmission(values: Record<string, string>) {
 	add('amendedRtn_1', amended);
 	add('amendedRtn_2', !amended);
 	text('txtSheets', 'sheets', '0');
-	// The installer stores the fixed ATC control with a leading digit 1.
 	add('txtAtc', '1C370');
 	add('monthEnd', month);
 	add('txtYearEnded', year);
@@ -82,7 +79,6 @@ export function serializeIaetSubmission(values: Record<string, string>) {
 		['27D', 'totalPenalties'], ['28', 'payable']
 	]) money(`txt${item}`, source);
 
-	// The signatures are printed lines in the original, outside its electronic data.
 	text('txt29', 'ctcNumber');
 	text('txt30', 'ctcPlace');
 	const certificateDate = dateParts('ctcDate');

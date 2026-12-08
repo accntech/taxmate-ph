@@ -10,8 +10,6 @@ export function shouldShowJune1701CpaNotice(
 	values: Record<string, string>,
 	errors: Record<string, string>
 ): boolean {
-	// The installer places the notice after the cover, payment, spouse and auditor checks,
-	// and only consumes it when it is the first issue displayed.
 	const hasEarlierError = Object.entries(errors).some(([id, message]) => {
 		const field = id.slice(junePrefix.length);
 		return id === 'txtEmail' || (id.startsWith(junePrefix) &&

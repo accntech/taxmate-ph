@@ -98,7 +98,6 @@ export function taxpayerEmailError(value: string, required = false): string {
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
 		return 'Enter a valid email address, such as name@example.com.';
 	}
-	// The native return package uses the address between two # separators in a filename.
 	if (/[#\/\\]/.test(email)) return 'Use an email address without #, /, or backslash.';
 	return '';
 }

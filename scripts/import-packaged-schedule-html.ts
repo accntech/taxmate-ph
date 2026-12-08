@@ -271,9 +271,9 @@ for (const mapping of readdirSync(base).filter((name) => /^packaged-.*-schedules
 	const layoutsByCode: Record<string, Record<string, Layout>> = JSON.parse(readFileSync(join(base, mapping), 'utf8'));
 	for (const [code, layouts] of Object.entries(layoutsByCode)) {
 		if (!Object.keys(layouts).length) continue;
-		const { html, provenance } = pkg.form(code);
+		const html = pkg.form(code);
 		const $ = parseHtml(html);
-		const blocks = [provenance];
+		const blocks: string[] = [];
 		for (const [key, layout] of Object.entries(layouts)) {
 			for (const [index, columns] of (layout.bands ?? [layout.columns]).entries()) {
 				const selector = layout.bandSources?.[index] ?? layout.source;
@@ -285,7 +285,7 @@ for (const mapping of readdirSync(base).filter((name) => /^packaged-.*-schedules
 			}
 		}
 		files.set(join(destination, code.toLowerCase() + '.html'), blocks.join('\n') + '\n');
-		console.log(code, blocks.length - 1);
+		console.log(code, blocks.length);
 	}
 }
 mkdirSync(destination, { recursive: true });

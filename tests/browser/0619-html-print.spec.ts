@@ -64,7 +64,6 @@ for (const code of ['0619E', '0619F']) {
 				const bounds = wrapper.getBoundingClientRect();
 				return { x: (field.left - bounds.left) / scale, y: (field.top - bounds.top) / scale };
 			});
-			// Coordinates come from the outgoing HTA print overlays, independent of the new skeleton.
 			expect(taxpayerPosition.x).toBeCloseTo(14, 0);
 			expect(taxpayerPosition.y).toBeCloseTo(code === '0619E' ? 257 : 227, 0);
 			await expect(print.locator('.withholding-print-draft')).toHaveCount(0);

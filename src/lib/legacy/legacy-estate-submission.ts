@@ -5,7 +5,6 @@ import type { SubmissionRecord } from './business-tax-submission-rows';
 const formCode = '1801';
 const id = (suffix: string) => 'frm1801:' + suffix;
 const dateFields = { month: id('txtDateMonth'), day: id('txtDateDay'), year: id('txtDateYear') };
-// Brackets in the July 2003 installer's compute31.
 const bands = [
 	[10_000_000, 1_215_000, .20], [5_000_000, 465_000, .15], [2_000_000, 135_000, .11],
 	[500_000, 15_000, .08], [200_000, 0, .05]
@@ -32,7 +31,6 @@ function currency(value: number): string {
 	return `${value < 0 ? '-' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }
 
-/** Clear-text RDO format from BIR-Form1801.hta `saveEncryptedProfile`. */
 export function serializeLegacyEstateSubmission(values: Values) {
 	const date = eventDate(values, dateFields);
 	if (!date || validateTransferDate(values, dateFields, false, 'death')[dateFields.month]) return undefined;
@@ -88,7 +86,6 @@ export function serializeLegacyEstateSubmission(values: Values) {
 		const field = (row: number, key: string) => values[scheduleField(id, source, row, key)] ?? '';
 		const rows = scheduleCount(values, id, source).filter(row => columns.some(([, key, kind]) =>
 			kind === 'money' || kind === 'positive' ? moneyValue(field(row, key)) : field(row, key).trim()));
-		// The original loader counts these checkboxes to reconstruct contiguous rows.
 		for (const [index, row] of rows.entries()) {
 			if (columns.some(([, key, kind]) => (kind === 'required' && !field(row, key).trim()) || (kind === 'positive' && moneyValue(field(row, key)) <= 0))
 				|| (moneyValue(field(row, 'exclusive')) <= 0 && moneyValue(field(row, 'conjugal')) <= 0)) {
@@ -111,7 +108,6 @@ export function serializeLegacyEstateSubmission(values: Values) {
 		if (item === 8) text('txtSc5Desc8');
 		money('txtSc5Conjugal' + item, 'txtSc5Exclusive' + item);
 	}
-	// The July 2003 control names are reversed relative to printed ownership columns.
 	add('txtSc5TotalConjugal', currency(num('txt22A')));
 	add('txtSc5TotalExclusive', currency(num('txt22B')));
 	records.push(['txtFinalFlag', values.txtFinalFlag === '2' ? '2' : '0'], ['txtEnroll', 'N']);

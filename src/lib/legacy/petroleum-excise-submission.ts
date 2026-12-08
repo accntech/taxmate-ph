@@ -19,7 +19,6 @@ const fields = [
 	['paymentMadeToday', '23C'], ['balanceToCarry', '24']
 ] as const;
 
-// Input blur validation and the installer wire currency limits.
 function rawAmount(value: string, label: string) {
 	const amount = moneyValue(value);
 	if (Math.abs(amount) >= 1_000_000_000_000 || Number(moneyString(amount)) !== amount) {
@@ -34,8 +33,6 @@ function currency(amount: number) {
 	return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + decimal;
 }
 
-// getStaticATC, BIR-Form2200P.hta. Preserve the installed slot order, including
-// XP105, which has no dedicated choice in TaxMate’s legacy editor.
 const fixedCodes = [
 	'XP010', 'XP020', 'XP030', 'XP040', 'XP050', 'XP060', 'XP070', 'XP080', 'XP085',
 	'XP090', 'XP100', 'XP105', 'XP110', 'XP120', 'XP130', 'XP131', 'XP140', 'XP150',
@@ -112,8 +109,6 @@ export function serializePetroleumExciseSubmission(values: Values, now = new Dat
 	if (date < '2005-11-01' || date >= '2018-01-01') {
 		throw new Error('Form 2200-P historical rates can be sent only for periods from November 2005 through December 2017.');
 	}
-	// The installer disables the month control in deposit mode after setting
-	// its zero-based index to getMonth() + 1 on a January–December selector.
 	if (field('paymentManner') !== 'actual') {
 		throw new Error('Form 2200-P electronic filing supports actual removal only. The installer changes the entered return month when preparing an advance deposit.');
 	}

@@ -40,10 +40,6 @@ describe('July 1999 Form 1800 submission', () => {
 	});
 
 	it('matches the complete original clear-text copy', () => {
-		// BIR-Form1800.hta SHA-256 a2389baec42efa7b369d66ee17c6fcd07f5c8507b2ad8c3957659c273ac73435.
-		// Run the installed getDrives() to initialize the export selector.
-		// Replay compute25AB and saveEncryptedProfile(true) using 85 form controls,
-		// blank schedules, original date fields, dynamic RDO default 000, and in-memory file writes.
 		const result = serialize(getReturnExportValues('1800', period));
 		expect(result?.xml).toContain('<div>driveSelectTPExport=0driveSelectTPExport=</div>');
 		expect(createHash('sha256').update(result?.xml ?? '').digest('hex'))

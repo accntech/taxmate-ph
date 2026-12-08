@@ -883,7 +883,6 @@ pub fn build_sftp_upload_plan(
             "Dispatcher reported that SFTP is disabled.",
         ));
     }
-    // string-util.js conService.canSendToEFPS() selects a separate flow for these revisions.
     if dispatcher.mode.trim() == "4"
         && matches!(form_code, "1700" | "1701" | "1702EX" | "1702MX" | "1702RT")
     {
@@ -947,7 +946,6 @@ fn run_native_sftp(
 }
 
 fn legacy_remote_folder(form_code: &str) -> Option<&str> {
-    // Production routes in the installer environment.js ftpTargetFolder table.
     Some(match form_code {
         "1700" => "1700v2013",
         "1701" => "1701v2013",

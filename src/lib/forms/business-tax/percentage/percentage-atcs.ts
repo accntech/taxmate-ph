@@ -1,4 +1,4 @@
-// Package 7.9.6.2 ATC table. Preserve order: 2551Qv2018 saves the one-based selection index.
+// Preserve the order because Form 2551Qv2018 saves the one-based selection index.
 export type PercentageAtc = { code: string; label: string; rate: number };
 
 export const quarterlyAtcs: PercentageAtc[] = [

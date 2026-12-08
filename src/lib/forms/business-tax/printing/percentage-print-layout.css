@@ -89,6 +89,4 @@
 	width: calc(100% - 3px) !important;
 }
 
-/* The package grows the withholding schedule as the taxpayer adds lines.
-   Its static placeholders for subsequent lines occupy no space until bound. */
 .percentage-print-2551m tr[data-print-row-key="percentageCreditRows"]:not(:first-child):not(:has([data-business-tax-print-field])) { display: none; }

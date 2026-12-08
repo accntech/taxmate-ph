@@ -384,8 +384,6 @@ export function calculateWithholding(code: string, values: Values): Values {
         penalty("txt21A", "txt21B", "txt21C", "txt21D");
         add("txt22", "txt20", "txt21D");
       } else {
-        // Deliberate correction: original computeTotalSchedule passes row 2's ID as a literal.
-        // This implementation sums independently computed rows, preserving the printed equation.
         set("txtTax14", tax);
         add("txtTax17", "txtTax15", "txtTax16");
         set("txtTax18", tax - n("txtTax17"));

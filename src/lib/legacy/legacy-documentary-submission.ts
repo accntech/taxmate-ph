@@ -13,7 +13,6 @@ function currency(value: number): string {
 	return `${value < 0 ? '-' : ''}${whole}.${String(cents % 100).padStart(2, '0')}`;
 }
 
-/** Clear-text RDO copy for constructive affixture from June 2006 BIR-Form2000.hta. */
 export function serializeLegacyDocumentarySubmission(values: Values, now = new Date()) {
 	const date = legacyDocumentaryMonthly.period(values);
 	if (!date || date < '1900-01-01' || date >= '2018-01-01') return undefined;
@@ -93,7 +92,6 @@ export function serializeLegacyDocumentarySubmission(values: Values, now = new D
 	add('txtTax19', total);
 	add('txtSumTaxDue', '0.00');
 
-	// ATCList creates 28 choices in each modal. DS125 is the 24th entry.
 	for (let index = 1; index <= 28; index++) records.push([`AtcCode${index}`, index === 24]);
 	for (let index = 1; index <= 28; index++) records.push([`Sched1AtcCode${index}`, false]);
 	records.push(['txtFinalFlag', values.txtFinalFlag === '2' ? '2' : '0'], ['txtEnroll', 'N']);
