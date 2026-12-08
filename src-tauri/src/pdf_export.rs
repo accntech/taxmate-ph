@@ -4,6 +4,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+#[cfg(windows)]
+#[path = "pdf_export_windows.rs"]
+mod windows;
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfExportRequest {
@@ -204,8 +208,9 @@ pub fn resolve_output_path(request: &PdfExportRequest) -> std::path::PathBuf {
     output_path
 }
 
+#[cfg(not(windows))]
 fn chromium_candidates() -> Vec<String> {
-    let mut candidates = vec![
+    vec![
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".into(),
         "/Applications/Chromium.app/Contents/MacOS/Chromium".into(),
         "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge".into(),
@@ -213,27 +218,7 @@ fn chromium_candidates() -> Vec<String> {
         "/usr/bin/chromium".into(),
         "/usr/bin/chromium-browser".into(),
         "/usr/bin/microsoft-edge".into(),
-    ];
-
-    if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-        candidates.push(format!(
-            "{program_files}\\Google\\Chrome\\Application\\chrome.exe"
-        ));
-        candidates.push(format!(
-            "{program_files}\\Microsoft\\Edge\\Application\\msedge.exe"
-        ));
-    }
-
-    if let Ok(program_files_x86) = std::env::var("PROGRAMFILES(X86)") {
-        candidates.push(format!(
-            "{program_files_x86}\\Google\\Chrome\\Application\\chrome.exe"
-        ));
-        candidates.push(format!(
-            "{program_files_x86}\\Microsoft\\Edge\\Application\\msedge.exe"
-        ));
-    }
-
-    candidates
+    ]
 }
 
 #[derive(Default)]
@@ -354,7 +339,8 @@ fn print_source_url_escapes_the_path_and_preserves_literal_form_values() {
     let input = tauri::Url::parse("file:///private/A&copy;/return.html").unwrap();
     let value = "<p>__EBIRFORMS_PRINT_SOURCE_URL__</p>";
     let source = r#"<span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span>"#;
-    let expected = r#"<span class="pdf-report-source">file:///private/A&amp;copy;/return.html</span>"#;
+    let expected =
+        r#"<span class="pdf-report-source">file:///private/A&amp;copy;/return.html</span>"#;
 
     assert_eq!(fill_print_source_url(value.to_owned(), &input), value);
     assert_eq!(
@@ -377,6 +363,22 @@ pub fn render_pdf_export_with_progress(
     job: &PdfExportJob,
     on_progress: impl Fn(PdfExportProgress),
 ) -> Result<PdfExportReceipt, PdfExportError> {
+    render_pdf_export_with(
+        request,
+        job,
+        on_progress,
+        |input_url, staged_pdf, directory| {
+            render_with_chromium(renderer, input_url, staged_pdf, directory, job)
+        },
+    )
+}
+
+fn render_pdf_export_with(
+    request: PdfExportRequest,
+    job: &PdfExportJob,
+    on_progress: impl Fn(PdfExportProgress),
+    render: impl FnOnce(&tauri::Url, &Path, &Path) -> Result<(), PdfExportError>,
+) -> Result<PdfExportReceipt, PdfExportError> {
     validate_export_request(&request)?;
     job.check_canceled()?;
     let output_path = resolve_output_path(&request);
@@ -398,12 +400,54 @@ pub fn render_pdf_export_with_progress(
             stage: "Rendering PDF".into(),
         });
     }
-    let log_path = directory.path().join("renderer.log");
+    render(&input_url, &staged_pdf, directory.path())?;
+    job.check_canceled()?;
+    if !staged_pdf.is_file() {
+        return Err(PdfExportError::new(
+            "PDF renderer finished but did not create the output file.",
+        ));
+    }
+    // Cancellation and publication share this lock: an accepted cancellation
+    // cannot race with replacing an existing destination.
+    let mut state = job.0.lock().unwrap_or_else(|error| error.into_inner());
+    if state.canceled {
+        return Err(PdfExportError::new("PDF export canceled."));
+    }
+    on_progress(PdfExportProgress {
+        completed_steps: 6,
+        total_steps: 7,
+        stage: "Saving PDF".into(),
+    });
+    std::fs::copy(&staged_pdf, &output_path)
+        .map_err(|error| PdfExportError::new(format!("Could not save PDF: {error}")))?;
+    state.finished = true;
+    drop(state);
+    on_progress(PdfExportProgress {
+        completed_steps: 7,
+        total_steps: 7,
+        stage: "PDF saved".into(),
+    });
+    Ok(PdfExportReceipt {
+        status: "exported".into(),
+        paper_size: request.paper_size,
+        path: output_path.to_string_lossy().into_owned(),
+        message: "PDF exported.".into(),
+    })
+}
+
+fn render_with_chromium(
+    renderer: &str,
+    input_url: &tauri::Url,
+    staged_pdf: &Path,
+    directory: &Path,
+    job: &PdfExportJob,
+) -> Result<(), PdfExportError> {
+    let log_path = directory.join("renderer.log");
     let log_file = std::fs::File::create(&log_path).map_err(|error| {
         PdfExportError::new(format!("Could not prepare PDF renderer log: {error}"))
     })?;
     // Give this render its own browser process even when Chrome or Edge is open.
-    let profile_path = directory.path().join("chromium-profile");
+    let profile_path = directory.join("chromium-profile");
     let args = build_chromium_args(
         input_url.as_str(),
         &staged_pdf.to_string_lossy(),
@@ -442,41 +486,12 @@ pub fn render_pdf_export_with_progress(
             stderr.trim()
         )));
     }
-    if !staged_pdf.exists() {
-        return Err(PdfExportError::new(
-            "PDF renderer finished but did not create the output file.",
-        ));
-    }
-    // Cancellation and publication share this lock: an accepted cancellation
-    // cannot race with replacing an existing destination.
-    let mut state = job.0.lock().unwrap_or_else(|error| error.into_inner());
-    if state.canceled {
-        return Err(PdfExportError::new("PDF export canceled."));
-    }
-    on_progress(PdfExportProgress {
-        completed_steps: 6,
-        total_steps: 7,
-        stage: "Saving PDF".into(),
-    });
-    std::fs::copy(&staged_pdf, &output_path)
-        .map_err(|error| PdfExportError::new(format!("Could not save PDF: {error}")))?;
-    state.finished = true;
-    drop(state);
-    on_progress(PdfExportProgress {
-        completed_steps: 7,
-        total_steps: 7,
-        stage: "PDF saved".into(),
-    });
-    Ok(PdfExportReceipt {
-        status: "exported".into(),
-        paper_size: request.paper_size,
-        path: output_path.to_string_lossy().into_owned(),
-        message: "PDF exported.".into(),
-    })
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn export_form_pdf(
+    app: tauri::AppHandle,
     request: PdfExportRequest,
     on_progress: OptionalPdfProgress,
 ) -> Result<PdfExportReceipt, PdfExportError> {
@@ -493,17 +508,19 @@ pub async fn export_form_pdf(
         registered.insert(id.clone(), job.clone());
     }
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let explicit_renderer = std::env::var("EBIRFORMS_PDF_RENDERER").ok();
-        let candidates = chromium_candidates();
-        let renderer = find_chromium_renderer(explicit_renderer.as_deref(), &candidates).ok_or_else(|| {
-            PdfExportError::new("PDF renderer was not found. Install Chrome, Chromium, or Edge, or set EBIRFORMS_PDF_RENDERER to the browser binary.")
-        })?;
-        render_pdf_export_with_progress(request, &renderer, &job, |progress| {
+        let progress = |progress| {
             if let Some(channel) = &on_progress.0 {
                 let _ = channel.send(progress);
             }
-        })
-    }).await.map_err(|error| PdfExportError::new(format!("PDF export worker failed: {error}")));
+        };
+        let explicit_renderer = std::env::var("EBIRFORMS_PDF_RENDERER").ok();
+        if let Some(renderer) = explicit_renderer.filter(|path| !path.trim().is_empty()) {
+            return render_pdf_export_with_progress(request, &renderer, &job, progress);
+        }
+        render_with_default_engine(&app, request, &job, progress)
+    })
+    .await
+    .map_err(|error| PdfExportError::new(format!("PDF export worker failed: {error}")));
     if let Some(id) = &job_id {
         jobs()
             .lock()
@@ -511,4 +528,24 @@ pub async fn export_form_pdf(
             .remove(id);
     }
     result?
+}
+
+fn render_with_default_engine(
+    _app: &tauri::AppHandle,
+    request: PdfExportRequest,
+    job: &PdfExportJob,
+    on_progress: impl Fn(PdfExportProgress),
+) -> Result<PdfExportReceipt, PdfExportError> {
+    #[cfg(windows)]
+    return render_pdf_export_with(request, job, on_progress, |input_url, staged_pdf, _| {
+        windows::render_with_webview(_app, input_url, staged_pdf, job)
+    });
+
+    #[cfg(not(windows))]
+    {
+        let renderer = find_chromium_renderer(None, &chromium_candidates()).ok_or_else(|| {
+            PdfExportError::new("PDF renderer was not found. Install Chrome, Chromium, or Edge, or set EBIRFORMS_PDF_RENDERER to the browser binary.")
+        })?;
+        render_pdf_export_with_progress(request, &renderer, job, on_progress)
+    }
 }
