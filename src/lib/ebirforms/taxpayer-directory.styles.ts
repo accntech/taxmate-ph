@@ -63,17 +63,6 @@ export const styles = stylex.create({
     "overflowWrap": "break-word",
     "fontFamily": "var(--font-mono)"
   },
-  "emptyState": {
-    "borderRadius": "var(--radius-panel)",
-    "borderStyle": "solid",
-    "borderWidth": "1px",
-    "borderColor": "var(--border)",
-    "backgroundColor": "var(--bg-elev)",
-    "padding": "calc(var(--spacing) * 8)",
-    "fontSize": "0.875rem",
-    "lineHeight": "calc(1.25 / 0.875)",
-    "color": "var(--fg-muted)"
-  },
   "archiveNotice": {
     "display": "flex",
     "flexWrap": "wrap",

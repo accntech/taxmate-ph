@@ -180,7 +180,12 @@
 		} finally {
 			isSavingProfile = false;
 		}
-		if (saved) await goto(exitHref, { replaceState: !!correctionReturnTo });
+		if (saved) {
+			await goto(exitHref, {
+				replaceState: !!correctionReturnTo,
+				invalidateAll: exitHref === resolve('/ebirforms/taxpayers')
+			});
+		}
 	}
 </script>
 

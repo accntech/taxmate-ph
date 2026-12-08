@@ -106,7 +106,8 @@ test('Save creates a new form and updates it only when saved again', async ({ pa
  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns);
  expect(records).toHaveLength(2);
  const id = records.find((record: { id: string }) => record.id !== 'review-return').id;
- await page.locator(`a[href*="${id}"]`).click();
+ const savedRow = page.getByRole('row').filter({ has: page.locator(`a[href*="return=${id}"]`) });
+ await openSavedReturn(savedRow);
  await page.getByRole('textbox', { name: 'Year', exact: true }).fill('2025');
  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
  await expect(page).toHaveURL(formsPath);

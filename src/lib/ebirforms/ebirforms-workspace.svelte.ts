@@ -67,6 +67,10 @@ const installerLineOfBusinessControls: Partial<Record<string, string>> = {
 	'2200Cv2018': 'frm2200Cv2018:lineOfBusiness'
 };
 
+type TaxpayerProfilesResult =
+	| { profiles: TaxpayerProfile[]; error: null }
+	| { profiles: null; error: { message: string; details: string } };
+
 type ProfileCorrection = {
 	returnTo: string;
 	record: CreatedReturn;
@@ -223,11 +227,15 @@ class EbirformsWorkspace {
 
 	async ensureReturnEditorData(): Promise<void> {
 		await Promise.all([
-			this.#workingCopiesLoad ?? (this.#workingCopiesLoaded && !this.#workingCopiesLoadFailed
-				? undefined
-				: this.loadCreatedReturns()),
+			this.ensureWorkingCopiesLoaded(),
 			this.#profileLoad ?? (this.profileLoadState === 'loaded' ? undefined : this.loadTaxpayerProfiles())
 		]);
+	}
+
+	ensureWorkingCopiesLoaded(): Promise<boolean> {
+		return this.#workingCopiesLoad ?? (this.#workingCopiesLoaded && !this.#workingCopiesLoadFailed
+			? Promise.resolve(true)
+			: this.loadCreatedReturns());
 	}
 
 	loadCreatedReturns(): Promise<boolean> {
@@ -489,38 +497,54 @@ class EbirformsWorkspace {
 		return true;
 	}
 
+	async readTaxpayerProfiles(): Promise<TaxpayerProfilesResult> {
+		try {
+			const profiles = await createProfileStoreClient().load();
+			return { profiles, error: null };
+		} catch (error) {
+			return {
+				profiles: null,
+				error: {
+					message: 'Taxpayer profiles could not be loaded. Try again.',
+					details: formatProfileStoreError(error)
+				}
+			};
+		}
+	}
+
+	applyTaxpayerProfiles(result: TaxpayerProfilesResult, taxpayerId = this.selectedProfileId) {
+		this.profileLoadError = '';
+		this.profileLoadErrorDetails = '';
+		if (result.profiles === null) {
+			this.profileLoadState = 'error';
+			this.profileLoadError = result.error.message;
+			this.profileLoadErrorDetails = result.error.details;
+			this.statusMessage = this.profileLoadError;
+			return;
+		}
+
+		this.profileLoadState = 'loaded';
+		this.hasLoadedProfiles = true;
+		this.profiles = result.profiles;
+		if (result.profiles.length === 0) {
+			this.startNewTaxpayerProfile();
+			this.statusMessage = 'No saved taxpayers. Create a taxpayer to begin.';
+			return;
+		}
+
+		const selected = result.profiles.find(item => item.id === taxpayerId) ?? result.profiles[0];
+		this.selectTaxpayerProfile(selected.id);
+		this.statusMessage = '';
+	}
+
 	loadTaxpayerProfiles(): Promise<void> {
 		if (this.#profileLoad) return this.#profileLoad;
 		this.isLoadingProfiles = true;
 		this.profileLoadState = 'loading';
 		this.profileLoadError = '';
 		this.profileLoadErrorDetails = '';
-		this.#profileLoad = Promise.resolve()
-			.then(async () => {
-				try {
-					const store = createProfileStoreClient();
-					const savedProfiles = await store.load();
-					this.profileLoadState = 'loaded';
-					this.hasLoadedProfiles = true;
-
-					if (savedProfiles.length === 0) {
-						this.profiles = [];
-						this.startNewTaxpayerProfile();
-						this.statusMessage = 'No saved taxpayers. Create a taxpayer to begin.';
-						return;
-					}
-
-					this.profiles = savedProfiles;
-					const selected = savedProfiles.find(item => item.id === this.selectedProfileId) ?? savedProfiles[0];
-					this.selectTaxpayerProfile(selected.id);
-					this.statusMessage = '';
-				} catch (error) {
-					this.profileLoadState = 'error';
-					this.profileLoadError = 'Taxpayer profiles could not be loaded. Try again.';
-					this.profileLoadErrorDetails = formatProfileStoreError(error);
-					this.statusMessage = this.profileLoadError;
-				}
-			})
+		this.#profileLoad = this.readTaxpayerProfiles()
+			.then(result => this.applyTaxpayerProfiles(result))
 			.finally(() => {
 				this.isLoadingProfiles = false;
 				this.#profileLoad = null;

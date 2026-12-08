@@ -1,10 +1,12 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { toast, Toaster } from '$lib/components/ui/toaster';
 	import { resolve } from '$app/paths';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import type { PageProps } from './$types';
+	import { ebirformsListData } from '$lib/ebirforms/list-data';
 	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { getReturnAccess, hasReturnUpload, isTaxpayerDraft, type CreatedReturn } from '$lib/ebirforms/created-returns';
@@ -24,9 +26,9 @@
 	import { formatTinInput } from '$lib/profiles/profile';
 	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
 
-	let { params } = $props();
-	let ready = $state(false);
-	let storageReady = $state(false);
+	let { data, params }: PageProps = $props();
+	const storageReady = $derived(data.list.storageReady);
+	let retrying = $state(false);
 	let createOpen = $state(false);
 	let createError = $state('');
 	let deleteId = $state('');
@@ -236,19 +238,25 @@
 	}
 	function date(timestamp: number) { return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Manila' }).format(timestamp); }
 	function amount(value: number) { return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value); }
-	async function loadRecords() {
-		ready = false;
-		[storageReady] = await Promise.all([workspace.loadCreatedReturns(), workspace.loadTaxpayerProfiles()]);
-		if (profile && workspace.profileLoadState === 'loaded') workspace.selectTaxpayerProfile(params.id);
-		ready = true;
+	$effect.pre(() => {
+		const { list, taxpayerId } = data;
+		untrack(() => workspace.applyTaxpayerProfiles(list.profileResult, taxpayerId));
+	});
+
+	async function retryRecords() {
+		retrying = true;
+		try {
+			await invalidate(ebirformsListData);
+		} finally {
+			retrying = false;
+		}
 	}
 	onMount(() => {
 		const savedReturnNotice = workspace.savedReturnNotice;
 		workspace.savedReturnNotice = null;
 		if (savedReturnNotice) recordNotice = { message: savedReturnNotice };
-		void loadRecords();
 		return registerAgentControls(() => {
-			if (!ready || !storageReady || !profile || busy) return [];
+			if (data.list.profileResult.error !== null || !storageReady || !profile || busy) return [];
 			const editControls = [...drafts]
 				.sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id))
 				.map(record => ({
@@ -281,11 +289,11 @@
 <svelte:head><title>Tax Returns | eBIRForms</title></svelte:head>
 <Page size="full">
 	<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
-	{#if !ready}
-		<p role="status" class={stylex.attrs(styles.loading).class}>Loading taxpayer…</p>
-	{:else if workspace.profileLoadState === 'error'}
-		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Could not load taxpayer</h1><p class={stylex.attrs(styles.notFoundDescription).class}>{workspace.profileLoadError}</p></div>
-		<Button variant="secondary" onclick={() => void loadRecords()}>Retry</Button>
+	{#if data.list.profileResult.error !== null}
+		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Could not load taxpayer</h1><p class={stylex.attrs(styles.notFoundDescription).class}>{data.list.profileResult.error.message}</p></div>
+		<Button variant="secondary" disabled={retrying} onclick={() => void retryRecords()}>
+			{retrying ? 'Retrying…' : 'Retry'}
+		</Button>
 	{:else if !profile}
 		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Taxpayer not found</h1><p class={stylex.attrs(styles.notFoundDescription).class}>Return to the taxpayers list and select a saved profile.</p></div>
 	{:else}
@@ -321,7 +329,7 @@
 				{submissionNotice.message}
 			</p>
 		{/if}
-		{#if !storageReady}<p role="alert" class={stylex.attrs(styles.error).class}>{workspace.statusMessage}</p>{/if}
+		{#if !storageReady}<p role="alert" class={stylex.attrs(styles.error).class}>{data.list.storageError}</p>{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
 			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
 			initialFilters={{ status: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission'] }}

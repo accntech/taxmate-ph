@@ -4,10 +4,6 @@ export const styles = stylex.create({
   "backLink": {
     "width": "fit-content"
   },
-  "loading": {
-    "padding": "calc(var(--spacing) * 6)",
-    "color": "var(--fg-muted)"
-  },
   "notFoundHeading": {
     "fontSize": "1.25rem",
     "lineHeight": "calc(1.75 / 1.25)",

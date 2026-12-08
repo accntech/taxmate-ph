@@ -1,7 +1,10 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
-  import { onMount } from "svelte";
+  import { untrack } from "svelte";
+  import { invalidate } from "$app/navigation";
+  import type { PageProps } from "./$types";
+  import { ebirformsListData } from "$lib/ebirforms/list-data";
   import { resolve } from "$app/paths";
   import TaxpayerDeleteDialog from "$lib/ebirforms/taxpayer-delete-dialog.svelte";
   import TaxpayerRowMenu from "$lib/ebirforms/taxpayer-row-menu.svelte";
@@ -11,16 +14,27 @@
   import TaxpayerDirectory, { taxpayerDirectoryRow } from "$lib/ebirforms/taxpayer-directory.svelte";
   import AddCircle from "@solar-icons/svelte/category/ui/Linear/AddCircle.svelte";
 
+  let { data }: PageProps = $props();
+  let retrying = $state(false);
   let taxpayerToDelete = $state<{ id: string; name: string }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
   const rows = $derived(workspace.profiles.map(profile =>
     taxpayerDirectoryRow(profile, workspace.archivedTaxpayerIds.includes(profile.id))
   ));
 
-  onMount(() => {
-    void workspace.loadCreatedReturns();
-    void workspace.loadTaxpayerProfiles();
+  $effect.pre(() => {
+    const result = data.list.profileResult;
+    untrack(() => workspace.applyTaxpayerProfiles(result));
   });
+
+  async function retryDirectory() {
+    retrying = true;
+    try {
+      await invalidate(ebirformsListData);
+    } finally {
+      retrying = false;
+    }
+  }
 
   async function archiveProfile(id: string, name: string) {
     if (await workspace.archiveTaxpayerProfile(id)) archivedNotice = { id, name };
@@ -39,7 +53,7 @@
     title="eBIRForms"
     description="Manage taxpayer profiles and tax returns. Select a taxpayer to open their tax returns."
     {rows}
-    ready={workspace.profileLoadState === "loaded"}
+    ready={data.list.profileResult.error === null}
     stateKey="taxpayers"
   >
     {#snippet newTaxpayer()}
@@ -55,7 +69,7 @@
       >{row.name}</a>
     {/snippet}
     {#snippet fallback()}
-      {#if workspace.profileLoadState === "error"}
+      {#if data.list.profileResult.error !== null}
         <section
           aria-labelledby="load-error-title"
           class={stylex.attrs(styles.loadError).class}
@@ -64,32 +78,25 @@
             <h2 id="load-error-title" class={stylex.attrs(styles.errorHeading).class}>
               Could not load taxpayers
             </h2>
-            <p class={stylex.attrs(styles.errorDescription).class}>{workspace.profileLoadError}</p>
+            <p class={stylex.attrs(styles.errorDescription).class}>{data.list.profileResult.error.message}</p>
             <p class={stylex.attrs(styles.description).class}>
               {workspace.hasLoadedProfiles
                 ? "Previously loaded taxpayers are hidden until their saved records can be checked."
                 : "No saved taxpayer records have been loaded."}
             </p>
           </div>
-          <Button class={stylex.attrs(styles.retryAction).class} onclick={() => void workspace.loadTaxpayerProfiles()}
-            >Retry</Button
-          >
-          {#if workspace.profileLoadErrorDetails}
+          <Button class={stylex.attrs(styles.retryAction).class} disabled={retrying} onclick={() => void retryDirectory()}>
+            {retrying ? "Retrying…" : "Retry"}
+          </Button>
+          {#if data.list.profileResult.error.details}
             <details class={stylex.attrs(styles.technicalDetails).class}>
               <summary class={stylex.attrs(styles.technicalSummary).class}>Technical details</summary>
               <p class={stylex.attrs(styles.technicalMessage).class}>
-                {workspace.profileLoadErrorDetails}
+                {data.list.profileResult.error.details}
               </p>
             </details>
           {/if}
         </section>
-      {:else if workspace.profileLoadState !== "loaded"}
-        <p
-          role="status"
-          class={stylex.attrs(styles.emptyState).class}
-        >
-          Loading taxpayers…
-        </p>
       {/if}
     {/snippet}
     {#snippet beforeTable()}
@@ -120,7 +127,7 @@
     {/snippet}
     {#snippet afterTable()}
       <p class={stylex.attrs(styles.footerNote).class} role="status" aria-live="polite">
-        {workspace.statusMessage}
+        {data.list.storageError || workspace.statusMessage}
       </p>
     {/snippet}
   </TaxpayerDirectory>
