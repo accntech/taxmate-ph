@@ -151,7 +151,7 @@
 
 <Page size="full">
 	<div class="directory">
-		<header class={stylex.attrs(styles.header).class}>
+		<header class={["directory-header", stylex.attrs(styles.header).class]}>
 			<div>
 				<h1 class={stylex.attrs(styles.heading).class}>TIN Library</h1>
 				<p class={stylex.attrs(styles.description).class}>Taxpayers and counterparties from Alphalist and VAT Relief, together in one directory.</p>
@@ -183,6 +183,7 @@
 				label="TIN Library"
 				stateKey="tin-library-v2"
 				searchPlaceholder="Search name or TIN"
+				mobileSummary={{ primary: "name", secondary: "tin", status: "status" }}
 				identifierKeys={['tin']}
 				initialFilters={{ status: ['Active', 'Historical'] }}
 				emptyMessage="No TINs yet. Add a taxpayer or save a record in Alphalist or VAT Relief."
@@ -254,4 +255,13 @@
 	.actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 	.fields { display: grid; gap: .5rem; margin-bottom: 1rem; }
 	.action-icon { display: block; flex: none; width: 1rem; height: 1rem; }
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .directory {
+      gap: 1rem;
+    }
+    :global(html:not([data-tauri-platform])) .directory-header {
+      display: grid;
+      gap: 0.75rem;
+    }
+  }
 </style>

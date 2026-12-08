@@ -327,6 +327,12 @@
 		}
 	}
 
+	@media (width < 48rem) {
+		:global(html:not([data-tauri-platform]) .taxpayer-checkpoint > .checkpoint-back) {
+			display: none;
+		}
+	}
+
 	@container taxpayer-checkpoint (width < 30rem) {
 		.actions {
 			display: grid;

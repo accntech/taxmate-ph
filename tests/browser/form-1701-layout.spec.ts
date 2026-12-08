@@ -15,14 +15,9 @@ async function openReturn(page: Page, code: string, width = 1440, joint = false,
 	await page.setViewportSize({ width, height: 1040 });
 	await page.goto(`${list}/${code}?new=true`);
 	await expect(page.locator('.income-editor')).toBeVisible({ timeout: 20000 });
-	if (width <= 390) {
-		const sidebar = page.locator('aside.sidebar');
-		const toggle = page.getByRole('button', { name: 'Toggle sidebar', exact: true });
-		await expect(toggle).toBeVisible();
-		if (await sidebar.getAttribute('data-mobile-open') === 'true') await toggle.click();
-		await page.keyboard.press('Escape');
-		await expect(sidebar).not.toHaveAttribute('data-mobile-open', 'true');
-		await expect.poll(async () => (await sidebar.boundingBox())!.x, { timeout: 15000 }).toBeLessThan(-245);
+	if (width < 768) {
+		const mobileNavigation = page.getByRole('banner', { name: 'Mobile navigation' });
+		await expect(mobileNavigation.getByRole('link', { name: 'Tax Returns' })).toBeVisible();
 	}
 	if (joint) {
 		await page.getByRole('radiogroup', { name: /spouse has income/i }).getByRole('radio', { name: 'Yes', exact: true }).check();
@@ -665,7 +660,7 @@ for (const { code, revision, total } of [
 				await goToReturnPage(page, 1);
 			}
 			const editor = page.locator('.income-editor');
-			const pager = editor.getByRole('navigation', { name: 'Return pages' });
+			const pager = page.getByRole('navigation', { name: 'Return pages' });
 			for (let number = 1; number <= total; number += 1) {
 				await expect(pager.getByRole('button', { name: /^Find a page,/ })).toHaveText(`Page ${number} of ${total}`);
 				await expandSections(page);
@@ -706,7 +701,7 @@ for (const { code, revision, total } of [
 				await multipleActivities(page).check();
 			}
 			const editor = page.locator('.income-editor');
-			const pager = editor.getByRole('navigation', { name: 'Return pages' });
+			const pager = page.getByRole('navigation', { name: 'Return pages' });
 			let checked = 0;
 			for (let number = 1; number <= total; number += 1) {
 				await goToReturnPage(page, number);

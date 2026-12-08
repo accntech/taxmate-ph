@@ -70,7 +70,8 @@ test('legacy 2552 keeps stock records in compact rows and edits them in a sideba
 	await expect.poll(() => sidebar.evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
 	await checkAmountAlignment();
 	await schedule.screenshot({ path: testInfo.outputPath('2552-stock-summary-narrow.png'), animations: 'disabled' });
-	await page.getByRole('button', { name: 'Validate', exact: true }).click();
+	await page.getByRole('button', { name: 'More return actions', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Validate', exact: true }).click();
 	await page.getByRole('link', { name: 'Buyer: Complete this stock transaction.' }).click();
 	const exemptDrawer = page.getByRole('dialog', { name: 'Transactions exempt from percentage tax' });
 	await expect(exemptDrawer.getByRole('textbox', { name: 'Buyer' })).toBeFocused();

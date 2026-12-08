@@ -35,13 +35,16 @@ test('topbar follows app history and clears forward history after a new visit', 
 	await titlebar.screenshot({ path: testInfo.outputPath('desktop-history.png') });
 
 	await page.setViewportSize({ width: 390, height: 700 });
-	await expect(back).toBeVisible();
-	await expect(forward).toBeVisible();
-	await titlebar.screenshot({ path: testInfo.outputPath('narrow-history.png') });
-	await back.click();
+	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
+	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
+	await expect(titlebar).toBeHidden();
+	await tabs.screenshot({ path: testInfo.outputPath('narrow-history.png') });
+	await page.goBack();
 	await expect(page).toHaveURL('/');
-	await expect(back).toBeDisabled();
-	await expect(forward).toBeEnabled();
+	await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+	await page.goForward();
+	await expect(page).toHaveURL('/ebirforms/taxpayers');
+	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('sidebar tooltips label collapsed links on hover and keyboard focus', async ({ page }) => {
@@ -73,9 +76,8 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 	await expect(tooltip).toBeHidden();
 
 	await page.setViewportSize({ width: 390, height: 800 });
-	await toggle.click();
-	await expect(sidebar).toHaveAttribute('data-state', 'expanded');
-	await forms.hover();
+	await expect(sidebar).toBeHidden();
+	await expect(page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Forms' })).toBeVisible();
 	await expect(tooltip).toBeHidden();
 });
 
@@ -118,8 +120,8 @@ test('sidebar icon divider follows collapse, expand, and reduced motion', async 
 	await expect(shell).toHaveAttribute('data-collapsed', 'true');
 	await page.setViewportSize({ width: 390, height: 700 });
 	await expect(shell).not.toHaveAttribute('data-collapsed', 'true');
-	await toggle.press('Enter');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await page.keyboard.press('Escape');
+	await expect(toggle).toBeHidden();
+	await expect(page.getByRole('navigation', { name: 'Workspaces' })).toBeVisible();
+	await page.setViewportSize({ width: 1100, height: 800 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });

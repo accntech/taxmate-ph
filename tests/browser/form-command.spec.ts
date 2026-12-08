@@ -127,7 +127,8 @@ test('Form 1621 opens and saves a draft in the eBIRForms editor', async ({ page 
 	await paper.locator('[data-return-page="2"]').screenshot({ path: testInfo.outputPath('1621-schedule-desktop.png') });
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.setViewportSize({ width: 390, height: 900 });
-	await expect(page.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute('aria-expanded', 'false');
+	const mobileNavigation = page.getByRole('banner', { name: 'Mobile navigation' });
+	await expect(mobileNavigation.getByRole('link', { name: 'Tax Returns' })).toBeVisible();
 	for (const number of [2, 1]) {
 		await goToReturnPage(page, number);
 		const formPage = paper.locator(`[data-return-page="${number}"]`);

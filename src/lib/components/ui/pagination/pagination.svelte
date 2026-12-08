@@ -57,7 +57,7 @@
   >
 {/snippet}
 
-<div class={["taxmate-pagination", compact && "is-compact", className]}>
+<div class={["taxmate-pagination", compact && "is-compact", pageCount === 1 && "single-page", className]}>
   <div
     class={["summary", summary === "page" && !children && "page-status-only"]}
     hidden={!!pagePicker && !summary && !children}
@@ -66,7 +66,7 @@
       <span class="page-status" aria-live="polite">Page <span class="font-mono">{page}</span> of <span class="font-mono">{pageCount}</span></span>
     {:else if summary}
       <span aria-live="polite"
-        >Showing <strong class="count">{start}–{end}</strong> of
+        ><span class="range-prefix">Showing</span> <strong class="count">{start}–{end}</strong> of
         <strong class="count">{total.toLocaleString()}</strong></span
       >
     {/if}
@@ -371,6 +371,37 @@
       display: none;
     }
   }
+  @media screen and (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .taxmate-pagination:global(.mobile-list-pagination) {
+      flex-direction: row;
+      align-items: center;
+      padding: 0.375rem 0.75rem;
+      gap: 0.25rem 0.5rem;
+
+      .summary {
+        order: 0;
+        flex: 1;
+        gap: 0.375rem;
+        font-size: 12px;
+      }
+
+      .navigation { gap: 0.25rem; }
+      .range-prefix, .page-summary { display: none; }
+
+      .step-button, .disabled-step {
+        min-height: 1.875rem;
+        min-width: 1.875rem;
+        padding-inline: 0.25rem;
+        background: transparent;
+      }
+
+      .step-button:not(:focus-visible), .disabled-step { border-color: transparent; }
+      .step-button:hover { background: var(--bg-hover); }
+
+      &.single-page .navigation { display: none; }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .step-button,
     .page-button {

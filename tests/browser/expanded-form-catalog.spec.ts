@@ -107,7 +107,8 @@ for (const code of newRevisions) {
 		await expect.poll(async () => (await sidebar.boundingBox())?.x ?? 0).toBeLessThan(-245);
 		await verifyEditorPages(page, i => info.outputPath(code + '-narrow-' + i + '.png'));
 		await capturePdfRequest(page);
-		await page.getByRole('button', { name: 'Print PDF', exact: true }).click();
+		await page.getByRole('button', { name: 'More return actions', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 		await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible({ timeout: 25_000 });
 		const request = await page.evaluate(() => Reflect.get(window, 'expandedFormPdf') as PdfExportRequest);
 		expect(request.formCode).toBe(code);

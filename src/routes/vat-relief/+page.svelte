@@ -181,4 +181,9 @@
 
 <style>
   .directory-actions { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .directory-actions :global(a) {
+      inline-size: 100%;
+    }
+  }
 </style>

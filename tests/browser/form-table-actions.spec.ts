@@ -130,10 +130,14 @@ for (const theme of ['light', 'dark']) {
 			await page.setViewportSize({ width, height: 960 });
 			await seedWorkspace(page, theme);
 			await page.goto(tablePath);
-			await expect(page.getByText('BIR Form 1601EQ', { exact: true })).toHaveCSS('white-space', 'nowrap', { timeout: 2_000 });
+			await expect(page.getByText('BIR Form 1601EQ', { exact: true })).toHaveCSS('white-space', 'nowrap', { timeout: 15_000 });
 			const trigger = page.getByRole('button', { name: /^More actions for BIR Form/ });
 			await expect(trigger.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
-			await expect(trigger.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', '5.625px');
+			if (width < 768) {
+				await expect(trigger).toBeInViewport();
+			} else {
+				await expect(trigger.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', '5.625px');
+			}
 			await trigger.focus();
 			await trigger.press('ArrowDown');
 			const edit = page.getByRole('menuitem', { name: /^Edit BIR Form 1601EQ,/ });

@@ -17,13 +17,8 @@ async function openReturn(page: Page, code: string, width: number, state: Filing
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);
 	await expect(page.locator('.income-editor')).toBeVisible({ timeout: 20000 });
 	if (width < 768) {
-		const sidebar = page.locator('aside.sidebar');
-		const toggle = page.getByRole('button', { name: 'Toggle sidebar', exact: true });
-		await expect(toggle).toBeVisible();
-		if (await sidebar.getAttribute('data-mobile-open') === 'true') await toggle.click();
-		await page.keyboard.press('Escape');
-		await expect(sidebar).not.toHaveAttribute('data-mobile-open', 'true');
-		await expect.poll(async () => (await sidebar.boundingBox())!.x, { timeout: 15000 }).toBeLessThan(-245);
+		const mobileNavigation = page.getByRole('banner', { name: 'Mobile navigation' });
+		await expect(mobileNavigation.getByRole('link', { name: 'Tax Returns' })).toBeVisible();
 	}
 	if (joint) {
 		if (code === '1700') {

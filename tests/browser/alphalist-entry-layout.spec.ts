@@ -33,6 +33,22 @@ function workspaceFor(formId: string): Workspace {
   };
 }
 
+test("mobile header Back returns to the filtered filing with no inline duplicate", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript((workspace) => localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(workspace)), workspaceFor("1601EQ"));
+  const filing = "/alphalist/filings/filing";
+  await page.goto(filing + "/records/new?group=QAP");
+  const header = page.getByRole("banner", { name: "Mobile navigation" });
+  const inlineBack = page.getByRole("button", { name: "Back to filing", exact: true });
+  await expect(header.getByRole("link", { name: "Filing", exact: true })).toHaveAttribute("href", filing + "?group=QAP");
+  await expect(inlineBack).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await expect(inlineBack).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await header.getByRole("link", { name: "Filing", exact: true }).click();
+  await expect(page).toHaveURL(filing + "?group=QAP");
+});
+
 for (const form of forms) {
   test(`${form.id}: every schedule keeps its fields and values through grouped editing`, async ({ page }, info) => {
     const workspace = workspaceFor(form.id);
@@ -233,7 +249,7 @@ test("a failed Alphalist save keeps the record page and draft available for retr
   await expect(editor.getByLabel("Registered name", { exact: true })).toHaveValue("RETRY SERVICES");
   await save.click();
   await expect(page).toHaveURL(/\/alphalist\/filings\/filing$/);
-  await expect(page.getByRole("link", { name: "Edit RETRY SERVICES", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "More actions for RETRY SERVICES", exact: true })).toBeFocused();
 });
 
 test("filing navigation and deletion preserve the withholding agent and branch", async ({ page }) => {

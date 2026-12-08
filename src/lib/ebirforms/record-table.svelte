@@ -8,6 +8,7 @@
     minWidth?: string;
     fitContent?: boolean;
   };
+  export type RecordSummary = { primary: string; secondary?: string; status?: string };
   export type RecordFilter = {
     key: string;
     label: string;
@@ -20,6 +21,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { recordTable } from './record-table.styles';
   import { onMount, untrack, type Snippet } from "svelte";
+  import Button from "$lib/components/ui/button/button.svelte";
   import Icon from "$lib/components/ui/icon/icon.svelte";
   import { glyphs } from "$lib/components/ui/icons";
   import Pagination from "$lib/components/ui/pagination/pagination.svelte";
@@ -52,6 +54,7 @@
     initialFilters = {},
     identifierKeys = [],
     searchPlaceholder = "Search",
+    mobileSummary,
     stateKey,
   }: {
     rows: RecordRow[];
@@ -70,8 +73,10 @@
     initialFilters?: Record<string, string[]>;
     identifierKeys?: string[];
     searchPlaceholder?: string;
+    mobileSummary?: RecordSummary;
     stateKey?: string;
   } = $props();
+  let showFullTable = $state(false);
   let query = $state("");
   const activeQuery = $derived(searchValue ?? query);
   const searchableKeys = $derived(searchKeys ?? columns.map((column) => column.key));
@@ -216,7 +221,7 @@
   }
 </script>
 
-<section class="record-panel" aria-label={label}>
+<section class="record-panel" class:has-summary={mobileSummary} aria-label={label}>
   <ListToolbar>
     {#snippet search()}
       <label class="search"
@@ -242,11 +247,28 @@
         />
       {/each}
     {/snippet}
-    {#snippet filters()}{#if filterOptions.length}<FilterMenu
-          {descriptors}
-          values={applied}
-          onapply={applyFilter}
-        />{/if}{/snippet}
+    {#snippet filters()}
+      <div class="query-actions">
+        {#if filterOptions.length}
+          <FilterMenu {descriptors} values={applied} onapply={applyFilter} />
+        {/if}
+        {#if mobileSummary}
+          <div class="summary-switch">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={showFullTable ? "Show list view" : "Show table view"}
+              title={showFullTable ? "Show list view" : "Show table view"}
+              onclick={() => (showFullTable = !showFullTable)}
+            >
+              <span class="summary-switch-icon" aria-hidden="true">
+                <Icon icon={showFullTable ? glyphs.rowsComfortable : glyphs.columns} />
+              </span>
+            </Button>
+          </div>
+        {/if}
+      </div>
+    {/snippet}
     {#snippet density()}<DensityToggle
         value={compact ? "compact" : "comfortable"}
         onchange={(value) => (compact = value === "compact")}
@@ -274,7 +296,8 @@
     role="region"
     aria-label={`${label} table`}
   >
-    <table class:compact>
+    <!-- Explicit roles preserve table semantics when summary rows use grid in WebKit. -->
+    <table class:compact class:record-summary={!showFullTable && mobileSummary} role={mobileSummary ? "table" : undefined}>
       <caption class={stylex.attrs(recordTable.announcement).class}>{label}</caption>
       <thead
         ><tr>
@@ -297,7 +320,7 @@
           {/if}
         </tr></thead
       >
-      <tbody>
+      <tbody role={mobileSummary ? "rowgroup" : undefined}>
         {#if loading}<tr
             ><td
               colspan={visibleColumns.length + (actions ? 1 : 0)}
@@ -315,13 +338,17 @@
                 >{/if}</td
             ></tr
           >
-        {:else}{#each shown as row (row.id)}<tr
+        {:else}{#each shown as row (row.id)}<tr role={mobileSummary ? "row" : undefined} class="record-row"
               >{#each visibleColumns as column (column.key)}<td
+                  role={mobileSummary ? "cell" : undefined}
                   class:numeric={column.numeric}
+                  class:summary-primary={column.key === mobileSummary?.primary}
+                  class:summary-secondary={column.key === mobileSummary?.secondary}
+                  class:summary-status={column.key === mobileSummary?.status}
                   >{#if cell}{@render cell(row, column.key)}{:else}{row[
                       column.key
                     ] ?? "—"}{/if}</td
-                >{/each}{#if actions}<td class={["actions-cell", compactActions && "compact-actions"]}
+                >{/each}{#if actions}<td role={mobileSummary ? "cell" : undefined} class={["actions-cell", compactActions && "compact-actions"]}
                   ><div class="row-actions">{@render actions(row)}</div></td
                 >{/if}</tr
             >{/each}{/if}
@@ -333,6 +360,7 @@
     {pageSize}
     total={filtered.length}
     label={`${label} pagination`}
+    class={mobileSummary && !showFullTable ? "mobile-list-pagination" : undefined}
     onchange={(next) => (page = next)}
   >
     <ListPageSizePicker
@@ -352,6 +380,17 @@
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     background: var(--bg-elev);
+  }
+  .query-actions {
+    display: contents;
+  }
+  .summary-switch {
+    display: none;
+  }
+  .summary-switch-icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
   }
   .toolbar-actions {
     display: flex;
@@ -482,6 +521,77 @@
   .table-scroll:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .has-summary .query-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    :global(html:not([data-tauri-platform])) .summary-switch {
+      display: block;
+    }
+    :global(html:not([data-tauri-platform])) .has-summary :global(.taxmate-filter-trigger .trigger-label) {
+      display: none;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary,
+    :global(html:not([data-tauri-platform])) .record-summary tbody {
+      display: block;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary thead,
+    :global(html:not([data-tauri-platform])) .record-summary .record-row > td:not(
+      .summary-primary, .summary-secondary, .summary-status, .actions-cell
+    ) {
+      display: none;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary tbody > tr:not(.record-row),
+    :global(html:not([data-tauri-platform])) .record-summary .empty {
+      display: block;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .record-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
+      min-height: 4rem;
+      padding: 0.625rem 0.75rem;
+      border-top: 1px solid var(--border-soft);
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .record-row > td {
+      min-width: 0;
+      border: 0;
+      padding: 0;
+      text-align: start;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .summary-primary {
+      grid-column: 1 / 3;
+      grid-row: 1;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .summary-primary :global(a::after) {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .summary-secondary {
+      grid-column: 1;
+      grid-row: 2;
+      color: var(--fg-muted);
+      overflow-wrap: anywhere;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .summary-status {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: end;
+    }
+    :global(html:not([data-tauri-platform])) .record-summary .actions-cell {
+      grid-column: 3;
+      grid-row: 1 / 3;
+      width: auto;
+      position: relative;
+    }
   }
   @media (max-width: 767px) {
     .toolbar-actions {

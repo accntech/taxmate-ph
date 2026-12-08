@@ -84,8 +84,10 @@ for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, t
 			};
 		});
 
-		if (width === 390) await page.getByRole('button', { name: 'Toggle sidebar' }).click();
-		await page.locator('a[href="/vat-relief"]').press('Enter');
+		const vatLink = width === 390
+			? page.getByRole('navigation', { name: 'Workspaces', exact: true }).getByRole('link', { name: 'VAT', exact: true })
+			: page.getByRole('link', { name: /^VAT Relief/ }).first();
+		await vatLink.press('Enter');
 		await page.waitForFunction(() => typeof Reflect.get(window, 'releaseVatDirectory') === 'function');
 		expect(new URL(page.url()).pathname).toBe('/ebirforms/taxpayers');
 		await expect(taxpayer).toBeVisible();
@@ -493,6 +495,7 @@ test('a narrow VAT entry table can be reached and scrolled with the keyboard', a
 	await dialog.getByRole('button', { name: 'Add entry', exact: true }).click();
 	const ledger = page.getByRole('region', { name: 'Entries table', exact: true });
 	await expect(ledger).toBeVisible({ timeout: 3000 });
+	await page.getByRole('button', { name: 'Show table view', exact: true }).click();
 	await ledger.focus();
 	await page.keyboard.press('Shift+Tab');
 	await page.keyboard.press('Tab');
@@ -650,7 +653,8 @@ for (const width of [390, 1440]) {
 		const entries = page.getByRole('region', { name: 'Entries', exact: true });
 		const more = entries.getByRole('button', { name: 'More listing actions', exact: true });
 		const add = page.getByRole('group', { name: 'Listing actions', exact: true }).getByRole('button', { name: 'Add sale', exact: true });
-		await expect(page.getByRole('table', { name: 'Entries' }).getByRole('row')).toHaveCount(13);
+		const rows = page.getByRole('table', { name: 'Entries' }).getByRole('row');
+		await expect(rows).toHaveCount(width === 390 ? 12 : 13);
 		await expect(page.getByRole('button', { name: 'Add sale', exact: true })).toHaveCount(1);
 		await expect(add).toHaveAttribute('data-button-size', 'normal');
 		const title = await page.getByRole('heading', { name: 'Summary List of Sales', exact: true }).boundingBox();
@@ -732,7 +736,7 @@ test('VAT row menus use a compact action column and identify the selected entry'
 
 	const row = entries.getByRole('row', { name: /^LEDGER CUSTOMER 1 / });
 	const trigger = entryMenuTrigger(row);
-	await expect(entries.getByRole('columnheader', { name: 'Actions', exact: true })).toHaveText('');
+	await expect(entries.getByRole('columnheader', { name: 'Actions', exact: true })).toHaveCount(0);
 	await expect(trigger.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
 	await trigger.hover();
 	await expect(page.getByRole('tooltip', { name: 'More actions', exact: true })).toBeVisible();

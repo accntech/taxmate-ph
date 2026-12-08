@@ -48,6 +48,12 @@
   #print-report { display: none; }
 }
 
+@media screen and (width < 48rem) {
+  html:not([data-tauri-platform]) .vat-relief-workspace #toast {
+    bottom: calc(21px + max(var(--mobile-nav-height, 0px), env(safe-area-inset-bottom)));
+  }
+}
+
 @media print {
   body:has(.vat-relief-workspace #print-report:not(:empty)) {
     min-height: 0;

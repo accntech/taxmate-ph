@@ -137,6 +137,13 @@
 	.paper-sheet { margin: .5rem; }
 }
 
+@media screen and (width < 48rem) {
+	html:not([data-tauri-platform]) .return-editor-page .paper-sheet {
+		margin: 0;
+		border: 0;
+	}
+}
+
 /* Shared paper summary and schedule table used by Form 1701 and business returns. */
 .paper-sheet .paper-return-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
 .paper-sheet .paper-return-table th, .paper-sheet .paper-return-table td { padding: .45rem .625rem; border-bottom: 1px solid var(--border); text-align: start; overflow-wrap: anywhere; }

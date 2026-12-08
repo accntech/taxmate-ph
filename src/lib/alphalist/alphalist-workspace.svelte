@@ -12,6 +12,7 @@
   import type { TaxpayerProfile } from '$lib/profiles/profile';
   import { createProfileStoreClient } from '$lib/tauri/profile-store';
   import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
+  import { useMobileBack } from '$lib/apps/mobile-back';
   import { onMount, tick } from "svelte";
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
@@ -308,6 +309,13 @@
     if (editorOrigin && new URL(destination, route.url).href === editorOrigin) history.back();
     else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
   }
+  useMobileBack(() => {
+    if (editor) {
+      const href = editor === 'filing' ? withFilingGroup(filingsHref) : editorBack;
+      return { href, disabled: busy, onBack: () => leaveEditor(href) };
+    }
+    if (screen === 'detail' && filing) return { href: withFilingGroup(filingsHref) };
+  });
   async function showRequiredReturnError(event: Event) {
     // The shared Select validates via a hidden textarea while Year validates in place.
     if (editor !== 'filing' || filingDraft.form !== 'SAWT' || filingDraft.sawtReturn
@@ -832,6 +840,12 @@
 {#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
 {:else}
+{#snippet mobileViews()}
+  <nav class="alpha-mobile-views" aria-label="Alphalist views">
+    <a href={resolve('/alphalist')} aria-current={screen === 'directory' ? 'page' : undefined}>Taxpayers</a>
+    <a href={resolve('/alphalist/filings')} aria-current={screen === 'filings' ? 'page' : undefined}>All filings</a>
+  </nav>
+{/snippet}
 <div class={["workspace-content", { "alpha-directory": screen === 'directory' && ready && !loadFailed }]} inert={busy && !editor}>
       {#if error && !loadFailed}<div class="alert error" role="alert">
           <DangerCircle size={18} />
@@ -877,7 +891,7 @@
       {:else if editor}
         {#if editorKey === initializedEditor}
           <div class={['alpha-editor', { 'alpha-filing-editor': editor === 'filing' }]}>
-            <Button variant="ghost" size="sm" disabled={busy} onclick={() => leaveEditor()}>
+            <Button class="mobile-inline-back" variant="ghost" size="sm" disabled={busy} onclick={() => leaveEditor()}>
               <ArrowLeft size={16} aria-hidden="true" /> {editor === 'entry' ? 'Back to filing' : 'Back to filings'}
             </Button>
             <form
@@ -922,9 +936,12 @@
           stateKey="alphalist-taxpayers"
         >
           {#snippet newTaxpayer()}
-            <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
-              <AddCircle size={18} color="currentColor" />New taxpayer
-            </ButtonLink>
+            <div class="alpha-directory-actions">
+              {@render mobileViews()}
+              <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
+                <AddCircle size={18} color="currentColor" />New taxpayer
+              </ButtonLink>
+            </div>
           {/snippet}
           {#snippet taxpayerName(row)}
             <a href={alphaFilingsHref(row.id)} class={stylex.attrs(directoryStyles.taxpayerLink).class}>{row.name}</a>
@@ -970,7 +987,7 @@
         {/if}
       {:else if screen === 'filings'}
         {#if activeAgent}
-          <ButtonLink href={resolve('/alphalist')} variant="ghost" size="sm"><ArrowLeft size={16} />Back to withholding agents</ButtonLink>
+          <ButtonLink class="mobile-inline-back" href={resolve('/alphalist')} variant="ghost" size="sm"><ArrowLeft size={16} />Back to withholding agents</ButtonLink>
         {/if}
         <header class="page-heading alpha-heading">
           <div>
@@ -982,6 +999,7 @@
               </p>
             {/if}
           </div>
+          {#if !activeProfile}{@render mobileViews()}{/if}
           <ButtonLink id="alpha-new-filing" href={newFilingHref}><Add size={18} />New filing</ButtonLink>
         </header>
         {#if filingRows.length}
@@ -997,6 +1015,7 @@
                 searchKeys={['label', 'agent', 'tin', 'period', 'group']}
                 searchPlaceholder={activeProfile ? 'Search form or period' : 'Search filings'}
                 emptyMessage="No saved filings"
+                mobileSummary={{ primary: 'label', secondary: activeProfile ? 'period' : 'agent', status: 'status' }}
                 compactActions
               >
                 {#snippet cell(row, key)}
@@ -1008,6 +1027,7 @@
                       {#if row.tin}
                         <span class={['alpha-tin', stylex.attrs(directoryStyles.tin).class]}>{row.tin}</span>
                       {/if}
+                      <span class="alpha-summary-period">{row.period}</span>
                     </span>
                   {:else if key === 'status'}
                     <Badge size="sm">{row.status}</Badge>
@@ -1054,7 +1074,7 @@
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}
-        <ButtonLink href={filingsHref} variant="ghost" size="sm">
+        <ButtonLink class="mobile-inline-back" href={filingsHref} variant="ghost" size="sm">
           <ArrowLeft size={16} />Back to filings
         </ButtonLink>
         <header class="page-heading alpha-heading">
@@ -1149,7 +1169,9 @@
                 <RecordTable rows={entryRows} columns={entryColumns} label="Recipient records"
                   stateKey={`alphalist-records-${filing.id}`} identifierKeys={['tin']}
                   searchKeys={['name', 'tin', 'atc']} searchValue={query} onsearch={value => (query = value)}
-                  searchPlaceholder="Search name, TIN, or ATC" compactActions>
+                  searchPlaceholder="Search name, TIN, or ATC"
+                  mobileSummary={{ primary: 'name', secondary: 'tin', status: 'income' }}
+                  compactActions>
                   {#snippet toolbarActions()}{@render recordFiles()}{/snippet}
                   {#snippet cell(row, key)}
                     {#if key === 'name'}

@@ -84,3 +84,46 @@ test('a protected return can be reviewed across pages', async ({ page }) => {
 	await pager.getByRole('link', { name: 'Previous page' }).click();
 	await expect(page).toHaveURL(href);
 });
+
+for (const width of [320, 390]) {
+	test(`keeps the return page picker, navigation, and draft save together at ${width}px`, async ({ page }, testInfo) => {
+		await seedWorkspace(page, width === 320 ? 'light' : 'dark');
+		await page.setViewportSize({ width, height: 780 });
+		const href = `${formsPath}/1701A?new=true`;
+		await page.goto(href);
+		const footer = page.getByLabel('Return actions', { exact: true });
+		const pager = footer.getByRole('navigation', { name: 'Return pages' });
+		const picker = pager.getByRole('button', { name: /^Find a page,/ });
+		const next = pager.getByRole('button', { name: 'Next page' });
+		const save = footer.getByRole('button', { name: 'Save draft' });
+		await expect(save).toBeEnabled({ timeout: 20_000 });
+		await expect(picker).toBeInViewport({ ratio: 1 });
+		const parentLink = page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Tax Returns' });
+		await expect(parentLink).toHaveAttribute('href', formsPath);
+		await expect(page.getByRole('link', { name: '← Back to forms' })).toBeHidden();
+
+		const saveBox = (await save.boundingBox())!;
+		for (const button of [picker, next]) {
+			const bounds = (await button.boundingBox())!;
+			expect(bounds.y).toBeGreaterThanOrEqual(saveBox.y - 1);
+			expect(bounds.y + bounds.height).toBeLessThanOrEqual(saveBox.y + saveBox.height + 1);
+			expect(bounds.height).toBeLessThanOrEqual(40);
+			expect(bounds.x + bounds.width).toBeLessThanOrEqual(saveBox.x);
+		}
+		const year = page.getByRole('group', { name: 'Filing period', exact: true })
+			.getByRole('spinbutton', { name: 'Year', exact: true });
+		await year.fill('2025');
+		await page.screenshot({ path: testInfo.outputPath(`return-mobile-${width}.png`), animations: 'disabled' });
+		await next.click();
+		await expect(page).toHaveURL(`${href}&page=2`);
+		await picker.click();
+		const dialog = page.getByRole('dialog', { name: 'Go to page' });
+		await dialog.getByRole('combobox', { name: 'Search pages' }).fill('1');
+		await dialog.getByRole('option', { name: /^Page 1 / }).click();
+		await expect(year).toHaveValue('2025');
+
+		await page.setViewportSize({ width: 1100, height: 800 });
+		await expect(pager).toBeHidden();
+		await expect(page.getByRole('navigation', { name: 'Return pages' })).toBeVisible();
+	});
+}

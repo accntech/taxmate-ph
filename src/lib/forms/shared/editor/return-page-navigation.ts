@@ -1,6 +1,7 @@
 import { browser } from '$app/environment';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import type { Snippet } from 'svelte';
 
 export function getReturnPage() {
 	if (!browser) return '1';
@@ -8,6 +9,9 @@ export function getReturnPage() {
 }
 
 export const returnReadOnlyContext = Symbol('return read-only');
+export const mobileReturnPaginationContext = Symbol('mobile return pagination');
+
+export type RegisterMobileReturnPagination = (pagination: Snippet<[busy: boolean]>) => () => void;
 
 export function returnPageUrl(id: string) {
 	const url = new URL(page.url.href);

@@ -36,19 +36,26 @@ for (const width of [390, 1440]) {
 		}]);
 		await page.goto(`${list}/1701?return=june-1701-filing`);
 		const payments = page.locator('input[id^="frm1701:txtPg1Pt3I"]');
-		const validate = page.getByRole('button', { name: 'Validate', exact: true });
+		const validate = async () => {
+			if (width < 768) {
+				await page.getByRole('button', { name: 'More return actions', exact: true }).click();
+				await page.getByRole('menuitem', { name: 'Validate', exact: true }).click();
+			} else {
+				await page.getByRole('button', { name: 'Validate', exact: true }).click();
+			}
+		};
 		const notice = page.getByRole('dialog', { name: 'CPA certificate required' });
 		const payable = page.locator(field('txtPg1Pt2I32TotalUponFiling'));
 		await expect(payable).toBeVisible({ timeout: 20000 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await expect(page.getByRole('heading', { name: /details of payment/i })).toHaveCount(0);
 		await expect(payments).toHaveCount(0);
-		await validate.click();
+		await validate();
 		await expect(notice).toContainText(/150,000/);
 		await notice.getByRole('button', { name: 'OK', exact: true }).click();
 		await expect(page.locator(field('txtPg4Pt7I113ExternalTIN1'))).toBeFocused();
 		await expect(page).toHaveURL(/[?&]page=4$/);
-		await validate.click();
+		await validate();
 		await expect(notice).toHaveCount(0);
 		await expect(page.getByRole('status').filter({ hasText: 'Return passed validation.' }).first()).toBeVisible();
 

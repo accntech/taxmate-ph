@@ -3,7 +3,10 @@
 	import { settings } from '$lib/settings.svelte';
 	import UpdateNotifications from './update-notifications.svelte';
 
-	let { restartBlocked }: { restartBlocked: boolean } = $props();
+	let {
+		restartBlocked,
+		showNotifications = true
+	}: { restartBlocked: boolean; showNotifications?: boolean } = $props();
 </script>
 
 <ThemeToggle
@@ -38,10 +41,12 @@
 	</a>
 </Tooltip>
 
-<UpdateNotifications {restartBlocked} />
+{#if showNotifications}
+	<UpdateNotifications {restartBlocked} />
+{/if}
 
 <style>
-	:global([data-app-topbar] .titlebar-action) {
+	:global(:is([data-app-topbar], .mobile-header-actions) .titlebar-action) {
 		display: grid;
 		place-items: center;
 		width: var(--titlebar-button-size);
@@ -50,16 +55,16 @@
 		color: var(--fg);
 	}
 
-	:global([data-app-topbar] .titlebar-action:hover) {
+	:global(:is([data-app-topbar], .mobile-header-actions) .titlebar-action:hover) {
 		background: var(--bg-hover);
 	}
 
-	:global([data-app-topbar] .titlebar-action > [data-icon]) {
+	:global(:is([data-app-topbar], .mobile-header-actions) .titlebar-action > [data-icon]) {
 		width: 16px;
 		height: 16px;
 	}
 
-	:global([data-app-topbar] .titlebar-action:focus-visible) {
+	:global(:is([data-app-topbar], .mobile-header-actions) .titlebar-action:focus-visible) {
 		outline: 2px solid var(--accent);
 		outline-offset: 1px;
 	}

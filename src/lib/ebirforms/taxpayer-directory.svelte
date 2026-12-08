@@ -77,7 +77,7 @@
   ]);
 </script>
 
-<header class={stylex.attrs(styles.header).class}>
+<header class={["directory-header", stylex.attrs(styles.header).class]}>
   <div>
     <h1 class={stylex.attrs(styles.heading).class} tabindex="-1">{title}</h1>
     <p class={stylex.attrs(styles.description).class}>{description}</p>
@@ -103,6 +103,7 @@
     initialFilters={{ status: hasHistorical ? ['Active', 'Historical'] : ['Active'] }}
     emptyMessage="No saved taxpayers yet. Choose New taxpayer to begin."
     {actions}
+    mobileSummary={{ primary: "name", secondary: "tin", status: "status" }}
     compactActions
   >
     {#snippet cell(row, key)}
@@ -123,3 +124,13 @@
 {:else}
   {@render fallback?.()}
 {/if}
+
+
+<style>
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .directory-header {
+      display: grid;
+      gap: 0.75rem;
+    }
+  }
+</style>

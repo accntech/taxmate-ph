@@ -59,6 +59,23 @@ test('saving profile correction resumes the return with refreshed taxpayer field
 	expect(stored.returns).toHaveLength(1);
 });
 
+test('mobile header Back resumes an unsaved return from profile correction', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	await page.goto(formPath);
+	const year = page.getByRole('textbox', { name: 'Year', exact: true });
+	await year.fill('2027');
+	await year.blur();
+	await page.getByRole('link', { name: 'Edit taxpayer information' }).click();
+	await expect(page).toHaveURL(`${profilePath}/edit`);
+	await expect(page.getByRole('link', { name: 'Back to return', exact: true })).toBeHidden();
+	const back = page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Return', exact: true });
+	await expect(back).toHaveAttribute('href', formPath);
+	await back.click();
+	await expect(page).toHaveURL(formPath);
+	await expect(year).toHaveValue('2027');
+});
+
 test('a different taxpayer TIN does not replace the original identity in a suspended return', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { persistProfile: true });
 	await page.goto(formPath);

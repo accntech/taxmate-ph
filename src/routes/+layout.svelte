@@ -31,6 +31,8 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import WindowTitlebar from '$lib/window-titlebar.svelte';
+	import MobileNavigation from '$lib/apps/mobile-navigation.svelte';
+	import { setRegisterMobileBack, type ReadMobileBack } from '$lib/apps/mobile-back';
 	import TitlebarActions from '$lib/titlebar-actions.svelte';
 	import { Sidebar, Topbar, type Crumb } from '$lib/components/ui';
 	import { Tooltip } from '$lib/components/ui/tooltip';
@@ -44,10 +46,17 @@
 
 	let { children } = $props();
 	const waitForStyleX = browser && import.meta.env.DEV;
+	const android = browser && isTauri() && (
+		document.documentElement.hasAttribute('data-android-system-bars') || navigator.userAgent.includes('Android')
+	);
+	const restartBlocked = $derived(
+		workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting ||
+		(Boolean(page.params.formCode) && workspace.hasUnsavedChanges)
+	);
 	let stylesReady = $state(!waitForStyleX);
 	let stopStyleXRefresh: (() => void) | undefined;
 	let mobileOpen = $state(false);
-	let isMobile = $state(false);
+	let isMobile = $state(browser && window.matchMedia('(not (min-width: 48rem))').matches);
 	let historyPosition = $state(0);
 	let firstHistoryPosition = $state(0);
 	let lastHistoryPosition = $state(0);
@@ -85,6 +94,11 @@
 	}
 
 	const navItems = listSuiteNavItems();
+	let mobileBackReaders = $state.raw<ReadMobileBack[]>([]);
+	setRegisterMobileBack((read) => {
+		mobileBackReaders = [...mobileBackReaders, read];
+		return () => { mobileBackReaders = mobileBackReaders.filter(reader => reader !== read); };
+	});
 	let readTaxpayerTin = $state.raw<(() => string | undefined) | undefined>();
 	setRegisterTaxpayerTin((readTin) => {
 		readTaxpayerTin = readTin;
@@ -178,6 +192,15 @@
 		const current = navItems.find((item) => isCurrent(item));
 		return [{ label: current?.name ?? 'Workspace' }];
 	});
+
+	const currentWorkspace = $derived(navItems.find(isCurrent));
+	const mobileParent = $derived(crumbs.slice(0, -1).findLast(crumb => crumb.href));
+	const mobileBack = $derived(mobileBackReaders.map(read => read()).findLast(Boolean));
+	const vatEntry = $derived(page.url.searchParams.get('entry'));
+	const focusedEditor = $derived(
+		Boolean(page.params.formCode) || /\/(?:new|edit)$/.test(pathname) ||
+		(pathname.startsWith('/vat-relief/') && (vatEntry === 'add' || vatEntry === 'edit'))
+	);
 
 	function handleMenu() {
 		if (isMobile) {
@@ -335,15 +358,31 @@
 			onForward={historyPosition < lastHistoryPosition ? () => history.forward() : undefined}
 		>
 			{#snippet actions()}
-				<TitlebarActions restartBlocked={
-					workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting ||
-					(Boolean(page.params.formCode) && workspace.hasUnsavedChanges)
-				} />
+				{#if !android || !isMobile}
+					<TitlebarActions {restartBlocked} />
+				{/if}
 			{/snippet}
 		</Topbar>
 	</WindowTitlebar>
 
-	<div class="app-shell" data-collapsed={settings.sidebarCollapsed && !isMobile ? 'true' : undefined}>
+	<MobileNavigation
+		compact={isMobile}
+		showTabs={!focusedEditor}
+		items={navItems}
+		current={currentWorkspace}
+		parent={mobileParent}
+		{mobileBack}
+		{onSettings}
+		icon={appIcon}
+	>
+		{#snippet actions()}
+			{#if isMobile}
+				<TitlebarActions {restartBlocked} showNotifications={android} />
+			{/if}
+		{/snippet}
+	</MobileNavigation>
+
+	<div class="app-shell" data-mobile-tabs={!focusedEditor || undefined} data-collapsed={settings.sidebarCollapsed && !isMobile ? 'true' : undefined}>
 		<Sidebar
 			collapsed={settings.sidebarCollapsed}
 			bind:mobileOpen

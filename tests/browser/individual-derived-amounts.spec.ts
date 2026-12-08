@@ -59,12 +59,8 @@ for (const example of cases) {
 		await openSavedReturn(page.getByRole('row').filter({ hasText: example.code }));
 		await goToReturnPage(page, example.resultPage);
 		await page.setViewportSize({ width: 390, height: 900 });
-		const sidebar = page.locator('aside.sidebar');
-		const sidebarToggle = page.getByRole('button', { name: 'Toggle sidebar', exact: true });
-		await expect(sidebarToggle).toBeVisible();
-		if (await sidebar.getAttribute('data-mobile-open') === 'true') await sidebarToggle.click();
-		await page.keyboard.press('Escape');
-		await expect.poll(async () => (await sidebar.boundingBox())?.x ?? 0).toBeLessThan(-245);
+		const mobileNavigation = page.getByRole('banner', { name: 'Mobile navigation' });
+		await expect(mobileNavigation.getByRole('link', { name: 'Tax Returns' })).toBeVisible();
 		await resultRow.screenshot({ path: info.outputPath('calculated-mobile.png') });
 	});
 }

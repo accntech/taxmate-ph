@@ -469,3 +469,42 @@
     .alpha-schedule-control { width: 100%; }
   }
 }
+
+.alphalist-workspace .alpha-directory-actions { display: contents; }
+.alphalist-workspace :is(.alpha-mobile-views, .alpha-summary-period) { display: none; }
+
+@media (width < 48rem) {
+  html:not([data-tauri-platform]) .alphalist-workspace {
+    .alpha-directory-actions, .alpha-mobile-views { display: grid; gap: .5rem; }
+    .alpha-mobile-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .alpha-mobile-views a {
+      display: grid;
+      place-items: center;
+      min-block-size: 2.25rem;
+      padding: .5rem;
+      color: var(--fg-muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-field);
+      font-weight: 600;
+      text-align: center;
+    }
+    .alpha-mobile-views a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+    .alpha-mobile-views a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .record-summary :is(.alpha-agent-cell, .alpha-record-link) { max-inline-size: none; }
+    .record-summary .alpha-summary-period { display: block; margin-block-start: .125rem; }
+
+    .alpha-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .alpha-actions > :is(a, button) { flex: 1 1 auto; }
+    .alpha-editor-actions {
+      padding: .75rem;
+      padding-block-end: max(.75rem, env(safe-area-inset-bottom));
+      bottom: var(--mobile-nav-height, 0px);
+    }
+    .toast { inset-block-end: calc(1.25rem + max(var(--mobile-nav-height, 0px), env(safe-area-inset-bottom))); }
+    .alpha-editor-fields :is(input, select, textarea, button, summary, [role="alert"]) {
+      scroll-margin-block-start: var(--app-shell-top, 4.5rem);
+      scroll-margin-block-end: 5rem;
+    }
+  }
+}

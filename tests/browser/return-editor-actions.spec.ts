@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { formPath, seedWorkspace, taxpayerId, openSavedReturn, returnRowMenuItem } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { printSavedReturn } from './helpers/return-pdf';
@@ -7,37 +7,66 @@ test.beforeEach(async ({ page }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
 });
 
+async function selectMobileAction(page: Page, name: string) {
+	const actions = page.getByLabel('Return actions', { exact: true });
+	await actions.getByRole('button', { name: 'More return actions', exact: true }).click();
+	await page.getByRole('menu', { name: 'More return actions', exact: true })
+		.getByRole('menuitem', { name, exact: true }).click();
+}
+
 for (const width of [320, 390]) {
-	test(`gives Save draft a full row above the other actions at ${width}px`, async ({ page }, testInfo) => {
+	test(`keeps page controls and Save draft visible beside the overflow at ${width}px`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width, height: 844 });
 		await seedWorkspace(page, width === 320 ? 'light' : 'dark');
-		await page.goto(formPath);
-		const buttons = page.getByLabel('Return actions').getByRole('button');
-		await expect(buttons).toHaveText(['Save draft', 'Validate', 'Print PDF', 'Cancel']);
-		const bounds = await buttons.evaluateAll(elements => elements.map(element => {
-			const { top, left, right, height } = element.getBoundingClientRect();
-			return { top, left, right, height };
-		}));
-		const [saveDraft, validate, print, cancel] = bounds;
-		expect(saveDraft.left).toBeCloseTo(validate.left);
-		expect(saveDraft.right).toBeCloseTo(cancel.right);
-		expect(validate.top).toBeGreaterThanOrEqual(saveDraft.top + saveDraft.height);
-		expect(print.top).toBe(validate.top);
-		expect(cancel.top).toBe(validate.top);
-		for (const button of bounds) {
-			expect(button.left).toBeGreaterThanOrEqual(0);
-			expect(button.right).toBeLessThanOrEqual(width);
-			expect(button.height).toBeGreaterThanOrEqual(44);
+		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1701?new=true`);
+		const actions = page.getByLabel('Return actions', { exact: true });
+		const pager = actions.getByRole('navigation', { name: 'Return pages', exact: true });
+		const saveDraft = actions.getByRole('button', { name: 'Save draft', exact: true });
+		const overflow = actions.getByRole('button', { name: 'More return actions', exact: true });
+		await expect(pager).toBeVisible({ timeout: 15_000 });
+		await expect(saveDraft).toBeVisible();
+		await expect(overflow).toBeVisible();
+		for (const name of ['Validate', 'Print PDF', 'Cancel']) {
+			await expect(actions.getByRole('button', { name, exact: true })).toHaveCount(0);
 		}
+		const [pageBounds, saveBounds, menuBounds] = await Promise.all([
+			pager.boundingBox(), saveDraft.boundingBox(), overflow.boundingBox()
+		]);
+		expect(pageBounds!.x).toBeGreaterThanOrEqual(0);
+		expect(pageBounds!.x + pageBounds!.width).toBeLessThanOrEqual(saveBounds!.x);
+		const nextBounds = (await pager.getByRole('button', { name: 'Next page', exact: true }).boundingBox())!;
+		expect(nextBounds.x + nextBounds.width).toBeLessThanOrEqual(pageBounds!.x + pageBounds!.width);
+		expect(saveBounds!.x + saveBounds!.width).toBeLessThanOrEqual(menuBounds!.x);
+		expect(menuBounds!.x + menuBounds!.width).toBeLessThanOrEqual(width);
 		await page.screenshot({ path: testInfo.outputPath(`return-actions-${width}px.png`), animations: 'disabled' });
+		await overflow.press('ArrowDown');
+		const menu = page.getByRole('menu', { name: 'More return actions', exact: true });
+		await expect(menu.getByRole('menuitem')).toHaveText(['Validate', 'Print PDF', 'Cancel']);
+		const panelWidth = await menu.evaluate(element => (element as HTMLElement).offsetWidth);
+		expect(panelWidth).toBeGreaterThanOrEqual(150);
+		expect(panelWidth).toBeLessThanOrEqual(165);
+		const rowSizes = await menu.getByRole('menuitem').evaluateAll(items =>
+			items.map(item => ({ width: (item as HTMLElement).offsetWidth, height: (item as HTMLElement).offsetHeight }))
+		);
+		for (const row of rowSizes) {
+			expect(row.width).toBeGreaterThanOrEqual(panelWidth - 12);
+			expect(row.height).toBeGreaterThanOrEqual(34);
+			expect(row.height).toBeLessThanOrEqual(38);
+		}
+		await expect(menu).toBeInViewport({ ratio: 1 });
+		await page.screenshot({ path: testInfo.outputPath(`return-overflow-${width}px.png`), animations: 'disabled' });
+		await expect(menu.getByRole('menuitem', { name: 'Validate', exact: true })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(menu).toHaveCount(0);
+		await expect(overflow).toBeFocused();
 	});
 }
 
-test('keeps all return actions together above the status in a mid-width window', async ({ page }, testInfo) => {
-	await page.setViewportSize({ width: 680, height: 844 });
+test('keeps all return actions together above the status on desktop', async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 1024, height: 844 });
 	await seedWorkspace(page);
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/0605?new=true`);
-	const actions = page.getByLabel('Return actions');
+	const actions = page.getByLabel('Return actions', { exact: true });
 	const buttons = actions.getByRole('button');
 	const status = actions.getByRole('status');
 	await expect(status).toHaveText('Save draft to keep this return on this device.');
@@ -48,7 +77,12 @@ test('keeps all return actions together above the status in a mid-width window',
 	}));
 	expect(new Set(bounds.map(button => button.top)).size).toBe(1);
 	expect((await status.boundingBox())!.y).toBeGreaterThanOrEqual(bounds[0].bottom);
-	await page.screenshot({ path: testInfo.outputPath('return-actions-680px.png'), animations: 'disabled' });
+	await page.screenshot({ path: testInfo.outputPath('return-actions-1024px.png'), animations: 'disabled' });
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.evaluate(() => { document.documentElement.dataset.tauriPlatform = 'macos'; });
+	await expect(buttons).toHaveText(['Save draft', 'Validate', 'Print PDF', 'Cancel']);
+	await expect(actions.getByRole('button', { name: 'More return actions', exact: true })).toHaveCount(0);
 });
 
 test('validates current edits without saving and links to the invalid field', async ({ page }, testInfo) => {
@@ -57,18 +91,17 @@ test('validates current edits without saving and links to the invalid field', as
 	await page.goto(formPath);
 	const before = await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
 	const year = page.getByRole('textbox', { name: 'Year', exact: true });
-	const actions = page.getByLabel('Return actions');
-	const validate = actions.getByRole('button', { name: 'Validate', exact: true });
+	const actions = page.getByLabel('Return actions', { exact: true });
 
 	await year.fill('2000');
-	await validate.click();
+	await selectMobileAction(page, 'Validate');
 	await expect(page.getByRole('alert')).toContainText('Enter a year from 2018');
 	await page.getByRole('link', { name: /Enter a year from 2018/ }).click();
 	await expect(year).toBeFocused();
 	await page.screenshot({ path: testInfo.outputPath('validation-mobile-dark.png'), animations: 'disabled' });
 
 	await year.fill('2025');
-	await validate.click();
+	await selectMobileAction(page, 'Validate');
 	await expect(actions.getByRole('status')).toHaveText('Return passed validation.');
 	await expect(page.getByRole('status').and(page.locator('[data-slot="toast"]'))).toContainText('Return passed validation.');
 	await expect(page.getByRole('alert')).toHaveCount(0);
@@ -76,42 +109,49 @@ test('validates current edits without saving and links to the invalid field', as
 	expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);
 });
 
-test('prints current unsaved edits as a draft PDF', async ({ page }, testInfo) => {
-	await seedWorkspace(page);
-	await seedLegacyPrintArtwork(page);
-	await page.goto(formPath);
-	const before = await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
-	const year = page.getByRole('textbox', { name: 'Year', exact: true });
-	await year.fill('2025');
-	await page.getByLabel('Return actions').scrollIntoViewIfNeeded();
-	await page.screenshot({ path: testInfo.outputPath('editor-desktop-light.png'), animations: 'disabled' });
+for (const mobile of [false, true]) {
+	test(`prints unsaved edits and restores focus on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }, testInfo) => {
+		if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+		await seedWorkspace(page);
+		await seedLegacyPrintArtwork(page);
+		await page.goto(formPath);
+		const before = await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
+		const year = page.getByRole('textbox', { name: 'Year', exact: true });
+		await year.fill('2025');
+		const actions = page.getByLabel('Return actions', { exact: true });
+		const printTrigger = actions.getByRole('button', {
+			name: mobile ? 'More return actions' : 'Print PDF',
+			exact: true
+		});
+		await actions.scrollIntoViewIfNeeded();
+		const print = await printSavedReturn(page, '1601EQ', testInfo.outputPath('return-editor-draft.pdf'),
+			() => mobile ? selectMobileAction(page, 'Print PDF') : printTrigger.click());
+		await expect(print.locator('.legacy-year input')).toHaveValue('2025');
+		await expect(print.locator('.pdf-draft-watermark, .withholding-print-draft').first()).toHaveText('DRAFT');
+		await print.close();
 
-	const printButton = page.getByLabel('Return actions').getByRole('button', { name: 'Print PDF', exact: true });
-	const print = await printSavedReturn(page, '1601EQ', testInfo.outputPath('return-editor-draft.pdf'), () => printButton.click());
-	await expect(print.locator('.legacy-year input')).toHaveValue('2025');
-	await expect(print.locator('.pdf-draft-watermark, .withholding-print-draft').first()).toHaveText('DRAFT');
-	await print.close();
-
-	await page.getByRole('button', { name: 'Not now', exact: true }).click();
-	await expect(printButton).toBeFocused();
-	await expect(year).toHaveValue('2025');
-	await expect(page).toHaveURL(formPath);
-	expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);
-});
+		await page.getByRole('button', { name: 'Not now', exact: true }).click();
+		await expect(printTrigger).toBeFocused();
+		await expect(year).toHaveValue('2025');
+		await expect(page).toHaveURL(formPath);
+		expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);
+	});
+}
 
 test('asks before leaving a changed return and keeps edits when the user stays', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	await seedWorkspace(page);
 	await page.goto(formPath);
 	const year = page.getByRole('textbox', { name: 'Year', exact: true });
 	await year.fill('2025');
 
-	await page.getByRole('link', { name: '← Back to forms' }).click();
+	await page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Tax Returns', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
 	await expect(dialog).toBeVisible({ timeout: 2_000 });
 	await dialog.getByRole('button', { name: 'Keep editing' }).click();
 	await expect(year).toHaveValue('2025');
 
-	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await selectMobileAction(page, 'Cancel');
 	await dialog.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(formPath.split('/1601EQ')[0]);
 	await openSavedReturn(page, /^Edit BIR Form/);
@@ -134,9 +174,16 @@ test('protects an uploaded return in the list and through its direct link', asyn
 	// A previously saved editor URL must use the same access policy as the list.
 	await page.goto(formPath);
 	await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toBeDisabled();
-	const buttons = page.getByLabel('Return actions').getByRole('button');
+	const buttons = page.getByLabel('Return actions', { exact: true }).getByRole('button');
 	await expect(buttons).toHaveText(['Print PDF']);
 	await expect(buttons.first()).toBeEnabled();
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	const overflow = page.getByRole('button', { name: 'More return actions', exact: true });
+	await overflow.click();
+	const menu = page.getByRole('menu', { name: 'More return actions', exact: true });
+	await expect(menu.getByRole('menuitem')).toHaveText(['Print PDF']);
+	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
 });
 
 test('announces a successful draft save on the returns list', async ({ page }) => {

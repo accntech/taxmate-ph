@@ -46,6 +46,7 @@
             attributes: true,
             attributeFilter: ['data-theme', 'data-palette']
           });
+          window.matchMedia('screen and (width < 48rem)').addEventListener('change', syncSystemBars);
           window.addEventListener('load', syncSystemBars, { once: true });
         }
       })();

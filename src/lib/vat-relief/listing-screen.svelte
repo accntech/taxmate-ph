@@ -88,7 +88,7 @@
 </script>
 
 <div class={['vat-listing-screen', { 'listing-workspace': listingRoute }]}>
-  <div class="back">
+  <div class="back mobile-inline-back">
     <ButtonLink href={back} variant="ghost" size="sm"><span aria-hidden="true">←</span> {listingRoute ? 'Back to VAT listings' : 'Back to taxpayers'}</ButtonLink>
   </div>
 
@@ -111,7 +111,8 @@
       </Button>
     </header>
     <section class="listing-index" aria-label="Saved VAT listings">
-      <RecordTable rows={view.rows} {columns} label="VAT listings" stateKey={`vat-listings-${taxpayerId}`} emptyMessage="No saved listings" compactActions>
+      <RecordTable rows={view.rows} {columns} label="VAT listings" stateKey={`vat-listings-${taxpayerId}`} emptyMessage="No saved listings"
+        mobileSummary={{ primary: 'listing', status: 'status' }} compactActions>
         {#snippet toolbarActions()}
           <Button variant="secondary" size="sm" onclick={() => onaction('generate-quarter')}>
             <span class="action-icon"><Icon icon={Download} /></span>Generate
@@ -119,8 +120,12 @@
         {/snippet}
         {#snippet cell(row, key)}
           {#if key === 'listing'}
-            <strong>{row.listingType}</strong>
-            <small class="font-mono">{displayMonth(String(row.period))}</small>
+            {#snippet listingLabel()}
+              <strong>{row.listingType}</strong>
+              <small class="font-mono">{displayMonth(String(row.period))}</small>
+            {/snippet}
+            <span class="desktop-listing-label">{@render listingLabel()}</span>
+            <a class="mobile-listing-link" href={String(row.href)}>{@render listingLabel()}</a>
           {:else if key === 'status'}
             <Badge size="sm" tone={row.status === 'Archived' ? 'neutral' : 'info'}>{row.status}</Badge>
           {:else if key === 'vat'}
@@ -227,6 +232,12 @@
               {@render restoreListing()}
             {:else}
               {@render addEntry()}
+              {#if detail.rows.length}
+                <Button class="mobile-export-dat" variant="secondary" disabled={detail.saving}
+                  onclick={() => onaction('export-dat')}>
+                  <span class="action-icon"><Icon icon={Download} /></span>Export DAT
+                </Button>
+              {/if}
             {/if}
           </div>
         {/if}
@@ -261,6 +272,7 @@
               identifierKeys={hasCounterpartyTin ? ['tin', 'entryDetail'] : []}
               actions={detail.archived ? undefined : rowActions}
               compactActions
+              mobileSummary={{ primary: 'counterparty', secondary: 'entryDetail', status: 'netAmount' }}
               toolbarActions={entryTools}
             >
               {#snippet cell(row, column)}
@@ -414,6 +426,23 @@
     .listing-totals div { display: grid; gap: .125rem; padding-block: 0; }
     .listing-totals div + div { border-block-start: 0; border-inline-start: 1px solid var(--border-soft); padding-inline-start: 1rem; }
     .listing-totals dd { font-size: .9375rem; }
+  }
+
+  .mobile-listing-link, .listing-commit :global(.mobile-export-dat) { display: none; }
+
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .vat-listing-screen {
+      .index-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+      .listing-commit > :global(button) { flex: 1 1 8rem; }
+      .listing-commit :global(.mobile-export-dat) { display: inline-flex; }
+      .desktop-listing-label { display: none; }
+      .mobile-listing-link { display: block; color: var(--accent); }
+      .mobile-listing-link:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+      }
+    }
   }
 
   @media (max-width: 480px) {

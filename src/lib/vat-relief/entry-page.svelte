@@ -356,6 +356,23 @@
     border-top: 1px solid var(--border-soft);
     background: var(--bg-elev);
   }
+  @media (width < 48rem) {
+    :global(html:not([data-tauri-platform])) .vat-entry-page {
+      .back { display: none; }
+      .party-heading { display: grid; justify-items: start; }
+      .field-grid { grid-template-columns: minmax(0, 1fr); }
+      .field-grid > .entry-field { grid-column: 1 / -1; }
+      .editor-fields :global(input), .editor-fields :global(button) {
+        scroll-margin-block-start: var(--app-shell-top, 4rem);
+        scroll-margin-block-end: 5rem;
+      }
+      footer {
+        bottom: var(--mobile-nav-height, 0px);
+        padding-block-end: max(.75rem, env(safe-area-inset-bottom));
+      }
+    }
+  }
+
   @container (min-width: 32rem) {
     header, fieldset, footer, .error, .party-heading, .party-section .field-grid { padding-inline: 1.25rem; }
     .field-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

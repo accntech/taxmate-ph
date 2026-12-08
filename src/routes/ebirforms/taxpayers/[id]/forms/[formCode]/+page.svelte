@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './return.styles';
-	import { onMount, setContext } from 'svelte';
+	import { onMount, setContext, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { page } from '$app/state';
@@ -15,14 +15,20 @@
 	import type WithholdingEditor from '$lib/forms/withholding/withholding-editor.svelte';
 	import { selectReturnEditor } from '$lib/forms/return-editor-selection';
 	import FormSkeleton from '$lib/forms/shared/editor/form-skeleton.svelte';
-	import { returnHrefWithoutPage, returnReadOnlyContext } from '$lib/forms/shared/editor/return-page-navigation';
+	import {
+		mobileReturnPaginationContext,
+		returnHrefWithoutPage,
+		returnReadOnlyContext,
+		type RegisterMobileReturnPagination
+	} from '$lib/forms/shared/editor/return-page-navigation';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
 	import ReturnTaxpayerInformation from '$lib/forms/shared/editor/return-taxpayer-information.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
 	import { june1701AuditorTinId } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { Badge, Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
+	import { Badge, Button, ButtonLink, Dialog, Menu, Page } from '$lib/components/ui';
+	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import { toast, Toaster } from '$lib/components/ui/toaster';
@@ -52,6 +58,13 @@
 			? 'Restore this return from the Tax Returns list before making changes.'
 			: 'Reopen as draft from the Tax Returns list before making changes.');
 	setContext(returnReadOnlyContext, () => readOnly);
+	let mobilePagination = $state<Snippet<[busy: boolean]>>();
+	setContext<RegisterMobileReturnPagination>(mobileReturnPaginationContext, (pagination) => {
+		mobilePagination = pagination;
+		return () => {
+			if (mobilePagination === pagination) mobilePagination = undefined;
+		};
+	});
 	const busy = $derived(saving || workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting || isPrinting);
 	let loadVersion = 0;
 	let requestedHref: string | undefined;
@@ -152,10 +165,10 @@
 		workspace.statusMessage = passed ? 'Return passed validation.' : 'Correct the highlighted fields and validate again.';
 		if (passed) toast.success(workspace.statusMessage);
 	}
-	async function print(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+	async function print(trigger?: HTMLElement) {
 		const definition = workspace.selectedForm;
 		if (busy || !definition) return;
-		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, event.currentTarget);
+		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, trigger);
 	}
 	async function save() {
 		if (busy || readOnly) return;
@@ -183,8 +196,8 @@
 	<title>{params.formCode} | eBIRForms</title>
 </svelte:head>
 
-<Page size="xl">
-	<ButtonLink href={`/ebirforms/taxpayers/${params.id}/forms`} variant="ghost" size="sm" class={stylex.attrs(styles.backLink).class}>
+<Page size="xl" class="return-editor-page">
+	<ButtonLink href={`/ebirforms/taxpayers/${params.id}/forms`} variant="ghost" size="sm" class={['return-editor-back', stylex.attrs(styles.backLink).class].join(' ')}>
 		← Back to forms
 	</ButtonLink>
 	{#if !ready}
@@ -262,9 +275,36 @@
 				{/if}
 				<footer class="eq-action-bar" aria-label="Return actions">
 					<div class="eq-actions">
+						{@render mobilePagination?.(busy)}
 						{#if !readOnly}
 							<Button class="save-draft-action" data-taxmate-agent="Save draft" data-taxmate-agent-sdk="" disabled={busy} onclick={save}>{saving ? 'Saving…' : 'Save draft'}</Button>
 						{/if}
+						<Menu label="More return actions" align="right" disabled={busy} rootClass="mobile-return-menu"
+							triggerClass="mobile-return-menu-trigger" panelClass="mobile-return-menu-panel">
+							{#snippet trigger()}
+								<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.more} /></span>
+							{/snippet}
+							{#snippet content({ close })}
+								<div class="return-action-items">
+									{#if !readOnly}
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); validate(); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.checkCircle} /></span>
+											Validate
+										</MenuItem>
+									{/if}
+									<MenuItem variant="ghost" size="compact" onSelect={() => { close(); void print(); }}>
+										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
+										Print PDF
+									</MenuItem>
+									{#if !readOnly}
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); cancel(); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>
+											Cancel
+										</MenuItem>
+									{/if}
+								</div>
+							{/snippet}
+						</Menu>
 						<div class={['secondary-actions', { 'editable-actions': !readOnly }]}>
 							{#if !readOnly}
 								<Button variant="secondary" disabled={busy} onclick={validate}>
@@ -272,7 +312,7 @@
 									Validate
 								</Button>
 							{/if}
-							<Button variant="secondary" disabled={busy} onclick={print}>
+							<Button variant="secondary" disabled={busy} onclick={event => void print(event.currentTarget)}>
 								<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 								Print PDF
 							</Button>
@@ -321,6 +361,8 @@
 		gap: .5rem;
 	}
 	.paper-workspace .eq-status { justify-content: flex-start; }
+	.paper-workspace .eq-actions > :global(.mobile-return-menu) { display: none; }
+	.return-action-items { display: grid; gap: .125rem; }
 	.secondary-actions { display: contents; }
 	.editable-actions {
 		display: flex;
@@ -351,6 +393,53 @@
 			display: grid;
 			flex: 1 0 100%;
 			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media screen and (width < 48rem) {
+		:global(html:not([data-tauri-platform]) .return-editor-back) { display: none; }
+		:global(html:not([data-tauri-platform])) .paper-status {
+			padding: .5rem .75rem;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .eq-action-bar {
+			padding-inline: .75rem;
+			padding-block-end: calc(.5rem + env(safe-area-inset-bottom));
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .secondary-actions {
+			display: none;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .eq-actions > :global(.mobile-return-menu) {
+			display: inline-flex;
+			margin-inline-start: auto;
+		}
+		:global(html:not([data-tauri-platform]) .mobile-return-menu-panel) {
+			width: 10.5rem;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .return-action-items :global([role='menuitem']) {
+			justify-content: flex-start;
+			min-height: 2.4rem;
+			gap: .5rem;
+			padding-inline: .625rem;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace :global(.mobile-return-menu-trigger) {
+			min-width: 2.25rem;
+			min-height: 2.25rem;
+			padding: .375rem;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .eq-actions > :global(.save-draft-action) {
+			flex-basis: auto;
+			min-height: 2.25rem;
+			padding-inline: .625rem;
+		}
+		:global(html:not([data-tauri-platform])) .eq-actions:has(> :global(.mobile-return-pagination)) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto auto;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace :global(.mobile-return-pagination .page-picker button) {
+			padding-inline: .25rem;
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace :global(.mobile-return-pagination :is(.step-button, .disabled-step)) {
+			min-width: 1.625rem;
+			padding-inline: .25rem;
 		}
 	}
 	@container return-workspace (min-width: 54rem) {

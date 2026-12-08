@@ -280,7 +280,7 @@
 
 <svelte:head><title>Tax Returns | eBIRForms</title></svelte:head>
 <Page size="full">
-	<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={stylex.attrs(styles.backLink).class}>← Back to taxpayers</ButtonLink>
+	<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 	{#if !ready}
 		<p role="status" class={stylex.attrs(styles.loading).class}>Loading taxpayer…</p>
 	{:else if workspace.profileLoadState === 'error'}
@@ -289,7 +289,7 @@
 	{:else if !profile}
 		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Taxpayer not found</h1><p class={stylex.attrs(styles.notFoundDescription).class}>Return to the taxpayers list and select a saved profile.</p></div>
 	{:else}
-		<header class={stylex.attrs(styles.header).class}>
+		<header class={["returns-header", stylex.attrs(styles.header).class]}>
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
 			<Button data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
 		</header>
@@ -323,10 +323,17 @@
 		{/if}
 		{#if !storageReady}<p role="alert" class={stylex.attrs(styles.error).class}>{workspace.statusMessage}</p>{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
+			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
 			initialFilters={{ status: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission'] }}
 			emptyMessage="No returns created yet. Choose Create return to get started.">
 			{#snippet cell(row, key)}
-				{#if key === 'form'}<span class={stylex.attrs(styles.formCode).class}>BIR Form {row.form}</span>
+				{#if key === 'form'}
+					<span class={stylex.attrs(styles.formCode).class}>BIR Form {row.form}</span>
+					<a
+						class="mobile-return-link"
+						href={route(row.id, String(row.form))}
+						aria-label={`${row.access === 'editable' ? 'Edit' : 'View'} BIR Form ${row.form}, ${row.period}`}
+					></a>
 				{:else if key === 'status'}
 					<Badge size="sm" tone={row.status === 'Submitted' ? 'success' : row.status === 'Final' ? 'info' : row.status === 'For resubmission' ? 'warn' : 'neutral'}>
 						{row.status}{row.access === 'uploaded' && row.status !== 'Submitted' && typeof row.submittedAt === 'number' ? ' · prior upload' : ''}
@@ -408,4 +415,29 @@
 	:global(.form-action) { width: 100%; min-height: 2rem; justify-content: flex-start; gap: .5rem; padding: .375rem .625rem; font-size: 12.5px; }
 	:global(.form-action[data-button-variant="ghost"]) { font-weight: 400; }
 	.action-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
+	.mobile-return-link {
+		display: none;
+	}
+
+	@media (width < 48rem) {
+		:global(html:not([data-tauri-platform]) .return-list-back) {
+			display: none;
+		}
+
+		:global(html:not([data-tauri-platform])) .returns-header {
+			display: grid;
+			gap: 0.75rem;
+		}
+
+		:global(html:not([data-tauri-platform]) .record-summary) .mobile-return-link {
+			display: block;
+			position: absolute;
+			inset: 0;
+		}
+
+		.mobile-return-link:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: -2px;
+		}
+	}
 </style>

@@ -217,3 +217,62 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 .skip-link:focus {
 	top: calc(var(--app-shell-top) + 0.75rem);
 }
+
+@media screen and (width < 48rem) {
+	html:not([data-tauri-platform]) {
+		--app-shell-top: calc(3.125rem + env(safe-area-inset-top));
+		--workspace-background: none;
+		--workspace-background-top: var(--bg);
+		--workspace-background-bottom: var(--bg);
+		--mobile-tabs-height: calc(4.625rem + env(safe-area-inset-bottom));
+		scroll-padding-top: var(--app-shell-top);
+	}
+
+	html[data-android-system-bars]:not([data-tauri-platform]) {
+		--workspace-background-top: var(--bg-elev);
+		--workspace-background-bottom: var(--bg-elev);
+	}
+
+	html:not([data-tauri-platform]):has(.app-shell[data-mobile-tabs]) {
+		scroll-padding-bottom: var(--mobile-tabs-height);
+	}
+
+	html:not([data-tauri-platform]) .window-titlebar {
+		visibility: hidden;
+	}
+
+	html:not([data-tauri-platform]) .app-shell .sidebar {
+		visibility: hidden;
+	}
+
+	html:not([data-tauri-platform]) .app-shell {
+		--mobile-nav-height: 0px;
+		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+	}
+
+	html:not([data-tauri-platform]) .app-shell[data-mobile-tabs] {
+		--mobile-nav-height: var(--mobile-tabs-height);
+	}
+
+	html:not([data-tauri-platform]) .app-main {
+		padding-bottom: var(--mobile-nav-height);
+	}
+
+	html:not([data-tauri-platform]) .app-shell:not([data-mobile-tabs]) .app-main {
+		padding-block-start: .5rem;
+	}
+
+	html:not([data-tauri-platform]) .app-shell:not([data-mobile-tabs]) .app-main > section {
+		/* Use the app's gutter as the only page inset for focused editors. */
+		padding-inline: 0;
+		row-gap: .5rem;
+	}
+
+	html:not([data-tauri-platform]) .app-main .mobile-inline-back {
+		display: none;
+	}
+
+	html:not([data-tauri-platform]) .app-shell::after {
+		display: none;
+	}
+}

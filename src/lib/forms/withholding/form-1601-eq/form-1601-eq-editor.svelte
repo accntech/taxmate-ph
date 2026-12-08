@@ -174,6 +174,16 @@
 		.paper-period-field:first-child { border-right: 1px solid var(--border); }
 		.paper-period-field:nth-child(n + 3) { grid-column: 1 / -1; }
 	}
+	@media screen and (width < 48rem) {
+		@container paper-form (19rem <= width < 20rem) {
+			:global(html:not([data-tauri-platform])) .paper-period {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			:global(html:not([data-tauri-platform])) .paper-period-field:first-child {
+				border-right: 0;
+			}
+		}
+	}
 	@container paper-form (min-width: 52rem) {
 		.paper-period { grid-template-columns: .8fr 1.35fr 1.4fr 1.5fr .85fr; }
 		.paper-period-field { border-right: 1px solid var(--border); }

@@ -16,9 +16,12 @@ for (const [route, label] of recordPages) {
 		await page.goto(route);
 
 		const panel = page.getByRole('region', { name: label, exact: true });
+		await panel.getByRole('button', { name: 'Show table view' }).click({ timeout: 15_000 });
 		const table = panel.getByRole('table');
 		await expect(table).toBeVisible({ timeout: 15_000 });
-		const wrapped = await table.getByRole('columnheader').evaluateAll(headers =>
+		const headers = table.getByRole('columnheader');
+		await expect(headers.first()).toBeVisible();
+		const wrapped = await headers.evaluateAll(headers =>
 			headers.flatMap(header => {
 				const label = [...(header.querySelector('button') ?? header).childNodes]
 					.find(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());

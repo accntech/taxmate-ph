@@ -183,8 +183,10 @@ for (const width of [390, 1440]) {
 		await page.getByLabel('Address line 1', { exact: true }).fill('LIBRARY ADDRESS');
 		await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('dialog')).not.toBeVisible();
-		if (width < 768) await page.getByRole('button', { name: 'Toggle sidebar', exact: true }).click();
-		await page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/alphalist"]').click();
+		const alphalist = width < 768
+			? page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Alphalist', exact: true })
+			: page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/alphalist"]');
+		await alphalist.click();
 		await expect(page.getByRole('heading', { name: 'Your filing workspace' })).toBeVisible();
 		await page.getByRole('button', { name: 'New filing', exact: true }).click();
 		await expect(page.getByRole('dialog').getByRole('combobox', { name: /^Withholding agent/ })).toHaveValue(profile.id);

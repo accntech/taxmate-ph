@@ -41,7 +41,7 @@ for (const code of ['0619E', '0619F']) {
   for (const width of [1280, 1440, 390, 320]) {
    await page.setViewportSize({ width, height: 900 });
    await page.evaluate(() => document.fonts.ready);
-   if (width === 390) await page.getByRole('button', { name: 'Toggle sidebar', exact: true }).click();
+   if (width < 768) await expect(page.getByRole('banner', { name: 'Mobile navigation' })).toBeVisible();
    const issues = await period.evaluate(element => {
     const segments = [...element.querySelectorAll<HTMLInputElement>('input[id$=":txtMonth"], input[id$=":txtYear"]')];
     const legends = [...element.querySelectorAll('legend')];

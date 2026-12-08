@@ -4,6 +4,8 @@
 	import { getFieldKitSteps, listSuiteApps } from '$lib/apps/app-shell';
 	import { Badge, ButtonLink, Page } from '$lib/components/ui';
 	import ArrowRight from '@solar-icons/svelte/category/arrows/Linear/ArrowRight.svelte';
+	import ChevronRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
+	import Library from '@solar-icons/svelte/category/notes/Linear/Notebook.svelte';
 	import CheckCircle from '@solar-icons/svelte/category/ui/Linear/CheckCircle.svelte';
 	import DocumentText from '@solar-icons/svelte/category/notes/Linear/DocumentText.svelte';
 	import BillList from '@solar-icons/svelte/category/money/Linear/BillList.svelte';
@@ -42,6 +44,7 @@
 		</header>
 
 		<section aria-label="Available workspaces" class="available-workspaces">
+			<h2 class="mobile-section-heading">Workspaces</h2>
 			{#each activeApps as app (app.id)}
 				<div class="active-workspace">
 					<div class="workspace-icon" aria-hidden="true">
@@ -50,19 +53,38 @@
 					<div class="workspace-copy">
 						<div class="workspace-title">
 							<h2>{app.name}</h2>
-							<Badge tone="success">
-								<CheckCircle size={14} color="currentColor" />
-								Available now
-							</Badge>
+							<span class="workspace-status">
+								<Badge tone="success">
+									<CheckCircle size={14} color="currentColor" />
+									Available now
+								</Badge>
+							</span>
 						</div>
 						<p>{app.description}</p>
 					</div>
 					<ButtonLink href={app.href} size="touch" class="workspace-action">
-						Open {app.name}
-						<ArrowRight size={18} color="currentColor" />
+						<span class="workspace-action-label">Open {app.name}</span>
+						<span class="workspace-action-arrow" aria-hidden="true">
+							<ArrowRight size={18} color="currentColor" />
+						</span>
+						<span class="workspace-action-chevron" aria-hidden="true">
+							<ChevronRight size={18} color="currentColor" />
+						</span>
 					</ButtonLink>
 				</div>
 			{/each}
+		</section>
+
+		<section class="shared-directory" aria-labelledby="directory-heading">
+			<h2 id="directory-heading">Shared directory</h2>
+			<a class="directory-link" href="/tin-library" aria-label="TIN Library">
+				<span class="workspace-icon" aria-hidden="true"><Library size={22} color="currentColor" /></span>
+				<span class="workspace-copy">
+					<span class="directory-title">TIN Library</span>
+					<span class="directory-summary">Taxpayer and counterparty TINs</span>
+				</span>
+				<ChevronRight size={18} color="currentColor" aria-hidden="true" />
+			</a>
 		</section>
 
 		{#if plannedApps.length}<section aria-labelledby="planned-heading" class="planned-workspaces">
@@ -125,6 +147,10 @@
 
 	.suite-heading p { margin-top: 0.5rem; color: var(--fg-muted); }
 	.available-workspaces { display: grid; gap: 1rem; }
+	.mobile-section-heading,
+	.workspace-action-chevron,
+	.shared-directory { display: none; }
+	.workspace-action-arrow { display: contents; }
 
 	.active-workspace {
 		display: flex;
@@ -205,6 +231,128 @@
 		.planned-copy { flex-basis: calc(100% - 2.25rem); }
 		.preview-action { margin-left: 2.125rem; }
 		.workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+	}
+
+	@media (width < 48rem) {
+		:global(html:not([data-tauri-platform])) .suite-home {
+			gap: 1.25rem;
+		}
+
+		:global(html:not([data-tauri-platform])) .available-workspaces {
+			gap: 0;
+		}
+
+		:global(html:not([data-tauri-platform])) .mobile-section-heading,
+		:global(html:not([data-tauri-platform])) .shared-directory {
+			display: block;
+		}
+
+		:global(html:not([data-tauri-platform])) .mobile-section-heading,
+		:global(html:not([data-tauri-platform])) .shared-directory h2 {
+			margin-bottom: 0.5rem;
+			font-size: 1rem;
+			font-weight: 650;
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace,
+		:global(html:not([data-tauri-platform])) .directory-link {
+			position: relative;
+			display: grid;
+			grid-template-columns: 2.375rem minmax(0, 1fr) 1.125rem;
+			align-items: center;
+			gap: 0.75rem;
+			min-height: 4.25rem;
+			padding: 0.625rem 0.75rem;
+			background: var(--bg-elev);
+			color: var(--fg);
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace {
+			border-radius: 0;
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace:first-of-type {
+			border-start-start-radius: var(--radius-panel);
+			border-start-end-radius: var(--radius-panel);
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace:last-of-type {
+			border-end-start-radius: var(--radius-panel);
+			border-end-end-radius: var(--radius-panel);
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace + .active-workspace {
+			border-block-start: 0;
+		}
+
+		:global(html:not([data-tauri-platform])) .directory-link {
+			border: 1px solid var(--border);
+			border-radius: var(--radius-panel);
+			text-decoration: none;
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-icon {
+			width: 2.375rem;
+			height: 2.375rem;
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-icon :global(svg) {
+			width: 1.375rem;
+			height: 1.375rem;
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-title h2,
+		:global(html:not([data-tauri-platform])) .directory-title {
+			font-size: 0.9375rem;
+			font-weight: 650;
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-copy p,
+		:global(html:not([data-tauri-platform])) .directory-summary {
+			display: block;
+			margin-top: 0.125rem;
+			font-size: 0.8125rem;
+			line-height: 1.4;
+			color: var(--fg-muted);
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-status,
+		:global(html:not([data-tauri-platform])) .workspace-action-arrow {
+			display: none;
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-action-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace :global(.workspace-action) {
+			position: absolute;
+			inset: 0;
+			justify-content: flex-end;
+			width: auto;
+			min-height: 0;
+			margin: 0;
+			padding-inline: 0.75rem;
+			border: 0;
+			border-radius: inherit;
+			background: transparent;
+			color: var(--fg-muted);
+		}
+
+		:global(html:not([data-tauri-platform])) .workspace-action-chevron {
+			display: flex;
+		}
+
+		:global(html:not([data-tauri-platform])) .active-workspace :global(.workspace-action:focus-visible),
+		:global(html:not([data-tauri-platform])) .directory-link:focus-visible {
+			outline: 2px solid var(--accent);
+			outline-offset: -2px;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

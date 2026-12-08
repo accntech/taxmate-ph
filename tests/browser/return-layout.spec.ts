@@ -1,6 +1,33 @@
 import { expect, test } from '@playwright/test';
 import { formPath, seedWorkspace, taxpayerId } from './fixtures';
 
+test('mobile return uses one page gutter and aligns the paper with the action bar', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	await page.goto(formPath);
+
+	const sheet = page.locator('.eq-form-controls .paper-sheet');
+	await expect(sheet).toBeVisible();
+	const bounds = await sheet.evaluate((element) => {
+		const workspace = element.closest('.paper-workspace')!;
+		const paper = element.getBoundingClientRect();
+		const status = workspace.querySelector('.paper-status')!.getBoundingClientRect();
+		const footer = workspace.querySelector('.eq-action-bar')!.getBoundingClientRect();
+		const header = document.querySelector('[aria-label="Mobile navigation"]')!.getBoundingClientRect();
+		return {
+			gutter: paper.left,
+			headerGap: workspace.getBoundingClientRect().top - header.bottom,
+			paperGap: paper.top - status.bottom,
+			footerOffset: Math.max(Math.abs(paper.left - footer.left), Math.abs(paper.right - footer.right))
+		};
+	});
+	expect(bounds.gutter).toBeLessThanOrEqual(16);
+	expect(bounds.gutter).toBeGreaterThanOrEqual(12);
+	expect(bounds.headerGap).toBeLessThanOrEqual(10);
+	expect(bounds.paperGap).toBe(0);
+	expect(bounds.footerOffset).toBe(0);
+});
+
 test('1601EQ draws a single rule at each edge of the empty withholding section', async ({ page }) => {
 	await seedWorkspace(page, 'dark', 'loaded', {}, []);
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1601EQ?new=true`);
@@ -40,7 +67,18 @@ for (const width of [1440, 1100, 960, 768, 560, 390, 320]) {
 		await expect(page.getByText('Loading saved form…', { exact: true })).toBeHidden();
 		const actions = page.locator('footer[aria-label="Return actions"]');
 		await expect(actions.getByRole('button', { name: 'Save draft', exact: true })).toBeVisible();
-		await expect(actions.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+		const cancel = actions.getByRole('button', { name: 'Cancel', exact: true });
+		if (width < 768) {
+			await expect(cancel).toBeHidden();
+			const overflow = actions.getByRole('button', { name: 'More return actions', exact: true });
+			await overflow.click();
+			const menu = actions.getByRole('menu', { name: 'More return actions', exact: true });
+			await expect(menu.getByRole('menuitem', { name: 'Cancel', exact: true })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		} else {
+			await expect(cancel).toBeVisible();
+		}
 		await expect(actions.getByRole('button', { name: 'Submit to BIR', exact: true })).toHaveCount(0);
 		const period = await page.getByRole('region', { name: 'Return period', exact: true }).boundingBox();
 		const summary = await page.getByRole('complementary', { name: 'Summary', exact: true }).boundingBox();
@@ -87,9 +125,10 @@ for (const width of [1440, 1100, 960, 768, 560, 390, 320]) {
 			await expect.poll(() => quarter.getByText('Second Quarter', { exact: true }).evaluate(label =>
 				label.scrollWidth - label.clientWidth
 			)).toBeLessThanOrEqual(1);
+			const compactHeight = await page.evaluate(() => 2.25 * parseFloat(getComputedStyle(document.documentElement).fontSize));
 			for (const button of await actions.getByRole('button').all()) {
 				const height = (await button.boundingBox())!.height;
-				expect(height).toBeGreaterThanOrEqual(36);
+				expect(height).toBeGreaterThanOrEqual(compactHeight - 0.5);
 				expect(height).toBeLessThanOrEqual(40);
 			}
 		}

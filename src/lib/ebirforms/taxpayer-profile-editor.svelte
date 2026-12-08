@@ -5,6 +5,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
+	import { useMobileBack } from '$lib/apps/mobile-back';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { Button, ButtonLink, Card, Combobox, DateInput, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '$lib/components/ui';
 	import { formatTinInput, individualTaxpayerTypeOptions, normalizeTinParts, parseTinInput, validateTaxpayerProfile } from '$lib/profiles/profile';
@@ -34,6 +35,12 @@
 	const appName = $derived(alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms');
 	const correctionReturnTo = $derived(!vatRelief && !alphalist && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
 	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : alphalist ? '/alphalist' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
+	useMobileBack(() => ({
+		href: exitHref,
+		label: correctionReturnTo ? 'Return' : fromTinLibrary ? 'TIN Library' : alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms',
+		disabled: isSavingProfile,
+		replaceState: !!correctionReturnTo
+	}));
 	let ready = $state(false);
 	let notFound = $state(false);
 	const categoryOptions = [
@@ -182,7 +189,7 @@
 </svelte:head>
 
 <Page size="md">
-	<ButtonLink href={isSavingProfile ? undefined : exitHref} aria-disabled={isSavingProfile || undefined} data-sveltekit-replacestate={correctionReturnTo ? 'true' : undefined} variant="ghost" size="sm" class={stylex.attrs(profileEditor.backLink).class}>
+	<ButtonLink href={isSavingProfile ? undefined : exitHref} aria-disabled={isSavingProfile || undefined} data-sveltekit-replacestate={correctionReturnTo ? 'true' : undefined} variant="ghost" size="sm" class={['mobile-inline-back', stylex.attrs(profileEditor.backLink).class].join(' ')}>
 		{correctionReturnTo ? 'Back to return' : fromTinLibrary ? 'Back to TIN Library' : 'Back to taxpayers'}
 	</ButtonLink>
 	{#if !ready}
@@ -233,7 +240,7 @@
 			<div class="editor-fields">
 				<fieldset>
 					<legend>Identity</legend>
-					<div class="field-grid">
+					<div class="field-grid identity-grid">
 						<div class="full-width">
 							<Input
 								label="Taxpayer name"
@@ -242,10 +249,14 @@
 								error={validationErrors.taxpayerName}
 								bind:value={workspace.profile.taxpayerName} />
 						</div>
-						<Input label="Registered name line 2"
-							bind:value={() => workspace.profile.taxpayerName2 ?? '', (value) => workspace.profile.taxpayerName2 = value} />
-						<Input label="Registered name line 3"
-							bind:value={() => workspace.profile.taxpayerName3 ?? '', (value) => workspace.profile.taxpayerName3 = value} />
+						<div class="identity-name-line">
+							<Input label="Registered name line 2"
+								bind:value={() => workspace.profile.taxpayerName2 ?? '', (value) => workspace.profile.taxpayerName2 = value} />
+						</div>
+						<div class="identity-name-line">
+							<Input label="Registered name line 3"
+								bind:value={() => workspace.profile.taxpayerName3 ?? '', (value) => workspace.profile.taxpayerName3 = value} />
+						</div>
 						<div class="full-width">
 							<TinInput
 								label="TIN and branch code"
@@ -258,20 +269,24 @@
 								onchange={updateTinParts}
 								class={stylex.attrs(profileEditor.tin).class} />
 						</div>
-						<Input
-							label="RDO code"
-							class="font-mono"
-							maxlength={3}
-							pattern={'[0-9A-Z]{3}'}
-							required
-							error={validationErrors.rdoCode}
-							bind:value={workspace.profile.rdoCode} />
-						<Select
-							label="Category"
-							required
-							error={validationErrors.category}
-							options={categoryOptions}
-							bind:value={workspace.profile.category} />
+						<div class="identity-short">
+							<Input
+								label="RDO code"
+								class="font-mono"
+								maxlength={3}
+								pattern={'[0-9A-Z]{3}'}
+								required
+								error={validationErrors.rdoCode}
+								bind:value={workspace.profile.rdoCode} />
+						</div>
+						<div class="identity-short">
+							<Select
+								label="Category"
+								required
+								error={validationErrors.category}
+								options={categoryOptions}
+								bind:value={workspace.profile.category} />
+						</div>
 					</div>
 				</fieldset>
 
@@ -618,6 +633,48 @@
 		}
 		.full-width {
 			grid-column: 1 / -1;
+		}
+	}
+	@media screen and (width < 48rem) {
+		:global(html:not([data-tauri-platform])) .profile-workspace {
+			--form-label-gap: .375rem;
+			--form-field-row-gap: .75rem;
+			--form-field-column-gap: .75rem;
+		}
+		:global(html:not([data-tauri-platform])) .editor-heading {
+			min-height: 0;
+			gap: .5rem;
+			padding: .75rem .875rem;
+		}
+		:global(html:not([data-tauri-platform])) .editor-heading h1 {
+			font-size: 1.375rem;
+		}
+		:global(html:not([data-tauri-platform])) fieldset {
+			padding: .875rem;
+		}
+		:global(html:not([data-tauri-platform])) legend {
+			margin-bottom: .625rem;
+		}
+		:global(html:not([data-tauri-platform])) .editor-footer {
+			flex-direction: column;
+			align-items: stretch;
+			gap: .375rem;
+			padding: .625rem .875rem calc(.625rem + env(safe-area-inset-bottom));
+		}
+		:global(html:not([data-tauri-platform])) .editor-actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		@container taxpayer-workspace (min-width: 17rem) {
+			:global(html:not([data-tauri-platform])) .identity-grid {
+				grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			}
+			:global(html:not([data-tauri-platform])) .identity-grid > :is(.full-width, .identity-name-line) {
+				grid-column: 1 / -1;
+			}
+			:global(html:not([data-tauri-platform])) .identity-short :global([data-slot='form-item']) {
+				grid-template-columns: minmax(0, 1fr);
+			}
 		}
 	}
 	@container taxpayer-workspace (min-width: 36rem) {

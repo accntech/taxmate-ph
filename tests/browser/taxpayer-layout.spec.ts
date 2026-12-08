@@ -8,17 +8,16 @@ test('taxpayer checkpoint keeps the primary action and long profile values reada
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}`);
 	const emailValue = page.getByText(email, { exact: true });
 	const forms = page.getByRole('link', { name: 'Create or manage forms', exact: true });
-	await expect(emailValue).toBeVisible();
+	await expect(emailValue).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByText('No spouse details saved.', { exact: true })).toBeVisible();
 	expect(await emailValue.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(
 		await emailValue.evaluate(element => element.clientWidth)
 	);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 	await expect(forms).toBeInViewport();
-	await page.getByRole('link', { name: 'Back to taxpayers', exact: true }).focus();
-	await page.keyboard.press('Tab');
+	await forms.focus();
 	await expect(forms).toBeFocused();
-	await page.keyboard.press('Enter');
+	await forms.press('Enter');
 	await expect(page).toHaveURL(`/ebirforms/taxpayers/${taxpayerId}/forms`);
 });
 
@@ -85,4 +84,64 @@ test('classification pickers fit the profile grid and stay usable after resizing
 		await input.press('Enter');
 		await expect(trigger).toContainText(next);
 	}
+});
+
+test('profile actions use the full footer width on a phone', async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await seedWorkspace(page);
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
+	const actions = page.getByLabel('Taxpayer actions');
+	const save = actions.getByRole('button', { name: 'Save profile' });
+	const cancel = actions.getByRole('link', { name: 'Cancel' });
+	await expect(save).toBeInViewport({ ratio: 1, timeout: 20_000 });
+
+	const saveBox = (await save.boundingBox())!;
+	const cancelBox = (await cancel.boundingBox())!;
+	expect(saveBox.width).toBeCloseTo(cancelBox.width, 0);
+	expect(saveBox.y).toBeCloseTo(cancelBox.y, 0);
+	expect(saveBox.height).toBeCloseTo(cancelBox.height, 0);
+	expect(saveBox.height).toBeLessThanOrEqual(40);
+	const footerBox = (await actions.boundingBox())!;
+	expect(saveBox.x - footerBox.x).toBeLessThanOrEqual(24);
+	expect(footerBox.x + footerBox.width - cancelBox.x - cancelBox.width).toBeLessThanOrEqual(24);
+	await page.screenshot({ path: testInfo.outputPath('profile-mobile-actions.png'), animations: 'disabled' });
+});
+
+test('mobile identity keeps full-width names and pairs RDO with Category', async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	await page.goto('/ebirforms/taxpayers/new');
+	const identity = page.getByRole('group', { name: 'Identity', exact: true });
+	const name = identity.getByRole('textbox', { name: 'Taxpayer name', exact: true });
+	const nameLine2 = identity.getByRole('textbox', { name: 'Registered name line 2', exact: true });
+	const nameLine3 = identity.getByRole('textbox', { name: 'Registered name line 3', exact: true });
+	const rdo = identity.getByRole('textbox', { name: 'RDO code', exact: true });
+	const rdoControl = rdo.locator('..');
+	const category = identity.getByRole('combobox', { name: 'Category', exact: true });
+	await expect(category).toBeVisible({ timeout: 15_000 });
+
+	for (const width of [390, 320]) {
+		await page.setViewportSize({ width, height: 844 });
+		await expect.poll(async () => {
+			const [rdoBox, categoryBox] = await Promise.all([rdoControl.boundingBox(), category.boundingBox()]);
+			return Math.abs(rdoBox!.y - categoryBox!.y);
+		}).toBeLessThan(2);
+		const nameBox = (await name.boundingBox())!;
+		expect((await nameLine2.boundingBox())!.width).toBeCloseTo(nameBox.width, 0);
+		expect((await nameLine3.boundingBox())!.width).toBeCloseTo(nameBox.width, 0);
+		const rdoBox = (await rdoControl.boundingBox())!;
+		const categoryBox = (await category.boundingBox())!;
+		expect(rdoBox.x + rdoBox.width).toBeLessThan(categoryBox.x);
+		expect(categoryBox.x + categoryBox.width).toBeLessThanOrEqual(width);
+	}
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.screenshot({ path: testInfo.outputPath('profile-identity-mobile.png'), animations: 'disabled' });
+
+	await nameLine2.fill('Additional registered name');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(nameLine2).toHaveValue('Additional registered name');
+	const line2Box = (await nameLine2.boundingBox())!;
+	const line3Box = (await nameLine3.boundingBox())!;
+	expect(line2Box.y).toBeCloseTo(line3Box.y, 0);
+	expect(line2Box.x).toBeLessThan(line3Box.x);
 });

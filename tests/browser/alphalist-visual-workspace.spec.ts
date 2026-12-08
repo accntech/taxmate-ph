@@ -98,6 +98,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   const table = page.getByRole("region", { name: "Filings table" });
   await expect(table).toBeVisible({ timeout: 15000 });
   await expect(groups).toHaveCount(0);
+  await page.getByRole("button", { name: "Show table view", exact: true }).click();
   const groupHeading = table.getByRole("columnheader", { name: "Group", exact: true });
   await expect(groupHeading).toBeVisible();
   const mapFiling = page.getByRole("link", { name: /^1600VT/ });
@@ -165,7 +166,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   const statusFilter = page.getByRole("menuitem", { name: "Status", exact: true });
   await expect(statusFilter).toBeVisible();
   await statusFilter.click();
-  await expect(filterOptions).toHaveText(["Original", "Amended"]);
+  await expect(filterOptions).toHaveText(["Original", "Amended", "Archived"]);
   await page.getByRole("menuitemcheckbox", { name: "Amended", exact: true }).click();
   await applyFilter.click();
   await expect(table.getByRole("link", { name: /^1604C ·/ })).toBeVisible();
@@ -246,9 +247,12 @@ test("narrow agent list fits the registration identity and a horizontal pager", 
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/alphalist");
   const table = page.getByRole("region", { name: "Taxpayers table" });
+  const toggleTable = page.getByRole("button", { name: "Show table view", exact: true });
+  await toggleTable.click();
   for (const name of ["Taxpayer", "TIN / branch", "RDO", "Category", "Email", "Status"]) {
     await expect(table.getByRole("columnheader", { name, exact: true })).toBeAttached();
   }
+  await page.getByRole("button", { name: "Show list view", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add filter" })).toBeVisible();
   const identifier = table.getByText(/999[-–]001[-–]111[-–]0012/);
   await expect(identifier).toBeVisible();
@@ -292,4 +296,26 @@ test("narrow empty ledger recovery fits the viewport", async ({ page }) => {
   const message = page.getByText("Add a recipient record or import records from the Record files menu.");
   await expect(message).toBeVisible();
   expect((await message.boundingBox())!.x + (await message.boundingBox())!.width).toBeLessThanOrEqual(390);
+});
+
+test("phones can switch between withholding agents and all filings", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto("/alphalist");
+  await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible({ timeout: 15_000 });
+  const navigation = page.getByRole("navigation", { name: "Alphalist views" });
+  await expect(navigation.getByRole("link", { name: "Taxpayers", exact: true })).toHaveAttribute("aria-current", "page", { timeout: 3000 });
+  await navigation.getByRole("link", { name: "All filings", exact: true }).click();
+  await expect(page).toHaveURL("/alphalist/filings");
+  await expect(navigation.getByRole("link", { name: "All filings", exact: true })).toHaveAttribute("aria-current", "page");
+  const filingList = page.getByRole("region", { name: "Filings table" });
+  await expect(filingList.getByText("Q1 · Mar 2026", { exact: true }).filter({ visible: true })).toHaveCount(2, { timeout: 3000 });
+  const newFiling = page.getByRole("link", { name: "New filing", exact: true });
+  await page.screenshot({ path: info.outputPath("alphalist-mobile-filings.png"), animations: "disabled" });
+  await newFiling.click();
+  const editor = page.getByRole("form", { name: "Create a filing" });
+  const create = editor.getByRole("button", { name: "Create filing", exact: true });
+  await expect(create).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("alphalist-mobile-editor.png"), animations: "disabled" });
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(newFiling).toBeFocused();
 });

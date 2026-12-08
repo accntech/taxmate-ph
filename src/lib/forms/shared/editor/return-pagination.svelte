@@ -1,6 +1,11 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { returnPageUrl, returnReadOnlyContext } from './return-page-navigation';
+	import { getContext, onMount } from 'svelte';
+	import {
+		mobileReturnPaginationContext,
+		returnPageUrl,
+		returnReadOnlyContext,
+		type RegisterMobileReturnPagination
+	} from './return-page-navigation';
 	import { ButtonLink, Pagination } from '$lib/components/ui';
 	import ReturnPageCommand from './return-page-command.svelte';
 
@@ -11,6 +16,8 @@
 	} = $props();
 
 	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
+	const registerMobilePagination = getContext<RegisterMobileReturnPagination | undefined>(mobileReturnPaginationContext);
+	onMount(() => registerMobilePagination?.(mobilePagination));
 	const page = $derived(Math.max(1, pages.findIndex((item) => item.id === current) + 1));
 </script>
 
@@ -21,13 +28,27 @@
 		{#if page < pages.length}<ButtonLink href={returnPageUrl(pages[page].id).href} variant="secondary" size="sm">Next page</ButtonLink>{/if}
 	</nav>
 {:else if pages.length > 1}
+	{@render pagination(registerMobilePagination ? 'return-pagination return-pagination-inline' : 'return-pagination')}
+{:else}
+	<p class="single-page-status">Page 1 of 1</p>
+{/if}
+
+{#snippet mobilePagination(busy: boolean)}
+	{#if pages.length > 1 && !isReadOnly?.()}
+		<fieldset disabled={busy} class="mobile-return-pagination" aria-label="Return page controls">
+			{@render pagination('return-pagination')}
+		</fieldset>
+	{/if}
+{/snippet}
+
+{#snippet pagination(className: string)}
 	<Pagination
 		{page}
 		pageSize={1}
 		total={pages.length}
 		summary={false}
 		label="Return pages"
-		class="return-pagination"
+		class={className}
 		pageTitle={(index) => pages[index - 1].title}
 		onchange={(index) => void onchange(pages[index - 1].id)}
 	>
@@ -35,11 +56,50 @@
 			<ReturnPageCommand {pages} {current} {onchange} />
 		{/snippet}
 	</Pagination>
-{:else}
-	<p class="single-page-status">Page 1 of 1</p>
-{/if}
+{/snippet}
 
 <style>
+	.mobile-return-pagination { display: none; }
+	@media (width < 48rem) {
+		:global(html:not([data-tauri-platform]) .taxmate-pagination.return-pagination-inline) {
+			display: none;
+		}
+		:global(html:not([data-tauri-platform])) .mobile-return-pagination {
+			display: block;
+			flex: 1 1 auto;
+			min-width: 0;
+			margin: 0;
+			padding: 0;
+			border: 0;
+		}
+		.mobile-return-pagination :global(.taxmate-pagination) {
+			align-items: flex-start;
+			padding: 0;
+		}
+		.mobile-return-pagination :global(nav) {
+			gap: .125rem;
+			max-width: 100%;
+			padding: .125rem;
+			border: 1px solid var(--border-soft);
+			border-radius: var(--radius-field);
+		}
+		:global(html:not([data-tauri-platform])) .mobile-return-pagination :global(nav :is(.step-button, .disabled-step, .page-picker button)) {
+			min-height: 1.875rem;
+		}
+		.mobile-return-pagination :global(nav :is(.step-button, .disabled-step, .page-picker button):not(:focus-visible)) {
+			border-color: transparent;
+			background: transparent;
+		}
+		.mobile-return-pagination :global(nav :is(.step-button, .page-picker button):hover) {
+			background: var(--bg-hover);
+		}
+		.mobile-return-pagination :global(.page-picker button) {
+			padding-inline: .5rem;
+			white-space: nowrap;
+		}
+		.mobile-return-pagination :global(.page-picker [data-icon]) { display: none; }
+	}
+
 	:global(.taxmate-pagination.return-pagination) {
 		border-block-start: 0;
 		scroll-margin-block-end: 5rem;
