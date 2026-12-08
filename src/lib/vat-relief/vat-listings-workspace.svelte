@@ -169,14 +169,15 @@
 
 	afterNavigate(({ from, to }) => {
 		entryNavigationPending = false;
-		const previousMode = from?.url.searchParams.get('entry');
-		if (listing && from && to && listingUrl(from.url).href === to.url.href) {
+		const previousUrl = from?.url;
+		if (listing && previousUrl && to?.url && listingUrl(previousUrl).href === to.url.href) {
+			const previousMode = previousUrl.searchParams.get('entry');
 			if (previousMode === 'add') {
 				const entryId = addedEntryId;
 				addedEntryId = undefined;
 				void focus('#vat-add-entry', entryId, '.vat-listing-screen h1');
 			} else if (previousMode === 'edit') {
-				const entryId = from.url.searchParams.get('row');
+				const entryId = previousUrl.searchParams.get('row');
 				if (entryId) void focus(`[data-vat-entry-actions="${CSS.escape(entryId)}"] .vat-row-menu-trigger`, entryId, '.vat-listing-screen h1');
 				else void focus('.vat-listing-screen h1');
 			}

@@ -1755,3 +1755,55 @@ for (const entry of [
 		}
 	});
 }
+
+test('phone VAT listings offer a direct listing link and keep entry actions in view', async ({ page }, info) => {
+	const errors: Error[] = [];
+	page.on('pageerror', error => errors.push(error));
+	await page.setViewportSize({ width: 390, height: 720 });
+	await page.addInitScript(({ profile, salesKey }) => {
+		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([profile]));
+		localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify({
+			version: 1,
+			owners: [{ id: profile.id, tin: '001234563', branch: profile.branchCode, registered: profile.taxpayerName, rdo: '040', address1: profile.address, start: '1' }],
+			months: { [salesKey]: { archived: false, rows: [{ id: crypto.randomUUID(), registered: 'MOBILE CUSTOMER', taxable: '100.00', vat: '12.00' }] } }
+		}));
+	}, { profile, salesKey });
+	await page.goto(listingsPath);
+	const listings = page.getByRole('region', { name: 'VAT listings table' });
+	await expect(listings).toBeVisible({ timeout: 15_000 });
+	await listings.getByRole('link', { name: /Sales.*March 2025/ }).click({ timeout: 3000 });
+	await expect(page).toHaveURL(salesPath);
+	const add = page.getByRole('button', { name: 'Add sale', exact: true });
+	const listingActions = page.getByRole('group', { name: 'Listing actions' });
+	await expect(listingActions.getByRole('button', { name: 'Export DAT', exact: true })).toBeVisible();
+	await page.screenshot({ path: info.outputPath('vat-mobile-listing.png'), animations: 'disabled' });
+	await add.click();
+	const editor = page.getByRole('form', { name: 'Add sale', exact: true });
+	const submit = editor.getByRole('button', { name: 'Add entry', exact: true });
+	await expect(submit).toBeInViewport();
+	const headerBack = page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Sales · March 2025', exact: true });
+	const inlineBack = page.getByRole('button', { name: 'Back to listing', exact: true });
+	await expect(headerBack).toBeVisible();
+	await expect(inlineBack).toBeHidden({ timeout: 3000 });
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await expect(inlineBack).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 720 });
+	await headerBack.click();
+	await expect(page).toHaveURL(salesPath);
+	await add.click();
+	await expect(submit).toBeInViewport();
+	await page.screenshot({ path: info.outputPath('vat-mobile-entry.png'), animations: 'disabled' });
+	await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL(salesPath);
+	await expect(add).toBeFocused();
+
+	const row = page.getByRole('row', { name: /MOBILE CUSTOMER/ });
+	await selectEntryAction(page, 'Edit entry', row);
+	const edit = page.getByRole('form', { name: 'Edit sale', exact: true });
+	await edit.getByLabel('Registered name', { exact: true }).fill('UNSAVED CUSTOMER');
+	await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL(salesPath);
+	await expect(entryMenuTrigger(row)).toBeFocused();
+	expect((await savedSales(page)).rows[0].registered).toBe('MOBILE CUSTOMER');
+	expect(errors).toEqual([]);
+});
