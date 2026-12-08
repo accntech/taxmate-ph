@@ -12,9 +12,9 @@ describe('taxpayer list navigation', () => {
 		expect(body).not.toContain('<form');
 		expect(body).not.toContain('TIN and branch code');
 	});
-	it('offers editing and forms for the saved taxpayer', () => {
+	it('renders the row actions trigger and forms link for the saved taxpayer', () => {
 		const { body } = render(TaxpayerList);
-		expect(body).toContain('href="/ebirforms/taxpayers/1234567880000/edit"');
+		expect(body).toContain('aria-label="More actions for Sample Taxpayer"');
 		expect(body).toContain('href="/ebirforms/taxpayers/1234567880000/forms"');
 	});
 });
