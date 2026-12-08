@@ -21,7 +21,7 @@ Before publishing, require both macOS submissions to be `Accepted`, both disk im
 
 Write GitHub notes from the changes between the previous stable tag and the release SHA. Include what changed, which files to download, and the applicable signing details. Identify the Windows installer as self-signed and explain that interactive setup attempts to add the signing certificate to the current user's root store. Windows can still display its own trust or SmartScreen prompts. Describe the verified macOS builds as Developer ID signed and Apple-notarized. List the Linux detached signatures and the Android APK for direct installs.
 
-Use the authenticated GitHub repo `accntech/taxmate-ph` and an already verified signed tag. Create a draft only if it does not already exist. `--verify-tag` checks the remote tag's existence. The Git signature check and exact tag-to-commit comparison happen earlier.
+Use the authenticated GitHub repo `accntech/taxmate-ph` and the locally verified signed tag. Create a draft only if it does not already exist. `--verify-tag` checks the remote tag's existence. Use the signature check below to verify GitHub's status.
 
 ~~~sh
 repo=accntech/taxmate-ph
@@ -40,7 +40,30 @@ gh api "repos/$repo/releases/$release_id/assets" --paginate --slurp | jq 'add' >
 bun "$asset_tool" "$version" "$assets" verify "$receipt"
 ~~~
 
-Verify the remote tag again and check whether a newer stable release appeared while the build was running. Publish as latest when the checks pass and the user requested publication.
+## Verify the tag on GitHub
+
+Immediately before publishing, run this check against the signed tag object and release SHA. Use the tagger email from [Local keys](local-builds.md#local-keys).
+
+~~~sh
+repo=accntech/taxmate-ph
+tag_object=$(git rev-parse --verify "refs/tags/$tag") || exit 1
+remote_ref=$(gh api "repos/$repo/git/ref/tags/$tag") || exit 1
+printf '%s\n' "$remote_ref" | jq -e --arg oid "$tag_object" \
+  '.object.type == "tag" and .object.sha == $oid' || exit 1
+tag_record=$(gh api "repos/$repo/git/tags/$tag_object") || exit 1
+printf '%s\n' "$tag_record" | jq '{tag, tagger_email: .tagger.email, commit: .object.sha,
+  verified: .verification.verified, reason: .verification.reason}'
+printf '%s\n' "$tag_record" | jq -e --arg tag "$tag" --arg sha "$release_sha" \
+  --arg email "$release_tagger_email" '
+  .tag == $tag and .object.type == "commit" and .object.sha == $sha
+  and .tagger.email == $email
+  and .verification.verified == true and .verification.reason == "valid"
+' || exit 1
+~~~
+
+If the check fails, keep any existing draft and report GitHub's verification reason or API error. For `unknown_key`, `bad_email`, or `unverified_email`, check the tagger identity and public-key registration on `@cpa-coder`, then retry verification on the same tag object. Preserve the published tag ref while resolving a verification failure.
+
+Check whether a newer stable release appeared while the build was running. Publish as latest when the checks pass and the user requested publication.
 
 ~~~sh
 gh release edit "$tag" --repo "$repo" --draft=false --prerelease=false --latest

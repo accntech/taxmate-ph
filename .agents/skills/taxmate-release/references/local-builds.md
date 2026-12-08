@@ -17,6 +17,8 @@ Check that Bun, Rust, the GitHub CLI, GnuPG, and the target tools below are avai
 
 Confirm the identities are usable before building. Retrieve passwords with `security find-generic-password -s <service> -a <account> -w` inside the signing subprocess or a short-lived shell without tracing. Keep passwords out of command arguments and logs, and keep private keys out of containers, build exports and uploads. Use the previous updater and Android keys for update compatibility. Verify the expected public key or certificate against a prior trusted release when available. If an identity is unavailable or the user wants a different signer, resolve that before substituting a key.
 
+Set `release_fingerprint` to the OpenPGP fingerprint in the table. For Git tags, set `release_tagger_name='Ogie Galicia'` and `release_tagger_email='o.galicia.cpa@gmail.com'`. Confirm that the local key can sign and includes that email as a user ID. Check `gh api users/cpa-coder/gpg_keys` for the signing key ending in `50758CEC248865A4` and confirm the tagger email is verified on that key. GitHub matches both the tagger email and signing key to `@cpa-coder`. Use the tagger identity only for the tag command.
+
 For Windows and macOS desktop builds, set these variables inside the build shell. Exit that shell or unset the password afterward.
 
 ~~~sh
