@@ -10,6 +10,8 @@
   import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
+  import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
+  import { filedReturnOptions, matchingFiling, selectedFilingDetails } from './lib/filed-returns';
   import { createProfileStoreClient } from '$lib/tauri/profile-store';
   import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { useMobileBack } from '$lib/apps/mobile-back';
@@ -116,6 +118,17 @@
     modalError = $state(""),
     dialog = $state<HTMLDialogElement>();
   const operation = $derived(modal || editor);
+  let returnHistory = $state.raw<SubmittedReturn[]>([]);
+  let historyState = $state<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  let manualFiling = $state(false);
+  let filedReturnId = $state('');
+  let filedMonth = $state<number>();
+  const eligibleReturns = $derived(filedReturnOptions(returnHistory, data.profiles)
+    .filter(({ details }) => (!activeProfile || details.profileId === activeProfile)
+      && (!filingGroup || formFor(details).group === filingGroup)));
+  const useFiledReturn = $derived(eligibleReturns.length > 0 && !manualFiling && historyState === 'loaded');
+  const selectedReturn = $derived(eligibleReturns.find(({ source }) => source.id === filedReturnId));
+  const linkedFiling = $derived(selectedReturn && selectedFilingDetails(selectedReturn, filedMonth));
   let filingDraft = $state<Filing>(newFiling()),
     entryDraft = $state<Entry>(newEntry());
   let entryValues = $state<Record<string, string>>({}),
@@ -289,7 +302,8 @@
         : recordId && !currentEntry ? 'Record not found' : ''
   );
   const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
-  const editorTitle = $derived(editor === 'filing' ? 'Create a filing' : recordId ? 'Edit record' : 'Add record');
+  const editorTitle = $derived(editor === 'filing' ? useFiledReturn ? 'Load from filed return' : 'Create a filing'
+    : recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
@@ -340,6 +354,10 @@
     modalError = '';
     if (!editorKey) return;
     if (editor === 'filing') {
+      manualFiling = !!route.url.searchParams.get('form');
+      filedReturnId = '';
+      filedMonth = undefined;
+      if (isTauri()) void loadFiledReturns();
       const draft = newFiling();
       const selectedForm = route.url.searchParams.get('form');
       filingDraft = {
@@ -359,6 +377,23 @@
       entryValues = { branch_code: '0000', ...entryDraft.values };
     }
     void tick().then(() => editorHeading?.focus());
+  }
+  async function setManualFiling(manual: boolean) {
+    manualFiling = manual;
+    modalError = '';
+    await tick();
+    editorHeading?.focus();
+  }
+  async function loadFiledReturns() {
+    if (historyState === 'loading') return;
+    historyState = 'loading';
+    try {
+      returnHistory = await createReturnHistoryClient().load();
+      historyState = 'loaded';
+    } catch {
+      returnHistory = [];
+      historyState = 'error';
+    }
   }
   function newFiling(): Filing {
     return {
@@ -510,11 +545,14 @@
       let destination: string | undefined;
       const next = structuredClone($state.snapshot(data));
       if (operation === "filing") {
+        if (historyState === 'loading' && !manualFiling) return;
+        const source = useFiledReturn ? linkedFiling : filingDraft;
+        if (!source) throw new Error('Select a filed return.');
         const f: Filing = {
-          ...filingDraft,
+          ...source,
           id: uid(),
-          year: Number(filingDraft.year),
-          month: Number(filingDraft.month),
+          year: Number(source.year),
+          month: Number(source.month),
         };
         if (!next.profiles.some(profile => profile.id === f.profileId))
           throw new Error("Select a withholding agent.");
@@ -523,21 +561,14 @@
           throw new Error(requiredSawtReturn);
         const spec = formFor(f);
         if (spec.period === "year") f.month = 12;
-        if (
-          next.filings.some(
-            (x) =>
-              x.profileId === f.profileId &&
-              x.form === f.form &&
-              x.year === f.year &&
-              x.month === f.month &&
-              x.amended === f.amended &&
-              x.sawtReturn === f.sawtReturn,
-          )
-        )
+        const existing = matchingFiling(next.filings, f);
+        if (existing && !useFiledReturn)
           throw new Error("A filing already exists for this form and period.");
-        next.filings.push(f);
-        await commit(next, "Filing created");
-        destination = withFilingGroup(alphaFilingHref(f.id, activeProfile), filingGroup ? spec.group : null);
+        if (!existing) {
+          next.filings.push(f);
+          await commit(next, "Filing created");
+        }
+        destination = withFilingGroup(alphaFilingHref(existing?.id ?? f.id, activeProfile), filingGroup ? spec.group : null);
       } else if (operation === "entry") {
         const e: Entry = {
           ...entryDraft,
@@ -926,7 +957,10 @@
               </fieldset>
               <footer class="alpha-editor-actions">
                 <Button variant="secondary" disabled={busy} onclick={() => leaveEditor()}>Cancel</Button>
-                <Button type="submit" disabled={busy}>{busy ? 'Saving…' : editor === 'filing' ? 'Create filing' : entrySubmit}</Button>
+                <Button type="submit" disabled={busy || (editor === 'filing' && !manualFiling &&
+                  (historyState === 'loading' || (useFiledReturn && !linkedFiling)))}>
+                  {busy ? 'Saving…' : editor === 'filing' ? useFiledReturn ? 'Open Alphalist' : 'Create filing' : entrySubmit}
+                </Button>
               </footer>
             </form>
           </div>
@@ -1382,81 +1416,148 @@
       {#if editor === "filing"}
         {@const period = formFor(filingDraft).period}
         {@const endMonth = Math.ceil(filingDraft.month / 3) * 3}
-        <fieldset class="alpha-editor-group">
-          <legend>Filing details</legend>
-          <div class="alpha-filing-details">
-            {#if !activeProfile}
+        {#if historyState === 'loading' && !manualFiling}
+          <p role="status">Loading filed returns…</p>
+        {:else if useFiledReturn}
+          <fieldset class="alpha-editor-group">
+            <legend>Load from eBIRForms</legend>
+            <div class="alpha-filing-details">
               <Select
-                label="Withholding agent"
-                options={filingAgentOptions}
-                bind:value={filingDraft.profileId}
+                label="Filed return"
+                placeholder="Select a filed return"
+                options={eligibleReturns.map(({ source, details, profile }) => ({
+                  value: source.id,
+                  label: [source.formCode, source.returnPeriod, details.amended ? 'Amended' : 'Original',
+                    formFor(details).group, ...(!activeProfile ? [profile.name, formatTinValue(profile.tin + profile.branch)] : [])].join(' · ')
+                }))}
+                value={filedReturnId}
+                onchange={id => {
+                  filedReturnId = id;
+                  filedMonth = undefined;
+                  modalError = '';
+                }}
+                wrapLabels
+              />
+              {#if selectedReturn?.fiscalQuarter}
+                <Select
+                  label="Tax year-end month"
+                  placeholder="Select the tax year-end month"
+                  options={monthOptions}
+                  value={filedMonth === undefined ? '' : String(filedMonth)}
+                  onchange={value => (filedMonth = Number(value))}
+                />
+              {:else if selectedReturn?.details.sawtReturn === '1701' && /^\d{4}$/.test(selectedReturn.source.returnPeriod)}
+                <Select
+                  label="Period end month"
+                  options={monthOptions}
+                  value={String(filedMonth ?? selectedReturn.details.month)}
+                  onchange={value => (filedMonth = Number(value))}
+                />
+              {:else if selectedReturn && formFor(selectedReturn.details).group === 'QAP'}
+                {@const quarterEndMonth = selectedReturn.details.month}
+                <Select
+                  label="Return month"
+                  options={monthOptions.slice(quarterEndMonth - 3, quarterEndMonth)}
+                  value={String(filedMonth ?? quarterEndMonth)}
+                  onchange={value => (filedMonth = Number(value))}
+                />
+              {/if}
+              <div>
+                <Button variant="ghost" size="sm" onclick={() => setManualFiling(true)}>
+                  Enter filing details manually
+                </Button>
+              </div>
+            </div>
+          </fieldset>
+        {:else}
+          {#if historyState === 'error'}
+            <div class="alpha-context">
+              <span role="alert">Filed returns could not be loaded.</span>
+              <Button variant="ghost" size="sm" onclick={loadFiledReturns}>Retry</Button>
+            </div>
+          {:else if eligibleReturns.length}
+            <div>
+              <Button variant="ghost" size="sm" onclick={() => setManualFiling(false)}>
+                Load from filed return
+              </Button>
+            </div>
+          {/if}
+          <fieldset class="alpha-editor-group">
+            <legend>Filing details</legend>
+            <div class="alpha-filing-details">
+              {#if !activeProfile}
+                <Select
+                  label="Withholding agent"
+                  options={filingAgentOptions}
+                  bind:value={filingDraft.profileId}
+                  disabled={busy}
+                  wrapLabels
+                />
+              {/if}
+              <Select
+                label="Form"
+                options={filingFormOptions}
+                bind:value={filingDraft.form}
+                onchange={() => {
+                  filingDraft.month = 12;
+                  if (modalError === requiredSawtReturn) modalError = "";
+                }}
                 disabled={busy}
                 wrapLabels
               />
-            {/if}
-            <Select
-              label="Form"
-              options={filingFormOptions}
-              bind:value={filingDraft.form}
-              onchange={() => {
-                filingDraft.month = 12;
-                if (modalError === requiredSawtReturn) modalError = "";
-              }}
-              disabled={busy}
-              wrapLabels
-            />
-            {#if filingDraft.form === "SAWT"}
-              <Select
-                label="Return form"
-                placeholder="Select return form"
-                options={sawtReturnOptions}
-                value={filingDraft.sawtReturn ?? ""}
-                onchange={code => {
-                  filingDraft.sawtReturn = sawtReturns.find(option => option === code);
-                  if (modalError === requiredSawtReturn) modalError = "";
-                }}
-                invalid={modalError === requiredSawtReturn}
+              {#if filingDraft.form === "SAWT"}
+                <Select
+                  label="Return form"
+                  placeholder="Select return form"
+                  options={sawtReturnOptions}
+                  value={filingDraft.sawtReturn ?? ""}
+                  onchange={code => {
+                    filingDraft.sawtReturn = sawtReturns.find(option => option === code);
+                    if (modalError === requiredSawtReturn) modalError = "";
+                  }}
+                  invalid={modalError === requiredSawtReturn}
+                  disabled={busy}
+                  required
+                />
+              {/if}
+            </div>
+          </fieldset>
+          <fieldset class="alpha-editor-group">
+            <legend>Reporting period</legend>
+            <div class="alpha-filing-period">
+              <Input
+                label="Year"
+                type="number"
+                inputmode="numeric"
+                min={1900}
+                max={2100}
+                value={Number.isNaN(filingDraft.year) ? "" : String(filingDraft.year)}
+                oninput={event => (filingDraft.year = event.currentTarget.valueAsNumber)}
                 disabled={busy}
                 required
               />
-            {/if}
-          </div>
-        </fieldset>
-        <fieldset class="alpha-editor-group">
-          <legend>Reporting period</legend>
-          <div class="alpha-filing-period">
-            <Input
-              label="Year"
-              type="number"
-              inputmode="numeric"
-              min={1900}
-              max={2100}
-              value={Number.isNaN(filingDraft.year) ? "" : String(filingDraft.year)}
-              oninput={event => (filingDraft.year = event.currentTarget.valueAsNumber)}
-              disabled={busy}
-              required
-            />
-            {#if period === "quarter"}
-              <Select
-                label="Quarter"
-                options={quarterOptions}
-                value={String(endMonth)}
-                onchange={value => (filingDraft.month = Number(value))}
-                disabled={busy}
-              />
-            {/if}
-            {#if period === "quarter" || period === "month"}
-              <Select
-                label={period === "quarter" ? "Return month" : "Month"}
-                options={period === "quarter" ? monthOptions.slice(endMonth - 3, endMonth) : monthOptions}
-                value={String(filingDraft.month)}
-                onchange={value => (filingDraft.month = Number(value))}
-                disabled={busy}
-              />
-            {/if}
-          </div>
-          <CheckboxInput label="Amended return" bind:checked={filingDraft.amended} disabled={busy} />
-        </fieldset>
+              {#if period === "quarter"}
+                <Select
+                  label="Quarter"
+                  options={quarterOptions}
+                  value={String(endMonth)}
+                  onchange={value => (filingDraft.month = Number(value))}
+                  disabled={busy}
+                />
+              {/if}
+              {#if period === "quarter" || period === "month"}
+                <Select
+                  label={period === "quarter" ? "Return month" : "Month"}
+                  options={period === "quarter" ? monthOptions.slice(endMonth - 3, endMonth) : monthOptions}
+                  value={String(filingDraft.month)}
+                  onchange={value => (filingDraft.month = Number(value))}
+                  disabled={busy}
+                />
+              {/if}
+            </div>
+            <CheckboxInput label="Amended return" bind:checked={filingDraft.amended} disabled={busy} />
+          </fieldset>
+        {/if}
       {:else if editor === "entry" && filing && form}
         <div class="form-fields">
           <label class="span-two">

@@ -88,7 +88,7 @@ export const emptyWorkspace = (): Workspace => ({
   recipients: [],
 });
 export const uid = () => crypto.randomUUID();
-export const formFor = (f: Filing) => forms.find((x) => x.id === f.form)!;
+export const formFor = (f: Pick<Filing, 'form'>) => forms.find((x) => x.id === f.form)!;
 export const period = (f: Filing) =>
   `${String(f.month).padStart(2, "0")}/${f.year}`;
 export const filingLabel = (f: Filing) =>
