@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { chromium, expect, test, type Page } from '@playwright/test';
 import { captureTestPdfs, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { inspectPdf } from './helpers/pdf-inspection';
@@ -105,6 +105,54 @@ test('export measurement is isolated from hostile application styles', async ({ 
 	expect(overflow).toEqual([[], []]);
 	await hostile.close();
 });
+
+for (const paper of ['letter', 'legal']) {
+	test(`1601-C January 2018 exports ${paper} with the same frames under fractional workspace zoom`, async ({ page }, testInfo) => {
+		const frames = (print: Page) => print.locator('.withholding-print-page').evaluateAll(pages => pages.map(sheet => ({
+			style: sheet.getAttribute('style'),
+			frame: sheet.querySelector('#formPaper')?.getAttribute('style')
+		})));
+		const clean = await printForm(page, '1601Cv2018', paper);
+		const expected = await frames(clean);
+		await clean.close();
+		await page.addInitScript(() => {
+			document.addEventListener('DOMContentLoaded', () => { document.body.style.zoom = '0.8'; }, { once: true });
+		});
+		const zoomed = await printForm(page, '1601Cv2018', paper);
+		expect(expected).toHaveLength(2);
+		expect(await frames(zoomed)).toEqual(expected);
+		const pdf = await zoomed.pdf({
+			path: captureTestPdfs ? testInfo.outputPath(`1601c-${paper}.pdf`) : undefined,
+			preferCSSPageSize: true, printBackground: true
+		});
+		const info = execFileSync('pdfinfo', ['-'], { input: pdf, encoding: 'utf8' });
+		expect(info).toMatch(/^Pages:\s+2$/m);
+		await zoomed.close();
+	});
+}
+
+for (const { deviceScale, paper } of [{ deviceScale: 1.25, paper: 'letter' }, { deviceScale: 1.5, paper: 'legal' }]) {
+	test(`1602 at ${deviceScale * 100}% device scaling exports both ${paper} PDF pages`, async ({ baseURL }, testInfo) => {
+		const browser = await chromium.launch({ args: [`--force-device-scale-factor=${deviceScale}`] });
+		try {
+			const context = await browser.newContext({ baseURL, viewport: null });
+			const page = await context.newPage();
+			await seedLegacyPrintArtwork(page);
+			expect(await page.evaluate(() => window.devicePixelRatio)).toBe(deviceScale);
+			const print = await printForm(page, '1602', paper);
+			const pdf = await print.pdf({
+				path: captureTestPdfs ? testInfo.outputPath(`1602-${paper}.pdf`) : undefined,
+				preferCSSPageSize: true, printBackground: true
+			});
+			const info = execFileSync('pdfinfo', ['-'], { input: pdf, encoding: 'utf8' });
+			expect(info).toMatch(/^Pages:\s+2$/m);
+			const text = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-', '-'], { input: pdf, encoding: 'utf8' });
+			expect(text).toContain('Machine Validation/Revenue Official Receipt Details');
+		} finally {
+			await browser.close();
+		}
+	});
+}
 
 test('draft watermarks match EQ typography and disappear on finalized output', async ({ page }) => {
 	const properties = ['fontFamily', 'fontSize', 'fontWeight', 'color', 'letterSpacing', 'lineHeight', 'transform', 'zIndex'] as const;

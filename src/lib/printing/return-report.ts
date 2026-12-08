@@ -589,6 +589,11 @@ export async function buildReturnReport(
 	// Measure with the same standalone cascade as the exported document. Application
 	// resets must not influence the source form's table and text geometry.
 	host.style.cssText = 'position:fixed;left:-100000px;top:0;width:1200px;visibility:hidden;pointer-events:none';
+	// The shadow DOM isolates selectors, but ancestor zoom still scales its DOMRects.
+	// Keep those measurements in the same units as the widths written into the PDF HTML.
+	const documentZoom = (parseFloat(getComputedStyle(document.documentElement).zoom) || 1) *
+		(parseFloat(getComputedStyle(document.body).zoom) || 1);
+	if (documentZoom !== 1) host.style.zoom = String(1 / documentZoom);
 	const root = host.attachShadow({ mode: 'open' });
 	root.append(sheetStyle, surface);
 	document.body.append(host);
