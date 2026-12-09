@@ -27,6 +27,19 @@
 .corporate-source-sheet input[data-corporate-field$="RDO"],
 .corporate-source-sheet input[data-corporate-field$="RDOCode"] { min-width: 34px; }
 .corporate-source-sheet img { max-width: 100%; }
+.corporate-source-sheet table.frm1702MX:has(.corporate-barcode) {
+	width: 100%;
+}
+.corporate-barcode > img {
+	display: block;
+	margin-inline-start: auto;
+}
+.corporate-barcode-caption {
+	display: block;
+	margin-block-start: 2px;
+	text-align: end;
+	white-space: nowrap;
+}
 .corporate-print-choice {
 	display: inline-block;
 	min-width: 24px;
@@ -41,6 +54,26 @@
 .withholding-print-page > .corporate-source-sheet {
 	position: absolute !important;
 	margin: 0 !important;
+}
+
+[data-print-live-border] #BodyPage2 {
+	line-height: 13.5px;
+}
+
+.corporate-source-sheet:is([data-form-code="1702MXv2018"], [data-form-code="1702MXv2018C"])
+	td.RowSubTable > table:has(#rdoContainer) {
+	width: 100%;
+}
+
+.corporate-source-sheet:is([data-form-code="1702MXv2018"], [data-form-code="1702MXv2018C"])
+	:is(#Schedule7, #Schedule8) td.tblFormTd[colspan="6"] > table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.corporate-source-sheet:is([data-form-code="1702MXv2018"], [data-form-code="1702MXv2018C"])
+	:is(#Schedule7, #Schedule8) td.tblFormTd[colspan="6"] > table > tbody > tr > td {
+	border: 1px solid #aaa;
 }
 
 .corporate-source-sheet input[data-corporate-field] {

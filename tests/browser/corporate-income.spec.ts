@@ -5,7 +5,7 @@ import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn, returnRowMe
 import { printSavedReturn } from './helpers/return-pdf';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { inspectPdf } from './helpers/pdf-inspection';
-import { assertPdfFormSideRules } from './helpers/pdf-page-layout';
+import { assertPdfBarcodeCaption, assertPdfFormSideRules } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -472,6 +472,9 @@ test('the UI agent creates, saves, reopens and exports a corporate return', asyn
 const printCases: ReadonlyArray<readonly [string, number, Record<string, string>?, string?]> = [
 	...revisions.filter(([code]) => code !== '1702Qv2018C'),
 	...(['letter', 'a4', 'long', 'legal'].map(paper => ['1702Qv2018C', 4, undefined, paper] as const)),
+	['1702MX', 9, undefined, 'letter'],
+	...['1702MXv2018', '1702MXv2018C'].flatMap(code =>
+		['letter', 'a4', 'long'].map(paper => [code, 4, undefined, paper] as const)),
 	['1702EX', 10, {
 		'frm1702EX:txtPg1Pt2NumberofPagesFiled': '99',
 		Pg4S3I3PopLength: '23',
@@ -514,8 +517,9 @@ for (const [code, , values] of printCases) {
 	});
 }
 
-for (const [code, printedPages, savedValues, paper = code.includes('v2018') ? 'legal' : 'a4'] of printCases) {
-	const formLabel = code === '1702Qv2018C' ? `${code} ${paper}` : code;
+for (const [code, printedPages, savedValues, selectedPaper] of printCases) {
+	const paper = selectedPaper ?? (code.includes('v2018') ? 'legal' : 'a4');
+	const formLabel = selectedPaper ? `${code} ${paper}` : code;
 	test(`${formLabel} exports the expected source pages and corporation identity${savedValues ? ' with additional pages' : ''}`, async ({ page, context }, info) => {
 		await page.route('**/__corporate-paper', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
 		await page.goto('/__corporate-paper');
@@ -546,6 +550,58 @@ for (const [code, printedPages, savedValues, paper = code.includes('v2018') ? 'l
 			expect(Math.max(...widths) - Math.min(...widths), 'all pages have the same form width').toBeLessThan(0.002);
 		}
 		await expect(output.locator('.withholding-print-page')).toHaveCount(printedPages);
+		if (/^1702MXv2018C?$/.test(code)) {
+			const barcodeInsets = await output.locator('.corporate-barcode > img').evaluateAll(images => images.map(image =>
+				image.closest('.corporate-source-frame')!.getBoundingClientRect().right - image.getBoundingClientRect().right));
+			expect(barcodeInsets).toHaveLength(printedPages);
+			for (const inset of barcodeInsets) expect(inset).toBeGreaterThanOrEqual(0);
+			expect(Math.max(...barcodeInsets)).toBeLessThan(6);
+		}
+		if (code === '1702MX') {
+			const widthUsed = await output.locator('.withholding-print-page[data-source-page="1"]').evaluate(sheet => {
+				const form = sheet.querySelector('.corporate-source-frame') ?? sheet.querySelector('.corporate-source-sheet')!;
+				return form.getBoundingClientRect().width / sheet.getBoundingClientRect().width;
+			});
+			expect(widthUsed, 'the first page uses the available width independently of the schedules').toBeGreaterThan(0.95);
+		}
+		if (code === '1702MXv2018' || code === '1702MXv2018C') {
+			const frames = await output.locator('.withholding-print-page').evaluateAll(sheets => sheets.map(sheet => {
+				const page = sheet.getBoundingClientRect();
+				const footer = sheet.querySelector('.withholding-page-footer')!.getBoundingClientRect();
+				const frame = sheet.querySelector('.corporate-source-frame')!.getBoundingClientRect();
+				const outline = sheet.querySelector('.pdf-form-border')!.getBoundingClientRect();
+				return {
+					width: frame.width,
+					widthUsed: frame.width / page.width,
+					fill: frame.height / (footer.top - frame.top),
+					clearance: footer.top - frame.bottom,
+					bottomRuleOffset: outline.bottom - frame.bottom,
+					sideRuleClearance: Math.min(outline.left - page.left, page.right - outline.right)
+				};
+			}));
+			const widths = frames.map(frame => frame.width);
+			expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+			expect(Math.min(...frames.map(frame => frame.widthUsed))).toBeGreaterThan(0.90);
+			expect(Math.max(frames[1].fill, frames[1].widthUsed)).toBeGreaterThan(0.92);
+			if (paper === 'legal') expect(frames[1].fill).toBeGreaterThan(0.92);
+			for (const frame of frames) {
+				expect(frame.clearance).toBeGreaterThanOrEqual(-0.5);
+				expect(Math.abs(frame.bottomRuleOffset)).toBeLessThan(2);
+				expect(frame.sideRuleClearance).toBeGreaterThanOrEqual(-0.05);
+			}
+			for (const label of ['Janitorial and Messengerial Services', 'Professional Fees', 'Security Services']) {
+				const description = output.locator('#BodyPage3 td > span').filter({ hasText: label }).locator('..');
+				await expect(description).toHaveCSS('border-top-style', 'solid');
+			}
+			const nolcoRows = output.locator(
+				':is(#Schedule7, #Schedule8) td.tblFormTd[colspan="6"] > table > tbody > tr'
+			).filter({ has: output.locator('input[data-corporate-field]') });
+			expect(await nolcoRows.count()).toBeGreaterThan(0);
+			for (const row of await nolcoRows.all()) {
+				await expect(row.locator(':scope > td').first()).toHaveCSS('border-top-style', 'solid');
+				await expect(row.locator(':scope > td').nth(1)).toHaveCSS('border-left-style', 'solid');
+			}
+		}
 		const sideMargins = await output.locator('.corporate-source-sheet:not(.original-continuation, .corporate-ocr)').evaluateAll(sheets => sheets.flatMap(sheet => {
 			const border = (sheet.querySelector('.corporate-source-frame, #formPaper')
 				?? (sheet.id === 'modalSched1' ? sheet.querySelector('table') : sheet))!.getBoundingClientRect();
@@ -566,7 +622,14 @@ for (const [code, printedPages, savedValues, paper = code.includes('v2018') ? 'l
 		await output.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
 		const inspectedPdf = await inspectPdf(pdfPath);
 		assertPdfFormSideRules(inspectedPdf, paper);
+		if (/^1702(?:EX|MX)v2018C?$/.test(code)) {
+			const revision = code.startsWith('1702EX') ? '1702-EX 01/18ENCS v2' : '1702-MX 01/18ENCS';
+			inspectedPdf.forEach((page, index) => assertPdfBarcodeCaption(page, `${revision} P${index + 1}`));
+		}
 		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
+		if (code === '1702MXv2018' || code === '1702MXv2018C') {
+			expect(text.split('\f')[1]).toMatch(/Net Tax Payable\s*\/\s*\(Overpayment\)/i);
+		}
 		if (code === '1702Qv2018C') {
 			const [, , taxRates, guidelines] = text.split('\f');
 			expect(taxRates.replace(/\s+/g, ' ')).toContain('DOMESTIC CORPORATION');

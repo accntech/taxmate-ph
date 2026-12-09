@@ -131,6 +131,50 @@ for (const paper of ['letter', 'legal']) {
 	});
 }
 
+for (const code of ['1601Cv2018', '1601FQ', '1603Qv2018']) {
+	test(`${code} accreditation tables fit their declaration columns`, async ({ page }) => {
+		const values = { txtTaxAgentNo: 'ACC-12345678', txtDateIssue: '01/01/2026', txtDateExpiry: '12/31/2026' };
+		const print = await printForm(page, code, 'letter', false, 'Draft', undefined, values);
+		for (const [id, value] of Object.entries(values)) await expect(print.locator(`input#${id}`)).toHaveValue(value);
+		const overflow = await print.locator('input:is(#txtTaxAgentNo, #txtDateIssue, #txtDateExpiry)').evaluateAll(inputs => inputs.map(input => {
+			const table = input.closest('table')!;
+			const cell = table.closest('td')!;
+			return table.getBoundingClientRect().right - cell.getBoundingClientRect().right;
+		}));
+		expect(overflow).toHaveLength(3);
+		for (const amount of overflow) expect(amount).toBeLessThanOrEqual(0.5);
+		await print.close();
+	});
+}
+
+test('1603Qv2018 fits its short first page independently on Letter', async ({ page }) => {
+	const print = await printForm(page, '1603Qv2018', 'letter');
+	const firstPage = await print.locator('.withholding-print-page[data-source-page="1"]').evaluate(sheet => {
+		const form = sheet.querySelector('#formPaper')!.getBoundingClientRect();
+		const footer = sheet.querySelector('.withholding-page-footer')!.getBoundingClientRect();
+		return { width: form.width / sheet.getBoundingClientRect().width, clearance: footer.top - form.bottom };
+	});
+	expect(firstPage.width).toBeGreaterThan(0.93);
+	expect(firstPage.clearance).toBeGreaterThanOrEqual(0);
+	await print.close();
+});
+
+test('1601FQ keeps populated page one sections joined to the form frame', async ({ page }) => {
+	const print = await printForm(page, '1601FQ', 'letter', false, 'Draft', undefined, {
+		'frm1601FQ:txtTaxBase1': '1234567.89'
+	});
+	const firstPage = print.locator('.withholding-print-page[data-source-page="1"]');
+	await expect(firstPage.locator('#tblPartIIComputeTax')).toContainText('ATC');
+	await expect(firstPage.locator('#btnAddATCPartII')).toBeVisible();
+	const gaps = await firstPage.locator('#Page1Content > table > tbody > tr > td > table').evaluateAll(tables => tables.map(table => {
+		const frame = table.closest('#formPaper')!.getBoundingClientRect();
+		return frame.right - table.getBoundingClientRect().right;
+	}));
+	expect(gaps.length).toBeGreaterThan(3);
+	for (const gap of gaps) expect(gap).toBeLessThanOrEqual(5);
+	await print.close();
+});
+
 for (const { deviceScale, paper } of [{ deviceScale: 1.25, paper: 'letter' }, { deviceScale: 1.5, paper: 'legal' }]) {
 	test(`1602 at ${deviceScale * 100}% device scaling exports both ${paper} PDF pages`, async ({ baseURL }, testInfo) => {
 		const browser = await chromium.launch({ args: [`--force-device-scale-factor=${deviceScale}`] });
@@ -729,8 +773,9 @@ for (const [code, pageCount] of Object.entries({
 	'1601FQ': 2, '1602': 2, '1602Qv2018': 3, '1603Qv2018': 2,
 	'1604Ev2018': 2, '1604F': 2
 })) {
+	const independent = code === '1603Qv2018';
 	for (const paper of ['letter', 'a4', 'long']) {
-		test(`${code} ${paper} PDF pages have matching side margins`, async ({ page }, testInfo) => {
+		test(`${code} ${paper} PDF pages ${independent ? 'are centered independently' : 'have matching side margins'}`, async ({ page }, testInfo) => {
 			const print = await printForm(page, code, paper);
 			const margins = await print.locator('#formPaper').evaluateAll(frames => frames.map(frame => {
 				const box = frame.getBoundingClientRect();
@@ -751,8 +796,12 @@ for (const [code, pageCount] of Object.entries({
 			}));
 			expect(overflow).toEqual([]);
 			expect(margins).toHaveLength(pageCount);
-			expect(Math.max(...margins.map(box => box.left)) - Math.min(...margins.map(box => box.left)), JSON.stringify(margins)).toBeLessThan(1);
-			expect(Math.max(...margins.map(box => box.right)) - Math.min(...margins.map(box => box.right)), JSON.stringify(margins)).toBeLessThan(1);
+			if (independent) {
+				for (const { left, right } of margins) expect(Math.abs(left - right)).toBeLessThan(1);
+			} else {
+				expect(Math.max(...margins.map(box => box.left)) - Math.min(...margins.map(box => box.left)), JSON.stringify(margins)).toBeLessThan(1);
+				expect(Math.max(...margins.map(box => box.right)) - Math.min(...margins.map(box => box.right)), JSON.stringify(margins)).toBeLessThan(1);
+			}
 			await print.close();
 		});
 	}

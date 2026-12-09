@@ -1,7 +1,7 @@
 import { mount, tick, unmount } from 'svelte';
 import type { FormDefinition } from '$lib/forms';
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { corporatePaperStyles, renderCorporatePaper } from '$lib/forms/corporate-income/printing/paper';
+import { corporatePaperStyles, expandLegalMixedSchedule, renderCorporatePaper } from '$lib/forms/corporate-income/printing/paper';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { expandJuneActivityPaper, expandRevisedActivityPaper, fitLegacyIncomePrintValues, individualIncomePaperStyles, legacy1700PrintStyles, loadIndividualIncomePaper, renderIndividualIncomeValues, renderIncomePrintChoices, visiblePaperPages } from '$lib/forms/individual-income/printing/paper';
 import { renderLegacy1700Print } from '$lib/forms/individual-income/form-1700/legacy-1700-print';
@@ -293,7 +293,7 @@ function visibleFormBounds(content: HTMLElement): Pick<DOMRect, 'left' | 'right'
 	return (schedule ?? paper).getBoundingClientRect();
 }
 
-function addFormBorder(frame: HTMLElement, inlineInset: string, top?: number, height?: number): void {
+function addFormBorder(frame: HTMLElement, inlineInset: string, top?: number, height?: number): HTMLElement {
 	const border = document.createElement('div');
 	border.className = 'pdf-form-border';
 	border.setAttribute('aria-hidden', 'true');
@@ -303,6 +303,7 @@ function addFormBorder(frame: HTMLElement, inlineInset: string, top?: number, he
 		border.style.height = `${height}px`;
 	}
 	frame.append(border);
+	return border;
 }
 
 function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): void {
@@ -337,11 +338,25 @@ function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): v
 		content.style.translate = `${offset / zoom}px`;
 		const insetStart = left + offset - frameBounds.left;
 		const insetEnd = frameBounds.right - right - offset;
-		addFormBorder(frame, `${insetStart}px ${insetEnd}px`, top - frameBounds.top, bottom - top);
+		const liveFrame = content.querySelector<HTMLElement>('[data-print-live-border]');
+		if (liveFrame) {
+			// Draw the outline against the live frame after Chromium lays out the tables.
+			liveFrame.style.position = 'relative';
+			const inset = `${-parseFloat(getComputedStyle(liveFrame).borderTopWidth) * zoom}px`;
+			// Leave a full-width stroke inside the sheet even if Chromium rounds the source border down.
+			const outline = addFormBorder(liveFrame, '-1px');
+			outline.style.insetBlock = inset;
+			outline.style.zoom = String(1 / zoom);
+		} else {
+			addFormBorder(frame, `${insetStart}px ${insetEnd}px`, top - frameBounds.top, bottom - top);
+		}
 	}
 }
 
-function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, centerBusinessTaxPages: boolean, showHeaderFooter: boolean): void {
+// At fractional WebView zoom these dense rows need different rounding allowances on each paper.
+const mixedScheduleAllowance = { letter: 46, a4: 38, long: 46, legal: 30 };
+
+function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, title: string, formCode: string, centerBusinessTaxPages: boolean, showHeaderFooter: boolean): void {
 	const margins = profile.margin.split(/\s+/).map(printLengthInPixels);
 	const width = printLengthInPixels(profile.width) - 2 * (margins[1] ?? margins[0]);
 	const height = printLengthInPixels(profile.height) - 2 * margins[0] - 0.5;
@@ -349,8 +364,13 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 	const landscapeHeight = printLengthInPixels(profile.width) - 2 * margins[0] - 0.5;
 	const footerDate = new Intl.DateTimeFormat('en-GB').format(new Date());
 	const pages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')];
+	const mixedIncome = ['1702MX', '1702MXv2018', '1702MXv2018C'].includes(formCode);
+	const fitIndependently = mixedIncome || formCode === '1603Qv2018';
+	const uniformMixedWidth = formCode === '1702MXv2018' || formCode === '1702MXv2018C';
 	let frontPageWidth = 0;
 	for (const [index, page] of pages.entries()) {
+		const mixedSchedule = uniformMixedWidth && page.dataset.sourcePage === '2';
+		if (uniformMixedWidth) page.querySelector('.corporate-source-frame')?.setAttribute('data-print-live-border', '');
 		const bounds = page.getBoundingClientRect();
 		const children = printContentBoxes(page);
 		const artwork = page.classList.contains('legacy-1701-ocr');
@@ -358,8 +378,13 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		const pageWidth = landscape ? landscapeWidth : width;
 		const pageHeight = landscape ? landscapeHeight : height;
 		const compactAlcoholArtwork = page.dataset.packagedCode === '2200A' && page.dataset.packagePage?.startsWith('image');
-		const chromeBand = compactAlcoholArtwork ? 18 : 0.36 * 96;
-		const contentHeight = pageHeight - chromeBand * 2;
+		const chromeBand = fitIndependently && !showHeaderFooter ? 0 : compactAlcoholArtwork ? 18 : 0.36 * 96;
+		// Dense tables can grow when Chromium renders the WebView's measured HTML.
+		const availableHeight = pageHeight - chromeBand * 2;
+		let rendererAllowance = mixedSchedule ? mixedScheduleAllowance[profile.size] : 0;
+		if (profile.size === 'letter' && formCode === '1601FQ') rendererAllowance = availableHeight * 0.06;
+		if (profile.size === 'letter' && formCode === '1603Qv2018' && index === 0) rendererAllowance = 0.1 * 96;
+		const contentHeight = availableHeight - rendererAllowance;
 		// Match the printed frames even when the source pages have different widths.
 		const matchFrontPageWidth = page.dataset.packagedCode === '1704'
 			|| page.dataset.packagedCode === '1707' || page.dataset.packagedCode === '1707v2018'
@@ -378,7 +403,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		const matchScheduleWidth = page.dataset.sourcePage === '2'
 			|| ((page.dataset.packagedCode === '1800' || page.dataset.packagedCode === '2200Av2020'
 				|| page.dataset.packagedCode === '2200Tv2020') && page.dataset.sourcePage === '3');
-		const preferredScale = paper && frontPageWidth && (sourceScheduleContinuation || matchScheduleWidth)
+		const preferredScale = fitIndependently ? 1 : paper && frontPageWidth && (sourceScheduleContinuation || matchScheduleWidth)
 			? frontPageWidth / paper.getBoundingClientRect().width : Number(profile.scale);
 		const sourceWidth = Math.max(artwork ? bounds.width : page.scrollWidth, ...children.map(child => child.right - bounds.left), bounds.width, 1);
 		const sourceHeight = Math.max(artwork ? bounds.height : page.scrollHeight, ...children.map(child => child.bottom - bounds.top), bounds.height, 1);
@@ -423,15 +448,25 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		// Layout zoom can change table row rounding and line wrapping. Fit the
 		// final mounted geometry, rather than assuming scaled source dimensions.
 		const packaged = page.classList.contains('packaged-print-page');
-		for (let attempt = 0; attempt < (packaged ? 16 : 6); attempt++) {
+		const standardAttempts = 6;
+		for (let attempt = 0; attempt < (packaged || fitIndependently ? 16 : standardAttempts); attempt++) {
+			if (uniformMixedWidth) setPrintedValueSize(page, profile.size);
 			const box = page.getBoundingClientRect();
 			const descendants = printContentBoxes(page);
-			const actualWidth = Math.max(box.width, ...descendants.map(child => child.right - box.left));
+			let actualWidth = Math.max(box.width, ...descendants.map(child => child.right - box.left));
+			if (fitIndependently) {
+				const outline = visibleFormBounds(page);
+				const center = (outline.left + outline.right) / 2;
+				actualWidth = 2 * Math.max(...[box, ...descendants].flatMap(child => [center - child.left, child.right - center]));
+			}
 			const actualHeight = Math.max(box.height, ...descendants.map(child => child.bottom - box.top));
+			const retryFit = fitIndependently && attempt >= standardAttempts;
+			// Dense schedules can reflow in small steps at fractional zoom.
+			if (retryFit && actualWidth <= pageWidth + 1 && actualHeight <= contentHeight + 1) break;
 			const correction = Math.min((pageWidth - 0.5) / actualWidth, (contentHeight - 0.5) / actualHeight, 1);
 			if (correction >= 1) break;
 			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
-			frame.style.setProperty('--withholding-page-scale', String(scale * (packaged ? Math.min(correction, 0.99) : correction)));
+			frame.style.setProperty('--withholding-page-scale', String(scale * (packaged || retryFit ? Math.min(correction, 0.99) : correction)));
 		}
 		if (matchFrontPageWidth && paper && page.dataset.sourcePage === '1') {
 			frontPageWidth = paper.getBoundingClientRect().width;
@@ -444,6 +479,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			const scale = Number(frame.style.getPropertyValue('--withholding-page-scale'));
 			page.style.left = `${(pageWidth / 2 - ((leftEdge + rightEdge) / 2 - box.left)) / scale}px`;
 		}
+		if (uniformMixedWidth) setPrintedValueSize(page, profile.size);
 		const fitted = page.getBoundingClientRect();
 		const fittedChildren = printContentBoxes(page);
 		if (Math.max(fitted.width, ...fittedChildren.map(child => child.right - fitted.left)) > pageWidth + 1 ||
@@ -459,12 +495,13 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		}
 	}
 	// Use the most constrained original page's fit throughout the return.
-	const sourcePages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > :is(.withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr, .packaged-print-page), .packaged-print-page[data-packaged-code="2200Tv2020"])')].flatMap(content => {
+	const originalPages = uniformMixedWidth ? pages : [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > :is(.withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr, .packaged-print-page), .packaged-print-page[data-packaged-code="2200Tv2020"])')];
+	const sourcePages = originalPages.flatMap(content => {
 		const paper = content.querySelector<HTMLElement>('#formPaper, .corporate-source-frame')
 			?? (content.matches('.corporate-source-sheet') ? content : null);
 		return paper ? [{ frame: content.parentElement!, content, paper }] : [];
 	});
-	if (sourcePages.length) {
+	if (sourcePages.length && (!fitIndependently || uniformMixedWidth)) {
 		let commonScale = Math.min(...sourcePages.map(({ frame }) => Number(frame.style.getPropertyValue('--withholding-page-scale'))));
 		const layouts = sourcePages.map(({ frame, content, paper }) => {
 			frame.style.setProperty('--withholding-page-scale', String(commonScale));
@@ -671,11 +708,12 @@ export async function buildReturnReport(
 			fitSourceFrames(surface);
 		}
 		const title = `BIR Form ${businessTax ? `${businessTaxFormNumber(businessTax.code)} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
-		fitPages(surface, profile, status, title, Boolean(businessTax), showHeaderFooter);
+		fitPages(surface, profile, status, title, definition.code, Boolean(businessTax), showHeaderFooter);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
 		if (income && !legacy1700) fitIncomePrintedValues(surface);
 		if (corporate) fitIncomePrintedValues(surface, '.corporate-source-sheet:not(.corporate-ocr) [data-corporate-field]');
+		if (corporate && paperSize === 'legal') expandLegalMixedSchedule(surface, mixedScheduleAllowance.legal);
 		businessTaxPrint?.fitBusinessTaxValues(surface);
 		connectPrintSectionDividers(surface);
 		alignVisibleFormBorders(surface, profile);

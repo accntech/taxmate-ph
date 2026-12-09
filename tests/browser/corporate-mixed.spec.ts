@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from "./fixtures";
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
+import { inspectPdf } from './helpers/pdf-inspection';
+import { assertPdfBarcodeCaption } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -589,6 +591,11 @@ test("CREATE prints populated special activity schedules and their consolidated 
   await paper.setContent(html);
   await paper.emulateMedia({ media: "print" });
   await expect(paper.locator(".withholding-print-page")).toHaveCount(6);
+  const widths = await paper.locator(".corporate-source-frame").evaluateAll(frames =>
+    frames.map(frame => frame.getBoundingClientRect().width),
+  );
+  expect(widths).toHaveLength(6);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
   await expect
     .poll(() =>
       paper
@@ -603,6 +610,9 @@ test("CREATE prints populated special activity schedules and their consolidated 
     preferCSSPageSize: true,
     printBackground: true,
   });
+  const pages = await inspectPdf(pdf);
+  assertPdfBarcodeCaption(pages[4], "1702-MX 01/18ENCS P1m");
+  assertPdfBarcodeCaption(pages[5], "1702-MX 01/18ENCS P2m");
   const text = execFileSync("pdftotext", ["-layout", "-", "-"], {
     input: pdf,
   }).toString();

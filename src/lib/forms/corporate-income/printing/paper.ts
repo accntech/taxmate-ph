@@ -13,6 +13,37 @@ import printStyles from './paper.css?raw';
 const templates = import.meta.glob<string>('./templates/form-*.html', { query: '?raw', import: 'default' });
 export const corporatePaperStyles = `${sharedPrintStyles}\n${sourceStyles}\n${printStyles}\n${branchCodeStyles}`;
 
+/** Fill unused Legal height with roomier schedule rows at the already fitted form width. */
+export function expandLegalMixedSchedule(surface: HTMLElement, rendererAllowance: number): void {
+	const schedule = surface.querySelector<HTMLElement>('[data-print-live-border]:has(#BodyPage2)');
+	const sheet = schedule?.closest<HTMLElement>('.withholding-print-page');
+	if (!schedule || !sheet) return;
+	const rows = [...schedule.querySelectorAll<HTMLTableRowElement>(
+		'#BodyPage2 > table > tbody > tr > td > table > tbody > tr:has(> td > input[data-corporate-field]):not(:has(table))'
+	)];
+	if (!rows.length) return;
+	const scale = Number(sheet.style.getPropertyValue('--withholding-page-scale'));
+	const chromeBand = parseFloat(sheet.style.getPropertyValue('--withholding-chrome-band'));
+	const limit = sheet.getBoundingClientRect().bottom - chromeBand - rendererAllowance;
+	const available = limit - schedule.getBoundingClientRect().bottom;
+	if (available <= 0) return;
+	const heights = rows.map(row => row.getBoundingClientRect().height / scale);
+	const applyGrowth = (growth: number) => {
+		rows.forEach((row, index) => { row.style.height = `${heights[index] + growth}px`; });
+	};
+	// Row minimum heights can round independently under WebView zoom. Measure the resulting table.
+	let fitting = 0;
+	let upper = (available / rows.length + 2) / scale;
+	for (let attempt = 0; attempt < 8; attempt++) {
+		const growth = (fitting + upper) / 2;
+		applyGrowth(growth);
+		if (schedule.getBoundingClientRect().bottom <= limit) fitting = growth;
+		else upper = growth;
+	}
+	if (fitting > 0) applyGrowth(fitting);
+	else for (const row of rows) row.style.removeProperty('height');
+}
+
 function appendContinuation(surface: HTMLElement, section: CorporateSection, values: CorporateValues, form: CorporateForm) {
 	for (let offset = 0; offset < section.rows.length; offset += rowsPerPage) {
 		const page = document.createElement('div');
@@ -71,6 +102,13 @@ export async function renderCorporatePaper(surface: HTMLElement, form: Corporate
 		}
 	}
 	for (const section of form.continuations?.(values) ?? []) appendContinuation(surface, section, values, form);
+	if (form.code === '1702MXv2018' || form.code === '1702MXv2018C') {
+		// Let the schedule columns use more paper width with the same text proportions.
+		for (const page of surface.querySelectorAll<HTMLElement>('.corporate-source-sheet')) {
+			page.dataset.formCode = form.code;
+			page.style.width = '1160px';
+		}
+	}
 	for (const control of surface.querySelectorAll<HTMLElement>('[data-corporate-field]')) {
 		const sourceId = control.dataset.corporateField!;
 		const definition = definitions.get(sourceId) ?? definitions.get(control.id) ?? byChoiceId.get(control.id);

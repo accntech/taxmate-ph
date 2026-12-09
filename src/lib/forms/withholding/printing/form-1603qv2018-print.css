@@ -287,11 +287,18 @@ color:#000 !important;
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-0ccf2333a336{width: 848.344px !important;}
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-58a551e6b92e{width: 487.094px !important;}
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-5f71bdacb0de{ width: 849.344px !important;}
-.withholding-print[data-form-code="1603Qv2018"] .wh-inline-99c25b298521{;width: 421.656px !important;}
-.withholding-print[data-form-code="1603Qv2018"] .wh-inline-eeac0a34dc75{;width: 215px !important;}
+.withholding-print[data-form-code="1603Qv2018"] :is(.wh-inline-99c25b298521, .wh-inline-eeac0a34dc75) {
+    width: 100% !important;
+}
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-d3a633a79c9b{width: 848.344px !important;}
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-a928bad5f915{ width: 849.344px !important;}
 .withholding-print[data-form-code="1603Qv2018"] .wh-inline-c8eaeb601339{;width: 394.172px !important;}
 }
 .withholding-print[data-form-code="1603Qv2018"] .wh-page-1603qv2018-1 { width: 852.484375px; }
 .withholding-print[data-form-code="1603Qv2018"] .wh-page-1603qv2018-2 { width: 849.34375px; }
+
+/* Each accreditation date shares its declaration cell with its label. */
+.withholding-print[data-form-code="1603Qv2018"] :is(#txtDateIssue, #txtDateExpiry) {
+    box-sizing: border-box;
+    width: 8em;
+}

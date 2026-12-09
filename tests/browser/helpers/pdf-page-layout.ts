@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { findPdfText, type PdfInspectionPage } from './pdf-inspection';
 
+export function assertPdfBarcodeCaption(page: PdfInspectionPage, caption: string) {
+	const labels = findPdfText(page, caption);
+	assert.equal(labels.length, 1, `Expected one unbroken barcode caption "${caption}"`);
+	const [label] = labels;
+	assert(page.images.some(image => label.y0 >= image.y1 - 1 && label.y0 <= image.y1 + 6
+		&& label.x0 >= image.x0 - 1 && Math.abs(label.x1 - image.x1) < 2),
+		`Expected "${caption}" directly below the barcode and aligned with its right edge`);
+}
+
 function paperMargins(paper: string) {
 	return paper === 'a4'
 		? { horizontal: 10 * 72 / 25.4, vertical: 12 * 72 / 25.4 }
@@ -22,7 +31,9 @@ export function assertPdfFormSideRules(pages: PdfInspectionPage[], paper: string
 		const outlines = leftSides.flatMap((left) => rightSides.flatMap((right) => {
 			if (Math.abs(left.x0 - (page.width - right.x1)) >= rounding
 				|| !aligned(left.y0, right.y0) || !aligned(left.y1, right.y1)) return [];
-			const matchingCaps = caps.filter((cap) => aligned(cap.x0, left.x0) && aligned(cap.x1, right.x1));
+			// A cap can meet the inner edge of each side or overlap the whole stroke.
+			const matchingCaps = caps.filter((cap) => cap.x0 >= left.x0 - 0.05 && cap.x0 <= left.x1 + 0.05
+				&& cap.x1 >= right.x0 - 0.05 && cap.x1 <= right.x1 + 0.05);
 			return matchingCaps.some((cap) => aligned(cap.y0, left.y0)) && matchingCaps.some((cap) => aligned(cap.y1, left.y1))
 				? [{ left, width: right.x1 - left.x0 }] : [];
 		}));

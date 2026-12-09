@@ -234,7 +234,6 @@ color:#000 !important;
 .withholding-print[data-form-code="1601FQ"] .wh-inline-da58e71a5f8a{;width:800px;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-f8ee3560ed06{;width:}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-3709648fafb2{;vertical-align:top}
-.withholding-print[data-form-code="1601FQ"] .wh-inline-b11c34ac1cde{;width:100%;margin-left: 5px;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-4b1a3a45f831{;width:5%}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-be93aa044c2c{;width:10%}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-228a2614ab68{;width:46%}
@@ -334,13 +333,23 @@ color:#000 !important;
 .withholding-print[data-form-code="1601FQ"] .wh-inline-f910d3a5c683{width: 848.344px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-2feb2201e019{;width: 150px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-da58e71a5f8a{width: 848.344px !important;}
-.withholding-print[data-form-code="1601FQ"] .wh-inline-b11c34ac1cde{ width: 848.344px !important;}
+.withholding-print[data-form-code="1601FQ"] #tblPartIIComputeTax {
+    width: 100% !important;
+    table-layout: fixed;
+}
+.withholding-print[data-form-code="1601FQ"] #tblPartIIComputeTax #btnAddATCPartII {
+    display: inline !important;
+}
+.withholding-print[data-form-code="1601FQ"] #tfootComputeTax table {
+    width: 100% !important;
+}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-7aed302a3801{ width:12em !important}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-0ccf2333a336{width: 848.344px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-d1c1fe2c92f6{width: 489.031px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-5f71bdacb0de{ width: 849.344px !important;}
-.withholding-print[data-form-code="1601FQ"] .wh-inline-99c25b298521{;width: 421.656px !important;}
-.withholding-print[data-form-code="1601FQ"] .wh-inline-eeac0a34dc75{;width: 215px !important;}
+.withholding-print[data-form-code="1601FQ"] :is(.wh-inline-99c25b298521, .wh-inline-eeac0a34dc75) {
+    width: 100% !important;
+}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-e81baf8dca25{width: 847.344px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-d3a633a79c9b{width: 848.344px !important;}
 .withholding-print[data-form-code="1601FQ"] .wh-inline-a928bad5f915{ width: 849.344px !important;}
@@ -350,7 +359,20 @@ color:#000 !important;
 .withholding-print[data-form-code="1601FQ"] .wh-page-1601fq-1 { width: 854.34375px; }
 .withholding-print[data-form-code="1601FQ"] .wh-page-1601fq-2 { width: 854.34375px; }
 
+/* Each accreditation date shares its declaration cell with its label. */
+.withholding-print[data-form-code="1601FQ"] :is(#txtDateIssue, #txtDateExpiry) {
+    box-sizing: border-box;
+    width: 8em;
+}
+
 /* Keep the source seven-em rate input and its nonbreaking percent unit together. */
+.withholding-print[data-form-code="1601FQ"] #tbodyComputeTax input {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+.withholding-print[data-form-code="1601FQ"] #tbodyComputeTax .wh-atc-rate-cell input {
+    max-width: calc(100% - 2em);
+}
 .withholding-print[data-form-code="1601FQ"] .wh-atc-rate-cell {
  white-space: nowrap;
 }
