@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ErrorState } from '$lib/components/ui/error-state';
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
-	import { tick } from 'svelte';
+	import { getContext, tick, type Snippet } from 'svelte';
 	import { getTinDigits, splitTinSegments } from '$lib/components/ui/tin-input/tin';
 	import { Button, ButtonLink, CalculatedValue, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -30,11 +30,13 @@
 	import { incomeIncludesSpouse, incomePersonalValues, incomeProfileFieldList, incomeSpouseFieldIds, incomeSpouseFiling, legacy1701ProfileIds } from '../profile-fields';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
-	import { getReturnPage, selectReturnPage } from '../../shared/editor/return-page-navigation';
+	import { activateReturnLink, getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import ReturnTaxpayerInformation from '../../shared/editor/return-taxpayer-information.svelte';
 	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '$lib/profiles/profile';
 	import type { TaxpayerItemKey } from '../../withholding/withholding-paper-layout';
 	import '../../shared/editor/form-editor-layout.css';
+
+	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
 
 	const inlineScheduleDescriptionIds = new Set([
 		'frm1701MS:addOtherCreditsPayments',
@@ -574,12 +576,25 @@
 			const trigger = deductionDrawerOpener(drawerField.section, item);
 			if (trigger) {
 				trigger.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-				await openDeductionDrawer(drawerField.section, trigger, item, false, fieldId);
+				if (isReadOnly?.()) {
+					const entry = trigger.closest('li') ?? trigger.closest<HTMLElement>('section') ?? heading;
+					entry.tabIndex = -1;
+					entry.focus({ preventScroll: true });
+				} else {
+					await openDeductionDrawer(drawerField.section, trigger, item, false, fieldId);
+				}
 				return;
 			}
 		}
 		if (fieldId) {
 			const recordButton = editor.querySelector<HTMLButtonElement>(`[data-record-fields~="${fieldId}"]`);
+			if (recordButton?.matches(':disabled')) {
+				const entry = recordButton.closest('li') ?? recordButton.closest<HTMLElement>('section') ?? heading;
+				entry.tabIndex = -1;
+				entry.focus({ preventScroll: true });
+				entry.scrollIntoView({ block: 'center', behavior: 'instant' });
+				return;
+			}
 			if (recordButton) {
 				recordButton.dataset.recordFocusId = fieldId;
 				recordButton.click();
@@ -602,8 +617,11 @@
 				disclosure.open = true;
 			}
 			const target = field.matches('input, select, button, textarea') ? field : field.querySelector<HTMLElement>('input, select, button, textarea');
-			if (!target) field.tabIndex = -1;
-			(target ?? field).focus({ preventScroll: true });
+			const focusTarget = target?.matches(':disabled')
+				? field.closest<HTMLElement>('tr, [data-income-item], section') ?? heading
+				: target ?? field;
+			if (focusTarget !== target) focusTarget.tabIndex = -1;
+			focusTarget.focus({ preventScroll: true });
 			field.scrollIntoView({ block: 'center', behavior: 'instant' });
 		} else {
 			heading.focus({ preventScroll: true });
@@ -670,7 +688,8 @@
 			summary.click();
 			await tick();
 		}
-		(summary ?? section?.querySelector<HTMLElement>('[data-schedule-edit], [data-schedule-add]') ?? section)?.focus({ preventScroll: true });
+		const entry = isReadOnly?.() ? section : section?.querySelector<HTMLElement>('[data-schedule-edit], [data-schedule-add]');
+		(summary ?? entry ?? section)?.focus({ preventScroll: true });
 		section?.scrollIntoView({ block: 'start' });
 	}
 
@@ -869,6 +888,29 @@
 	}
 </script>
 
+{#snippet scheduleReference(page: string, navigate: () => Promise<void>, label: Snippet, target?: string)}
+	{#if isReadOnly?.()}
+		<a class="schedule-reference" href={returnPageUrl(page).href}
+			data-reference-target={target} data-reference-page={target ? page : undefined}
+			onclick={(event) => activateReturnLink(event, navigate)}
+		>
+			{@render label()}
+		</a>
+	{:else}
+		<button type="button" class="schedule-reference"
+			data-reference-target={target} data-reference-page={target ? page : undefined}
+			onclick={() => void navigate()}
+		>
+			{@render label()}
+		</button>
+	{/if}
+{/snippet}
+
+{#snippet shortAnnualReference(item: number)}
+	{#snippet label()}From Item {item}{/snippet}
+	{@render scheduleReference('2', () => open1701ASchedule(item), label)}
+{/snippet}
+
 {#snippet annualReferences(sourceFields: IncomeEditorField[])}
 	{#if filerReferenceLabels || microSmall || revisedQuarterly}
 		{@const references = scheduleReferences(sourceFields)}
@@ -876,13 +918,7 @@
 			<div class={['annual-reference-list', { 'filer-reference-list': filerReferenceLabels }]}>
 				{#each references as { field, label, owner, activity } (`${field.id}:${activity ?? ''}`)}
 					{@const itemStart = label.lastIndexOf('Item ')}
-					<button
-						type="button"
-						class="schedule-reference"
-						data-reference-target={field.id}
-						data-reference-page={field.page}
-						onclick={() => void showPage(field.page, field.id, activity)}
-					>
+					{#snippet referenceLabel()}
 						{#if owner && itemStart >= 0}
 							{label.slice(0, itemStart).trimEnd()}
 							<span class="filer-reference-item">{label.slice(itemStart)}</span>
@@ -890,7 +926,8 @@
 						{:else}
 							{label}
 						{/if}
-					</button>
+					{/snippet}
+					{@render scheduleReference(field.page, () => showPage(field.page, field.id, activity), referenceLabel, field.id)}
 				{/each}
 			</div>
 		{/if}
@@ -1858,13 +1895,13 @@
 													<span class="schedule-note">Select an ATC to calculate tax due.</span>
 												{/if}
 												{#if taxpayerRate === 'G' || spouseRate === 'G'}
-													<button type="button" class="schedule-reference" onclick={() => void open1701ASchedule(46)}>From Item 46</button>
+													{@render shortAnnualReference(46)}
 												{/if}
 												{#if taxpayerRate === 'E' || spouseRate === 'E'}
-													<button type="button" class="schedule-reference" onclick={() => void open1701ASchedule(56)}>From Item 56</button>
+													{@render shortAnnualReference(56)}
 												{/if}
 											{:else if item === '21'}
-												<button type="button" class="schedule-reference" onclick={() => void open1701ASchedule(64)}>From Item 64</button>
+												{@render shortAnnualReference(64)}
 											{:else if item === '23'}
 												<span class="schedule-note" id="1701a-installment-help">Up to 50% of Item 20. Due by October 15.</span>
 											{:else if item === '24'}

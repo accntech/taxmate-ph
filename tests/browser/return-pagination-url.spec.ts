@@ -85,6 +85,60 @@ test('a protected return can be reviewed across pages', async ({ page }) => {
 	await expect(page).toHaveURL(href);
 });
 
+test('a final Form 1701 can follow a schedule reference while its fields remain locked', async ({ page }) => {
+	const href = `${formsPath}/1701?return=final-1701`;
+	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'I', civilStatus: 'Single' }, [{
+		id: 'final-1701', taxpayerId, formCode: '1701', returnPeriod: '2017',
+		status: 'Final', finalFlag: '1', updatedAt: 1794441600000,
+		values: { 'frm1701:txtPg3Pt5I79LessPortion': '12500' }
+	}]);
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(href);
+	const reference = page.getByText('From Item 79', { exact: false }).filter({
+		has: page.getByText('Item 79', { exact: true })
+	});
+	await expect(reference).toBeEnabled({ timeout: 10_000 });
+	await reference.press('Enter');
+	await expect(page).toHaveURL(`${href}&page=3`);
+	const amount = page.locator('[id="frm1701:txtPg3Pt5I79LessPortion"]');
+	await expect(amount).toBeInViewport();
+	await expect(amount).toBeDisabled();
+	await expect(amount).toHaveValue('12,500');
+	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
+});
+
+test('a final Form 1702-MX can jump to a section on the same page', async ({ page }) => {
+	const href = `${formsPath}/1702MX?return=final-1702mx&page=4`;
+	await seedWorkspace(page, 'dark', 'loaded', { taxpayerClassification: 'N' }, [{
+		id: 'final-1702mx', taxpayerId, formCode: '1702MX', returnPeriod: '2025-12',
+		status: 'Final', finalFlag: '1', updatedAt: 1794441600000, values: {}
+	}]);
+	await page.goto(href);
+	const navigation = page.getByRole('navigation', { name: 'Sales and costs sections' });
+	const trading = navigation.getByText('Trading', { exact: true });
+	await expect(trading).toBeEnabled({ timeout: 10_000 });
+	await trading.click();
+	await expect(page.getByRole('heading', { name: /^Schedule 3A / })).toBeFocused();
+	await expect(page).toHaveURL(href);
+});
+
+test('a final January Form 1701 can open an activity attachment', async ({ page }) => {
+	const href = `${formsPath}/1701v2018?return=final-attachment`;
+	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'I', civilStatus: 'Single' }, [{
+		id: 'final-attachment', taxpayerId, formCode: '1701v2018', returnPeriod: '2025',
+		status: 'Final', finalFlag: '1', updatedAt: 1794441600000,
+		values: { 'frm1701:rdoPg1I19IncomeExempt': 'Yes', 'frm1701:rdoPg1m': '2' }
+	}]);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`${href}&page=1m`);
+	const attachment = page.getByText('Open activity attachment', { exact: true });
+	await expect(attachment).toBeEnabled({ timeout: 10_000 });
+	await attachment.click();
+	await expect(page).toHaveURL(`${href}&page=1mTYPE`);
+	await expect(page.getByRole('heading', { name: 'Activity profile and income', exact: true })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Add activity', exact: true })).toBeDisabled();
+});
+
 for (const width of [320, 390]) {
 	test(`keeps the return page picker, navigation, and draft save together at ${width}px`, async ({ page }, testInfo) => {
 		await seedWorkspace(page, width === 320 ? 'light' : 'dark');

@@ -9,7 +9,7 @@
 	import { corporateScheduleReferences } from './schedule-references';
 	import { Sheet } from '$lib/components/ui/sheet';
 	import { corporateLists, nolcoListLabel, ownerListLabel, type CorporateEntry, type CorporateList } from './editor-lists';
-	import { tick } from 'svelte';
+	import { getContext, tick } from 'svelte';
 	import { Button, ButtonLink, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import { splitTinSegments } from '$lib/components/ui/tin-input/tin';
@@ -22,7 +22,7 @@
 	import AtcPicker from '../../shared/editor/atc-picker.svelte';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
-	import { getReturnPage, selectReturnPage } from '../../shared/editor/return-page-navigation';
+	import { activateReturnLink, getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import type { CorporateField, CorporateForm, CorporateRow, CorporateSection, CorporateValues } from '../types';
 	import '../../shared/editor/form-editor-layout.css';
 
@@ -36,6 +36,7 @@
 		onvaluechange: (patch: CorporateValues) => void;
 	} = $props();
 
+	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
 	const selectedPage = $derived(getReturnPage());
 	let editing = $state.raw<CorporateEntry>();
 	let editingList = $state.raw<CorporateList>();
@@ -407,7 +408,7 @@
 				if (entry && list.counter?.repeatable?.continuationOnly && !entry.rows[0].entry && !entryHasValues(entry)) {
 					return listAnchor(list.counter.id);
 				}
-				if (entry && (editableFields(entry).some(field => field.id === id) || list.label === nolcoListLabel)) {
+				if (entry && !isReadOnly?.() && (editableFields(entry).some(field => field.id === id) || list.label === nolcoListLabel)) {
 					const tin = tinFields(row.fields);
 					const target = tin.some(field => field.id === id) ? tin[0].id : id;
 					const control = document.getElementById(listAnchor(list.counter?.id ?? anchor.fields[0].id)) ?? undefined;
@@ -425,9 +426,11 @@
 
 	async function followReference(id: string) {
 		const target = document.getElementById(await revealField(id));
-		if (target instanceof HTMLOutputElement) target.tabIndex = -1;
-		target?.focus({ preventScroll: true });
-		target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+		const fallback = target?.closest<HTMLElement>('tr, [role="group"], section') ?? document.getElementById(headingId);
+		const focusTarget = isReadOnly?.() && (!target || target.matches(':disabled')) ? fallback : target;
+		if (focusTarget && (focusTarget !== target || focusTarget instanceof HTMLOutputElement)) focusTarget.tabIndex = -1;
+		focusTarget?.focus({ preventScroll: true });
+		(target ?? focusTarget)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 	}
 
 	function dateValue(value: string) {
@@ -568,11 +571,27 @@
 
 {#snippet percentUnit()}<span class="percent-unit" aria-hidden="true">%</span>{/snippet}
 
+{#snippet scheduleReference(page: string, label: string, navigate: () => Promise<void>, target?: string)}
+	{#if isReadOnly?.()}
+		<a class="schedule-reference" href={returnPageUrl(page).href}
+			data-reference-target={target} data-reference-page={target ? page : undefined}
+			onclick={(event) => activateReturnLink(event, navigate)}
+		>
+			{label}
+		</a>
+	{:else}
+		<button type="button" class="schedule-reference"
+			data-reference-target={target} data-reference-page={target ? page : undefined}
+			onclick={() => void navigate()}
+		>
+			{label}
+		</button>
+	{/if}
+{/snippet}
+
 {#snippet scheduleContinuationLink(destination: { label: string; page: string; heading: string })}
 	<div class="schedule-jumps">
-		<button type="button" class="schedule-reference" onclick={() => void showSection(destination.page, destination.heading)}>
-			{destination.label}
-		</button>
+		{@render scheduleReference(destination.page, destination.label, () => showSection(destination.page, destination.heading))}
 	</div>
 {/snippet}
 
@@ -642,10 +661,10 @@
 	</div>
 	{#if legacyMixed && current === '4'}
 		<nav class="schedule-jumps" aria-label="Sales and costs sections">
-			<button type="button" class="schedule-reference" onclick={() => void showSection('4', 'Schedule 3 ')}>Sales</button>
-			<button type="button" class="schedule-reference" onclick={() => void showSection('4', 'Schedule 3A ')}>Trading</button>
-			<button type="button" class="schedule-reference" onclick={() => void showSection('4', 'Schedule 3B ')}>Manufacturing</button>
-			<button type="button" class="schedule-reference" onclick={() => void showSection('4', 'Schedule 3C ')}>Services</button>
+			{@render scheduleReference('4', 'Sales', () => showSection('4', 'Schedule 3 '))}
+			{@render scheduleReference('4', 'Trading', () => showSection('4', 'Schedule 3A '))}
+			{@render scheduleReference('4', 'Manufacturing', () => showSection('4', 'Schedule 3B '))}
+			{@render scheduleReference('4', 'Services', () => showSection('4', 'Schedule 3C '))}
 		</nav>
 	{/if}
 	{#each active.sections as section, index (index)}
@@ -837,10 +856,7 @@
 										<div class="amount-caption">
 											<span id={groupedAmounts ? groupLabel : undefined}>{caption}</span>
 											{#each rowReferences as reference (reference.target + reference.label)}
-												<button type="button" class="schedule-reference" data-reference-target={reference.target}
-													data-reference-page={reference.page} onclick={() => void followReference(reference.target)}>
-													{reference.label}
-												</button>
+												{@render scheduleReference(String(reference.page), reference.label, () => followReference(reference.target), reference.target)}
 											{/each}
 										</div>
 										<div class={['amount-controls', { single: !amountColumns?.length && visible.length === 1,

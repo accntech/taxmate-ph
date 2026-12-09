@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
-	import { Button, Label } from '$lib/components/ui';
+	import { getContext, tick, type Snippet } from 'svelte';
+	import { Button, ButtonLink, Label } from '$lib/components/ui';
 	import { Combobox } from '$lib/components/ui/combobox';
 	import { revisedActivityCountId, revisedActivityFieldId, revisedActivityRegimeId } from './annual-2018-activities';
 	import { incomeEditorRows, type IncomeEditorField } from '../editor/editor-layout';
+	import { activateReturnLink, returnPageUrl, returnReadOnlyContext } from '../../shared/editor/return-page-navigation';
 
 	type Row = ReturnType<typeof incomeEditorRows>[number];
 
@@ -28,6 +29,7 @@
 		onundoactivity: () => void;
 	} = $props();
 
+	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
 	const uid = $props.id();
 	const activityCount = revisedActivityCountId;
 	const activityRegime = revisedActivityRegimeId;
@@ -95,6 +97,15 @@
 	}
 </script>
 
+{#snippet attachmentLink(destination: string, label: string)}
+	{#if isReadOnly?.()}
+		<ButtonLink href={returnPageUrl(destination).href} size="sm" variant="secondary"
+			onclick={(event) => activateReturnLink(event, () => onpage(destination))}>{label}</ButtonLink>
+	{:else}
+		<Button type="button" size="sm" variant="secondary" onclick={() => onpage(destination)}>{label}</Button>
+	{/if}
+{/snippet}
+
 <div class="attachment-content">
 	<p class="attachment-part">
 		{#if partXi}
@@ -131,7 +142,7 @@
 				? { ...field, label: 'How many exempt or special-rate activities?' }
 				: field)}
 			{#if field.id === activityCount && values[activityCount] === '2'}
-				<Button type="button" size="sm" variant="secondary" onclick={() => onpage('1mTYPE')}>Open activity attachment</Button>
+				{@render attachmentLink('1mTYPE', 'Open activity attachment')}
 			{/if}
 		</div>
 	{/each}
@@ -270,7 +281,7 @@
 					{/if}
 					{#if page === '1mTYPE' && number === 'C'}
 						<div class="schedule-next">
-							<Button type="button" size="sm" variant="secondary" onclick={() => onpage('2mTYPE')}>Continue Schedule C on page 8</Button>
+							{@render attachmentLink('2mTYPE', 'Continue Schedule C on page 8')}
 						</div>
 					{/if}
 				</div>
@@ -279,7 +290,7 @@
 	{/each}
 	{#if page === '2mTYPE'}
 		<div class="schedule-next review-consolidation">
-			<Button type="button" size="sm" variant="secondary" onclick={() => onpage('1m')}>Review consolidation</Button>
+			{@render attachmentLink('1m', 'Review consolidation')}
 		</div>
 	{/if}
 </div>

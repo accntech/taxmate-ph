@@ -21,6 +21,12 @@ export function returnPageUrl(id: string) {
 	return url;
 }
 
+export function activateReturnLink(event: MouseEvent, navigate: () => void | Promise<void>) {
+	if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	event.preventDefault();
+	void navigate();
+}
+
 export async function selectReturnPage(id: string) {
 	const url = returnPageUrl(id);
 	if (url.href !== page.url.href) {

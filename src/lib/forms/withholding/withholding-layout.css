@@ -8,6 +8,6 @@
 .wh-schedule-totals { padding-top: 1.25rem; }
 .wh-preparation .eq-breakdown dd { max-width: 60%; overflow-wrap: anywhere; }
 .wh-summary-group { margin-block: 1rem .5rem; color: var(--fg-muted); font-size: .75rem; font-weight: 500; }
-.wh-preparation :is(a, [tabindex='-1']):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: .25rem; }
+.wh-preparation :is(a, .return-page-heading):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: .25rem; }
 .wh-preparation ::selection { background: var(--accent); color: var(--bg); }
 
