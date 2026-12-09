@@ -153,9 +153,9 @@ test('VAT taxpayer creation saves shared details and editing saves the fiscal ye
 	await form.getByRole('link', { name: 'Cancel', exact: true }).click();
 	await row.getByRole('button', { name: 'More actions for VAT PROFILE' }).click();
 	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
-	await expect(row).toHaveCount(0);
+	await expect(row.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Undo archive', exact: true }).click();
-	await expect(row).toBeVisible();
+	await expect(row.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 });
 
 test('VAT listings autosave and reopen under the correct branch', async ({ page }, info) => {
@@ -489,7 +489,8 @@ test('restoring a VAT taxpayer replaces the archive notice and clears its undo a
 	await rowActions.click();
 	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Undo archive', exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Clear Status filter', exact: true }).click();
+	await expect(page.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Clear Status filter', exact: true })).toHaveCount(0);
 	await rowActions.click();
 	await page.getByRole('menuitem', { name: 'Restore', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: profile.taxpayerName + ' restored.' })).toBeVisible({ timeout: 3000 });

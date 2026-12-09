@@ -176,7 +176,6 @@
 				searchPlaceholder="Search name or TIN"
 				mobileSummary={{ primary: "name", secondary: "tin", status: "status" }}
 				identifierKeys={['tin']}
-				initialFilters={{ status: ['Active', 'Historical'] }}
 				emptyMessage="No TINs yet. Add a taxpayer or save a record in Alphalist or VAT Relief."
 			>
 				{#snippet cell(row, key)}

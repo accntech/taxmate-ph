@@ -148,13 +148,13 @@ for (const path of ['/vat-relief', '/alphalist']) {
 			await page.getByRole('link', { name: 'Cancel', exact: true }).click();
 			await actions.click();
 			await menu.getByRole('menuitem', { name: 'Archive', exact: true }).click();
-			await expect(actions).toHaveCount(0);
+			await expect(page.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
 			const undo = page.getByRole('button', { name: 'Undo archive', exact: true });
 			await undo.click();
 			await actions.click();
 			await menu.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 			await expect(undo).toBeVisible();
-			await page.getByRole('button', { name: 'Clear Status filter', exact: true }).click();
+			await expect(page.getByRole('button', { name: 'Clear Status filter', exact: true })).toHaveCount(0);
 			await actions.click();
 			await menu.getByRole('menuitem', { name: 'Restore', exact: true }).click();
 			await expect(page.getByRole('status').filter({ hasText: 'Example Services Corporation restored.' })).toBeVisible();

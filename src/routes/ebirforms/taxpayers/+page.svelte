@@ -81,8 +81,7 @@
           class={stylex.attrs(styles.archiveNotice).class}
         >
           <p role="status" class={stylex.attrs(styles.status).class}>
-            {archivedNotice.name} archived. Hidden from Active taxpayers; saved forms
-            retained.
+            {archivedNotice.name} archived. Saved forms retained.
           </p>
           <Button variant="secondary" size="sm" onclick={undoArchive}
             >Undo archive</Button

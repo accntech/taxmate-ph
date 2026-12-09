@@ -20,7 +20,7 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { recordTable } from './record-table.styles';
-  import { onMount, untrack, type Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import Button from "$lib/components/ui/button/button.svelte";
   import Icon from "$lib/components/ui/icon/icon.svelte";
   import { glyphs } from "$lib/components/ui/icons";
@@ -51,7 +51,6 @@
     searchKeys,
     searchValue,
     onsearch,
-    initialFilters = {},
     identifierKeys = [],
     searchPlaceholder = "Search",
     mobileSummary,
@@ -70,7 +69,6 @@
     searchKeys?: string[];
     searchValue?: string;
     onsearch?: (value: string) => void;
-    initialFilters?: Record<string, string[]>;
     identifierKeys?: string[];
     searchPlaceholder?: string;
     mobileSummary?: RecordSummary;
@@ -81,9 +79,7 @@
   const activeQuery = $derived(searchValue ?? query);
   const searchableKeys = $derived(searchKeys ?? columns.map((column) => column.key));
   let searchInput: HTMLInputElement;
-  let applied = $state<Record<string, string[]>>(
-    untrack(() => ({ ...initialFilters })),
-  );
+  let applied = $state<Record<string, string[]>>({});
   let hidden = $state<string[]>([]);
   let compact = $state(false);
   let sortKey = $state("");

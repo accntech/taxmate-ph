@@ -51,7 +51,8 @@ test('archive is reversible and delete requires confirmation from the table', as
 	await page.goto(tablePath);
 	await menu(page);
 	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
-	await expect(page.getByRole('button', { name: /^More actions for BIR Form 1601EQ,/ })).toHaveCount(0);
+	await expect(page.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Clear Status filter', exact: true })).toHaveCount(0);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns[0].archived)).toBe(true);
 	await page.getByRole('button', { name: 'Undo archive', exact: true }).click();
 	await menu(page);

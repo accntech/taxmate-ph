@@ -189,7 +189,7 @@
 		if (await workspace.archiveReturn(id)) {
 			archivedNotice = id;
 			clearErrors();
-			recordNotice = { message: `${returnDescription(record)} archived. Use the Archived status filter to find it later.` };
+			recordNotice = { message: `${returnDescription(record)} archived.` };
 		} else {
 			recordNotice = { message: workspace.statusMessage, error: true };
 		}
@@ -434,7 +434,6 @@
 		{#if !storageReady}<ErrorState variant="inline" description={data.list.storageError} />{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
 			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
-			initialFilters={{ status: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission'] }}
 			emptyMessage="No returns created yet. Choose Create return to get started.">
 			{#snippet cell(row, key)}
 				{#if key === 'form'}

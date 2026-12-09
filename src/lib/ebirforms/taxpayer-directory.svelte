@@ -100,7 +100,6 @@
     {stateKey}
     identifierKeys={['tin']}
     searchPlaceholder="Search name or TIN"
-    initialFilters={{ status: hasHistorical ? ['Active', 'Historical'] : ['Active'] }}
     emptyMessage="No saved taxpayers yet. Choose New taxpayer to begin."
     {actions}
     mobileSummary={{ primary: "name", secondary: "tin", status: "status" }}
