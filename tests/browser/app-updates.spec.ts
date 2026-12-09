@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current' | null, failFirstCheck = false) {
+async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current' | null, failFirstCheck = false, time = '2027-01-07T02:00:00Z') {
+	await page.clock.setFixedTime(new Date(time));
 	await page.addInitScript(({ channel, failFirstCheck }) => {
 		const calls: string[] = [];
 		let checkAttempts = 0;
@@ -92,6 +93,7 @@ test('retries an offline update check when requested', async ({ page }) => {
 });
 
 test('mobile browser keeps the theme and GitHub shortcuts in the header', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2027-01-07T02:00:00Z'));
 	await page.setViewportSize({ width: 320, height: 720 });
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('/');
@@ -144,4 +146,67 @@ test('keeps update controls out of an unconfigured build', async ({ page }) => {
 	await expect.poll(() => updateCalls(page)).toContain('app_update_channel');
 	await expect(page.getByRole('button', { name: /^Notifications/ })).toHaveCount(0);
 	expect(await updateCalls(page)).not.toContain('plugin:updater|check');
+});
+
+test('keeps due dates in the same panel as an available update', async ({ page }, testInfo) => {
+	await stubUpdates(page, 'desktop', false, '2026-12-10T02:00:00Z');
+	const bell = page.getByRole('button', { name: /^Notifications.*update ready.*BIR deadline/ });
+	await bell.click({ timeout: 5000 });
+	const panel = page.getByRole('region', { name: 'Notifications' });
+	const deadlines = panel.getByRole('region', { name: 'BIR deadlines' });
+
+	await expect(panel.getByRole('button', { name: 'Restart to update' })).toBeVisible();
+	await expect(deadlines.getByRole('link', { name: /December 10.*Due today/ })).toContainText('10 deadlines');
+	await expect(deadlines.getByRole('link', { name: /December 11.*Due tomorrow/ })).toBeVisible();
+	const fifthDay = deadlines.getByRole('link', { name: /December 15.*Due in 5 days/ });
+	await expect(fifthDay).toBeVisible();
+	await expect(deadlines.getByRole('link', { name: /December 8|December 16/ })).toHaveCount(0);
+	await panel.screenshot({ path: testInfo.outputPath('desktop-deadline-notifications.png') });
+
+	await page.keyboard.press('Escape');
+	await expect(bell).toBeFocused();
+	await page.getByRole('searchbox', { name: 'Search deadlines' }).fill('no matches');
+	await bell.click();
+	await fifthDay.click();
+	await expect(panel).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Tuesday, December 15' })).toBeVisible();
+	await expect(page.getByRole('searchbox', { name: 'Search deadlines' })).toHaveValue('');
+	await expect(page).toHaveURL(/date=2026-12-15#tax-calendar-heading$/);
+	await expect(bell).toBeVisible();
+	const heading = page.getByRole('heading', { name: 'BIR Tax Calendar', exact: true });
+	await expect(heading).toBeFocused();
+	await expect(heading).toHaveCSS('box-shadow', 'none');
+
+	await page.keyboard.press('Tab');
+	const sourceLink = page.getByRole('link', { name: 'Official BIR reminders' });
+	await expect(sourceLink).toBeFocused();
+	await expect(sourceLink).toHaveCSS('outline-style', 'solid');
+});
+
+test('mobile browser refreshes reminders at midnight in Manila without an update channel', async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 360, height: 720 });
+	await page.emulateMedia({ colorScheme: 'dark' });
+	const time = new Date('2026-12-10T15:59:00Z');
+	await page.clock.install({ time });
+	await page.clock.pauseAt(time);
+	await page.goto('/settings');
+	const header = page.getByRole('banner', { name: 'Mobile navigation' });
+	const bell = header.getByRole('button', { name: /^Notifications.*BIR deadline/ });
+	await bell.click({ timeout: 5000 });
+	const panel = page.getByRole('region', { name: 'Notifications' });
+	const deadlines = panel.getByRole('region', { name: 'BIR deadlines' });
+
+	await expect(deadlines.getByRole('link', { name: /December 10.*Due today/ })).toBeVisible();
+	await expect(deadlines.getByRole('link', { name: /December 16/ })).toHaveCount(0);
+	await page.clock.runFor(60_000);
+	await expect(deadlines.getByRole('link', { name: /December 10/ })).toHaveCount(0);
+	await expect(deadlines.getByRole('link', { name: /December 11.*Due today/ })).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Check for updates' })).toHaveCount(0);
+	const bounds = (await panel.boundingBox())!;
+	expect(bounds.x).toBeGreaterThanOrEqual(0);
+	expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+	await panel.screenshot({ path: testInfo.outputPath('mobile-deadline-notifications.png') });
+	await page.clock.resume();
+	await deadlines.getByRole('link', { name: /December 16.*Due in 5 days/ }).click();
+	await expect(page.getByRole('heading', { name: 'Wednesday, December 16' })).toBeVisible();
 });

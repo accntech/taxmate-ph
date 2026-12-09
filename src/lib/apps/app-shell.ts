@@ -4,7 +4,7 @@ export type SuiteApp = {
 	id: 'ebirforms' | 'vat-relief' | 'alphalist';
 	name: string;
 	description: string;
-	href: string;
+	href: '/ebirforms/taxpayers' | '/vat-relief' | '/alphalist';
 	status: SuiteAppStatus;
 };
 

@@ -13,7 +13,8 @@ test('home shows full-row workspace links and a TIN Library shortcut on phones',
 	await expect(page.getByRole('main').getByRole('link', { name: 'TIN Library', exact: true })).toBeVisible();
 	await page.setViewportSize({ width: 1280, height: 844 });
 	await expect(page.getByRole('main').getByRole('link', { name: 'TIN Library', exact: true })).toBeHidden();
-	await expect(forms).toHaveText('Open eBIRForms');
+	await expect(forms).toHaveAccessibleName('Open eBIRForms');
+	await expect(forms).toHaveAttribute('href', '/ebirforms/taxpayers');
 });
 
 test('mobile taxpayer rows show identity and actions without horizontal scrolling', async ({ page }) => {

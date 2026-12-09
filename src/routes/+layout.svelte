@@ -46,7 +46,8 @@
 
 	let { children } = $props();
 	const waitForStyleX = browser && import.meta.env.DEV;
-	const android = browser && isTauri() && (
+	const native = browser && isTauri();
+	const android = native && (
 		document.documentElement.hasAttribute('data-android-system-bars') || navigator.userAgent.includes('Android')
 	);
 	const restartBlocked = $derived(
@@ -359,7 +360,7 @@
 			onForward={historyPosition < lastHistoryPosition ? () => history.forward() : undefined}
 		>
 			{#snippet actions()}
-				{#if !android || !isMobile}
+				{#if !isMobile || (native && !android)}
 					<TitlebarActions {restartBlocked} />
 				{/if}
 			{/snippet}
@@ -378,7 +379,7 @@
 	>
 		{#snippet actions()}
 			{#if isMobile}
-				<TitlebarActions {restartBlocked} showNotifications={android} />
+				<TitlebarActions {restartBlocked} showNotifications={android || !native} />
 			{/if}
 		{/snippet}
 	</MobileNavigation>

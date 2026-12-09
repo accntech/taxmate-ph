@@ -3,7 +3,7 @@ import { formPath, seedWorkspace, taxpayerId } from './fixtures';
 
 const taxpayerPath = `/ebirforms/taxpayers/${taxpayerId}`;
 const pages = [
-	{ path: '/', heading: 'Tax workspaces' },
+	{ path: '/', heading: 'Tax workspaces', dark: true },
 	{ path: '/settings', heading: 'Settings', dark: true },
 	{ path: '/alphalist', heading: 'Alphalist' },
 	{ path: '/vat-relief', heading: 'VAT Relief' },
