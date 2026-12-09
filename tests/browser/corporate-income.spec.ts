@@ -469,8 +469,9 @@ test('the UI agent creates, saves, reopens and exports a corporate return', asyn
 	await printed.close();
 });
 
-const printCases: ReadonlyArray<readonly [string, number, Record<string, string>?]> = [
-	...revisions,
+const printCases: ReadonlyArray<readonly [string, number, Record<string, string>?, string?]> = [
+	...revisions.filter(([code]) => code !== '1702Qv2018C'),
+	...(['letter', 'a4', 'long', 'legal'].map(paper => ['1702Qv2018C', 4, undefined, paper] as const)),
 	['1702EX', 10, {
 		'frm1702EX:txtPg1Pt2NumberofPagesFiled': '99',
 		Pg4S3I3PopLength: '23',
@@ -513,11 +514,12 @@ for (const [code, , values] of printCases) {
 	});
 }
 
-for (const [code, printedPages, savedValues] of printCases) {
-	test(`${code} exports the expected source pages and corporation identity${savedValues ? ' with additional pages' : ''}`, async ({ page, context }, info) => {
+for (const [code, printedPages, savedValues, paper = code.includes('v2018') ? 'legal' : 'a4'] of printCases) {
+	const formLabel = code === '1702Qv2018C' ? `${code} ${paper}` : code;
+	test(`${formLabel} exports the expected source pages and corporation identity${savedValues ? ' with additional pages' : ''}`, async ({ page, context }, info) => {
 		await page.route('**/__corporate-paper', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
 		await page.goto('/__corporate-paper');
-		const html = await page.evaluate(async ({ code, savedValues }) => {
+		const html = await page.evaluate(async ({ code, savedValues, paper }) => {
 			const base = '/src/lib';
 			const { getFormDefinition } = await import(`${base}/forms/index.ts`);
 			const { createInitialFormValues } = await import(`${base}/ebirforms/ebirforms-workspace.svelte.ts`);
@@ -529,14 +531,20 @@ for (const [code, printedPages, savedValues] of printCases) {
 				category: 'P', lineOfBusiness: 'Professional services', psicCode: '69200'
 			};
 			const values = { ...createInitialFormValues(profile, code), ...savedValues };
-			return buildReturnReport(getFormDefinition(code), values, 'Draft', code.includes('v2018') ? 'legal' : 'a4');
-		}, { code, savedValues });
+			return buildReturnReport(getFormDefinition(code), values, 'Draft', paper);
+		}, { code, savedValues, paper });
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
 			await writeFile(info.outputPath(`${code}.html`), html);
 		}
 		const output = await context.newPage();
 		await output.setContent(html);
 		await output.emulateMedia({ media: 'print' });
+		if (code === '1702Qv2018C') {
+			const widths = await output.locator('.pdf-form-border').evaluateAll(borders => borders.map(border =>
+				border.getBoundingClientRect().width / border.parentElement!.getBoundingClientRect().width));
+			expect(Math.min(...widths), 'the form fills at least 80% of the printable width').toBeGreaterThan(0.8);
+			expect(Math.max(...widths) - Math.min(...widths), 'all pages have the same form width').toBeLessThan(0.002);
+		}
 		await expect(output.locator('.withholding-print-page')).toHaveCount(printedPages);
 		const sideMargins = await output.locator('.corporate-source-sheet:not(.original-continuation, .corporate-ocr)').evaluateAll(sheets => sheets.flatMap(sheet => {
 			const border = (sheet.querySelector('.corporate-source-frame, #formPaper')
@@ -557,8 +565,14 @@ for (const [code, printedPages, savedValues] of printCases) {
 		const pdfPath = info.outputPath(`${code}.pdf`);
 		await output.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
 		const inspectedPdf = await inspectPdf(pdfPath);
-		assertPdfFormSideRules(inspectedPdf, code.includes('v2018') ? 'legal' : 'a4');
+		assertPdfFormSideRules(inspectedPdf, paper);
 		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
+		if (code === '1702Qv2018C') {
+			const [, , taxRates, guidelines] = text.split('\f');
+			expect(taxRates.replace(/\s+/g, ' ')).toContain('DOMESTIC CORPORATION');
+			expect(guidelines.replace(/\s+/g, ' ')).toContain('Guidelines and Instructions for BIR Form No. 1702Q');
+			expect(guidelines).toContain('Mandatory Continuing Legal');
+		}
 		const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(printedPages), pdfPath], { encoding: 'utf8' });
 		expect(geometry).toMatch(new RegExp(`^Pages:\\s+${printedPages}$`, 'm'));
 		expect(text.replace(/\s+/g, '')).toContain('047');

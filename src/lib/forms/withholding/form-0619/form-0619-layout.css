@@ -1,3 +1,7 @@
+.withholding-print .original-withholding-form:has(> .remittance-template) {
+  overflow: visible;
+}
+
 .withholding-print .remittance-template {
   position: absolute;
   left: -25px;
@@ -78,6 +82,7 @@
 .withholding-print .remittance-address { width: 1572px; }
 .withholding-print .remittance-label .remittance-address-note { display: inline-block; transform: scaleX(0.88); transform-origin: left center; font-size: 18px; letter-spacing: -0.6px; }
 .withholding-print .remittance-accreditation { font-size: 22px; line-height: 27px; white-space: nowrap; }
+.withholding-print[data-form-code="0619F"] .remittance-accreditation { line-height: 23px; }
 .withholding-print .remittance-accreditation em { font-size: 19px; }
 .withholding-print .remittance-payment-heading.remittance-bank-heading { font-size: 20px; white-space: nowrap; }
 .withholding-print .remittance-payment-label.remittance-bank-payment { font-size: 20px; }

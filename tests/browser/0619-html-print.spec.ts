@@ -6,7 +6,7 @@ import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
 for (const code of ['0619E', '0619F']) {
-	for (const paper of ['letter', 'a4', 'long']) {
+	for (const paper of ['letter', 'a4', 'long', 'legal']) {
 		test(`${code} ${paper} prints selectable HTML labels and preserves populated fields`, async ({ page, context }, testInfo) => {
 			await seedWorkspace(page);
 			await page.route('**/__specialized-print-test', route => route.fulfill({
@@ -41,6 +41,22 @@ for (const code of ['0619E', '0619F']) {
 			const sourceWidth = await print.locator('.withholding-print-page').evaluate(element =>
 				Number.parseFloat((element as HTMLElement).style.getPropertyValue('--withholding-source-width')));
 			expect(sourceWidth, 'static labels must stay inside the original 850px source frame').toBe(850);
+			const frame = await print.locator('.withholding-print-page').evaluate(element => {
+				const page = element.getBoundingClientRect();
+				const border = element.querySelector('.pdf-form-border')!.getBoundingClientRect();
+				const sections = [...element.querySelectorAll('.remittance-box.outer')].map(section => section.getBoundingClientRect());
+				const accreditation = [...element.querySelectorAll('.remittance-accreditation')].map(label => label.getBoundingClientRect());
+				return {
+					centerGap: Math.abs(border.left - page.left - (page.right - border.right)),
+					sideGaps: sections.map(section => Math.max(Math.abs(section.left - border.left), Math.abs(section.right - border.right))),
+					accreditationClearance: sections[2].bottom - Math.max(...accreditation.map(label => label.bottom))
+				};
+			});
+			expect(frame.centerGap, 'the remittance form is horizontally centered').toBeLessThan(1);
+			for (const gap of frame.sideGaps) {
+				expect(gap, 'the outline aligns with the sides of each remittance section').toBeLessThan(1);
+			}
+			expect(frame.accreditationClearance, 'accreditation and date labels clear the bottom rule').toBeGreaterThan(1);
 			// The printed layout must remain readable/selectable even without raster artwork.
 			await expect(print.locator('.withholding-print')).toContainText('Monthly Remittance Form');
 			await expect(print.locator('.withholding-print')).toContainText('Part I');

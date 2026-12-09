@@ -317,11 +317,17 @@ function alignVisibleFormBorders(surface: HTMLElement, profile: PrintProfile): v
 		const frame = content.parentElement!;
 		const frameBounds = frame.getBoundingClientRect();
 		const zoom = Number(frame.style.getPropertyValue('--withholding-page-scale'));
-		const { left, right, top, bottom } = visibleFormBounds(content);
+		const bounds = visibleFormBounds(content);
+		const remittanceGrid = content.querySelector('.remittance-box.outer')?.getBoundingClientRect();
+		const { left, right } = remittanceGrid ?? bounds;
+		const { top, bottom } = bounds;
 		const centerOffset = (frameBounds.left + frameBounds.right - left - right) / 2;
-		// Raster templates can have uneven white space outside the printed outline.
-		const boxes = content.matches('.legacy-1700-ocr, .legacy-1701-ocr, .corporate-ocr')
-			? [...content.querySelectorAll('[data-legacy-print-id], [data-corporate-field]')]
+		// The remittance canvas and raster templates can extend past the printed outline.
+		const visibleFields = remittanceGrid ? '.remittance-template > *, [data-field-id]'
+			: content.matches('.legacy-1700-ocr, .legacy-1701-ocr, .corporate-ocr')
+				? '[data-legacy-print-id], [data-corporate-field]' : null;
+		const boxes = visibleFields
+			? [...content.querySelectorAll(visibleFields)]
 				.map(element => element.getBoundingClientRect()).filter(box => box.width > 0)
 			: printContentBoxes(content);
 		const minOffset = Math.min(0, frameBounds.left - Math.min(left, ...boxes.map(box => box.left)));

@@ -153,7 +153,7 @@ describe("quarterly source printing", () => {
   for (const [code, pages] of [
     ["1702q", 2],
     ["1702qv2008c", 2],
-    ["1702qv2018c", 3],
+    ["1702qv2018c", 4],
   ] as const) {
     it(`retains ${code} source pages and removes active source behavior`, () => {
       const template = readFileSync(
