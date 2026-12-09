@@ -366,6 +366,7 @@
 	}
 
 	.deadline-reminders ul {
+		--deadline-row-corner-radius: calc(var(--radius-panel) - 1px);
 		margin: 4px 0 0;
 		padding: 0;
 		list-style: none;
@@ -383,9 +384,18 @@
 		align-items: center;
 		gap: 8px;
 		padding: 8px 10px;
-		border-radius: var(--radius-field);
 		color: var(--fg);
 		text-decoration: none;
+	}
+
+	.deadline-reminders li:first-child a {
+		border-start-start-radius: var(--deadline-row-corner-radius);
+		border-start-end-radius: var(--deadline-row-corner-radius);
+	}
+
+	.deadline-reminders li:last-child a {
+		border-end-start-radius: var(--deadline-row-corner-radius);
+		border-end-end-radius: var(--deadline-row-corner-radius);
 	}
 
 	.deadline-reminders a:hover { background: var(--bg-hover); }
