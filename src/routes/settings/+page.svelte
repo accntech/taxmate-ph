@@ -952,6 +952,49 @@
 				</a>
 			{/each}
 		</div>
+
+		<section class="about-author" aria-labelledby="about-author-title">
+			<img class="author-logo" src="/brand/accountech-logo.png" alt="AccounTech logo" width="48" height="48" />
+			<div>
+				<h3 id="about-author-title" class={stylex.attrs(styles.subsectionTitle).class}>About the author</h3>
+				<p class={stylex.attrs(styles.sectionDescription).class}>
+					TaxMate PH was created and is brought to you by
+					<a
+						href="https://accountech.dev/"
+						target="_blank"
+						rel="noreferrer"
+						class={stylex.attrs(styles.externalLink).class}>AccounTech</a>.
+				The team also created
+					<a
+						href="https://libro-app.com/"
+						target="_blank"
+						rel="noreferrer"
+						class={stylex.attrs(styles.externalLink).class}>Libro</a>, the Philippine bookkeeping app founded by AccounTech owner and CEO Ogie Galicia.
+				</p>
+			</div>
+		</section>
+
+		<section class="about-support" aria-labelledby="about-support-title">
+			<h3 id="about-support-title" class={stylex.attrs(styles.subsectionTitle).class}>
+				Bug reports and questions
+			</h3>
+			<p class={stylex.attrs(styles.sectionDescription).class}>
+				Report a bug or ask a question on
+				<a
+					href="https://github.com/accntech/taxmate-ph/issues"
+					target="_blank"
+					rel="noreferrer"
+					class={stylex.attrs(styles.externalLink).class}
+				>GitHub Issues</a>.
+				If you don’t have a GitHub account, email
+				<a
+					href="mailto:accntech.dev@gmail.com"
+					target="_blank"
+					rel="noreferrer"
+					class={stylex.attrs(styles.externalLink).class}
+				>accntech.dev@gmail.com</a>.
+			</p>
+		</section>
 	</Card>
 </Page>
 
@@ -1193,6 +1236,24 @@
 		margin-top: 1rem;
 		border-radius: .75rem;
 		background: #fff;
+	}
+
+	.about-author {
+		display: flex;
+		align-items: flex-start;
+		gap: calc(var(--spacing) * 3);
+	}
+
+	.about-author,
+	.about-support {
+		margin-top: calc(var(--spacing) * 4);
+		padding-top: calc(var(--spacing) * 4);
+		border-top: 1px solid var(--border-soft);
+	}
+
+	.author-logo {
+		display: block;
+		flex-shrink: 0;
 	}
 
 	.appearance-section {
