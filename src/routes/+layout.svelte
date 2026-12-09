@@ -51,7 +51,7 @@
 		document.documentElement.hasAttribute('data-android-system-bars') || navigator.userAgent.includes('Android')
 	);
 	const restartBlocked = $derived(
-		workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting ||
+		workspace.isSubmitting || workspace.isPersisting ||
 		(Boolean(page.params.formCode) && workspace.hasUnsavedChanges)
 	);
 	let stylesReady = $state(!waitForStyleX);

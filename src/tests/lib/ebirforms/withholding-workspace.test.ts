@@ -5,7 +5,7 @@ import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/
 import { settings } from '$lib/settings.svelte';
 import { getFormDefinition } from '$lib/forms';
 import { getManagedTaxpayerValues, getReturnEmail } from '$lib/forms/form-runtime';
-import { parseLegacyXml } from '$lib/legacy/xml';
+import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
 
 beforeEach(async () => {
  const data = new Map<string, string>();
@@ -14,11 +14,10 @@ beforeEach(async () => {
  workspace.profile = workspace.profiles[0];
  workspace.selectedProfileId = initialProfile.id;
  workspace.activeReturnId = null;
- workspace.isSavingDraft = false;
  workspace.isSubmitting = false;
  await workspace.loadCreatedReturns();
  submit.mockReset();
- settings.updatePrefs({ submissionMode: 'legacy_sftp' });
+ await settings.updatePrefs({ submissionMode: 'legacy_sftp' });
 });
 
 describe('withholding return lifecycle', () => {
@@ -68,11 +67,11 @@ describe('withholding return lifecycle', () => {
   const id = workspace.createReturn(initialProfile.id, '1601EQ');
   workspace.updateFormValues({ 'frm1601EQ:txtYear': '2025', 'frm1601EQ:optQuarter': 'Q1', 'frm1601EQ:optTaxesWithheld': 'N' });
   await workspace.saveActiveReturn();
-  settings.updatePrefs({ submissionMode: 'dry_run' });
-  submit.mockResolvedValue({status:'drafted',finalFlag:'2',savePath:'return.xml',sendPath:'',message:'Prepared locally'});
-  await workspace.submitCurrentReturn();
-  expect(submit).toHaveBeenCalledWith(expect.objectContaining({ mode: 'dry_run', fetchDispatcher: false }));
+  await settings.updatePrefs({ submissionMode: 'dry_run' });
+  expect(await workspace.submitCurrentReturn()).toBe(true);
+  expect(submit).not.toHaveBeenCalled();
   expect(workspace.createdReturns.find(record => record.id === id)?.status).toBe('Draft');
+  expect(workspace.createdReturns.find(record => record.id === id)?.preparedXml).toHaveLength(1);
  });
  it('validates returns before falling back to local preparation', async () => {
   workspace.createReturn(initialProfile.id, '0619E');
@@ -123,7 +122,7 @@ it('highlights a missing email on a legacy return before preparing a package', a
  const profile = { ...workspace.profiles[0], email: '', lineOfBusiness: 'Professional services' };
  workspace.profiles = [profile];
  workspace.createReturn(profile.id, '1601E');
- settings.updatePrefs({ submissionMode: 'dry_run' });
+ await settings.updatePrefs({ submissionMode: 'dry_run' });
 
  await workspace.submitCurrentReturn();
 
@@ -183,32 +182,31 @@ it('uses five branch digits in both live 1601EQ submission copies', async () => 
 
 it('uses five branch digits in local packages for other forms', async () => {
  const branch = 'frm0619E:txtBranchCode';
- workspace.createReturn(initialProfile.id, '0619E');
+ const id = workspace.createReturn(initialProfile.id, '0619E')!;
  workspace.updateFormValues({
   [branch]: '007', 'frm0619E:txtYear': '2025', 'frm0619E:txtMonth': '01',
   'frm0619E:txtTaxTypeCode': 'WE', 'frm0619E:optWithheld': 'N'
  });
- settings.updatePrefs({ submissionMode: 'dry_run' });
- submit.mockResolvedValue({ status: 'drafted', finalFlag: '2', message: 'Prepared' });
+ expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+ await settings.updatePrefs({ submissionMode: 'dry_run' });
 
  await workspace.submitCurrentReturn();
 
  expect(workspace.validationErrors).toEqual({});
- expect(submit).toHaveBeenCalledOnce();
- expect(parseLegacyXml(submit.mock.calls[0][0].xml)[branch]).toBe('00007');
+ expect(submit).not.toHaveBeenCalled();
+ const revision = workspace.createdReturns.find(record => record.id === id)?.preparedXml?.[0];
+ expect(revision?.values[branch]).toBe('00007');
 });
 
-it('does not replace saved draft or local preparation XML with the RDO wire format', async () => {
- workspace.createReturn(initialProfile.id, '1601EQ');
+it('keeps saved and prepared XML in the editable app format', async () => {
+ const id = workspace.createReturn(initialProfile.id, '1601EQ')!;
  workspace.updateFormValues({ 'frm1601EQ:txtYear': '2025', 'frm1601EQ:optTaxesWithheld': 'N',
   'frm1601EQ:optQuarter': 'Q2', 'frm1601EQ:txtTaxpayerName': 'SANTOS & CO' });
- submit.mockResolvedValue({ status: 'drafted', finalFlag: '2', message: 'Prepared' });
- await workspace.saveDraft();
- expect(submit.mock.calls[0][0].rdoXml).toBeUndefined();
- expect(submit.mock.calls[0][0].xml).toContain('SANTOS &amp; CO');
- submit.mockClear();
- settings.updatePrefs({ submissionMode: 'dry_run' });
- await workspace.submitCurrentReturn();
- expect(submit.mock.calls[0][0].rdoXml).toBeUndefined();
- expect(submit.mock.calls[0][0].xml).toContain('SANTOS &amp; CO');
+ expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+ expect(serializeLegacyXml(workspace.workingReturnXml(id)!.values)).toContain('SANTOS &amp; CO');
+ await settings.updatePrefs({ submissionMode: 'dry_run' });
+ expect(await workspace.submitCurrentReturn()).toBe(true);
+ const revision = workspace.createdReturns.find(record => record.id === id)?.preparedXml?.[0];
+ expect(serializeLegacyXml(revision!.values)).toContain('SANTOS &amp; CO');
+ expect(submit).not.toHaveBeenCalled();
 });

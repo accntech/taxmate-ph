@@ -9,6 +9,13 @@ export const externalSubmissionChannels = {
 } as const;
 export type ExternalSubmissionChannel = keyof typeof externalSubmissionChannels;
 export type CreatedReturnStatus = 'Draft' | 'Final' | 'Submitted' | 'For resubmission' | 'Simulated';
+export type PreparedReturnXml = {
+ id: string;
+ version: 1;
+ preparedAt: number;
+ filename: string;
+ values: Record<string, string>;
+};
 export type CreatedReturn = {
  id: string;
  taxpayerId: string;
@@ -18,10 +25,12 @@ export type CreatedReturn = {
  updatedAt: number;
  /** Latest recorded submission for this working copy and return period, in Unix milliseconds. */
  submittedAt?: number;
+ submissionHistoryId?: string;
  submissionChannel?: ExternalSubmissionChannel;
  values: Record<string, string>;
  finalFlag: string;
  archived?: boolean;
+ preparedXml?: PreparedReturnXml[];
  carryForward?: Record<string, { context: string; amount: string; sourceIds: string[]; ruleRevision: string; manual?: boolean; paymentConfirmed?: boolean }>;
  filingReview?: { context: string; selectedEventIds?: string[]; distinctEventIds?: string[]; historyUnavailableConfirmed?: boolean };
 };

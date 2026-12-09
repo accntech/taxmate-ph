@@ -1,0 +1,159 @@
+<script lang="ts">
+	import { Button, Dialog, Input } from '$lib/components/ui';
+	import { open, save } from '@tauri-apps/plugin-dialog';
+	import { writeFile } from '@tauri-apps/plugin-fs';
+	import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup, type RecoveredImport } from '$lib/tauri/app-data-backup';
+	import { formatSubmissionError } from '$lib/tauri/submission';
+	import { settings } from '$lib/settings.svelte';
+
+	type Mode = 'backup' | 'restore';
+	let mode = $state<Mode>('backup');
+	let dialogOpen = $state(false);
+	let busy = $state(false);
+	let passphrase = $state('');
+	let feedback = $state('');
+	let error = $state('');
+	let recovery = $state<RecoveredImport[] | null>(null);
+	let recoveryBusy = $state(false);
+	let recoveryError = $state('');
+	const filters = [{ name: 'TaxMate backup', extensions: ['taxmate'] }];
+
+	function begin(action: Mode) {
+		mode = action;
+		passphrase = '';
+		feedback = '';
+		error = '';
+		dialogOpen = true;
+	}
+
+	async function perform() {
+		if (busy || !passphrase) return;
+		busy = true;
+		error = '';
+		try {
+			if (mode === 'backup') {
+				await settings.whenReady();
+				const destination = await save({ defaultPath: 'TaxMate-backup.taxmate', filters });
+				if (!destination) return;
+				await exportAppBackup(destination, passphrase);
+				feedback = 'Encrypted backup saved.';
+				dialogOpen = false;
+			} else {
+				const source = await open({ multiple: false, filters });
+				if (typeof source !== 'string') return;
+				await restoreAppBackup(source, passphrase);
+				window.location.reload();
+			}
+		} catch (cause) {
+			error = formatSubmissionError(cause);
+		} finally {
+			passphrase = '';
+			busy = false;
+		}
+	}
+
+	async function showRecovery() {
+		recoveryBusy = true;
+		recoveryError = '';
+		try {
+			recovery = await listRecoveredImports();
+		} catch (cause) {
+			recoveryError = formatSubmissionError(cause);
+		} finally {
+			recoveryBusy = false;
+		}
+	}
+
+	async function downloadRecovered(source: string) {
+		recoveryBusy = true;
+		recoveryError = '';
+		try {
+			const basename = source.split(/[\\/]/).at(-1)?.replace(/[^a-zA-Z0-9._-]/g, '-') || 'data';
+			const path = await save({ defaultPath: `recovered-${basename}` });
+			if (!path) return;
+			await writeFile(path, new Uint8Array(await readRecoveredImport(source)));
+		} catch (cause) {
+			recoveryError = formatSubmissionError(cause);
+		} finally {
+			recoveryBusy = false;
+		}
+	}
+</script>
+
+<div class="backup-actions">
+	<Button variant="secondary" onclick={() => begin('backup')}>Create backup</Button>
+	<Button variant="secondary" onclick={() => begin('restore')}>Restore backup</Button>
+	<Button variant="secondary" disabled={recoveryBusy} onclick={() => void showRecovery()}>Review recovered data</Button>
+	{#if feedback}
+		<p role="status">{feedback}</p>
+	{/if}
+</div>
+{#if recoveryError}
+	<p role="alert">{recoveryError}</p>
+{:else if recovery?.length}
+	<ul class="recovery-list">
+		{#each recovery as item (item.source)}
+			<li>
+				<p>{item.source}</p>
+				{#if item.detail}
+					<p>{item.detail}</p>
+				{/if}
+				<Button variant="secondary" disabled={recoveryBusy} onclick={() => void downloadRecovered(item.source)}>
+					Download original
+				</Button>
+			</li>
+		{/each}
+	</ul>
+{:else if recovery}
+	<p role="status">No recovered imports.</p>
+{/if}
+
+<Dialog
+	bind:open={dialogOpen}
+	closedByBackdrop={!busy}
+	closedByEscape={!busy}
+	hideCloseButton={busy}
+	title={mode === 'backup' ? 'Create encrypted backup' : 'Restore TaxMate backup'}
+	description={mode === 'backup'
+		? 'Keep the passphrase. You need it to restore this backup.'
+		: 'Restore replaces current workspace records and keeps available filing evidence. Review filing history before sending from restored data.'}
+>
+	<form class="backup-form" onsubmit={(event) => { event.preventDefault(); void perform(); }}>
+		<label for="taxmate-backup-passphrase">Backup passphrase</label>
+		<Input
+			id="taxmate-backup-passphrase"
+			type="password"
+			required
+			autocomplete={mode === 'backup' ? 'new-password' : 'current-password'}
+			bind:value={passphrase}
+		/>
+		{#if error}
+			<p role="alert">{error}</p>
+		{/if}
+		<div class="backup-actions">
+			<Button variant="secondary" disabled={busy} onclick={() => { dialogOpen = false; passphrase = ''; }}>Cancel</Button>
+			<Button type="submit" disabled={busy || !passphrase}>
+				{busy ? 'Working…' : mode === 'backup' ? 'Choose destination' : 'Choose backup and restore'}
+			</Button>
+		</div>
+	</form>
+</Dialog>
+
+<style>
+	.backup-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.backup-form {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.recovery-list {
+		display: grid;
+		gap: 0.75rem;
+	}
+</style>

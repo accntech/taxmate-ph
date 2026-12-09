@@ -1,10 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const native = vi.hoisted(() => ({ enabled: false, invoke: vi.fn() }));
+
+vi.mock("@tauri-apps/api/core", () => ({
+  isTauri: () => native.enabled,
+  invoke: native.invoke,
+}));
+
 import {
   hasPrintSettings,
   loadPrintSettings,
+  readPrintProfile,
   savePrintSettings,
   type PrintSettings,
 } from "../../../lib/components/ui/print-settings-dialog/print-settings";
+import { reloadNativeAppSettings } from "../../../lib/tauri/app-settings";
 
 const saved: PrintSettings = {
   paperSize: "Long",
@@ -20,6 +30,8 @@ const updated: PrintSettings = {
 function useStorage(entries: [string, string][] = []) {
   const storage = new Map(entries);
   vi.stubGlobal("localStorage", {
+    get length() { return storage.size; },
+    key: (index: number) => [...storage.keys()][index] ?? null,
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
     removeItem: (key: string) => storage.delete(key),
@@ -27,9 +39,62 @@ function useStorage(entries: [string, string][] = []) {
   return storage;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  native.enabled = false;
+  native.invoke.mockReset();
+  vi.unstubAllGlobals();
+});
 
 describe("print settings storage", () => {
+  it("captures the complete native WebView migration payload without appearance and prefers TaxMate print data", async () => {
+    const modern = "taxmate-print-settings:1701Qv2018";
+    const legacy = "pcsti-print-settings:1701Qv2018";
+    const rawPreferences = '{"submissionMode":"dry_run"}';
+    const rawProfiles = '{"synthetic":true}';
+    const storage = useStorage([
+      [modern, JSON.stringify(updated)],
+      [legacy, JSON.stringify(saved)],
+      ["taxmate-ph-prefs", rawPreferences],
+      ["taxmate.taxpayer-profiles.v1", rawProfiles],
+      ["ebirforms-created-returns-v1", '{"version":1,"returns":[]}'],
+      ["taxmate-ph-theme", "dark"],
+      ["taxmate-ph-sidebar-collapsed", "1"],
+    ]);
+    native.enabled = true;
+    native.invoke.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      [modern]: JSON.stringify(updated), [legacy]: JSON.stringify(saved),
+    });
+
+    await reloadNativeAppSettings();
+
+    expect(native.invoke).toHaveBeenNthCalledWith(2, "load_app_settings", {
+      legacy: {
+        [modern]: JSON.stringify(updated),
+        [legacy]: JSON.stringify(saved),
+        "taxmate-ph-prefs": rawPreferences,
+        "taxmate.taxpayer-profiles.v1": rawProfiles,
+        "ebirforms-created-returns-v1": '{"version":1,"returns":[]}',
+      },
+    });
+    expect(await readPrintProfile("1701Qv2018")).toEqual({ settings: updated, complete: true });
+    expect(storage.get(legacy)).toBe(JSON.stringify(saved));
+  });
+
+  it("sends a native profile save to SQLite without replacing the legacy WebView value", async () => {
+    const key = "taxmate-print-settings:1701Qv2018";
+    const storage = useStorage([[key, JSON.stringify(saved)]]);
+    native.enabled = true;
+    native.invoke.mockResolvedValue({});
+    await reloadNativeAppSettings();
+
+    await savePrintSettings(updated, "1701Qv2018");
+
+    expect(native.invoke).toHaveBeenCalledWith("save_app_setting", {
+      key, value: JSON.stringify(updated),
+    });
+    expect(storage.get(key)).toBe(JSON.stringify(saved));
+  });
+
   it.each([undefined, "1701Qv2018"])("writes preferences to the TaxMate key for profile %s", (profile) => {
     const suffix = profile ? `:${profile}` : "";
     const legacyKey = `pcsti-print-settings${suffix}`;

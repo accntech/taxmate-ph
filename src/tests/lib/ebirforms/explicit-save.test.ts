@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { parseLegacyXml } from '$lib/legacy/xml';
+import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
 
 const key = 'ebirforms-created-returns-v1';
 let saved: Map<string, string>;
@@ -9,7 +9,6 @@ beforeEach(async () => {
  saved = new Map();
  write = vi.fn((key: string, value: string) => { saved.set(key, value); });
  vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null, setItem: write });
- workspace.isSavingDraft = false;
  workspace.isSubmitting = false;
  workspace.activeReturnId = null;
  workspace.profiles = [{ ...initialProfile }];
@@ -70,12 +69,12 @@ it.each([
  expect(workspace.validationErrors[errorField]).toMatch(/3,000,000/);
 });
 
-it('keeps exact-boundary 1701 eligibility stable when validating twice and rounds the filing XML', () => {
+it('keeps exact-boundary 1701 eligibility stable when validating twice and rounds XML on download', async () => {
  workspace.profiles = [{
   ...initialProfile, address: '123 Example Street', zipCode: '1000',
   civilStatus: 'Single', taxpayerType: 'single-proprietor'
  }];
- workspace.createReturn(initialProfile.id, '1701v2018');
+ const id = workspace.createReturn(initialProfile.id, '1701v2018')!;
  const sales = 'frm1701:txtPg3IShed3_26A';
  const otherIncome = 'frm1701:txtPg3IShed3_27A';
  workspace.updateFormValues({
@@ -93,7 +92,9 @@ it('keeps exact-boundary 1701 eligibility stable when validating twice and round
  expect(workspace.validationErrors).toEqual({});
  expect(workspace.validateReturn()).toBe(true);
  expect(workspace.formValues[sales]).toBe('2900000.50');
- expect(parseLegacyXml(workspace.generatedXml)[sales]).toBe('2900001');
+ expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+ const source = workspace.workingReturnXml(id)!;
+ expect(parseLegacyXml(serializeLegacyXml(source.values))[sales]).toBe('2900001');
 });
 
 it('retains an unsaved new form for retry when Save fails', async () => {

@@ -14,7 +14,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use taxmate_ph_lib::submission::{
     build_dispatcher_url, build_sftp_upload_plan, decrypt_dispatcher_secret,
     decrypt_native_return_copy, email_file_name, encrypt_native_return_copy,
-    parse_dispatcher_response, run_submission, run_submission_with_passwords,
+    parse_dispatcher_response, run_submission, run_submission_with_passwords, read_submission_log_at,
     test_dispatcher_connection, update_final_flag, DispatcherConnection, DispatcherSettings,
     SubmissionMode, SubmissionRequest, SubmissionStatus,
 };
@@ -139,9 +139,9 @@ fn direct_sender_with_blank_backup_reports_primary_connection_failure() {
     let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
         "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
         "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
-        "returnFilename": "fixture-1601EQ-2026Q1.xml",
+        "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
         "formCode": "1601EQ",
-        "tin": "fixture-only",
+        "tin": "123456789",
         "email": "payer@example.test",
         "mode": "legacy_sftp",
         "fetchDispatcher": true,
@@ -160,7 +160,8 @@ fn direct_sender_with_blank_backup_reports_primary_connection_failure() {
         "{}",
         error.message
     );
-    let log = fs::read_to_string(error.log_path.unwrap()).unwrap();
+    assert!(error.log_path.is_some());
+    let log = read_submission_log_at(root.path()).unwrap().content;
     assert_eq!(log.matches("dispatcher_fetch url=").count(), 1);
     assert!(log.contains("dispatcher_fetch url=http://127.0.0.1:0/"));
 }
@@ -401,9 +402,11 @@ fn manual_upload_settings_reject_zero_port_before_secret_decryption() {
 }
 
 #[test]
-fn dry_run_writes_savefile_and_email_copy_without_uploading() {
+fn dry_run_returns_a_receipt_without_writing_xml_or_uploading() {
     let root = tempfile::tempdir().expect("temp dir");
     let request = SubmissionRequest {
+            working_copy_id: None,
+            working_copy_updated_at: None,
         xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
         rdo_xml: None,
         rdo_filename: None,
@@ -427,24 +430,18 @@ fn dry_run_writes_savefile_and_email_copy_without_uploading() {
         .get("submittedAt")
         .is_none());
     assert_eq!(result.exit_code, None);
-    assert!(result
-        .save_path
-        .ends_with("savefile/1234567890000-1601EQ-2026Q1.xml"));
-    assert!(result
-        .send_path
-        .ends_with("IAF_RDO_Copy/1234567890000-1601EQ-2026Q1#payer@example.com#.xml"));
-    assert!(fs::read_to_string(result.save_path)
-        .unwrap()
-        .contains("txtFinalFlag=2"));
-    assert!(fs::read_to_string(result.send_path)
-        .unwrap()
-        .contains("txtFinalFlag=2"));
+    assert_eq!(result.save_path, "1234567890000-1601EQ-2026Q1.xml");
+    assert_eq!(result.send_path, "1234567890000-1601EQ-2026Q1#payer@example.com#.xml");
+    assert!(!root.path().join("savefile").exists());
+    assert!(!root.path().join("IAF_RDO_Copy").exists());
 }
 
 #[test]
-fn live_1601eq_prepares_encrypted_copy_and_rejects_invalid_dispatcher() {
+fn live_1601eq_rejects_invalid_dispatcher_without_leaving_xml() {
     let root = tempfile::tempdir().expect("root temp dir");
     let request = SubmissionRequest {
+            working_copy_id: None,
+            working_copy_updated_at: None,
         xml: "<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into(),
         rdo_xml: Some("<?xml version='1.0'?><div>txtFinalFlag=0txtFinalFlag=</div>".into()),
         rdo_filename: None,
@@ -470,13 +467,8 @@ fn live_1601eq_prepares_encrypted_copy_and_rejects_invalid_dispatcher() {
     let error = run_with_fixture_passwords(root.path(), request)
         .expect_err("invalid dispatcher should fail");
     assert!(error.message.contains("Dispatcher secret is not base64"));
-    assert!(root.path().join("savefile").exists());
-    let encrypted = fs::read(
-        root.path()
-            .join("IAF_RDO_Copy/1234567890000-1601EQ-2026Q1#payer@example.com#.xml"),
-    )
-    .unwrap();
-    assert!(decrypt_native_return_copy(&encrypted, FIXTURE_RETURN_COPY_PASSWORD).is_ok());
+    assert!(!root.path().join("savefile").exists());
+    assert!(!root.path().join("IAF_RDO_Copy").exists());
 }
 
 fn run_with_fixture_passwords(
@@ -606,7 +598,7 @@ fn live_1601eq_requires_sending_settings_when_fetching_is_disabled() {
     let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
         "xml":"<div>txtFinalFlag=0txtFinalFlag=</div>",
         "rdoXml":"<div>txtFinalFlag=0txtFinalFlag=</div>",
-        "returnFilename":"return.xml", "formCode":"1601EQ",
+        "returnFilename":"1234567890000-1601EQ-2026Q1.xml", "formCode":"1601EQ",
         "tin":"123456789", "email":"payer@example.com",
         "mode":"legacy_sftp", "fetchDispatcher":false
     }))
@@ -614,29 +606,6 @@ fn live_1601eq_requires_sending_settings_when_fetching_is_disabled() {
     let error = run_with_fixture_passwords(root.path(), request).unwrap_err();
     assert!(error.message.contains("Dispatcher settings are required"));
     assert!(error.log_path.is_some());
-}
-
-#[test]
-fn local_preparation_keeps_saved_values_separate_from_the_original_rdo_payload() {
-    let root = tempfile::tempdir().unwrap();
-    let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
-        "xml":"<div>name=ACME &amp; COname=</div><div>txtFinalFlag=0txtFinalFlag=</div>",
-        "rdoXml":"<?xml version='1.0'?> <div>name=ACME & COname=</div> <div>txtFinalFlag=0txtFinalFlag=</div> All Rights Reserved BIR 2012.0",
-        "returnFilename":"return.xml", "formCode":"1601EQ", "tin":"123456789",
-        "email":"payer@example.com", "mode":"dry_run", "fetchDispatcher":false
-    })).unwrap();
-    let receipt = run_submission(root.path(), request).unwrap();
-    assert_eq!(receipt.status, SubmissionStatus::Drafted);
-    assert!(fs::read_to_string(receipt.save_path)
-        .unwrap()
-        .contains("ACME &amp; CO"));
-    let rdo = fs::read_to_string(receipt.send_path).unwrap();
-    assert!(
-        rdo.contains("ACME & CO"),
-        "RDO payload must keep the installer serializer's raw value"
-    );
-    assert!(rdo.contains("txtFinalFlag=2txtFinalFlag="));
-    assert!(receipt.dispatcher_url.is_none());
 }
 
 #[test]

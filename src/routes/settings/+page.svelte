@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { ErrorState } from '$lib/components/ui/error-state';
+	import AppDataBackup from './app-data-backup.svelte';
 	import * as stylex from '@stylexjs/stylex';
 	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
 	import { styles } from './settings.styles';
 	import { Badge, Button, Card, Dialog, Input, Page, PageHeader, Select } from '$lib/components/ui';
-	import { settings, type ColorTheme, type PaperSize } from '$lib/settings.svelte';
+	import { settings, type ColorTheme, type PaperSize, type Prefs } from '$lib/settings.svelte';
 	import { isBirClientVersion, isDispatcherAddress } from '$lib/ebirforms/bir-dispatcher-config';
 	import {
 		clearSubmissionLog, createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, getSubmissionPasswordStatus,
@@ -110,12 +111,17 @@
 	}
 
 	let resetOpen = $state(false);
+	let resetting = $state(false);
+	let resetError = $state('');
+	let preferenceSaveError = $state('');
 	let vatRateDraft = $state<string | null>(null);
+	let vatRateSaving = false;
 	let vatRateError = $state('');
 	let primaryAddress = $derived(settings.prefs.birDispatcher.primaryAddress);
 	let backupAddress = $derived(settings.prefs.birDispatcher.backupAddress);
 	let clientVersion = $derived(settings.prefs.birDispatcher.clientVersion);
 	let dispatcherSaved = $state(false);
+	let dispatcherSaving = $state(false);
 	let dispatcherError = $state('');
 	let dispatcherTesting = $state(false);
 	let dispatcherTestResult = $state<DispatcherConnectionTest | null>(null);
@@ -133,8 +139,9 @@
 		return dispatcherAddresses;
 	}
 
-	function saveDispatcher(event: SubmitEvent) {
+	async function saveDispatcher(event: SubmitEvent) {
 		event.preventDefault();
+		if (dispatcherSaving) return;
 		const addresses = readDispatcherAddresses();
 		if (!addresses) return;
 		const config = { ...addresses, clientVersion: clientVersion.trim() };
@@ -142,12 +149,16 @@
 			dispatcherError = 'Enter a client version such as 7.9.6.0.';
 			return;
 		}
+		dispatcherSaving = true;
+		dispatcherSaved = false;
 		try {
-			settings.saveBirDispatcher(config);
+			await settings.saveBirDispatcher(config);
 			dispatcherError = '';
 			dispatcherSaved = true;
 		} catch {
 			dispatcherError = 'Could not save dispatcher settings on this device.';
+		} finally {
+			dispatcherSaving = false;
 		}
 	}
 
@@ -306,26 +317,56 @@
 			: `${settings.themeMode === 'light' ? 'Light' : 'Dark'} appearance is always on.`
 	);
 
-	function saveVatRate() {
-		if (vatRateDraft === null) return;
+	async function saveVatRate() {
+		if (vatRateDraft === null || vatRateSaving) return;
+		const draft = vatRateDraft;
+		vatRateSaving = true;
 
 		try {
-			settings.saveVatReliefRate(vatRateDraft);
-			vatRateDraft = null;
+			await settings.saveVatReliefRate(draft);
+			if (vatRateDraft === draft) vatRateDraft = null;
 			vatRateError = '';
 		} catch (cause) {
 			vatRateError = cause instanceof Error ? cause.message : 'Could not save the VAT rate.';
+		} finally {
+			vatRateSaving = false;
 		}
 	}
 
-	function confirmReset() {
-		settings.resetToDefaults();
-		vatRateDraft = null;
-		vatRateError = '';
-		dispatcherSaved = false;
-		dispatcherError = '';
-		dispatcherTestResult = null;
-		resetOpen = false;
+	async function savePreference(patch: Partial<Prefs>) {
+		preferenceSaveError = '';
+		try {
+			await settings.updatePrefs(patch);
+			return true;
+		} catch {
+			preferenceSaveError = 'Could not save the preference. Try again.';
+			return false;
+		}
+	}
+
+	async function changeSendingMode(value: Prefs['submissionMode'], input: HTMLInputElement) {
+		if (await savePreference({ submissionMode: value })) return;
+		const radios = input.closest('[role="radiogroup"]')?.querySelectorAll<HTMLInputElement>('input[name="sending-mode"]');
+		for (const radio of radios ?? []) radio.checked = radio.value === settings.prefs.submissionMode;
+	}
+
+	async function confirmReset() {
+		if (resetting) return;
+		resetting = true;
+		resetError = '';
+		try {
+			await settings.resetToDefaults();
+			vatRateDraft = null;
+			vatRateError = '';
+			dispatcherSaved = false;
+			dispatcherError = '';
+			dispatcherTestResult = null;
+			resetOpen = false;
+		} catch {
+			resetError = 'Could not reset preferences. Try again.';
+		} finally {
+			resetting = false;
+		}
 	}
 </script>
 
@@ -378,7 +419,8 @@
 			checked={settings.prefs.submissionMode === value}
 			aria-label={label}
 			aria-describedby="sending-{value}-description"
-			onchange={() => settings.updatePrefs({ submissionMode: value })}
+			disabled={!!settings.preferencesLoadError}
+			onchange={(event) => void changeSendingMode(value, event.currentTarget)}
 		/>
 	</label>
 {/snippet}
@@ -454,7 +496,7 @@
 		value={settings.prefs.paperSize}
 		options={paperOptions}
 		placeholder="Paper size"
-		onchange={(value) => settings.updatePrefs({ paperSize: value })}
+		onchange={(value) => void savePreference({ paperSize: value })}
 		class={stylex.attrs(styles.select).class}
 	/>
 {/snippet}
@@ -496,7 +538,7 @@
 		class="settings-switch"
 		aria-label="Show PDF header and footer"
 		checked={settings.prefs.showPdfHeaderFooter}
-		onCheckedChange={(checked) => settings.updatePrefs({ showPdfHeaderFooter: checked })}
+		onCheckedChange={(checked) => void savePreference({ showPdfHeaderFooter: checked })}
 	>
 		{@render switchThumb()}
 	</Switch>
@@ -507,7 +549,7 @@
 		class="settings-switch"
 		aria-label="Display saved text in uppercase"
 		checked={settings.prefs.uppercaseRecordText}
-		onCheckedChange={(checked) => settings.updatePrefs({ uppercaseRecordText: checked })}
+		onCheckedChange={(checked) => void savePreference({ uppercaseRecordText: checked })}
 	>
 		{@render switchThumb()}
 	</Switch>
@@ -553,7 +595,7 @@
 {/snippet}
 
 {#snippet resetControl()}
-	<Button variant="danger" onclick={() => (resetOpen = true)}>
+	<Button variant="danger" onclick={() => { resetError = ''; resetOpen = true; }}>
 		<TrashBin size={16} color="currentColor" />
 		Reset preferences
 	</Button>
@@ -574,6 +616,12 @@
 			<Settings size={22} color="currentColor" />
 		{/snippet}
 	</PageHeader>
+
+	{#if settings.preferencesLoadError}
+		<ErrorState variant="inline" description={settings.preferencesLoadError} onRetry={() => settings.whenReady().catch(() => {})} />
+	{:else if preferenceSaveError}
+		<ErrorState variant="inline" description={preferenceSaveError} />
+	{/if}
 
 	<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
 		{@render sectionTitle('Appearance', 'Make the workspace feel right for you.', Palette)}
@@ -652,7 +700,7 @@
 					</div>
 				</div>
 				<div class={stylex.attrs(styles.settingsActions).class}>
-					<Button type="submit" variant="primary">Save dispatcher settings</Button>
+					<Button type="submit" variant="primary" disabled={dispatcherSaving}>Save dispatcher settings</Button>
 					{#if dispatcherTestAvailable}
 						<Button
 							type="button"
@@ -869,6 +917,9 @@
 			resetControl,
 			true
 		)}
+		{#if dispatcherTestAvailable}
+			<AppDataBackup />
+		{/if}
 	</Card>
 
 	{#if agentBridge}
@@ -1003,10 +1054,15 @@
 	size="sm"
 	title="Reset preferences?"
 	description="Theme, sidebar, sending settings, and default values return to their originals. Taxpayer records are not affected."
+	closedByBackdrop={!resetting}
+	closedByEscape={!resetting}
 >
+	{#if resetError}
+		<ErrorState variant="inline" description={resetError} />
+	{/if}
 	{#snippet footer()}
-		<Button variant="secondary" onclick={() => (resetOpen = false)}>Cancel</Button>
-		<Button variant="danger" onclick={confirmReset}>Reset</Button>
+		<Button variant="secondary" disabled={resetting} onclick={() => (resetOpen = false)}>Cancel</Button>
+		<Button variant="danger" disabled={resetting} onclick={confirmReset}>{resetting ? 'Resetting…' : 'Reset'}</Button>
 	{/snippet}
 </Dialog>
 

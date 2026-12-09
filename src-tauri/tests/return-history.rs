@@ -70,6 +70,8 @@ fn dry_run_preserves_prior_submission_without_adding_history() {
     run_submission(
         root.path(),
         SubmissionRequest {
+            working_copy_id: None,
+            working_copy_updated_at: None,
             xml: xml("0"),
             rdo_xml: None,
             rdo_filename: None,
@@ -89,7 +91,7 @@ fn dry_run_preserves_prior_submission_without_adding_history() {
     assert_eq!(load_history(root.path()).unwrap().len(), 1);
     assert!(fs::read_to_string(dir.join(filename))
         .unwrap()
-        .contains("txtFinalFlag=2"));
+        .contains("txtFinalFlag=1"));
 }
 
 #[test]
@@ -191,7 +193,7 @@ fn scoped_lookup_emits_only_matching_filing_metadata_and_requested_values() {
 }
 
 #[test]
-fn history_republishes_confirmed_attempts_once_and_ignores_unconfirmed_staging() {
+fn history_imports_confirmed_attempts_once_without_changing_legacy_evidence() {
     let root = tempfile::tempdir().unwrap();
     let pending = root.path().join("pending-filing-capture");
     let confirmed = root.path().join("confirmed-filing-capture");
@@ -211,15 +213,15 @@ fn history_republishes_confirmed_attempts_once_and_ignores_unconfirmed_staging()
     let first = load_history(root.path()).unwrap();
     assert_eq!(first.len(), 1);
     assert_eq!(first[0].id, "confirmed");
-    assert!(!recovery.exists());
+    assert!(recovery.exists());
     let mut conflict = history.clone();
     conflict["snapshot"]["fields"]["eligible"] = "120".into();
     fs::write(&recovery, conflict.to_string()).unwrap();
     assert_eq!(load_history(root.path()).unwrap().len(), 1);
     assert!(recovery.exists());
-    let persisted: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(root.path().join("submitted-returns/confirmed.json")).unwrap(),
-    )
-    .unwrap();
+    assert!(!root.path().join("submitted-returns/confirmed.json").exists());
+    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
+    let stored: String = db.query_row("SELECT body FROM filing_history WHERE id='confirmed'", [], |row| row.get(0)).unwrap();
+    let persisted: serde_json::Value = serde_json::from_str(&stored).unwrap();
     assert_eq!(persisted["snapshot"]["fields"]["eligible"], "100");
 }

@@ -1,4 +1,8 @@
 use serde::{Deserialize, Serialize};
+use std::path::Path;
+use tauri::Manager;
+
+const SECRET: &str = "bir-submission-passwords";
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,11 +46,10 @@ impl SubmissionPasswords {
 }
 
 #[tauri::command]
-pub(crate) async fn get_submission_password_status() -> Result<SubmissionPasswordStatus, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        vault::load()
-            .map(|passwords| passwords.status())
-            .map_err(String::from)
+pub(crate) async fn get_submission_password_status(app: tauri::AppHandle) -> Result<SubmissionPasswordStatus, String> {
+    let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        load_for_submission(&root).map(|passwords| passwords.status())
     })
     .await
     .map_err(|_| "Could not check saved submission passwords.".to_string())?
@@ -54,19 +57,65 @@ pub(crate) async fn get_submission_password_status() -> Result<SubmissionPasswor
 
 #[tauri::command]
 pub(crate) async fn save_submission_passwords(
+    app: tauri::AppHandle,
     passwords: SubmissionPasswords,
 ) -> Result<SubmissionPasswordStatus, String> {
-    tauri::async_runtime::spawn_blocking(move || vault::save(passwords))
+    let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if [&passwords.dispatcher_secret_password, &passwords.return_copy_password]
+            .into_iter().any(|value| value.as_ref().is_some_and(|text| text.trim().is_empty()))
+        {
+            return Err("Submission passwords cannot be blank.".into());
+        }
+        let mut db = crate::app_data::connect(&root)?;
+        let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|error| error.to_string())?;
+        let saved = load_from_db(&tx)?;
+        let combined = SubmissionPasswords {
+            dispatcher_secret_password: passwords.dispatcher_secret_password.or(saved.dispatcher_secret_password),
+            return_copy_password: passwords.return_copy_password.or(saved.return_copy_password),
+        };
+        crate::app_data_secrets::put(&tx, SECRET, serde_json::to_vec(&combined).map_err(|error| error.to_string())?)?;
+        tx.commit().map_err(|error| error.to_string())?;
+        Ok(combined.status())
+    })
         .await
         .map_err(|_| "Could not save submission passwords.".to_string())?
 }
 
-pub(crate) fn load_for_submission() -> Result<SubmissionPasswords, String> {
-    vault::load().map_err(String::from)
+pub(crate) fn load_for_submission(root: &Path) -> Result<SubmissionPasswords, String> {
+    let mut db = crate::app_data::connect(root)?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|error| error.to_string())?;
+    let passwords = load_from_db(&tx)?;
+    tx.commit().map_err(|error| error.to_string())?;
+    Ok(passwords)
 }
 
+fn load_from_db(db: &rusqlite::Connection) -> Result<SubmissionPasswords, String> {
+    if let Some(value) = crate::app_data_secrets::get(db, SECRET)? {
+        return serde_json::from_slice(&value).map_err(|_| "Could not read saved submission passwords.".into());
+    }
+    db.execute_batch("CREATE TABLE IF NOT EXISTS credential_import (name TEXT PRIMARY KEY);").map_err(|error| error.to_string())?;
+    let imported: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM credential_import WHERE name=?1)", [SECRET], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    if imported {
+        return Ok(SubmissionPasswords::default());
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    let old = vault::load().map_err(String::from)?;
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+    let old = SubmissionPasswords::default();
+    if old.dispatcher_secret_password.is_some() || old.return_copy_password.is_some() {
+        crate::app_data_secrets::put(db, SECRET, serde_json::to_vec(&old).map_err(|error| error.to_string())?)?;
+    }
+    db.execute("INSERT INTO credential_import VALUES (?1)", [SECRET]).map_err(|error| error.to_string())?;
+    Ok(old)
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod vault {
-    use super::{SubmissionPasswordStatus, SubmissionPasswords};
+    #[cfg(test)]
+    use super::SubmissionPasswordStatus;
+    use super::SubmissionPasswords;
 
     #[derive(Debug)]
     pub(super) enum ReadError {
@@ -102,13 +151,6 @@ mod vault {
             read_entry(&entry()?)
         }
 
-        pub(in super::super) fn save(
-            passwords: SubmissionPasswords,
-        ) -> Result<SubmissionPasswordStatus, String> {
-            let _guard = VAULT.lock().map_err(|_| ReadError::Unavailable)?;
-            save_to_entry(&entry()?, passwords)
-        }
-
         pub(in super::super) fn read_entry(
             entry: &keyring::Entry,
         ) -> Result<SubmissionPasswords, ReadError> {
@@ -122,6 +164,7 @@ mod vault {
             }
         }
 
+        #[cfg(test)]
         pub(in super::super) fn save_to_entry(
             entry: &keyring::Entry,
             updates: SubmissionPasswords,
@@ -155,21 +198,12 @@ mod vault {
     }
 
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-    pub(super) use desktop::{load, save};
+    pub(super) use desktop::load;
 
     #[cfg(test)]
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     pub(super) use desktop::{read_entry, save_to_entry};
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    pub(super) fn load() -> Result<SubmissionPasswords, ReadError> {
-        Err(ReadError::Unavailable)
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    pub(super) fn save(_: SubmissionPasswords) -> Result<SubmissionPasswordStatus, String> {
-        Err("The system credential store is unavailable on this platform.".into())
-    }
 }
 
 #[cfg(all(

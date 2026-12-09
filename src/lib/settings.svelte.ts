@@ -1,6 +1,8 @@
 import { browser } from '$app/environment';
+import { isTauri } from '@tauri-apps/api/core';
 import type { PrintPaperSize } from '$lib/printing/profiles';
 import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress, type BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config';
+import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, saveNativeAppSetting } from '$lib/tauri/app-settings';
 import type { SubmissionMode } from '$lib/tauri/submission';
 import { validateVatRate } from '$lib/vat-relief/relief.js';
 
@@ -23,7 +25,6 @@ export type Prefs = {
 const PALETTE_KEY = 'taxmate-ph-palette';
 const THEME_KEY = 'taxmate-ph-theme';
 const SIDEBAR_KEY = 'taxmate-ph-sidebar-collapsed';
-const PREFS_KEY = 'taxmate-ph-prefs';
 const LEGACY_SIDEBAR_KEY = 'taxmate-ph-sidebar';
 
 const defaultPrefs: Prefs = {
@@ -56,6 +57,26 @@ function readVatReliefRate(value: unknown): string {
 	return defaultPrefs.vatReliefRate;
 }
 
+function parseOperationalPreferences(raw?: string | null): Prefs {
+	try {
+		const stored = JSON.parse(raw ?? '{}') as Partial<Prefs>;
+		const dispatcher = stored.birDispatcher;
+		const validDispatcher = dispatcher && isDispatcherAddress(dispatcher.primaryAddress)
+			&& (dispatcher.backupAddress === '' || isDispatcherAddress(dispatcher.backupAddress))
+			&& isBirClientVersion(dispatcher.clientVersion);
+		return {
+			...defaultPrefs, ...stored,
+			showPdfHeaderFooter: stored.showPdfHeaderFooter !== false,
+			uppercaseRecordText: stored.uppercaseRecordText !== false,
+			vatReliefRate: readVatReliefRate(stored.vatReliefRate),
+			submissionMode: stored.submissionMode === 'dry_run' ? 'dry_run' : 'legacy_sftp',
+			birDispatcher: validDispatcher ? dispatcher : { ...defaultBirDispatcherConfig }
+		};
+	} catch {
+		return { ...defaultPrefs, birDispatcher: { ...defaultBirDispatcherConfig } };
+	}
+}
+
 function readPreference(key: string) {
 	try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -75,10 +96,14 @@ class SettingsStore {
 	resolvedTheme = $state<ResolvedTheme>('light');
 	sidebarCollapsed = $state(false);
 	prefs = $state<Prefs>({ ...defaultPrefs });
+	preferencesLoadError = $state('');
+	preferencesReady = $state(false);
 
 	#mq: MediaQueryList | null = null;
 	#initialized = false;
 	#themeFrame: number | null = null;
+	#operationalReady: Promise<void> | undefined;
+	#saveQueue: Promise<void> = Promise.resolve();
 
 	init() {
 		if (!browser || this.#initialized) {
@@ -99,25 +124,10 @@ class SettingsStore {
 
 		this.sidebarCollapsed = readPreference(SIDEBAR_KEY) === '1';
 
-		try {
-			const raw = readPreference(PREFS_KEY);
-			if (raw) {
-				const stored = JSON.parse(raw) as Partial<Prefs>;
-				const birDispatcher = stored.birDispatcher;
-				const validDispatcher = birDispatcher && isDispatcherAddress(birDispatcher.primaryAddress)
-					&& (birDispatcher.backupAddress === '' || isDispatcherAddress(birDispatcher.backupAddress))
-					&& isBirClientVersion(birDispatcher.clientVersion);
-				this.prefs = {
-					...defaultPrefs, ...stored,
-					showPdfHeaderFooter: stored.showPdfHeaderFooter !== false,
-					uppercaseRecordText: stored.uppercaseRecordText !== false,
-					vatReliefRate: readVatReliefRate(stored.vatReliefRate),
-					submissionMode: stored.submissionMode === 'dry_run' ? 'dry_run' : 'legacy_sftp',
-					birDispatcher: validDispatcher ? birDispatcher : { ...defaultBirDispatcherConfig }
-				};
-			}
-		} catch {
-			this.prefs = { ...defaultPrefs };
+		if (isTauri()) void this.whenReady().catch(() => {});
+		else {
+			this.prefs = parseOperationalPreferences(readPreference(OPERATIONAL_PREFERENCES_KEY));
+			this.preferencesReady = true;
 		}
 
 		return () => {
@@ -128,6 +138,29 @@ class SettingsStore {
 			this.#themeFrame = null;
 			document.documentElement.removeAttribute('data-theme-switching');
 		};
+	}
+
+	async whenReady(): Promise<void> {
+		await this.#loadOperationalPreferences();
+		await this.#saveQueue;
+	}
+
+	#loadOperationalPreferences(): Promise<void> {
+		if (!browser || !isTauri()) return Promise.resolve();
+		if (!this.#operationalReady) {
+			this.#operationalReady = loadNativeAppSettings()
+				.then(values => {
+					this.prefs = parseOperationalPreferences(values[OPERATIONAL_PREFERENCES_KEY]);
+					this.preferencesLoadError = '';
+					this.preferencesReady = true;
+				})
+				.catch(error => {
+					this.#operationalReady = undefined;
+					this.preferencesLoadError = 'Could not load saved preferences.';
+					throw error;
+				});
+		}
+		return this.#operationalReady;
 	}
 
 	#onStorageChange = (event: StorageEvent) => {
@@ -206,37 +239,53 @@ class SettingsStore {
 		}
 	}
 
-	updatePrefs(patch: Partial<Prefs>) {
-		this.prefs = { ...this.prefs, ...patch };
-
-		if (browser) {
-			savePreference(PREFS_KEY, JSON.stringify(this.prefs));
+	async updatePrefs(patch: Partial<Prefs>) {
+		if (browser && isTauri()) {
+			return this.#enqueueSave(async () => {
+				const value = await patchNativeOperationalPreferences(patch);
+				this.prefs = parseOperationalPreferences(value);
+			});
 		}
+		const prefs = { ...this.prefs, ...patch };
+		if (browser) localStorage.setItem(OPERATIONAL_PREFERENCES_KEY, JSON.stringify(prefs));
+		this.prefs = prefs;
+	}
+
+	#enqueueSave(operation: () => Promise<void>) {
+		const next = this.#saveQueue.then(async () => {
+			await this.#loadOperationalPreferences();
+			await operation();
+		});
+		this.#saveQueue = next.catch(() => {});
+		return next;
 	}
 
 	saveBirDispatcher(config: BirDispatcherConfig) {
-		const prefs = { ...this.prefs, birDispatcher: config };
-		localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-		this.prefs = prefs;
+		return this.updatePrefs({ birDispatcher: config });
 	}
 
-	saveVatReliefRate(value: string) {
+	async saveVatReliefRate(value: string) {
 		const vatReliefRate = value.trim();
 		validateVatRate(vatReliefRate);
-		if (this.prefs.vatReliefRate === vatReliefRate) return;
 
-		const prefs = { ...this.prefs, vatReliefRate };
 		try {
-			localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+			await this.updatePrefs({ vatReliefRate });
 		} catch {
 			throw new Error('Could not save the VAT rate on this device.');
 		}
-		this.prefs = prefs;
 	}
 
-	resetToDefaults() {
+	async resetToDefaults() {
 		if (browser) {
-			for (const key of [PALETTE_KEY, THEME_KEY, SIDEBAR_KEY, PREFS_KEY, LEGACY_SIDEBAR_KEY]) {
+			if (isTauri()) {
+				await this.#enqueueSave(async () => {
+					await saveNativeAppSetting(OPERATIONAL_PREFERENCES_KEY, null);
+					this.prefs = parseOperationalPreferences();
+				});
+			} else {
+				localStorage.removeItem(OPERATIONAL_PREFERENCES_KEY);
+			}
+			for (const key of [PALETTE_KEY, THEME_KEY, SIDEBAR_KEY, LEGACY_SIDEBAR_KEY]) {
 				savePreference(key, null);
 			}
 		}
@@ -244,7 +293,7 @@ class SettingsStore {
 		this.colorTheme = 'ebirforms';
 		this.themeMode = 'system';
 		this.sidebarCollapsed = false;
-		this.prefs = { ...defaultPrefs, birDispatcher: { ...defaultBirDispatcherConfig } };
+		this.prefs = parseOperationalPreferences();
 
 		if (browser) {
 			this.#applyTheme();

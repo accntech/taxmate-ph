@@ -1,4 +1,17 @@
 mod alphalist;
+#[cfg(target_os = "android")]
+#[path = "android-key.rs"]
+mod android_key;
+#[cfg(target_os = "android")]
+mod android_backup;
+#[path = "app-data.rs"]
+mod app_data;
+#[path = "app-data-secrets.rs"]
+mod app_data_secrets;
+#[path = "app-data-backup.rs"]
+mod app_data_backup;
+#[path = "app-settings.rs"]
+mod app_settings;
 #[path = "app-updates.rs"]
 mod app_updates;
 #[path = "vat-relief.rs"]
@@ -117,6 +130,13 @@ pub fn run() {
             tin_library::save_tin_library,
             desktop_platform,
             app_updates::app_update_channel,
+            app_data_backup::export_app_backup,
+            app_data_backup::restore_app_backup,
+            app_data_backup::list_recovered_imports,
+            app_data_backup::read_recovered_import,
+            app_settings::load_app_settings,
+            app_settings::save_app_setting,
+            app_settings::patch_operational_preferences,
             #[cfg(target_os = "android")]
             app_updates::check_android_update,
             window_ready,
@@ -129,6 +149,7 @@ pub fn run() {
             profile_store::save_taxpayer_profile,
             profile_store::delete_taxpayer_profile,
             submission::submit_return,
+            submission::restoration::review_restored_filing,
             submission::test_dispatcher_connection,
             submission_passwords::get_submission_password_status,
             submission_passwords::save_submission_passwords,
@@ -139,6 +160,7 @@ pub fn run() {
             working_returns::delete_draft_working_returns,
             return_history::list_submitted_returns,
             return_history::query_filing_history,
+            return_history::read_filed_return_xml,
             #[cfg(desktop)]
             agent_bridge::taxmate_ui_agent_status,
             #[cfg(desktop)]

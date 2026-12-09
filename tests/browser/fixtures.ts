@@ -102,6 +102,32 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 			...(uiAgent && { transformCallback: (callback: (event: unknown) => unknown) => callbacks.push(callback) - 1 }),
 			invoke: async (command: string, args?: { profile?: typeof profile; data?: unknown; event?: string; handler?: number; response?: unknown; taxpayerId?: string; confirmedIds?: string[] }) => {
 				if (uiAgent && command === 'desktop_platform') return 'browser';
+				if (uiAgent && ['load_app_settings', 'save_app_setting', 'patch_operational_preferences'].includes(command)) {
+					const settingsKey = 'taxmate-test-native-settings';
+					const raw = sessionStorage.getItem(settingsKey);
+					const values = JSON.parse(raw ?? '{}') as Record<string, string>;
+					if (command === 'load_app_settings') {
+						if (raw !== null) return values;
+						const legacy = Reflect.get(args ?? {}, 'legacy');
+						if (legacy === null) return null;
+						const settings = Object.fromEntries(Object.entries(legacy).filter(([key]) =>
+							key === 'taxmate-ph-prefs' || /^(?:taxmate|pcsti)-print-settings(?:$|:)/.test(key)));
+						sessionStorage.setItem(settingsKey, JSON.stringify(settings));
+						return settings;
+					}
+					if (command === 'patch_operational_preferences') {
+						const prefs = { ...JSON.parse(values['taxmate-ph-prefs'] ?? '{}'), ...Reflect.get(args ?? {}, 'patch') };
+						values['taxmate-ph-prefs'] = JSON.stringify(prefs);
+						sessionStorage.setItem(settingsKey, JSON.stringify(values));
+						return values['taxmate-ph-prefs'];
+					}
+					const key = Reflect.get(args ?? {}, 'key') as string;
+					const value = Reflect.get(args ?? {}, 'value') as string | null;
+					if (value === null) delete values[key];
+					else values[key] = value;
+					sessionStorage.setItem(settingsKey, JSON.stringify(values));
+					return;
+				}
 				if (command === 'taxmate_ui_agent_enabled') return !!uiAgent;
 			if (uiAgent && command === 'taxmate_ui_agent_status') {
 				const enabled = sessionStorage.getItem('taxmate-test-agent-enabled') === 'true';

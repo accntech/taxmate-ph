@@ -52,12 +52,18 @@ merges entries by TIN and branch after validating the entire input.
 `src/lib/tauri/suite-workspaces.ts` owns the typed module persistence boundary.
 Browser development uses `taxmate.alphalist.v1`, `taxmate.vat-relief.v1`,
 `taxmate.tin-library.v1` and `taxmate.taxpayer-profiles.v1` localStorage keys.
-Desktop taxpayer profiles keep the existing TaxMate profile storage. The new
-native workspaces use TaxMate's app-data directory:
+Native builds store taxpayer profiles, the current and previous Alphalist
+workspace, local Alphalist accounts, VAT Relief, and manual TIN Library entries
+in the shared `returns.sqlite3` database. The app imports existing profile XML
+and workspace JSON from the app-data directory. It retains the original
+sources and stores recoverable malformed or conflicting records in the
+database with source details and their digests. Appearance and sidebar
+settings stay local to the WebView.
 
-- `alphalist/workspace.json` and its previous revision;
-- `vat-relief/workspace.json`;
-- `tin-library.json`.
+Settings can create a passphrase-protected backup or restore one into a native
+installation. The backup is built from a consistent SQLite snapshot and
+includes encrypted submission credentials. Restore preserves available newer
+filing evidence on the target before replacing workspace records.
 
 Native commands are namespaced to avoid collisions. Source-local account and
 validator tools are retained under Alphalist. File dialogs grant access to

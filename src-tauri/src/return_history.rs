@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     fs,
-    io::{self, Write},
+    io,
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
@@ -77,6 +77,200 @@ struct StoredReturn {
     record: SubmittedReturn,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     snapshot: Option<FilingSnapshot>,
+}
+
+pub(crate) fn create_filing_tables(db: &rusqlite::Connection) -> Result<(), String> {
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS filing_history (
+           id TEXT NOT NULL, digest BLOB NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,digest));
+         CREATE TABLE IF NOT EXISTS filing_artifacts (
+           source TEXT NOT NULL, digest BLOB NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY(source,digest));
+         CREATE TABLE IF NOT EXISTS filing_attempts (
+           id TEXT NOT NULL, state TEXT NOT NULL, identity TEXT NOT NULL, family TEXT NOT NULL,
+           version INTEGER NOT NULL, PRIMARY KEY(id,state,identity,family,version));
+         CREATE TABLE IF NOT EXISTS filing_attempt_inputs (
+           attempt_id TEXT NOT NULL, identity TEXT NOT NULL, digest BLOB NOT NULL, body TEXT NOT NULL,
+           PRIMARY KEY(attempt_id,digest));
+         CREATE TABLE IF NOT EXISTS filing_import (id INTEGER PRIMARY KEY CHECK(id=1));",
+    ).map_err(|error| error.to_string())
+}
+
+fn store_sqlite_row(db: &rusqlite::Connection, row: &StoredReturn) -> Result<(), String> {
+    let body = serde_json::to_string(row).map_err(|error| error.to_string())?;
+    let digest = Sha256::digest(body.as_bytes());
+    db.execute("INSERT OR IGNORE INTO filing_history VALUES (?1, ?2, ?3)",
+        rusqlite::params![row.record.id, &digest[..], body])
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+fn store_artifact(db: &rusqlite::Connection, source: &str, bytes: &[u8]) -> Result<(), String> {
+    let digest = Sha256::digest(bytes);
+    db.execute("INSERT OR IGNORE INTO filing_artifacts VALUES (?1, ?2, ?3)",
+        rusqlite::params![source, &digest[..], bytes])
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+pub(crate) fn record_native_filing(
+    db: &rusqlite::Connection,
+    request: &crate::submission::SubmissionRequest,
+    id: &str,
+    time: u64,
+    xml: &str,
+    outgoing: &[u8],
+    sent_filename: &str,
+) -> Result<(), String> {
+    let mut record = metadata(Path::new(&request.return_filename), xml, &request.form_code, &request.tin, id.into(), time)
+        .map_err(|error| error.to_string())?;
+    if let Some(details) = &request.history {
+        record.return_period.clone_from(&details.return_period);
+        record.taxpayer_name.clone_from(&details.taxpayer_name);
+        record.amount_due.clone_from(&details.amount_due);
+        record.amended = details.amended;
+    }
+    store_sqlite_row(db, &StoredReturn { record, snapshot: request.filing_snapshot.clone() })?;
+    store_artifact(db, &format!("native/{id}/{}", request.return_filename), xml.as_bytes())?;
+    store_artifact(db, &format!("transport/{id}/{sent_filename}"), outgoing)?;
+    Ok(())
+}
+
+fn sqlite_rows(root: &Path) -> io::Result<Vec<StoredReturn>> {
+    migrate_file_history(root).map_err(io::Error::other)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    let mut stmt = db.prepare("SELECT body FROM filing_history ORDER BY json_extract(body,'$.submittedAt') DESC, id DESC")
+        .map_err(io::Error::other)?;
+    let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(io::Error::other)?;
+    let mut records = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for row in rows {
+        let row: StoredReturn = serde_json::from_str(&row.map_err(io::Error::other)?)?;
+        if seen.insert(row.record.id.clone()) {
+            records.push(row);
+        }
+    }
+    Ok(records)
+}
+
+#[derive(Serialize)]
+pub(crate) struct FiledXml {
+    filename: String,
+    xml: String,
+}
+
+#[tauri::command]
+pub(crate) async fn read_filed_return_xml(app: tauri::AppHandle, id: String) -> Result<FiledXml, String> {
+    let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || filed_xml(&root, &id))
+        .await.map_err(|error| error.to_string())?
+}
+
+fn filed_xml(root: &Path, id: &str) -> Result<FiledXml, String> {
+    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') {
+        return Err("Invalid filing identifier.".into());
+    }
+    migrate_file_history(root)?;
+    let db = crate::app_data::connect(root)?;
+    let kind = if id.starts_with("legacy-") { "legacy" } else { "native" };
+    let prefix = format!("{kind}/{id}/");
+    let mut artifacts = db.prepare(
+        "SELECT source, bytes FROM filing_artifacts WHERE substr(source,1,length(?1))=?1 LIMIT 2",
+    ).map_err(|error| error.to_string())?;
+    let mut rows = artifacts.query([&prefix]).map_err(|error| error.to_string())?;
+    let (source, bytes) = rows.next().map_err(|error| error.to_string())?
+        .map(|row| -> rusqlite::Result<(String, Vec<u8>)> { Ok((row.get(0)?, row.get(1)?)) })
+        .transpose().map_err(|error| error.to_string())?
+        .ok_or("The exact XML for this filing is unavailable.")?;
+    if rows.next().map_err(|error| error.to_string())?.is_some() {
+        return Err("The exact XML for this filing is ambiguous.".into());
+    }
+    Ok(FiledXml {
+        filename: source.strip_prefix(&prefix).unwrap().to_owned(),
+        xml: String::from_utf8(bytes).map_err(|_| "The original XML is not UTF-8.")?,
+    })
+}
+
+#[cfg(test)]
+mod xml_download_tests {
+    use super::*;
+
+    #[test]
+    fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().join("savefile");
+        fs::create_dir(&directory).unwrap();
+        let filename = "1234567890000-1601EQ-2026Q1.xml";
+        let path = directory.join(filename);
+        let xml = "<?xml version='1.0'?>\r\n<div>txtFinalFlag=1txtFinalFlag=</div>\r\n";
+        fs::write(&path, xml).unwrap();
+        let history = load_history(root.path()).unwrap();
+        fs::remove_file(path).unwrap();
+        let downloaded = filed_xml(root.path(), &history[0].id).unwrap();
+        assert_eq!(downloaded.filename, filename);
+        assert_eq!(downloaded.xml.as_bytes(), xml.as_bytes());
+    }
+}
+
+pub(crate) fn migrate_file_history(root: &Path) -> Result<(), String> {
+    let mut db = crate::app_data::connect(root)?;
+    create_filing_tables(&db)?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|error| error.to_string())?;
+    if tx.query_row("SELECT EXISTS(SELECT 1 FROM filing_import)", [], |row| row.get::<_, bool>(0))
+        .map_err(|error| error.to_string())?
+    {
+        return Ok(());
+    }
+    for directory in ["submitted-returns", "pending-filing-capture", "confirmed-filing-capture", "savefile", "IAF_RDO_Copy"] {
+        let entries = match fs::read_dir(root.join(directory)) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.to_string()),
+        };
+        for entry in entries {
+            let entry = entry.map_err(|error| error.to_string())?;
+            let path = entry.path();
+            let expected_extension = if matches!(directory, "savefile" | "IAF_RDO_Copy") { "xml" } else { "json" };
+            if !entry.file_type().map_err(|error| error.to_string())?.is_file()
+                || path.extension().and_then(|value| value.to_str()) != Some(expected_extension)
+            {
+                continue;
+            }
+            let name = entry.file_name();
+            let name = name.to_str().ok_or("A legacy filing artifact has an unsupported filename.")?;
+            let bytes = fs::read(&path).map_err(|error| error.to_string())?;
+            let digest = Sha256::digest(&bytes);
+            tx.execute("INSERT OR IGNORE INTO filing_artifacts VALUES (?1, ?2, ?3)",
+                rusqlite::params![format!("{directory}/{name}"), &digest[..], bytes])
+                .map_err(|error| error.to_string())?;
+            if matches!(directory, "submitted-returns" | "confirmed-filing-capture") {
+                if let Ok(row) = serde_json::from_slice::<StoredReturn>(&bytes) {
+                    store_sqlite_row(&tx, &row)?;
+                }
+            } else if directory == "savefile" {
+                if let (Some((tin, form)), Ok(xml)) = (
+                    name.split('-').next().zip(name.split('-').nth(1)),
+                    std::str::from_utf8(&bytes),
+                ) {
+                    let id = format!("legacy-{:x}", Sha256::digest(path.to_string_lossy().as_bytes()));
+                    let submitted = entry.metadata().and_then(|metadata| metadata.modified())
+                        .map(milliseconds).map_err(|error| error.to_string())?;
+                    let covered: bool = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM filing_history WHERE json_extract(body,'$.savePath')=?1)",
+                        [path.to_string_lossy().as_ref()], |row| row.get(0))
+                        .map_err(|error| error.to_string())?;
+                    if !covered {
+                        if let Ok(record) = metadata(&path, xml, form, tin, id, submitted) {
+                            store_artifact(&tx, &format!("legacy/{}/{}", record.id, name), &bytes)?;
+                            store_sqlite_row(&tx, &StoredReturn { record, snapshot: None })?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    tx.execute("INSERT INTO filing_import VALUES (1)", []).map_err(|error| error.to_string())?;
+    tx.commit().map_err(|error| error.to_string())
 }
 
 #[derive(Debug, Deserialize)]
@@ -263,52 +457,6 @@ fn metadata(
     })
 }
 
-fn publish<T: Serialize>(dir: &Path, id: &str, record: &T) -> io::Result<()> {
-    if id.is_empty()
-        || id.len() > 160
-        || !id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-    {
-        return Err(io::Error::other("Invalid filing history identifier."));
-    }
-    fs::create_dir_all(dir)?;
-    let target = dir.join(format!("{id}.json"));
-    // Readers never observe a partially written record.
-    let staging = dir.join(format!("{id}.{}.tmp", unique_id()));
-    let data = serde_json::to_value(record)?;
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(&staging)?;
-    let result = (|| {
-        file.write_all(&serde_json::to_vec(&data)?)?;
-        file.sync_all()?;
-        match fs::hard_link(&staging, &target) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                let existing: serde_json::Value = serde_json::from_slice(&fs::read(&target)?)?;
-                if existing == data {
-                    Ok(())
-                } else {
-                    Err(io::Error::other("Conflicting filing history record."))
-                }
-            }
-            Err(error) => Err(error),
-        }
-    })();
-    let _ = fs::remove_file(staging);
-    result
-}
-
-fn persist(root: &Path, row: &StoredReturn) -> io::Result<()> {
-    publish(&root.join("submitted-returns"), &row.record.id, row)
-}
-
 pub(crate) fn unique_id() -> String {
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     format!(
@@ -337,152 +485,44 @@ pub fn record_submission(
         unique_id(),
         milliseconds(SystemTime::now()),
     )?;
-    persist(
-        root,
-        &StoredReturn {
-            record,
-            snapshot: None,
-        },
-    )
-}
-
-pub(crate) fn stage_filing_snapshot(
-    root: &Path,
-    id: &str,
-    snapshot: &FilingSnapshot,
-) -> io::Result<()> {
-    snapshot.validate()?;
-    publish(&root.join("pending-filing-capture"), id, snapshot)
-}
-
-pub(crate) fn clear_staged_snapshot(root: &Path, id: &str) {
-    let _ = fs::remove_file(
-        root.join("pending-filing-capture")
-            .join(format!("{id}.json")),
-    );
-}
-
-pub(crate) fn record_submission_at(
-    root: &Path,
-    path: &Path,
-    xml: &str,
-    form_code: &str,
-    tin: &str,
-    submitted_at: u64,
-    details: Option<SubmissionHistoryDetails>,
-    id: &str,
-    snapshot: Option<FilingSnapshot>,
-) -> io::Result<()> {
-    let mut record = metadata(path, xml, form_code, tin, id.into(), submitted_at)?;
-    if let Some(details) = details {
-        record.return_period = details.return_period;
-        record.taxpayer_name = details.taxpayer_name;
-        record.amount_due = details.amount_due;
-        record.amended = details.amended;
-    }
-    let row = StoredReturn { record, snapshot };
-    // Only a successful transport can call this function. A confirmed journal
-    // lets a subsequent history read retry publication without another upload.
-    let confirmed = root.join("confirmed-filing-capture");
-    let recovery_saved = publish(&confirmed, id, &row).is_ok();
-    let result = persist(root, &row);
-    if recovery_saved && result.is_ok() {
-        let _ = fs::remove_file(confirmed.join(format!("{id}.json")));
-    }
-    result
-}
-
-fn read_rows(dir: &Path) -> io::Result<Vec<StoredReturn>> {
-    let entries = match fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error),
-    };
-    let mut rows = Vec::new();
-    for entry in entries {
-        let path = entry?.path();
-        if path.extension().and_then(|s| s.to_str()) == Some("json") {
-            match fs::read(path) {
-                Ok(bytes) => rows.push(serde_json::from_slice(&bytes)?),
-                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(error),
-            }
-        }
-    }
-    Ok(rows)
-}
-
-fn load_stored_history(root: &Path) -> io::Result<Vec<StoredReturn>> {
-    let confirmed = root.join("confirmed-filing-capture");
-    for row in read_rows(&confirmed)? {
-        if persist(root, &row).is_ok() {
-            let _ = fs::remove_file(confirmed.join(format!("{}.json", row.record.id)));
-        }
-    }
-    read_rows(&root.join("submitted-returns"))
+    migrate_file_history(root).map_err(io::Error::other)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    store_sqlite_row(&db, &StoredReturn { record, snapshot: None }).map_err(io::Error::other)
 }
 
 pub(crate) fn load_recorded_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    Ok(load_stored_history(root)?
-        .into_iter()
-        .map(|row| row.record)
-        .collect())
-}
-
-fn load_all_rows(root: &Path) -> io::Result<Vec<StoredReturn>> {
-    fs::create_dir_all(root.join("submitted-returns"))?;
-    let mut rows = load_stored_history(root)?;
-    let saved = root.join("savefile");
-    if saved.is_dir() {
-        for entry in fs::read_dir(saved)? {
-            let entry = entry?;
-            if !entry.file_type()?.is_file() {
-                continue;
-            }
-            let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("xml")
-                || rows
-                    .iter()
-                    .any(|row| row.record.save_path == path.to_string_lossy())
-            {
-                continue;
-            }
-            let xml = fs::read_to_string(&path)?;
-            let name = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or_default();
-            let mut parts = name.split('-');
-            let tin = parts.next().unwrap_or_default();
-            let Some(form_code) = parts.next() else {
-                continue;
-            };
-            let id = format!(
-                "legacy-{:x}",
-                Sha256::digest(path.to_string_lossy().as_bytes())
-            );
-            let time = milliseconds(entry.metadata()?.modified()?);
-            if let Ok(row) = metadata(&path, &xml, form_code, tin, id, time) {
-                let row = StoredReturn {
-                    record: row,
-                    snapshot: None,
-                };
-                persist(root, &row)?;
-                rows.push(row);
-            }
-        }
+    let rows = sqlite_rows(root)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    let mut artifacts = db
+        .prepare(
+            "SELECT bytes FROM filing_artifacts
+             WHERE source GLOB 'submitted-returns/*.json'
+                OR source GLOB 'confirmed-filing-capture/*.json'",
+        )
+        .map_err(io::Error::other)?;
+    let copies = artifacts
+        .query_map([], |row| row.get::<_, Vec<u8>>(0))
+        .map_err(io::Error::other)?;
+    for copy in copies {
+        // A corrupt original may contain another matching event. Keep it for
+        // recovery without treating the remaining rows as complete evidence.
+        serde_json::from_slice::<StoredReturn>(&copy.map_err(io::Error::other)?)?;
     }
-    rows.sort_by(|a, b| {
-        b.record
-            .submitted_at
-            .cmp(&a.record.submitted_at)
-            .then_with(|| b.record.id.cmp(&a.record.id))
-    });
-    Ok(rows)
+    let conflicting = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM filing_history GROUP BY id HAVING COUNT(*) > 1)",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+        .map_err(io::Error::other)?;
+    if conflicting {
+        return Err(io::Error::other("Recorded filing history contains conflicting records."));
+    }
+    Ok(rows.into_iter().map(|row| row.record).collect())
 }
 
 pub fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    Ok(load_all_rows(root)?
+    Ok(sqlite_rows(root)?
         .into_iter()
         .map(|row| row.record)
         .collect())
@@ -546,7 +586,7 @@ pub fn scoped_history(
         return Err(io::Error::other("Invalid filing history query."));
     }
     let branch = format!("{:0>5}", query.branch);
-    Ok(load_all_rows(root)?
+    Ok(sqlite_rows(root)?
         .into_iter()
         .filter_map(|mut row| {
             let (taxpayer, row_branch) = split_tin(&row.record.tin)?;

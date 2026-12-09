@@ -1,7 +1,6 @@
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-};
+use crate::alphalist::store;
+use rusqlite::params;
+use std::{fs, io, path::Path};
 
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
@@ -149,10 +148,7 @@ pub async fn delete_taxpayer_profile(
 }
 
 /// Delete only the taxpayer profile. Saved returns and submission history are retained.
-pub fn delete_taxpayer_profile_from_root(
-    root: &Path,
-    id: &str,
-) -> Result<(), ProfileStoreError> {
+pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), ProfileStoreError> {
     // Legacy profiles may have shorter or longer branch codes. Keep their exact
     // numeric filename instead of padding or truncating it to the current format.
     if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -161,9 +157,17 @@ pub fn delete_taxpayer_profile_from_root(
         ));
     }
 
-    fs::remove_file(root.join("profile").join(format!("{id}.xml"))).map_err(|error| {
-        ProfileStoreError::new(format!("Could not delete taxpayer profile: {error}"))
+    migrate(root).map_err(ProfileStoreError::new)?;
+    store::transact(root, |tx| {
+        let removed = tx
+            .execute("DELETE FROM taxpayer_profile WHERE id=?1", [id])
+            .map_err(store::sql_error)?;
+        if removed == 0 {
+            return Err("Could not delete taxpayer profile: record does not exist".into());
+        }
+        Ok(())
     })
+    .map_err(ProfileStoreError::new)
 }
 
 pub fn save_taxpayer_profile_to_root(
@@ -172,53 +176,170 @@ pub fn save_taxpayer_profile_to_root(
 ) -> Result<TaxpayerProfileSaveReceipt, ProfileStoreError> {
     normalize_income_details(&mut profile);
     validate_profile(&profile)?;
-
-    let profile_dir = root.join("profile");
-    fs::create_dir_all(&profile_dir)?;
-
-    let path = profile_dir.join(format!("{}.xml", profile.id));
-    fs::write(&path, serialize_profile_xml(&profile)?)?;
-
+    migrate(root).map_err(ProfileStoreError::new)?;
+    store::transact(root, |tx| {
+        tx.execute(
+            "INSERT OR IGNORE INTO record_store_edits (source) VALUES ('profile/')",
+            [],
+        )
+        .map_err(store::sql_error)?;
+        let document = serde_json::to_string(&profile).map_err(|error| error.to_string())?;
+        tx.execute(
+            "INSERT INTO taxpayer_profile (id,document) VALUES (?1,?2)
+            ON CONFLICT(id) DO UPDATE SET document=excluded.document",
+            params![profile.id, document],
+        )
+        .map_err(store::sql_error)?;
+        Ok(())
+    })
+    .map_err(ProfileStoreError::new)?;
     Ok(TaxpayerProfileSaveReceipt {
         profile,
-        path: path_to_string(&path),
+        path: "the TaxMate database".into(),
     })
 }
 
 pub fn list_taxpayer_profiles_from_root(
     root: &Path,
 ) -> Result<Vec<TaxpayerProfile>, ProfileStoreError> {
-    let profile_dir = root.join("profile");
+    migrate(root).map_err(ProfileStoreError::new)?;
+    store::transact(root, |tx| {
+        let mut query = tx
+            .prepare("SELECT document FROM taxpayer_profile ORDER BY id")
+            .map_err(store::sql_error)?;
+        let rows = query
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(store::sql_error)?;
+        rows.map(|row| {
+            serde_json::from_str(&row.map_err(store::sql_error)?).map_err(|e| e.to_string())
+        })
+        .collect()
+    })
+    .map_err(ProfileStoreError::new)
+}
 
-    if !profile_dir.exists() {
-        return Ok(Vec::new());
-    }
-
-    let mut profiles = Vec::new();
-
-    for entry in fs::read_dir(profile_dir)? {
-        let entry = entry?;
-        let path = entry.path();
-
-        if path.extension().and_then(|value| value.to_str()) != Some("xml") {
-            continue;
+pub(crate) fn migrate(root: &Path) -> Result<(), String> {
+    store::transact(root, |tx| {
+        if store::disposition(tx, "profile/")?.is_some() {
+            return Ok(());
         }
+        let entries = match fs::read_dir(root.join("profile")) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                return store::record_source(tx, "profile/", "absent", None, false, None)
+            }
+            Err(e) => {
+                return Err(format!(
+                    "Could not read taxpayer profiles: {e}. Retry the migration."
+                ))
+            }
+        };
+        let mut paths = entries
+            .map(|entry| entry.map(|entry| entry.path()))
+            .collect::<io::Result<Vec<_>>>()
+            .map_err(|error| error.to_string())?;
+        // Prefer the filename produced by older TaxMate versions if a
+        // case-sensitive filesystem holds both uppercase and lowercase copies.
+        paths.sort_by_cached_key(|path| {
+            (
+                path.extension().and_then(|s| s.to_str()) != Some("xml"),
+                path.clone(),
+            )
+        });
+        for path in paths {
+            let Some(extension) = path.extension().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if !extension.eq_ignore_ascii_case("xml") {
+                continue;
+            }
+            let id = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .ok_or("Invalid taxpayer profile filename")?;
+            let source = format!("profile/{id}.{extension}");
+            let bytes = fs::read(&path)
+                .map_err(|e| format!("Could not read {source}: {e}. Retry the migration."))?;
+            let parsed = std::str::from_utf8(&bytes)
+                .map_err(|e| e.to_string())
+                .and_then(|xml| parse_profile_xml(xml).map_err(|e| e.message));
+            match parsed {
+                Ok(mut profile) => {
+                    // Legacy files can have partial TINs or a branch different from their filename.
+                    profile.id = id.to_string();
+                    let document = serde_json::to_string(&profile).map_err(|e| e.to_string())?;
+                    let added = tx
+                        .execute(
+                            "INSERT OR IGNORE INTO taxpayer_profile(id,document) VALUES (?1,?2)",
+                            params![id, document],
+                        )
+                        .map_err(store::sql_error)?;
+                    let detail = (added == 0).then_some("Existing SQLite profile retained");
+                    // Preserve exact historical input, including fields unknown to this version.
+                    store::record_source(
+                        tx,
+                        &source,
+                        if added == 0 {
+                            "recoverable"
+                        } else {
+                            "imported"
+                        },
+                        Some(&bytes),
+                        true,
+                        detail,
+                    )?;
+                }
+                Err(reason) => store::record_source(
+                    tx,
+                    &source,
+                    "recoverable",
+                    Some(&bytes),
+                    true,
+                    Some(&reason),
+                )?,
+            }
+        }
+        store::record_source(tx, "profile/", "imported", None, false, None)
+    })
+}
 
-        let id = path
-            .file_stem()
-            .and_then(|value| value.to_str())
-            .ok_or_else(|| ProfileStoreError::new("Invalid taxpayer profile filename."))?;
-        let xml = fs::read_to_string(&path)?;
-        let mut profile = parse_profile_xml(&xml)?;
-        // Stored TIN fields can be incomplete or differ from the filename.
-        // Use the file's identity so actions target the profile that was loaded.
-        profile.id = id.to_string();
-        profiles.push(profile);
+pub(crate) fn import_webview_profiles(
+    db: &rusqlite::Connection,
+    value: &serde_json::Value,
+    native_absent: bool,
+) -> Result<Option<String>, String> {
+    let Some(rows) = value.as_array() else {
+        return Ok(Some("Invalid WebView profile list".into()));
+    };
+    let mut ids = std::collections::HashSet::new();
+    for row in rows {
+        let profile: TaxpayerProfile = match serde_json::from_value(row.clone()) {
+            Ok(profile) => profile,
+            Err(error) => return Ok(Some(error.to_string())),
+        };
+        if profile.id.is_empty() || !ids.insert(profile.id) {
+            return Ok(Some("Missing or duplicate WebView taxpayer ID".into()));
+        }
     }
-
-    profiles.sort_by(|left, right| left.id.cmp(&right.id));
-
-    Ok(profiles)
+    let native_rows: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM taxpayer_profile)
+        OR EXISTS(SELECT 1 FROM record_store_edits WHERE source='profile/')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(store::sql_error)?;
+    if !native_absent || native_rows {
+        return Ok(Some("Existing native profile store retained".into()));
+    }
+    for row in rows {
+        db.execute(
+            "INSERT INTO taxpayer_profile (id,document) VALUES (?1,?2)",
+            params![row["id"].as_str(), row.to_string()],
+        )
+        .map_err(store::sql_error)?;
+    }
+    Ok(None)
 }
 
 fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> {
@@ -233,11 +354,20 @@ fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> 
     }
 
     if !["", "I", "N"].contains(&profile.taxpayer_classification.as_str()) {
-        return Err(ProfileStoreError::new("Choose Individual or Non-individual."));
+        return Err(ProfileStoreError::new(
+            "Choose Individual or Non-individual.",
+        ));
     }
     if let Some(taxpayer_type) = &profile.taxpayer_type {
-        if !["compensation", "single-proprietor", "professional", "mixed-income", "estate", "trust"]
-            .contains(&taxpayer_type.as_str())
+        if ![
+            "compensation",
+            "single-proprietor",
+            "professional",
+            "mixed-income",
+            "estate",
+            "trust",
+        ]
+        .contains(&taxpayer_type.as_str())
         {
             return Err(ProfileStoreError::new("Choose a supported taxpayer type."));
         }
@@ -248,7 +378,11 @@ fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> 
         }
     }
     validate_birth_date(profile.birth_date.as_deref(), "taxpayer")?;
-    if profile.psoc_code.as_ref().is_some_and(|code| !is_ascii_digits(code, 4)) {
+    if profile
+        .psoc_code
+        .as_ref()
+        .is_some_and(|code| !is_ascii_digits(code, 4))
+    {
         return Err(ProfileStoreError::new("Enter a 4-digit PSOC code."));
     }
 
@@ -262,8 +396,8 @@ fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> 
         let branch = spouse.branch_code.as_deref().unwrap_or_default();
         if tin.iter().any(|part| !part.is_empty()) || !branch.is_empty() {
             let valid_tin = tin.iter().all(|part| is_ascii_digits(part, 3));
-            let valid_branch = (3..=5).contains(&branch.len())
-                && branch.bytes().all(|byte| byte.is_ascii_digit());
+            let valid_branch =
+                (3..=5).contains(&branch.len()) && branch.bytes().all(|byte| byte.is_ascii_digit());
             if !valid_tin || !valid_branch {
                 return Err(ProfileStoreError::new(
                     "Enter 9 spouse TIN digits and a 3- to 5-digit branch code.",
@@ -273,7 +407,11 @@ fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> 
                 return Err(ProfileStoreError::new("Spouse TIN cannot be all zeros."));
             }
         }
-        if spouse.zip_code.as_ref().is_some_and(|zip| !is_ascii_digits(zip, 4)) {
+        if spouse
+            .zip_code
+            .as_ref()
+            .is_some_and(|zip| !is_ascii_digits(zip, 4))
+        {
             return Err(ProfileStoreError::new("Enter a 4-digit spouse ZIP code."));
         }
     }
@@ -287,12 +425,11 @@ fn is_ascii_digits(value: &str, length: usize) -> bool {
 
 fn validate_birth_date(value: Option<&str>, person: &str) -> Result<(), ProfileStoreError> {
     if let Some(value) = value {
-        let valid = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d")
-            .is_ok_and(|date| {
-                date.format("%Y-%m-%d").to_string() == value
-                    && !value.starts_with("0000-")
-                    && date <= chrono::Local::now().date_naive()
-            });
+        let valid = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok_and(|date| {
+            date.format("%Y-%m-%d").to_string() == value
+                && !value.starts_with("0000-")
+                && date <= chrono::Local::now().date_naive()
+        });
         if !valid {
             return Err(ProfileStoreError::new(format!(
                 "Enter a valid {person} birth date on or before today."
@@ -311,7 +448,11 @@ fn normalize_income_details(profile: &mut TaxpayerProfile) {
     }
 
     // Keep an explicit empty line so clearing it also clears older drafts.
-    for line in [&mut profile.taxpayer_name2, &mut profile.taxpayer_name3, &mut profile.address3] {
+    for line in [
+        &mut profile.taxpayer_name2,
+        &mut profile.taxpayer_name3,
+        &mut profile.address3,
+    ] {
         if let Some(value) = line {
             *value = value.trim().to_owned();
         }
@@ -351,56 +492,6 @@ fn normalize_income_details(profile: &mut TaxpayerProfile) {
             profile.spouse = None;
         }
     }
-}
-
-fn serialize_profile_xml(profile: &TaxpayerProfile) -> Result<String, ProfileStoreError> {
-    let mut fields = vec![
-        "<?xml version='1.0'?>".to_string(),
-        "<div>".to_string(),
-        field_xml("fn", &escape_legacy_value(&profile.taxpayer_name)),
-        field_xml("tin1", &profile.tin1),
-        field_xml("tin2", &profile.tin2),
-        field_xml("tin3", &profile.tin3),
-        field_xml("tin4", &profile.branch_code),
-        field_xml("rdo", &profile.rdo_code),
-        field_xml("addr", &escape_legacy_value(&profile.address)),
-        field_xml("addr2", &escape_legacy_value(&profile.address2)),
-        field_xml("zip", &profile.zip_code),
-        field_xml("tel", &profile.contact_number),
-        field_xml("category", &profile.category),
-        field_xml("email", &profile.email),
-        field_xml("lineOfBusiness", &escape_legacy_value(&profile.line_of_business)),
-        field_xml("taxpayerClassification", &profile.taxpayer_classification),
-        field_xml("psicCode", &escape_legacy_value(&profile.psic_code)),
-        field_xml("taxpayerSize", &escape_legacy_value(&profile.taxpayer_size)),
-    ];
-    for (key, value) in [
-        ("taxMateRegisteredName2", profile.taxpayer_name2.as_deref()),
-        ("taxMateRegisteredName3", profile.taxpayer_name3.as_deref()),
-        ("taxMateRegisteredAddress3", profile.address3.as_deref()),
-        ("taxMateBirthDate", profile.birth_date.as_deref()),
-        ("taxMateTradeName", profile.trade_name.as_deref()),
-        ("taxMatePsocCode", profile.psoc_code.as_deref()),
-        ("taxMateCitizenship", profile.citizenship.as_deref()),
-        ("taxMateCivilStatus", profile.civil_status.as_deref()),
-        ("taxMateTaxpayerType", profile.taxpayer_type.as_deref()),
-    ] {
-        if let Some(value) = value {
-            fields.push(field_xml(key, &escape_legacy_value(value)));
-        }
-    }
-    if let Some(spouse) = &profile.spouse {
-        let value = serde_json::to_string(spouse).map_err(|error| {
-            ProfileStoreError::new(format!("Could not save spouse details: {error}"))
-        })?;
-        fields.push(field_xml("taxMateSpouse", &escape_legacy_value(&value)));
-    }
-    fields.push("</div>".to_string());
-    Ok(fields.join("\n"))
-}
-
-fn field_xml(key: &str, value: &str) -> String {
-    format!("<div>{key}={value}{key}=</div>")
 }
 
 fn parse_profile_xml(xml: &str) -> Result<TaxpayerProfile, ProfileStoreError> {
@@ -477,28 +568,6 @@ fn read_field(xml: &str, key: &str) -> String {
     value.to_string()
 }
 
-fn escape_legacy_value(value: &str) -> String {
-    let mut escaped = String::new();
-
-    for byte in value.as_bytes() {
-        match byte {
-            b'A'..=b'Z'
-            | b'a'..=b'z'
-            | b'0'..=b'9'
-            | b'@'
-            | b'*'
-            | b'_'
-            | b'+'
-            | b'-'
-            | b'.'
-            | b'/' => escaped.push(*byte as char),
-            _ => escaped.push_str(&format!("%{byte:02X}")),
-        }
-    }
-
-    escaped
-}
-
 fn unescape_legacy_value(value: &str) -> Result<String, ProfileStoreError> {
     let bytes = value.as_bytes();
     let mut decoded = Vec::new();
@@ -522,10 +591,6 @@ fn unescape_legacy_value(value: &str) -> Result<String, ProfileStoreError> {
 
     String::from_utf8(decoded)
         .map_err(|error| ProfileStoreError::new(format!("Invalid profile value: {error}")))
-}
-
-fn path_to_string(path: &PathBuf) -> String {
-    path.to_string_lossy().into_owned()
 }
 
 impl ProfileStoreError {

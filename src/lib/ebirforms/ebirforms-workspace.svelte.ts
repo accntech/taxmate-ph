@@ -12,10 +12,11 @@ import {
 	canRecordExternalSubmission, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
 	loadCreatedReturnsData, normalizeExternalPaymentEvidence, parseExternalSubmissionTime, saveBrowserWorkingReturns, supportsExternalPaymentEvidence,
 	type CreatedReturn, type CreatedReturnsData, type CreatedReturnStatus, type ExternalFilingEvent,
-	type ExternalPaymentEvidence, type ExternalSubmissionChannel
+	type ExternalPaymentEvidence, type ExternalSubmissionChannel, type PreparedReturnXml
 } from './created-returns';
+import type { ReturnXmlSource } from './return-xml-export';
 import { getFormDefinition, listForms } from '$lib/forms';
-import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
+import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
@@ -37,7 +38,6 @@ import {
 	formatFiveDigitBranchCode,
 	registeredAddressLines,
 	findMatchingTaxpayerProfile,
-	taxpayerEmailError,
 	upsertTaxpayerProfile,
 	validateTaxpayerProfile,
 	type TaxpayerProfile
@@ -47,7 +47,8 @@ import {
 	createSubmissionClient,
 	formatSubmissionError,
 	type SubmissionMode,
-	type SubmissionReceipt
+	type SubmissionReceipt,
+	type SubmissionRequest
 } from '$lib/tauri/submission';
 
 export const initialProfile: TaxpayerProfile = {
@@ -140,7 +141,6 @@ class EbirformsWorkspace {
 	june1701CpaNoticeOpen = $state(false);
 	#june1701CpaNoticeAcknowledged = false;
 	historyRevision = $state(0);
-	isSavingDraft = $state(false);
 	isPersisting = $state(false);
 	isSubmitting = $state(false);
 	isLoadingProfiles = $state(false);
@@ -151,6 +151,7 @@ class EbirformsWorkspace {
 	savedReturnNotice: string | null = null;
 	statusMessage = $state('Choose a taxpayer to begin a return.');
 	submissionReceipt = $state<SubmissionReceipt | null>(null);
+	restoredFilingReview = $state.raw<SubmissionRequest>();
 	selectedProfileId = $state(initialProfile.id);
 	profile = $state<TaxpayerProfile>({ ...initialProfile });
 	profiles = $state<TaxpayerProfile[]>([{ ...initialProfile }]);
@@ -488,15 +489,30 @@ class EbirformsWorkspace {
 	returnFilename = $derived(buildReturnFilename({ ...this.returnTin, formCode: this.selectedForm?.code ?? '1601EQ', returnPeriod: this.returnPeriod }));
 	activeTin = $derived(normalizeTinParts(this.returnTin));
 	dispatcherTin = $derived(normalizeTinNumber(this.returnTin));
-	generatedXml = $derived.by(() => {
-		const code = this.selectedForm?.code ?? '1601EQ';
-		const values = withSubmissionBranchCodes(code, this.formValues);
-		return serializeLegacyXml({
-			...getReturnExportValues(code, values),
-			txtEmail: getReturnEmail(code, values, this.profile),
-			txtFinalFlag: this.finalFlag
-		});
-	});
+	#returnXmlValues(code: string, values: Record<string, string>, profile: TaxpayerProfile, finalFlag: string) {
+		const exportValues = withSubmissionBranchCodes(code, values);
+		return {
+			...getReturnExportValues(code, exportValues),
+			txtEmail: getReturnEmail(code, exportValues, profile),
+			txtFinalFlag: finalFlag
+		};
+	}
+
+	workingReturnXml(id: string): ReturnXmlSource | undefined {
+		const record = this.createdReturns.find(item => item.id === id);
+		if (!record || hasReturnUpload(record)) return;
+		const profile = this.profiles.find(item => item.id === record.taxpayerId);
+		if (!profile) return;
+		return {
+			version: 1,
+			filename: buildReturnFilename({
+				...getReturnTin(record.formCode, record.values, profile),
+				formCode: record.formCode,
+				returnPeriod: record.returnPeriod
+			}),
+			values: this.#returnXmlValues(record.formCode, record.values, profile, record.finalFlag)
+		};
+	}
 
 	async ensureReturnEditorData(): Promise<void> {
 		await Promise.all([
@@ -558,7 +574,7 @@ class EbirformsWorkspace {
 	}
 
 	createReturn(taxpayerId: string, formCode: string): string | null {
-		if (this.isSavingDraft || this.isSubmitting || this.isPersisting) return null;
+		if (this.isSubmitting || this.isPersisting) return null;
 		if (this.#workingCopiesLoad || !this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) return null;
 		const profile = this.profiles.find(item => item.id === taxpayerId);
 		const form = getFormDefinition(formCode);
@@ -579,7 +595,7 @@ class EbirformsWorkspace {
 	}
 
 	openReturn(id: string): boolean {
-		if (this.isSavingDraft || this.isSubmitting || this.isPersisting) return false;
+		if (this.isSubmitting || this.isPersisting) return false;
 		if (this.#workingCopiesLoad || !this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) return false;
 		const record = this.createdReturns.find(item => item.id === id) ?? (this.#pendingReturn?.id === id ? this.#pendingReturn : undefined);
 		const form = record && getFormDefinition(record.formCode);
@@ -686,7 +702,7 @@ class EbirformsWorkspace {
 	}
 
 	#returnForLifecycleChange(id: string): CreatedReturn | undefined {
-		if (this.isSavingDraft || this.isSubmitting || this.isPersisting) {
+		if (this.isSubmitting || this.isPersisting) {
 			this.statusMessage = 'Wait for the current operation to finish before changing saved forms.';
 			return;
 		}
@@ -822,7 +838,7 @@ class EbirformsWorkspace {
 	}
 
 	async deleteDrafts(taxpayerId: string, confirmedIds: string[]): Promise<string[] | null> {
-		if (this.isSavingDraft || this.isSubmitting || this.isPersisting ||
+		if (this.isSubmitting || this.isPersisting ||
 			this.#workingCopiesLoad || !this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) {
 			this.statusMessage = 'Saved forms are unavailable or another operation is still running.';
 			return null;
@@ -997,55 +1013,28 @@ class EbirformsWorkspace {
 		this.statusMessage = 'Taxpayer profile selected.';
 	}
 
-	async saveDraft() {
-		if (this.isSavingDraft || this.isSubmitting || this.isPersisting) return;
-		if (this.activeReturnId && !await this.#checkFilingBeforeSerialization()) return;
-		if (this.activeReturnId && !await this.saveActiveReturn('Draft')) return;
-		const code = this.selectedForm?.code ?? '1601EQ';
-		const email = getReturnEmail(code, this.formValues, this.profile);
-		const emailError = taxpayerEmailError(email, true);
-		if (emailError) {
-			this.validationErrors = { ...this.validationErrors, [getReturnEmailFieldId(code)]: emailError };
-			this.statusMessage = 'Correct the taxpayer email before preparing the draft package.';
-			return;
+	async #prepareLocalReturn(): Promise<boolean> {
+		const record = this.#activeSavedReturn;
+		if (!record) {
+			this.statusMessage = 'Save the return before preparing XML.';
+			return false;
 		}
-		const draftId = this.activeReturnId;
-		const taxpayerId = this.selectedProfileId;
-		const draftValues = { ...this.formValues };
-		this.isSavingDraft = true;
-		this.submissionReceipt = null;
-		this.statusMessage = 'Saving draft return...';
-
-		try {
-			const submitReturn = createSubmissionClient();
-			const receipt = await submitReturn({
-				xml: serializeLegacyXml({
-					...withSubmissionBranchCodes(code, draftValues),
-					txtEmail: email,
-					txtFinalFlag: '2'
-				}),
-				returnFilename: this.returnFilename,
-				formCode: code,
-				tin: this.dispatcherTin,
-				email,
-				mode: 'dry_run',
-				dispatcher: undefined,
-				fetchDispatcher: false
-			});
-
-			if (this.activeReturnId === draftId && this.selectedProfileId === taxpayerId) {
-				const unchanged = JSON.stringify(this.formValues) === JSON.stringify(draftValues);
-				this.submissionReceipt = unchanged ? receipt : null;
-				this.finalFlag = unchanged ? receipt.finalFlag : '0';
-				this.statusMessage = receipt.message;
-			}
-		} catch (error) {
-			if (this.activeReturnId === draftId && this.selectedProfileId === taxpayerId) {
-				this.statusMessage = `Draft save failed: ${formatSubmissionError(error)}`;
-			}
-		} finally {
-			this.isSavingDraft = false;
+		const filename = this.returnFilename;
+		const values = this.#returnXmlValues(record.formCode, this.formValues, this.profile, '2');
+		const previous = record.preparedXml?.at(-1);
+		if (previous?.version !== 1 || previous.filename !== filename || JSON.stringify(previous.values) !== JSON.stringify(values)) {
+			const revision: PreparedReturnXml = {
+				id: crypto.randomUUID(),
+				version: 1,
+				preparedAt: Date.now(),
+				filename,
+				values
+			};
+			const revised = { ...record, preparedXml: [...(record.preparedXml ?? []), revision] };
+			if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === record.id ? revised : item))) return false;
 		}
+		this.statusMessage = 'Package prepared locally.';
+		return true;
 	}
 
 	acknowledgeJune1701CpaNotice(): void {
@@ -1077,7 +1066,7 @@ class EbirformsWorkspace {
 	}
 
 	async markFinalCopy(): Promise<boolean> {
-		if (this.isPersisting || this.isSubmitting || this.isSavingDraft) return false;
+		if (this.isPersisting || this.isSubmitting) return false;
 		if (this.activeReturnAccess !== 'editable') {
 			this.statusMessage = 'Only editable returns can be marked as final.';
 			return false;
@@ -1115,114 +1104,136 @@ class EbirformsWorkspace {
 		return supportsLegacySubmission(formCode) ? settings.prefs.submissionMode : 'dry_run';
 	}
 
-	async submitCurrentReturn() {
-		if (this.isSubmitting || this.isSavingDraft || this.isPersisting) return;
+	async submitCurrentReturn(): Promise<boolean> {
+		if (this.isSubmitting || this.isPersisting) return false;
+		const requestedReturnId = this.activeReturnId;
+		try {
+			await settings.whenReady();
+		} catch (error) {
+			this.statusMessage = `Could not load sending preferences. ${formatSubmissionError(error)}`;
+			return false;
+		}
+		if (requestedReturnId !== this.activeReturnId || this.isSubmitting || this.isPersisting) return false;
 		const access = this.activeReturnAccess;
 		if (access === 'uploaded' || access === 'archived') {
 			this.statusMessage = 'This return is read-only and cannot be sent from the working copy.';
-			return;
+			return false;
 		}
 		const code = this.selectedForm?.code ?? '1601EQ';
 		if (!this.canSubmitReturn(code)) {
 			this.statusMessage = 'This form is available for preparation and PDF export.';
-			return;
+			return false;
 		}
 		if (isManualStockReturn(code, this.formValues)) {
 			this.statusMessage = 'Print Form 2552 for manual filing from Tax Returns.';
-			return;
+			return false;
 		}
 		const submissionMode = this.submissionModeFor(code);
-		const live = submissionMode === 'legacy_sftp';
-		if (this.activeReturnId && !await this.#checkFilingBeforeSerialization()) return;
-		if (!this.validateReturn()) return;
+		if (this.activeReturnId && !await this.#checkFilingBeforeSerialization()) return false;
+		if (requestedReturnId !== this.activeReturnId || this.isSubmitting || this.isPersisting) return false;
+		if (!this.validateReturn()) return false;
+		if (submissionMode === 'dry_run') return this.#prepareLocalReturn();
 		// Capture the exact return being transmitted before yielding to the client.
 		// Navigation and edits while the upload runs must not alter its saved identity.
 		const returnId = this.activeReturnId;
 		const taxpayerId = this.selectedProfileId;
+		const savedRevision = this.#activeSavedReturn;
 		const workingValues = { ...this.formValues };
 		const submittedValues = withSubmissionBranchCodes(code, workingValues);
 		const email = getReturnEmail(code, submittedValues, this.profile);
 		const submittedPeriod = this.returnPeriod;
 		const nameField = this.selectedForm?.fields.find(field => field.profileKey === 'taxpayerName')?.id ?? 'frm1601EQ:txtTaxpayerName';
-		const history = live ? {
+		const history = {
 			returnPeriod: submittedPeriod,
 			taxpayerName: submittedValues[nameField] || this.profile.taxpayerName,
 			amountDue: getReturnAmount(code, submittedValues) ?? '',
 			amended: getReturnAmended(code, submittedValues)
-		} : undefined;
+		};
 		this.isSubmitting = true;
 		this.submissionReceipt = null;
+		this.restoredFilingReview = undefined;
 		this.statusMessage = 'Preparing submission package...';
 
+		let request: SubmissionRequest | undefined;
 		try {
-			let rdoXml: string | undefined;
-			let rdoFilename: string | undefined;
-			if (live) {
-				const values: Record<string, string> = {
-					...getReturnExportValues(code, submittedValues),
-					txtEmail: email,
-					txtFinalFlag: this.finalFlag === '2' ? '2' : '0'
-				};
-				const withholding = getWithholdingDefinition(code);
-				const lineOfBusiness = withholding ? `${withholding.prefix}txtLineBus` : installerLineOfBusinessControls[code];
-				if (lineOfBusiness) values[lineOfBusiness] ??= this.profile.lineOfBusiness ?? '';
-				if (code === '2200Cv2018') {
-					Object.assign(values, mapRegisteredLines(
-						['frm2200Cv2018:registeredAddress', 'frm2200Cv2018:registeredAddress2'], registeredAddressLines(this.profile)
-					));
-				}
-				const copy = serializeLegacySubmission(code, values);
-				if (!copy) throw new Error('Could not prepare the installer payload for this revision.');
-				rdoXml = copy.xml;
-				rdoFilename = buildReturnFilename({ ...this.returnTin, formCode: copy.formCode, returnPeriod: copy.returnPeriod });
+			const values: Record<string, string> = {
+				...getReturnExportValues(code, submittedValues),
+				txtEmail: email,
+				txtFinalFlag: this.finalFlag === '2' ? '2' : '0'
+			};
+			const withholding = getWithholdingDefinition(code);
+			const lineOfBusiness = withholding ? `${withholding.prefix}txtLineBus` : installerLineOfBusinessControls[code];
+			if (lineOfBusiness) values[lineOfBusiness] ??= this.profile.lineOfBusiness ?? '';
+			if (code === '2200Cv2018') {
+				Object.assign(values, mapRegisteredLines(
+					['frm2200Cv2018:registeredAddress', 'frm2200Cv2018:registeredAddress2'], registeredAddressLines(this.profile)
+				));
 			}
+			const copy = serializeLegacySubmission(code, values);
+			if (!copy) throw new Error('Could not prepare the installer payload for this revision.');
 			const submitReturn = createSubmissionClient();
-			const receipt = await submitReturn({
-				xml: this.generatedXml,
-				rdoXml,
-				rdoFilename,
+			request = {
+				xml: serializeLegacyXml(this.#returnXmlValues(code, workingValues, this.profile, this.finalFlag)),
+				rdoXml: copy.xml,
+				rdoFilename: buildReturnFilename({ ...this.returnTin, formCode: copy.formCode, returnPeriod: copy.returnPeriod }),
 				history,
-				...(live ? { filingSnapshot: filingSnapshot(code, submittedPeriod, submittedValues) } : {}),
+				filingSnapshot: filingSnapshot(code, submittedPeriod, submittedValues),
+				...(savedRevision && {
+					workingCopyId: savedRevision.id,
+					workingCopyUpdatedAt: savedRevision.updatedAt
+				}),
 				returnFilename: this.returnFilename,
 				formCode: code,
 				tin: this.dispatcherTin,
 				email,
 				mode: submissionMode,
 				dispatcher: undefined,
-				dispatcherConfig: live ? { ...settings.prefs.birDispatcher } : undefined,
-				fetchDispatcher: live
-			});
+				dispatcherConfig: { ...settings.prefs.birDispatcher },
+				fetchDispatcher: true
+			};
+			const receipt = await submitReturn(request);
 			const current = this.activeReturnId === returnId && this.selectedProfileId === taxpayerId;
 			const unchanged = current && JSON.stringify(this.formValues) === JSON.stringify(workingValues);
 			if (current) {
 				this.submissionReceipt = unchanged ? receipt : null;
 				this.finalFlag = unchanged ? receipt.finalFlag : '0';
 				this.statusMessage = receipt.message;
+				if (receipt.message.includes('Review filing history before sending')) this.restoredFilingReview = request;
 			}
 			if (receipt.status === 'submitted') this.historyRevision += 1;
+			if (receipt.workingCopyCommitted !== undefined && receipt.status === 'submitted') {
+				if (!await this.loadCreatedReturns() || !receipt.workingCopyCommitted) {
+					this.statusMessage = `${receipt.message} The working revision was not updated. Review the filing in history.`;
+				}
+				return true;
+			}
 			if (returnId && receipt.status !== 'failed') {
 				const active = this.createdReturns.find(item => item.id === returnId && item.taxpayerId === taxpayerId);
 				if (active) {
 					const status: CreatedReturnStatus = receipt.status === 'submitted' ? 'Submitted' : active.status === 'Final' || receipt.finalFlag === '1' ? 'Final' : 'Draft';
 					const updatedAt = Date.now();
-					const record: CreatedReturn = { ...active, values: live ? submittedValues : workingValues, returnPeriod: submittedPeriod,
+					const record: CreatedReturn = { ...active, values: submittedValues, returnPeriod: submittedPeriod,
 						status, finalFlag: status === 'Final' ? '1' : receipt.finalFlag, updatedAt };
 					if (receipt.status === 'submitted' && receipt.submittedAt !== undefined) {
 						record.submittedAt = receipt.submittedAt;
+						record.submissionHistoryId = receipt.historyId;
 					} else if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
 					if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === returnId ? record : item))) {
 						this.statusMessage = `${receipt.message} The working copy could not be updated on this device.`;
-					} else if (live && unchanged && this.activeReturnId === returnId && this.selectedProfileId === taxpayerId
+					} else if (unchanged && this.activeReturnId === returnId && this.selectedProfileId === taxpayerId
 						&& JSON.stringify(this.formValues) === JSON.stringify(workingValues)) {
 						this.formValues = submittedValues;
 					}
 				}
 			}
+			return receipt.status !== 'failed';
 		} catch (error) {
 			if (this.activeReturnId === returnId && this.selectedProfileId === taxpayerId) {
-				this.statusMessage = `Submission failed: ${formatSubmissionError(error)}`;
+				const message = formatSubmissionError(error);
+				if (request && message.includes('Review filing history before sending')) this.restoredFilingReview = request;
+				this.statusMessage = `Submission failed: ${message}`;
 			}
-
+			return false;
 		} finally {
 			this.isSubmitting = false;
 		}

@@ -13,7 +13,6 @@ beforeEach(() => {
  workspace.profiles = [{...initialProfile}];
  workspace.profile = {...initialProfile};
  workspace.selectedProfileId = initialProfile.id;
- workspace.isSavingDraft = false;
  workspace.isSubmitting = false;
 });
 it('migrates only an uninitialized database and retains legacy storage', async () => {

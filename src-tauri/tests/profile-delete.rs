@@ -29,7 +29,7 @@ fn deletes_the_loaded_file_when_xml_tin_fields_do_not_match_its_filename() {
 
     delete_taxpayer_profile_from_root(root.path(), &profile.id).unwrap();
 
-    assert!(!selected.exists());
+    assert!(selected.exists(), "migration source must remain intact");
     assert_eq!(fs::read_to_string(other).unwrap(), xml);
     assert_eq!(
         fs::read_to_string(saved_return).unwrap(),
@@ -42,15 +42,14 @@ fn deletes_the_loaded_file_when_xml_tin_fields_do_not_match_its_filename() {
 
 #[test]
 fn deletes_loaded_legacy_profiles_without_normalizing_their_identifiers() {
-    let root = tempfile::tempdir().unwrap();
-    let profiles = root.path().join("profile");
-    let returns = root.path().join("savefile");
-    fs::create_dir_all(&profiles).unwrap();
-    fs::create_dir_all(&returns).unwrap();
-    let canonical = profiles.join("1234567890000.xml");
-    fs::write(&canonical, "keep canonical profile").unwrap();
-
     for branch in ["000", "00000"] {
+        let root = tempfile::tempdir().unwrap();
+        let profiles = root.path().join("profile");
+        let returns = root.path().join("savefile");
+        fs::create_dir_all(&profiles).unwrap();
+        fs::create_dir_all(&returns).unwrap();
+        let canonical = profiles.join("1234567890000.xml");
+        fs::write(&canonical, "keep canonical profile").unwrap();
         let id = format!("123456789{branch}");
         let selected = profiles.join(format!("{id}.xml"));
         let saved_return = returns.join(format!("{id}-1601EQ-2026Q1.xml"));
@@ -64,7 +63,7 @@ fn deletes_loaded_legacy_profiles_without_normalizing_their_identifiers() {
 
         delete_taxpayer_profile_from_root(root.path(), &profile.id).unwrap();
 
-        assert!(!selected.exists());
+        assert!(selected.exists(), "migration source must remain intact");
         assert_eq!(
             fs::read_to_string(&canonical).unwrap(),
             "keep canonical profile"
@@ -92,7 +91,7 @@ fn deletes_only_the_selected_profile_and_preserves_returns() {
 
     delete_taxpayer_profile_from_root(root.path(), "1234567890000").unwrap();
 
-    assert!(!selected.exists());
+    assert!(selected.exists(), "migration source must remain intact");
     assert_eq!(fs::read_to_string(other).unwrap(), "other profile");
     assert_eq!(fs::read_to_string(saved_return).unwrap(), "saved return");
 }

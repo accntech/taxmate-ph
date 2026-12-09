@@ -1,3 +1,11 @@
+import { isTauri } from "@tauri-apps/api/core";
+import {
+  LEGACY_PRINT_SETTINGS_KEY,
+  loadNativeAppSettings,
+  PRINT_SETTINGS_KEY,
+  saveNativeAppSetting,
+} from "$lib/tauri/app-settings";
+
 export type PaperSize = "A4" | "Letter" | "Long";
 export type Margin = "None" | "Narrow" | "Normal" | "Wide";
 export type Orientation = "portrait" | "landscape";
@@ -18,20 +26,28 @@ export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
   orientation: "portrait",
 };
 
-const STORAGE_KEY = "taxmate-print-settings";
-const LEGACY_STORAGE_KEY = "pcsti-print-settings";
+function getKeys(settingsKey?: string) {
+  const suffix = settingsKey ? `:${settingsKey}` : "";
+  return [`${PRINT_SETTINGS_KEY}${suffix}`, `${LEGACY_PRINT_SETTINGS_KEY}${suffix}`] as const;
+}
+
+function parseSettings(raw: string | null | undefined): Partial<PrintSettings> | null {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    return parsed !== null && typeof parsed === "object" ? parsed as Partial<PrintSettings> : null;
+  } catch {
+    return null;
+  }
+}
 
 function readSettings(settingsKey?: string): Partial<PrintSettings> | null {
   try {
     if (typeof localStorage === "undefined") return null;
-    const suffix = settingsKey ? `:${settingsKey}` : "";
-    const currentKey = `${STORAGE_KEY}${suffix}`;
-    const legacyKey = `${LEGACY_STORAGE_KEY}${suffix}`;
+    const [currentKey, legacyKey] = getKeys(settingsKey);
     const current = localStorage.getItem(currentKey);
     const raw = current ?? localStorage.getItem(legacyKey);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object") return null;
+    const parsed = parseSettings(raw);
+    if (!parsed || !raw) return null;
 
     if (current === null) {
       try {
@@ -41,7 +57,7 @@ function readSettings(settingsKey?: string): Partial<PrintSettings> | null {
         // The preferences are still usable if migration or cleanup fails.
       }
     }
-    return parsed as Partial<PrintSettings>;
+    return parsed;
   } catch {
     return null;
   }
@@ -49,7 +65,10 @@ function readSettings(settingsKey?: string): Partial<PrintSettings> | null {
 
 /** Only complete, valid profiles can bypass first-use document setup. */
 export function hasPrintSettings(settingsKey: string): boolean {
-  const saved = readSettings(settingsKey);
+  return isCompletePrintSettings(readSettings(settingsKey));
+}
+
+function isCompletePrintSettings(saved: Partial<PrintSettings> | null) {
   return (
     !!saved &&
     PAPER_SIZES.includes(saved.paperSize as PaperSize) &&
@@ -59,7 +78,10 @@ export function hasPrintSettings(settingsKey: string): boolean {
 }
 
 export function loadPrintSettings(settingsKey?: string): PrintSettings {
-  const saved = readSettings(settingsKey);
+  return withPrintDefaults(readSettings(settingsKey));
+}
+
+function withPrintDefaults(saved: Partial<PrintSettings> | null): PrintSettings {
   return {
     paperSize: PAPER_SIZES.includes(saved?.paperSize as PaperSize)
       ? saved!.paperSize!
@@ -73,16 +95,28 @@ export function loadPrintSettings(settingsKey?: string): PrintSettings {
   };
 }
 
+export async function readPrintProfile(settingsKey?: string) {
+  let saved: Partial<PrintSettings> | null;
+  if (isTauri()) {
+    const stored = await loadNativeAppSettings();
+    const [key, legacyKey] = getKeys(settingsKey);
+    saved = parseSettings(stored[key] ?? stored[legacyKey]);
+  } else {
+    saved = readSettings(settingsKey);
+  }
+  return { settings: withPrintDefaults(saved), complete: isCompletePrintSettings(saved) };
+}
+
 export function savePrintSettings(
   settings: PrintSettings,
   settingsKey?: string,
-): void {
+): void | Promise<void> {
+  const [key] = getKeys(settingsKey);
+  const value = JSON.stringify(settings);
+  if (isTauri()) return saveNativeAppSetting(key, value);
   try {
     if (typeof localStorage === "undefined") return;
-    localStorage.setItem(
-      settingsKey ? `${STORAGE_KEY}:${settingsKey}` : STORAGE_KEY,
-      JSON.stringify(settings),
-    );
+    localStorage.setItem(key, value);
   } catch {
     // Printing remains available when browser storage is blocked or full.
   }

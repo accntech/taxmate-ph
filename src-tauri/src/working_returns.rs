@@ -1,5 +1,5 @@
-//! Durable working-copy snapshots. A missing snapshot is distinct from an empty one,
-//! allowing the frontend to import its old localStorage data without overwriting it.
+//! Durable working-copy snapshots. A missing snapshot is distinct from an empty one.
+use crate::alphalist::store;
 use crate::return_history::{load_recorded_history, SubmittedReturn};
 use chrono::NaiveDate;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
@@ -8,9 +8,12 @@ use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
-    time::Duration,
 };
 use tauri::Manager;
+
+const WEBVIEW_SNAPSHOT_SOURCE: &str = "webview/ebirforms-created-returns-v1";
+const SNAPSHOT_SCHEMA: &str =
+    "CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id = 1), data TEXT NOT NULL);";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,18 +121,69 @@ fn validate_payment(event: &Value, payment: &Value) -> Result<(), String> {
     }
     Ok(())
 }
-fn connect(root: &Path) -> Result<Connection, String> {
-    std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
-    let connection = Connection::open(root.join("returns.sqlite3")).map_err(|e| e.to_string())?;
+fn connect(root: &Path) -> Result<crate::app_data::AppConnection, String> {
+    let connection = crate::app_data::connect(root)?;
     connection
-        .busy_timeout(Duration::from_secs(5))
-        .map_err(|e| e.to_string())?;
-    connection.execute_batch("CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id = 1), data TEXT NOT NULL);").map_err(|e| e.to_string())?;
+        .execute_batch(SNAPSHOT_SCHEMA)
+        .map_err(store::sql_error)?;
     Ok(connection)
 }
+
+pub(crate) fn import_webview_snapshot(root: &Path, raw: Option<&str>) -> Result<(), String> {
+    store::transact(root, |tx| {
+        if store::disposition(tx, WEBVIEW_SNAPSHOT_SOURCE)?.is_some() {
+            return Ok(());
+        }
+        let Some(raw) = raw else {
+            return store::record_source(tx, WEBVIEW_SNAPSHOT_SOURCE, "absent", None, false, None);
+        };
+        tx.execute_batch(SNAPSHOT_SCHEMA).map_err(store::sql_error)?;
+        let parsed = serde_json::from_str::<Value>(raw)
+            .map_err(|error| error.to_string())
+            .and_then(|value| validate(&value).map(|_| value));
+        let recovery = match (parsed, load_snapshot(tx)?) {
+            (Ok(value), Some(current)) if value == current => None,
+            (Ok(_), Some(_)) => {
+                Some("A different SQLite working-return snapshot already exists.".to_string())
+            }
+            (Ok(_), None) => {
+                tx.execute(
+                    "INSERT INTO working_return_snapshot (id, data) VALUES (1, ?1)",
+                    [raw],
+                )
+                .map_err(store::sql_error)?;
+                None
+            }
+            (Err(error), _) => Some(error),
+        };
+        store::record_source(
+            tx,
+            WEBVIEW_SNAPSHOT_SOURCE,
+            if recovery.is_some() { "recoverable" } else { "imported" },
+            Some(raw.as_bytes()),
+            recovery.is_some(),
+            recovery.as_deref(),
+        )
+    })
+}
+
 pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
     let mut connection = connect(root)?;
     let saved = load_snapshot(&connection)?;
+    if saved.is_none() {
+        let has_import_log: bool = connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'record_import')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(store::sql_error)?;
+        if has_import_log
+            && store::disposition(&connection, WEBVIEW_SNAPSHOT_SOURCE)?.as_deref() == Some("recoverable")
+        {
+            return Err("The legacy working returns need recovery. The original data is preserved in SQLite.".into());
+        }
+    }
     let needs_submission_date = saved.as_ref().is_some_and(|data| {
         data["returns"].as_array().is_some_and(|rows| {
             rows.iter().any(|row| {
@@ -144,18 +198,19 @@ pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
     if !needs_submission_date {
         return Ok(saved);
     }
-    let transaction = connection
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(|error| error.to_string())?;
-    // Read under the write lock so a concurrent save cannot be overwritten.
-    let mut saved = load_snapshot(&transaction)?;
-    // Unavailable or incomplete history must not prevent opening saved forms.
+    // History may import into this same database. Finish that transaction before
+    // taking the working snapshot's write lock.
     let Ok(history) = load_recorded_history(root) else {
         return Ok(saved);
     };
     if history.is_empty() {
         return Ok(saved);
     }
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|error| error.to_string())?;
+    // Read under the write lock so a concurrent save cannot be overwritten.
+    let mut saved = load_snapshot(&transaction)?;
     if let Some(data) = saved.as_mut() {
         if reconcile_submission_dates(data, &history)? {
             transaction
@@ -450,4 +505,63 @@ pub async fn save_working_returns(app: tauri::AppHandle, data: Value) -> Result<
     tauri::async_runtime::spawn_blocking(move || save_to_root(&root, data))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod webview_migration_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn fixture() -> Value {
+        json!({
+            "version": 1, "archivedTaxpayerIds": [],
+            "returns": [{
+                "id": "working-1", "taxpayerId": "legacy-profile", "formCode": "historical",
+                "returnPeriod": "2025", "status": "Draft", "updatedAt": 100, "finalFlag": "0",
+                "values": { "raw": "000.00" }, "futureField": "preserve"
+            }]
+        })
+    }
+
+    #[test]
+    fn captures_the_full_snapshot_before_opening_the_workspace() {
+        let data = tempfile::tempdir().unwrap();
+        import_webview_snapshot(data.path(), Some(&fixture().to_string())).unwrap();
+        assert_eq!(load_from_root(data.path()).unwrap(), Some(fixture()));
+        let empty = json!({"version": 1, "returns": [], "archivedTaxpayerIds": []});
+        save_to_root(data.path(), empty.clone()).unwrap();
+        import_webview_snapshot(data.path(), Some(&fixture().to_string())).unwrap();
+        assert_eq!(load_from_root(data.path()).unwrap(), Some(empty));
+    }
+
+    #[test]
+    fn explicit_empty_sqlite_snapshot_wins_and_retains_different_webview_data() {
+        let data = tempfile::tempdir().unwrap();
+        let empty = json!({"version": 1, "returns": [], "archivedTaxpayerIds": []});
+        save_to_root(data.path(), empty.clone()).unwrap();
+        let raw = fixture().to_string();
+        import_webview_snapshot(data.path(), Some(&raw)).unwrap();
+        assert_eq!(load_from_root(data.path()).unwrap(), Some(empty));
+        assert_preserved(data.path(), raw.as_bytes());
+    }
+
+    #[test]
+    fn malformed_snapshot_is_recoverable_without_opening_as_empty() {
+        let data = tempfile::tempdir().unwrap();
+        let raw = "{invalid";
+        import_webview_snapshot(data.path(), Some(raw)).unwrap();
+        assert!(load_from_root(data.path()).unwrap_err().contains("need recovery"));
+        assert_preserved(data.path(), raw.as_bytes());
+    }
+
+    fn assert_preserved(root: &Path, raw: &[u8]) {
+        let db = connect(root).unwrap();
+        let (status, stored): (String, Vec<u8>) = db.query_row(
+            "SELECT disposition, recovery_bytes FROM record_import WHERE source = ?1",
+            [WEBVIEW_SNAPSHOT_SOURCE],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        ).unwrap();
+        assert_eq!(status, "recoverable");
+        assert_eq!(stored, raw);
+    }
 }

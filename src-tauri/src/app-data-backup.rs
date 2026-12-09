@@ -1,0 +1,470 @@
+use crate::{app_data, app_data_secrets as secrets};
+use rusqlite::{Connection, DatabaseName};
+use serde::Serialize;
+use std::{fs, io::Write, path::Path};
+use tauri::Manager;
+
+const MAGIC: &[u8] = b"TAXMATE-BACKUP-1\0";
+const MAX_BYTES: u64 = 512 * 1024 * 1024;
+
+fn key(passphrase: &str, salt: &[u8]) -> Result<[u8; 32], String> {
+    if passphrase.is_empty() {
+        return Err("Enter a backup passphrase.".into());
+    }
+    let mut key = [0; 32];
+    argon2::Argon2::default()
+        .hash_password_into(passphrase.as_bytes(), salt, &mut key)
+        .map_err(|_| "Could not derive the backup key.")?;
+    Ok(key)
+}
+
+pub(crate) fn export(root: &Path, destination: &Path, passphrase: &str) -> Result<(), String> {
+    let parent = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .ok_or("Choose a backup destination.")?;
+    if fs::canonicalize(parent)
+        .map_err(|error| error.to_string())?
+        .starts_with(fs::canonicalize(root).map_err(|error| error.to_string())?)
+    {
+        return Err("Choose a backup destination outside the TaxMate app data directory.".into());
+    }
+    export_staged(root, destination, passphrase)
+}
+
+fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<(), String> {
+    let db = app_data::connect(root)?;
+    let parent = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .ok_or("Choose a backup destination.")?;
+    let scratch = tempfile::tempdir_in(root).map_err(|error| error.to_string())?;
+    let snapshot = scratch.path().join("snapshot.sqlite3");
+    db.backup(DatabaseName::Main, &snapshot, None)
+        .map_err(|error| error.to_string())?;
+    let snapshot_db = Connection::open(&snapshot).map_err(|error| error.to_string())?;
+    let data_key = secrets::backup_key(&snapshot_db)?;
+    snapshot_db
+        .pragma_update(None, "user_version", 1)
+        .map_err(|error| error.to_string())?;
+    snapshot_db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS backup_snapshot (id INTEGER PRIMARY KEY CHECK(id=1), backup_id TEXT NOT NULL,
+           captured_at INTEGER NOT NULL, filing_event_count INTEGER NOT NULL);",
+    ).map_err(|error| error.to_string())?;
+    let event_count: i64 = if has_table(&snapshot_db, "filing_attempts")? {
+        snapshot_db
+            .query_row("SELECT COUNT(*) FROM filing_attempts", [], |row| row.get(0))
+            .map_err(|error| error.to_string())?
+    } else {
+        0
+    };
+    snapshot_db
+        .execute(
+            "INSERT OR REPLACE INTO backup_snapshot VALUES(1,?1,?2,?3)",
+            rusqlite::params![
+                crate::return_history::unique_id(),
+                crate::return_history::milliseconds(std::time::SystemTime::now()),
+                event_count
+            ],
+        )
+        .map_err(|error| error.to_string())?;
+    drop(snapshot_db);
+    if fs::metadata(&snapshot)
+        .map_err(|error| error.to_string())?
+        .len()
+        > MAX_BYTES
+    {
+        return Err("The SQLite backup is larger than the supported backup size.".into());
+    }
+    let mut body = vec![data_key.len() as u8];
+    body.extend_from_slice(&data_key);
+    body.extend_from_slice(&fs::read(snapshot).map_err(|error| error.to_string())?);
+    let salt = secrets::random::<16>()?;
+    let mut header = MAGIC.to_vec();
+    header.extend_from_slice(&salt);
+    let payload = secrets::seal(&key(passphrase, &salt)?, &header, body)?;
+    let mut output = tempfile::NamedTempFile::new_in(parent).map_err(|error| error.to_string())?;
+    output
+        .write_all(&header)
+        .and_then(|_| output.write_all(&payload))
+        .and_then(|_| output.as_file().sync_all())
+        .map_err(|error| error.to_string())?;
+    output
+        .persist(destination)
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<(), String> {
+    if fs::metadata(source)
+        .map_err(|error| error.to_string())?
+        .len()
+        > MAX_BYTES + 1024
+    {
+        return Err("The backup is larger than the supported backup size.".into());
+    }
+    let archive = fs::read(source).map_err(|error| error.to_string())?;
+    let header_len = MAGIC.len() + 16;
+    let (header, ciphertext) = archive
+        .split_at_checked(header_len)
+        .filter(|(header, _)| header.starts_with(MAGIC))
+        .ok_or("This is not a supported TaxMate backup.")?;
+    let body = secrets::unseal(
+        &key(passphrase, &header[MAGIC.len()..])?,
+        header,
+        ciphertext,
+    )?;
+    let (&key_len, body) = body.split_first().ok_or("The backup is empty.")?;
+    let (data_key, snapshot) = body
+        .split_at_checked(usize::from(key_len))
+        .ok_or("The backup is incomplete.")?;
+    let _lease = app_data::lease(root, true)?;
+    let scratch = tempfile::tempdir_in(root).map_err(|error| error.to_string())?;
+    let staged = scratch.path().join("restore.sqlite3");
+    fs::write(&staged, snapshot).map_err(|error| error.to_string())?;
+    let candidate = Connection::open(&staged).map_err(|error| error.to_string())?;
+    candidate
+        .pragma_update(None, "trusted_schema", false)
+        .map_err(|error| error.to_string())?;
+    let integrity: String = candidate
+        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    if integrity != "ok" {
+        return Err("The backup database failed its integrity check.".into());
+    }
+    let version: i64 = candidate
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    if version > 1 {
+        return Err("This backup requires a newer version of TaxMate.".into());
+    }
+    let current = app_data::open_database(root)?;
+    secrets::stage_key(&candidate, data_key)?;
+    preserve_filing_evidence(&candidate, &current, &root.join(app_data::DATABASE))?;
+    link_recovered_filing_revisions(&candidate)?;
+    candidate
+        .execute_batch(
+            "DROP TABLE IF EXISTS restore_state;
+        CREATE TABLE restore_state (id INTEGER PRIMARY KEY CHECK(id=1), epoch TEXT NOT NULL);",
+        )
+        .map_err(|error| error.to_string())?;
+    candidate
+        .execute(
+            "INSERT OR REPLACE INTO restore_state VALUES (1, ?1)",
+            [crate::return_history::unique_id()],
+        )
+        .map_err(|error| error.to_string())?;
+    drop(candidate);
+    // SQLite's restore writes its destination transactionally while the app-wide
+    // lease prevents new commands from opening the database on this path.
+    let mut current = current;
+    let rollback = scratch.path().join("previous.sqlite3");
+    current
+        .backup(DatabaseName::Main, &rollback, None)
+        .map_err(|error| error.to_string())?;
+    current
+        .restore(
+            DatabaseName::Main,
+            staged,
+            None::<fn(rusqlite::backup::Progress)>,
+        )
+        .map_err(|error| error.to_string())?;
+    let installed = secrets::backup_key(&current).and_then(|installed| {
+        if installed != data_key {
+            return Err("The restored database could not access its encryption key.".into());
+        }
+        Ok(())
+    });
+    if let Err(error) = installed {
+        current
+            .restore(
+                DatabaseName::Main,
+                rollback,
+                None::<fn(rusqlite::backup::Progress)>,
+            )
+            .map_err(|rollback_error| format!("{error} Rollback failed: {rollback_error}"))?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn link_recovered_filing_revisions(candidate: &Connection) -> Result<(), String> {
+    if !has_table(candidate, "working_return_snapshot")? {
+        return Ok(());
+    }
+    let mut query = candidate.prepare(
+        "SELECT i.attempt_id, json_extract(i.body,'$.workingCopyId'),
+            json_extract(i.body,'$.workingCopyUpdatedAt'), json_extract(i.body,'$.formCode'),
+            json_extract(h.body,'$.submittedAt')
+         FROM filing_attempt_inputs i JOIN filing_history h ON h.id=i.attempt_id
+         WHERE json_extract(i.body,'$.workingCopyId') IS NOT NULL
+           AND json_extract(i.body,'$.workingCopyUpdatedAt') IS NOT NULL
+           AND EXISTS (SELECT 1 FROM filing_attempts a WHERE a.id=i.attempt_id AND a.state='uploaded')
+           AND (SELECT count(*) FROM filing_history f WHERE f.id=i.attempt_id)=1
+         ORDER BY json_extract(h.body,'$.submittedAt') DESC",
+    ).map_err(|error| error.to_string())?;
+    let records = query
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, u64>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, u64>(4)?,
+            ))
+        })
+        .map_err(|error| error.to_string())?;
+    for record in records {
+        let (attempt, id, revision, form, time) = record.map_err(|error| error.to_string())?;
+        crate::submission::commit_working_copy(candidate, &id, revision, &form, &attempt, time)?;
+    }
+    Ok(())
+}
+
+fn has_table(db: &Connection, name: &str) -> Result<bool, String> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
+        [name],
+        |row| row.get(0),
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[derive(Serialize)]
+pub(crate) struct RecoveredImport {
+    source: String,
+    detail: Option<String>,
+}
+
+#[tauri::command]
+pub(crate) async fn list_recovered_imports(
+    app: tauri::AppHandle,
+) -> Result<Vec<RecoveredImport>, String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app_data::connect(&root)?;
+        if !has_table(&db, "record_import")? {
+            return Ok(Vec::new());
+        }
+        let mut query = db.prepare(
+            "SELECT source, detail FROM record_import WHERE disposition='recoverable' AND recovery_bytes IS NOT NULL ORDER BY source",
+        ).map_err(|error| error.to_string())?;
+        let rows = query.query_map([], |row| Ok(RecoveredImport { source: row.get(0)?, detail: row.get(1)? }))
+            .map_err(|error| error.to_string())?;
+        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(|error| error.to_string())
+    }).await.map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn read_recovered_import(
+    app: tauri::AppHandle,
+    source: String,
+) -> Result<tauri::ipc::Response, String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app_data::connect(&root)?;
+        let bytes: Vec<u8> = db.query_row(
+            "SELECT recovery_bytes FROM record_import WHERE source=?1 AND disposition='recoverable'",
+            [source], |row| row.get(0),
+        ).map_err(|error| error.to_string())?;
+        Ok(tauri::ipc::Response::new(bytes))
+    }).await.map_err(|error| error.to_string())?
+}
+
+fn preserve_filing_evidence(
+    candidate: &Connection,
+    current: &Connection,
+    path: &Path,
+) -> Result<(), String> {
+    candidate
+        .execute(
+            "ATTACH DATABASE ?1 AS receiving",
+            [path.to_str().ok_or("Invalid database path.")?],
+        )
+        .map_err(|error| error.to_string())?;
+    let result = (|| {
+        crate::return_history::create_filing_tables(candidate)?;
+        for table in [
+            "filing_history",
+            "filing_artifacts",
+            "filing_attempts",
+            "filing_attempt_inputs",
+        ] {
+            if has_table(current, table)? {
+                candidate
+                    .execute_batch(&format!(
+                        "INSERT OR IGNORE INTO main.{table} SELECT * FROM receiving.{table};"
+                    ))
+                    .map_err(|error| error.to_string())?;
+            }
+        }
+        if has_table(current, "filing_reviews")? {
+            crate::submission::restoration::prepare(candidate)?;
+            // The new restore epoch invalidates every carried review for
+            // sending. Retain the most recent evidence for each old review.
+            candidate.execute_batch(
+                "INSERT OR REPLACE INTO main.filing_reviews SELECT * FROM receiving.filing_reviews;",
+            ).map_err(|error| error.to_string())?;
+        }
+        if has_table(current, "recovered_external_filings")? {
+            candidate.execute_batch(
+                "CREATE TABLE IF NOT EXISTS recovered_external_filings (body TEXT PRIMARY KEY);
+                 INSERT OR IGNORE INTO recovered_external_filings SELECT body FROM receiving.recovered_external_filings;",
+            ).map_err(|error| error.to_string())?;
+        }
+        if has_table(current, "working_return_snapshot")? {
+            candidate.execute_batch(
+                "CREATE TABLE IF NOT EXISTS recovered_external_filings (body TEXT PRIMARY KEY);
+                 INSERT OR IGNORE INTO recovered_external_filings
+                 SELECT item.value FROM receiving.working_return_snapshot AS s, json_each(s.data, '$.externalFilings') AS item;
+                 CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
+                 INSERT OR IGNORE INTO working_return_snapshot VALUES(1, '{\"version\":1,\"returns\":[],\"archivedTaxpayerIds\":[]}');
+                 UPDATE working_return_snapshot SET data=json_set(data, '$.externalFilings', json(COALESCE((
+                   SELECT json_group_array(json(body)) FROM (
+                     SELECT item.value AS body FROM json_each(data, '$.externalFilings') AS item
+                     UNION
+                     SELECT recovered.body FROM recovered_external_filings AS recovered
+                     WHERE NOT EXISTS (
+                       SELECT 1 FROM json_each(data, '$.externalFilings') present
+                       WHERE json_extract(present.value, '$.id')=json_extract(recovered.body, '$.id')
+                     )
+                   )
+                 ), '[]'))) WHERE id=1;",
+            ).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    })();
+    let detached = candidate
+        .execute_batch("DETACH DATABASE receiving;")
+        .map_err(|error| error.to_string());
+    result.and(detached)
+}
+
+fn migrate(root: &Path) -> Result<(), String> {
+    crate::profile_store::migrate(root)?;
+    crate::alphalist::migrate(root)?;
+    crate::return_history::migrate_file_history(root)?;
+    crate::submission::migrate_log(root).map_err(|error| error.to_string())?;
+    crate::submission_passwords::load_for_submission(root)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) async fn export_app_backup(
+    app: tauri::AppHandle,
+    destination: String,
+    passphrase: String,
+) -> Result<(), String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        migrate(&root)?;
+        #[cfg(desktop)]
+        crate::agent_bridge::migrate(&app)?;
+        let db = app_data::connect(&root)?;
+        if !crate::app_settings::migration_complete(&db).map_err(|error| error.to_string())? {
+            return Err(
+                "Wait for TaxMate to import saved settings before creating a backup.".into(),
+            );
+        }
+        drop(db);
+        #[cfg(target_os = "android")]
+        if destination.starts_with("content://") {
+            return crate::android_backup::write_document(&app, &destination, |path| {
+                export_staged(&root, path, &passphrase)
+            });
+        }
+        export(&root, Path::new(&destination), &passphrase)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn restore_app_backup(
+    app: tauri::AppHandle,
+    source: String,
+    passphrase: String,
+) -> Result<(), String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    #[cfg(desktop)]
+    crate::agent_bridge::stop(&app);
+    #[cfg(target_os = "android")]
+    let android_app = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        crate::return_history::migrate_file_history(&root)?;
+        #[cfg(target_os = "android")]
+        if source.starts_with("content://") {
+            return crate::android_backup::read_document(
+                &android_app,
+                &source,
+                MAX_BYTES + 1024,
+                |path| restore(&root, path, &passphrase),
+            );
+        }
+        restore(&root, Path::new(&source), &passphrase)
+    })
+    .await
+    .map_err(|error| error.to_string())
+    .and_then(|result| result);
+    #[cfg(desktop)]
+    crate::agent_bridge::start(&app);
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrong_passphrase_and_tampering_leave_the_receiving_database_untouched() {
+        let source = tempfile::tempdir().unwrap();
+        let target = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("taxmate.taxmate");
+        let source_db = app_data::connect(source.path()).unwrap();
+        source_db
+            .execute_batch(
+                "CREATE TABLE example(value TEXT);
+             INSERT INTO example VALUES ('private fixture data');",
+            )
+            .unwrap();
+        drop(source_db);
+        export(source.path(), &archive, "synthetic correct passphrase").unwrap();
+
+        let target_db = app_data::connect(target.path()).unwrap();
+        target_db
+            .execute_batch(
+                "CREATE TABLE example(value TEXT); INSERT INTO example VALUES ('keep this');",
+            )
+            .unwrap();
+        drop(target_db);
+        let bytes = fs::read(&archive).unwrap();
+        assert!(!bytes
+            .windows(20)
+            .any(|part| part == b"private fixture data"));
+        assert!(restore(target.path(), &archive, "wrong passphrase").is_err());
+
+        let mut tampered = bytes;
+        *tampered.last_mut().unwrap() ^= 1;
+        fs::write(&archive, tampered).unwrap();
+        assert!(restore(target.path(), &archive, "synthetic correct passphrase").is_err());
+        let target_db = app_data::connect(target.path()).unwrap();
+        let value: String = target_db
+            .query_row("SELECT value FROM example", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(value, "keep this");
+        assert_eq!(app_data::restore_epoch(&target_db).unwrap(), None);
+    }
+}

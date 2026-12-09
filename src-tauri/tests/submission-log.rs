@@ -12,6 +12,8 @@ fn every_submission_log_entry_has_a_readable_local_datetime_with_offset() {
     run_submission(
         root.path(),
         SubmissionRequest {
+            working_copy_id: None,
+            working_copy_updated_at: None,
             xml: "<div>txtFinalFlag=0txtFinalFlag=</div>".into(),
             rdo_xml: None,
             rdo_filename: None,
@@ -54,7 +56,7 @@ fn missing_log_returns_empty_content_without_creating_files() {
     let log = read_submission_log_at(root.path()).unwrap();
     assert_eq!(
         log.path,
-        root.path().join("logfile/submission.log").to_string_lossy()
+        "SQLite submission log"
     );
     assert_eq!(log.content, "");
     assert!(!log.truncated);
@@ -69,7 +71,7 @@ fn existing_log_preserves_content_and_returns_its_path() {
     let content = "ts=1 submission_start\nts=2 native_sftp_complete\n";
     fs::write(&path, content).unwrap();
     let log = read_submission_log_at(root.path()).unwrap();
-    assert_eq!(log.path, path.to_string_lossy());
+    assert_eq!(log.path, "SQLite submission log");
     assert_eq!(log.content, content);
     assert!(!log.truncated);
 }
@@ -134,19 +136,20 @@ fn clearing_truncates_the_entire_log_and_preserves_other_files() {
     clear_submission_log_at(root.path()).unwrap();
     clear_submission_log_at(root.path()).unwrap();
     let log = read_submission_log_at(root.path()).unwrap();
-    assert_eq!(log.path, path.to_string_lossy());
+    assert_eq!(log.path, "SQLite submission log");
     assert!(log.content.is_empty());
     assert!(!log.truncated);
-    assert_eq!(fs::metadata(path).unwrap().len(), 0);
+    assert!(fs::metadata(path).unwrap().len() > 0);
     assert_eq!(fs::read_to_string(other).unwrap(), "keep this");
 }
 
 #[test]
-fn clearing_a_missing_log_is_a_no_op_and_filesystem_errors_are_reported() {
+fn clearing_migrates_once_and_does_not_read_legacy_files_again() {
     let root = tempfile::tempdir().unwrap();
     clear_submission_log_at(root.path()).unwrap();
     let log_dir = root.path().join("logfile");
     assert!(!log_dir.exists());
     fs::create_dir_all(log_dir.join("submission.log")).unwrap();
-    assert!(clear_submission_log_at(root.path()).is_err());
+    clear_submission_log_at(root.path()).unwrap();
+    assert!(read_submission_log_at(root.path()).unwrap().content.is_empty());
 }

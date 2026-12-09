@@ -6,10 +6,12 @@
 	import { toast, Toaster } from '$lib/components/ui/toaster';
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { isTauri } from '@tauri-apps/api/core';
 	import type { PageProps } from './$types';
 	import { ebirformsListData } from '$lib/ebirforms/list-data';
 	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
+	import { settings } from '$lib/settings.svelte';
 	import {
 		canRecordExternalSubmission, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
 		hasReturnUpload, isTaxpayerDraft, normalizeExternalPaymentEvidence, parseExternalSubmissionTime,
@@ -22,6 +24,8 @@
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
+	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
+	import RestoredFilingReview from '$lib/ebirforms/restored-filing-review.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
 	import { Badge, Button, ButtonLink, CheckboxInput, CurrencyInput, DateInput, DateTimeInput, Dialog, Input, Page, Select } from '$lib/components/ui';
 	import Menu from '$lib/components/ui/menu/menu.svelte';
@@ -29,8 +33,10 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import RecordTable from '$lib/ebirforms/record-table.svelte';
-	import { formatTinInput } from '$lib/profiles/profile';
+	import { formatTinInput, normalizeTinParts } from '$lib/profiles/profile';
+	import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
 	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
+	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
 
 	let { data, params }: PageProps = $props();
 	const storageReady = $derived(data.list.storageReady);
@@ -60,14 +66,21 @@
 	let draftDeletion: { taxpayerId: string; confirmationId: string; ids: string[] } | null = null;
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
+	let isDownloadingXml = $state(false);
+	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let errorRecordId = $state('');
 	let actionErrors = $state<Record<string, string>>({});
 	let submissionNotice = $state<{ message: string; error: boolean } | null>(null);
+	let reviewRestoreOpen = $state(false);
+	let historyOpen = $state(false);
+	let historyLoading = $state(false);
+	let historyError = $state('');
+	let filingHistory = $state.raw<SubmittedReturn[]>([]);
 	let archivedNotice = $state<string | null>(null);
 	let recordNotice = $state<{ message: string; error?: boolean } | null>(null);
 	const profile = $derived(workspace.profiles.find(profile => profile.id === params.id));
 	const archived = $derived(workspace.archivedTaxpayerIds.includes(params.id));
-	const busy = $derived(workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting || isPrinting);
+	const busy = $derived(workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
 	const deletingRecord = $derived(workspace.createdReturns.find(record => record.id === deleteId));
 	const reopeningRecord = $derived(workspace.createdReturns.find(record => record.id === reopenId));
 	const drafts = $derived(workspace.createdReturns.filter(record => isTaxpayerDraft(record, params.id)));
@@ -88,6 +101,8 @@
 		id: record.id, form: record.formCode, period: record.returnPeriod,
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
 		access: getReturnAccess(record), canRecordExternal: Number(canRecordExternalSubmission(record)),
+		hasPreparedXml: Number(!!record.preparedXml?.length), hasWorkingXml: Number(!hasReturnUpload(record)),
+		submissionHistoryId: record.submissionHistoryId ?? '',
 		submissionChannel: record.submissionChannel ? externalSubmissionChannels[record.submissionChannel] : '',
 		manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
 		amount: getReturnAmount(record.formCode, record.values) === undefined ? '—' : Number(getReturnAmount(record.formCode, record.values)!.replaceAll(',', ''))
@@ -301,13 +316,41 @@
 		clearErrors();
 		const live = workspace.submissionModeFor(record.formCode) === 'legacy_sftp';
 		submissionNotice = { message: live ? 'Submitting to BIR…' : 'Preparing local package…', error: false };
-		await workspace.submitCurrentReturn();
+		const completed = await workspace.submitCurrentReturn();
 		if (workspace.june1701CpaNoticeOpen) { submissionNotice = null; return; }
 		captureErrors(id);
 		submissionNotice = Object.keys(actionErrors).length ? null : {
 			message: workspace.statusMessage,
-			error: !workspace.submissionReceipt || workspace.submissionReceipt.status === 'failed'
+			error: !completed
 		};
+	}
+
+	function downloadXml(id: string, prepared = false) {
+		const record = recordForAction(id);
+		if (!record) return;
+		if (prepared) xmlExport.downloadPrepared(record.preparedXml);
+		else void xmlExport.generate(workspace.workingReturnXml(record.id));
+	}
+
+	async function openFilingHistory() {
+		if (!profile || historyLoading) return;
+		const profileId = profile.id;
+		const tin = normalizeTinParts(profile);
+		historyOpen = true;
+		historyLoading = true;
+		historyError = '';
+		try {
+			const records = await createReturnHistoryClient().load();
+			if (profile?.id !== profileId) return;
+			filingHistory = records.filter(record =>
+				/^\d{13,14}$/.test(record.tin) &&
+				`${record.tin.slice(0, 9)}${record.tin.slice(9).padStart(5, '0')}` === tin
+			);
+		} catch (error) {
+			historyError = `Could not load filing history. ${error instanceof Error ? error.message : String(error)}`;
+		} finally {
+			historyLoading = false;
+		}
 	}
 	async function print(id: string) {
 		const record = recordForAction(id);
@@ -381,6 +424,9 @@
 		}
 		draftDeletion = null;
 		externalRecord = undefined;
+		historyOpen = false;
+		reviewRestoreOpen = false;
+		workspace.restoredFilingReview = undefined;
 	});
 </script>
 
@@ -396,7 +442,12 @@
 		<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 		<header class={["returns-header", stylex.attrs(styles.header).class]}>
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
-			<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
+			<div class="return-header-actions">
+				{#if isTauri()}
+					<Button variant="secondary" disabled={busy} onclick={() => void openFilingHistory()}>Filing history</Button>
+				{/if}
+				<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
+			</div>
 		</header>
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
 		{#if recordNotice || archivedNotice}
@@ -427,9 +478,18 @@
 			</ErrorState>
 		{/if}
 		{#if submissionNotice?.error}
-			<ErrorState variant="inline" description={submissionNotice.message} />
+			<ErrorState variant="inline" description={submissionNotice.message}>
+				{#snippet actions()}
+					{#if workspace.restoredFilingReview}
+						<Button variant="secondary" size="sm" onclick={() => { reviewRestoreOpen = true; }}>Review filing history</Button>
+					{/if}
+				{/snippet}
+			</ErrorState>
 		{:else if submissionNotice}
 			<p role="status" class={stylex.attrs(styles.submissionNotice, styles.normalTone).class}>{submissionNotice.message}</p>
+			{#if workspace.restoredFilingReview}
+				<Button variant="secondary" size="sm" onclick={() => { reviewRestoreOpen = true; }}>Review filing history</Button>
+			{/if}
 		{/if}
 		{#if !storageReady}<ErrorState variant="inline" description={data.list.storageError} />{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
@@ -475,9 +535,34 @@
 						{/if}
 						{#if !row.manualStock && (editable || row.access === 'final') && workspace.canSubmitReturn(String(row.form))}
 							{@const live = workspace.submissionModeFor(String(row.form)) === 'legacy_sftp'}
-							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
-								<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
-								{live ? 'Submit to BIR' : 'Prepare locally'}
+							{#if settings.preferencesReady}
+								<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
+									<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
+									{live ? 'Submit to BIR' : 'Prepare locally'}
+								</MenuItem>
+							{:else if settings.preferencesLoadError}
+								<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => {
+									close();
+									void settings.whenReady().catch(() => toast.error('Could not load sending preferences.'));
+								}}>Retry loading sending preferences</MenuItem>
+							{/if}
+						{/if}
+						{#if row.hasWorkingXml}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); downloadXml(row.id); }}>
+								<span class="action-icon"><Icon icon={Download} /></span>Download XML
+							</MenuItem>
+						{/if}
+						{#if row.hasPreparedXml}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); downloadXml(row.id, true); }}>
+								<span class="action-icon"><Icon icon={Download} /></span>Download prepared XML
+							</MenuItem>
+						{/if}
+						{#if row.submissionHistoryId}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => {
+								close();
+								void xmlExport.generateFiled(String(row.submissionHistoryId));
+							}}>
+								<span class="action-icon"><Icon icon={Download} /></span>Download filed XML
 							</MenuItem>
 						{/if}
 						{#if row.canRecordExternal}
@@ -600,8 +685,55 @@
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
 <Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
+<ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
+<Dialog bind:open={historyOpen} title="Filing history" description={profile?.taxpayerName}>
+	{#if historyLoading}
+		<p role="status">Loading filing history…</p>
+	{:else if historyError}
+		<ErrorState variant="inline" description={historyError} onRetry={openFilingHistory} />
+	{:else if filingHistory.length}
+		<ul class="filing-history-list">
+			{#each filingHistory as record (record.id)}
+				<li>
+					<div>
+						<p>BIR Form {record.formCode} · {record.returnPeriod}</p>
+						<p>{date(record.submittedAt)}{record.amended ? ' · Amendment' : ''}</p>
+					</div>
+					<Button variant="secondary" size="sm" disabled={isDownloadingXml}
+						onclick={() => void xmlExport.generateFiled(record.id)}>Download XML</Button>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p>No TaxMate filings were recorded for this taxpayer and branch.</p>
+	{/if}
+	{#snippet footer()}
+		<Button variant="secondary" onclick={() => { historyOpen = false; }}>Close</Button>
+	{/snippet}
+</Dialog>
+{#if reviewRestoreOpen && workspace.restoredFilingReview}
+	<RestoredFilingReview request={workspace.restoredFilingReview}
+		onclose={() => { reviewRestoreOpen = false; }}
+		onsaved={() => {
+			reviewRestoreOpen = false;
+			workspace.restoredFilingReview = undefined;
+			submissionNotice = { error: false, message: 'Filing review saved. Choose Submit to BIR when you are ready.' };
+		}} />
+{/if}
 
 <style>
+	.return-header-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+	.filing-history-list { display: grid; padding: 0; margin: 0; list-style: none; }
+	.filing-history-list li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: .5rem;
+		padding-block: .5rem;
+		border-block-end: 1px solid var(--border-soft);
+	}
+	.filing-history-list p { margin: 0; }
+	.filing-history-list p + p { color: var(--fg-muted); font-size: .8125rem; }
 	.external-submission-channel { display: block; margin-top: .25rem; color: var(--fg-muted); }
 	.external-submission-form { display: grid; gap: .75rem; }
 	.external-filing-warning { display: grid; gap: .5rem; }

@@ -25,13 +25,18 @@ pub(super) fn upload(plan: &SftpUploadPlan) -> Result<(), SubmissionError> {
     let sftp = session
         .sftp()
         .map_err(|error| SubmissionError::new(format!("SFTP channel failed: {error}")))?;
-    let mut local = fs::File::open(&plan.local_path)?;
+    let mut local: Box<dyn io::Read> = match &plan.contents {
+        Some(contents) => Box::new(io::Cursor::new(contents)),
+        None => Box::new(fs::File::open(&plan.local_path)?),
+    };
     let mut remote = sftp
         .create(Path::new(&plan.remote_path))
         .map_err(|error| SubmissionError::new(format!("SFTP upload create failed: {error}")))?;
 
     io::copy(&mut local, &mut remote)
         .map_err(|error| SubmissionError::new(format!("SFTP upload failed: {error}")))?;
+    remote.close()
+        .map_err(|error| SubmissionError::new(format!("SFTP upload close failed: {error}")))?;
 
     Ok(())
 }

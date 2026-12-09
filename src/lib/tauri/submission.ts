@@ -19,6 +19,8 @@ export type SubmissionRequest = {
 	rdoFilename?: string
 	history?: { returnPeriod: string; taxpayerName: string; amountDue: string; amended: boolean }
 	filingSnapshot?: FilingSnapshot
+	workingCopyId?: string
+	workingCopyUpdatedAt?: number
 	returnFilename: string
 	formCode: string
 	tin: string
@@ -34,6 +36,7 @@ export type SubmissionReceipt = {
 	/** Upload completion time in Unix milliseconds, available on successful uploads. */
 	submittedAt?: number
 	historyId?: string
+	workingCopyCommitted?: boolean
 	finalFlag: string
 	savePath: string
 	sendPath: string
@@ -49,6 +52,16 @@ export type SubmissionError = {
 }
 
 export type SubmitReturn = (request: SubmissionRequest) => Promise<SubmissionReceipt>
+
+export type RestoredFilingEvidence = {
+	outcome: 'not_filed' | 'filed'
+	reference: string
+	highestAmendment: number
+}
+
+export function reviewRestoredFiling(request: SubmissionRequest, evidence: RestoredFilingEvidence) {
+	return invoke<void>('review_restored_filing', { request, evidence })
+}
 
 export type SubmissionLog = {
 	path: string

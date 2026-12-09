@@ -1,16 +1,16 @@
+use super::store;
 use argon2::{
-    Argon2,
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    Argon2,
 };
-use rand_core::OsRng;
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::{
-    fs::{File, OpenOptions},
-    io::Write,
-    path::{Path, PathBuf},
+    path::Path,
     sync::Mutex,
     time::{Duration, Instant},
 };
+#[cfg(target_os = "windows")]
 use tauri::Manager;
 
 #[derive(Default)]
@@ -20,6 +20,7 @@ pub struct Session(Mutex<Login>);
 struct Login {
     account: Option<Account>,
     retry_after: Option<Instant>,
+    restore_epoch: Option<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -29,49 +30,35 @@ struct Account {
     administrator: bool,
 }
 
-struct Registry {
-    path: PathBuf,
+struct Registry<'db> {
+    db: &'db Connection,
     accounts: Vec<Account>,
-    _lock: File,
 }
 
-impl Registry {
-    fn open(directory: &Path) -> Result<Self, String> {
-        std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(directory.join("accounts.lock"))
-            .map_err(|error| error.to_string())?;
-        lock.lock().map_err(|error| error.to_string())?;
-        let path = directory.join("accounts.json");
-        let accounts: Vec<Account> = match std::fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .map_err(|_| "The local account file could not be read.")?,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-            Err(error) => return Err(error.to_string()),
-        };
-        if !accounts.is_empty() && !accounts.iter().any(|account| account.administrator) {
-            return Err("The local account file does not contain an administrator.".into());
-        }
-        Ok(Self {
-            path,
-            accounts,
-            _lock: lock,
-        })
+impl<'db> Registry<'db> {
+    fn open(db: &'db Connection) -> Result<Self, String> {
+        let accounts = store::load(db, store::ACCOUNTS)?
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|error| format!("Invalid local account registry: {error}"))?
+            .unwrap_or_default();
+        Ok(Self { db, accounts })
     }
 
     fn save(&self) -> Result<(), String> {
-        let bytes = serde_json::to_vec(&self.accounts).map_err(|error| error.to_string())?;
-        let temporary = self.path.with_extension("tmp");
-        let mut file = File::create(&temporary).map_err(|error| error.to_string())?;
-        file.write_all(&bytes)
-            .and_then(|_| file.sync_all())
-            .map_err(|error| error.to_string())?;
-        drop(file);
-        std::fs::rename(&temporary, &self.path).map_err(|error| error.to_string())
+        let value = serde_json::to_value(&self.accounts).map_err(|e| e.to_string())?;
+        store::save(self.db, store::ACCOUNTS, &value)
+    }
+
+    fn refresh_session(&self, login: &mut Login) -> Result<(), String> {
+        let epoch = crate::app_data::restore_epoch(self.db).map_err(store::sql_error)?;
+        if login.restore_epoch != epoch {
+            *login = Login {
+                restore_epoch: epoch,
+                ..Login::default()
+            };
+        }
+        Ok(())
     }
 
     fn current<'a>(&'a self, login: &Login) -> Option<&'a Account> {
@@ -104,7 +91,10 @@ fn password_hash(password: &str) -> Result<String, String> {
     if password.chars().count() < 12 || password.len() > 512 {
         return Err("Use a password of at least 12 characters and no more than 512 bytes.".into());
     }
-    let salt = SaltString::generate(&mut OsRng);
+    let mut random = [0u8; 16];
+    getrandom::fill(&mut random).map_err(|_| "Could not generate the password salt.")?;
+    let salt =
+        SaltString::encode_b64(&random).map_err(|_| "Could not encode the password salt.")?;
     Argon2::default()
         .hash_password(password.as_bytes(), &salt)
         .map(|hash| hash.to_string())
@@ -158,6 +148,7 @@ pub struct Status {
 }
 
 fn update(registry: &mut Registry, login: &mut Login, action: Action) -> Result<Status, String> {
+    registry.refresh_session(login)?;
     let enabling = matches!(action, Action::Enable { .. });
     match action {
         Action::Status => {}
@@ -275,27 +266,36 @@ fn update(registry: &mut Registry, login: &mut Login, action: Action) -> Result<
     })
 }
 
+#[cfg(target_os = "windows")]
 #[tauri::command]
 pub fn alphalist_local_accounts(
     app: tauri::AppHandle,
     session: tauri::State<Session>,
     request: Action,
 ) -> Result<Status, String> {
-    let directory = app
+    let root = app
         .path()
-        .app_data_dir().map_err(|error| error.to_string())?.join("alphalist");
-    let mut registry = Registry::open(&directory)?;
-    let mut login = session.0.lock().map_err(|error| error.to_string())?;
-    update(&mut registry, &mut login, request)
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    account_request(&root, &session, request)
+}
+
+fn account_request(root: &Path, session: &Session, request: Action) -> Result<Status, String> {
+    store::with_workspace(root, |tx| {
+        let mut registry = Registry::open(tx)?;
+        let mut login = session.0.lock().map_err(|error| error.to_string())?;
+        update(&mut registry, &mut login, request)
+    })
 }
 
 pub fn with_access<T>(
-    directory: &Path,
+    db: &Connection,
     session: &Session,
     operation: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
-    let registry = Registry::open(directory)?;
-    let login = session.0.lock().map_err(|error| error.to_string())?;
+    let registry = Registry::open(db)?;
+    let mut login = session.0.lock().map_err(|error| error.to_string())?;
+    registry.refresh_session(&mut login)?;
     if !registry.accounts.is_empty() && registry.current(&login).is_none() {
         return Err("Sign in to open the Alphalist workspace.".into());
     }
@@ -307,19 +307,73 @@ mod tests {
     use super::*;
 
     #[test]
+    fn restored_registry_preserves_logins_but_invalidates_the_previous_session() {
+        let original = tempfile::tempdir().unwrap();
+        let restored = tempfile::tempdir().unwrap();
+        let password = "synthetic passphrase for migration";
+        let hash = password_hash(password).unwrap();
+        let accounts = serde_json::json!([{"username":"admin","hash":hash,"administrator":true}]);
+        let path = original.path().join(store::ACCOUNTS);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, accounts.to_string()).unwrap();
+        let session = Session::default();
+        let status = account_request(
+            original.path(),
+            &session,
+            Action::SignIn {
+                username: "admin".into(),
+                password: password.into(),
+            },
+        )
+        .unwrap();
+        assert!(status.administrator);
+        std::fs::copy(
+            original.path().join(crate::app_data::DATABASE),
+            restored.path().join(crate::app_data::DATABASE),
+        )
+        .unwrap();
+        let db = crate::app_data::connect(restored.path()).unwrap();
+        db.execute_batch(
+            "CREATE TABLE restore_state(id INTEGER PRIMARY KEY, epoch TEXT);
+            INSERT INTO restore_state VALUES(1, 'synthetic-restore')",
+        )
+        .unwrap();
+        drop(db);
+        assert!(
+            store::with_workspace(restored.path(), |tx| with_access(tx, &session, || Ok(())))
+                .is_err()
+        );
+        assert!(
+            account_request(
+                restored.path(),
+                &session,
+                Action::SignIn {
+                    username: "admin".into(),
+                    password: password.into()
+                }
+            )
+            .unwrap()
+            .administrator
+        );
+        let persisted =
+            store::with_workspace(restored.path(), |tx| store::load(tx, store::ACCOUNTS))
+                .unwrap()
+                .unwrap();
+        assert_eq!(persisted, accounts);
+    }
+
+    #[test]
     fn protects_the_workspace_and_revokes_removed_operator_sessions() {
-        let directory =
-            std::env::temp_dir().join(format!("alphalist-accounts-{}", std::process::id()));
+        let root = tempfile::tempdir().unwrap();
         let administrator = Session::default();
         let operator = Session::default();
-        let request = |session: &Session, action| {
-            let mut registry = Registry::open(&directory).unwrap();
-            let mut login = session.0.lock().unwrap();
-            update(&mut registry, &mut login, action)
+        let request = |session: &Session, action| account_request(root.path(), session, action);
+        let can_access = |session: &Session| {
+            store::with_workspace(root.path(), |tx| with_access(tx, session, || Ok(())))
         };
         let owner_pass = "fictitious admin passphrase";
         let operator_pass = "fictitious operator passphrase";
-        assert!(with_access(&directory, &operator, || Ok(())).is_ok());
+        assert!(can_access(&operator).is_ok());
         let status = request(
             &administrator,
             Action::Enable {
@@ -329,7 +383,7 @@ mod tests {
         )
         .unwrap();
         assert!(status.enabled && status.administrator);
-        assert!(with_access(&directory, &operator, || Ok(())).is_err());
+        assert!(can_access(&operator).is_err());
         request(
             &administrator,
             Action::Add {
@@ -348,17 +402,18 @@ mod tests {
         .unwrap();
         assert_eq!(status.username.as_deref(), Some("staff"));
         assert!(!status.administrator);
-        assert!(with_access(&directory, &operator, || Ok(())).is_ok());
-        assert!(
-            request(
-                &operator,
-                Action::Remove {
-                    username: "staff".into()
-                }
-            )
-            .is_err()
-        );
-        let contents = std::fs::read_to_string(directory.join("accounts.json")).unwrap();
+        assert!(can_access(&operator).is_ok());
+        assert!(request(
+            &operator,
+            Action::Remove {
+                username: "staff".into()
+            }
+        )
+        .is_err());
+        let contents = store::with_workspace(root.path(), |tx| store::load(tx, store::ACCOUNTS))
+            .unwrap()
+            .unwrap()
+            .to_string();
         assert!(contents.contains("argon2id"));
         assert!(!contents.contains(owner_pass) && !contents.contains(operator_pass));
         request(
@@ -368,16 +423,14 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(with_access(&directory, &operator, || Ok(())).is_err());
-        assert!(
-            request(
-                &administrator,
-                Action::Disable {
-                    password: "incorrect".into()
-                }
-            )
-            .is_err()
-        );
+        assert!(can_access(&operator).is_err());
+        assert!(request(
+            &administrator,
+            Action::Disable {
+                password: "incorrect".into()
+            }
+        )
+        .is_err());
         request(
             &administrator,
             Action::Disable {
@@ -385,9 +438,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(with_access(&directory, &operator, || Ok(())).is_ok());
-        std::fs::remove_file(directory.join("accounts.json")).unwrap();
-        std::fs::remove_file(directory.join("accounts.lock")).unwrap();
-        std::fs::remove_dir(directory).unwrap();
+        assert!(can_access(&operator).is_ok());
+        assert!(!root.path().join(store::ACCOUNTS).exists());
     }
 }

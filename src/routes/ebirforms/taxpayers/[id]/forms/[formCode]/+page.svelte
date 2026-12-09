@@ -25,6 +25,9 @@
 		type RegisterMobileReturnPagination
 	} from '$lib/forms/shared/editor/return-page-navigation';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
+	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
+	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
+	import { hasReturnUpload } from '$lib/ebirforms/created-returns';
 	import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
 	import ReturnTaxpayerInformation from '$lib/forms/shared/editor/return-taxpayer-information.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
@@ -42,6 +45,8 @@
 	let ready = $state(false);
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
+	let isDownloadingXml = $state(false);
+	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let recordError = $state('');
 	let saveError = $state('');
 	let saving = $state(false);
@@ -71,7 +76,8 @@
 			if (mobilePagination === pagination) mobilePagination = undefined;
 		};
 	});
-	const busy = $derived(saving || workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting || isPrinting);
+	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
+	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
 	const amendmentSelected = $derived(!!amendmentRule && workspace.formValues[amendmentRule.field] === amendmentRule.yes);
@@ -316,6 +322,11 @@
 		const definition = workspace.selectedForm;
 		if (busy || !definition) return;
 		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, trigger);
+	}
+	function downloadXml(prepared = false) {
+		if (busy || !savedReturn) return;
+		if (prepared) xmlExport.downloadPrepared(savedReturn.preparedXml);
+		else void xmlExport.generate(workspace.workingReturnXml(savedReturn.id));
 	}
 	async function save() {
 		if (busy || readOnly) return;
@@ -606,6 +617,25 @@
 										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 										Print PDF
 									</MenuItem>
+									{#if savedReturn && !hasReturnUpload(savedReturn)}
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); downloadXml(); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
+											Download saved XML
+										</MenuItem>
+									{/if}
+									{#if savedReturn?.preparedXml?.length}
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); downloadXml(true); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
+											Download prepared XML
+										</MenuItem>
+									{/if}
+									{#if savedReturn?.submissionHistoryId}
+										{@const historyId = savedReturn.submissionHistoryId}
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); void xmlExport.generateFiled(historyId); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
+											Download filed XML
+										</MenuItem>
+									{/if}
 									{#if !readOnly}
 										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); cancel(); }}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>
@@ -684,6 +714,7 @@
 {/if}
 <Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
+<ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
 
 <style>
 	.paper-status { min-height: 0; }

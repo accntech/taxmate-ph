@@ -9,8 +9,12 @@ import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfil
 describe('return validation at filing boundaries', () => {
  beforeEach(async () => {
   submit.mockReset();
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
+  workspace.activeReturnId = null;
   workspace.formValues = createInitialFormValues(initialProfile);
   workspace.finalFlag = '0';
+  await workspace.loadCreatedReturns();
  });
  it('does not mark an incomplete return final', async () => {
   workspace.formValues['frm1601EQ:txtYear'] = '';
@@ -55,20 +59,22 @@ describe('return validation at filing boundaries', () => {
   expect(submit).not.toHaveBeenCalled();
  });
 
- it('shows the email error before assembling a draft XML package', async () => {
+ it('allows saving a draft with an unfinished email', async () => {
+  const id = workspace.createReturn(initialProfile.id, '1601EQ');
   workspace.formValues.txtEmail = 'a/b@example.com';
 
-  await workspace.saveDraft();
+  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
 
-  expect(workspace.validationErrors.txtEmail).toBeTruthy();
+  expect(workspace.createdReturns.find(record => record.id === id)?.values.txtEmail).toBe('a/b@example.com');
   expect(submit).not.toHaveBeenCalled();
  });
 
  it('preserves unfinished monetary input when saving a draft', async () => {
-  submit.mockResolvedValue({status:'drafted', finalFlag:'2', message:'Draft saved'});
+  const id = workspace.createReturn(initialProfile.id, '1601EQ');
   workspace.formValues['frm1601EQ:txtRemittanceFirstMonth'] = '12.';
-  await workspace.saveDraft();
-  expect(submit.mock.calls[0][0].xml).toContain('txtRemittanceFirstMonth=12.');
+  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+  expect(workspace.createdReturns.find(record => record.id === id)?.values['frm1601EQ:txtRemittanceFirstMonth']).toBe('12.');
+  expect(submit).not.toHaveBeenCalled();
  });
  it('can validate for Save without clearing ATC draft entries when taxes withheld is No', async () => {
   workspace.formValues = createInitialFormValues({
@@ -83,10 +89,10 @@ describe('return validation at filing boundaries', () => {
   expect(workspace.formValues).toEqual(before);
  });
  it('still allows saving incomplete work as a draft', async () => {
-  submit.mockResolvedValue({status:'drafted', finalFlag:'2', message:'Draft saved'});
+  const id = workspace.createReturn(initialProfile.id, '1601EQ');
   workspace.formValues['frm1601EQ:txtYear'] = '';
-  await workspace.saveDraft();
-  expect(submit).toHaveBeenCalledOnce();
-  expect(submit.mock.calls[0][0].mode).toBe('dry_run');
+  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+  expect(workspace.createdReturns.find(record => record.id === id)?.values['frm1601EQ:txtYear']).toBe('');
+  expect(submit).not.toHaveBeenCalled();
  });
 });

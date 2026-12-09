@@ -19,6 +19,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 aes = "0.8"
+argon2 = "0.5"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
@@ -30,7 +31,8 @@ tauri = { version = "2", features = ["macos-private-api"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
+ring = "0.17"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 ureq = { version = "2", features = ["json"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
@@ -52,6 +54,8 @@ tokio-util = "0.7"
 ssh2 = "0.9"
 
 [target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21.1"
+ndk-context = "0.1.1"
 semver = "1"
 ssh2 = { version = "0.9", features = ["vendored-openssl"] }
 
@@ -70,7 +74,6 @@ keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "
 webview2-com = "0.39.1"
 windows-core-webview = { package = "windows-core", version = "0.62.2" }
 tauri-plugin-snap-layout = "=1.0.9"
-argon2 = "0.5"
 rand_core = { version = "0.6", features = ["getrandom"] }
 hmac = "0.12"
 keyring = { version = "3.6.3", features = ["windows-native"] }

@@ -11,7 +11,6 @@ beforeEach(async () => {
 		setItem: (key: string, value: string) => saved.set(key, value)
 	});
 	workspace.isSubmitting = false;
-	workspace.isSavingDraft = false;
 	workspace.profiles = [{ ...initialProfile }];
 	workspace.selectedProfileId = initialProfile.id;
 	workspace.profile = { ...initialProfile };
@@ -86,9 +85,9 @@ describe('saved form archive and deletion', () => {
 			workspace.isSubmitting = true;
 			expect(await workspace[method](id)).toBe(false);
 			workspace.isSubmitting = false;
-			workspace.isSavingDraft = true;
+			workspace.isPersisting = true;
 			expect(await workspace[method](id)).toBe(false);
-			workspace.isSavingDraft = false;
+			workspace.isPersisting = false;
 		}
 		expect(saved.get(key)).toBe(before);
 	});

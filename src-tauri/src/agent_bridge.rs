@@ -4,6 +4,7 @@ use arboard::SetExtApple;
 use arboard::SetExtLinux;
 #[cfg(windows)]
 use arboard::SetExtWindows;
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -299,36 +300,103 @@ fn endpoint_path(app: &AppHandle) -> io::Result<PathBuf> {
     Ok(directory.join("agent.sock"))
 }
 
-fn preference_path(app: &AppHandle) -> io::Result<PathBuf> {
-    Ok(app
-        .path()
-        .app_config_dir()
-        .map_err(io::Error::other)?
-        .join(PREFERENCE_FILE))
-}
-
-fn read_preference(path: &Path) -> io::Result<Option<bool>> {
+fn legacy_preference(path: &Path) -> io::Result<Option<Vec<u8>>> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map(Some)
-            .map_err(io::Error::other),
+        Ok(bytes) => Ok(Some(bytes)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
 }
 
-fn write_preference(path: &Path, enabled: bool) -> io::Result<()> {
-    let directory = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    #[cfg(unix)]
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(directory)?;
-    #[cfg(windows)]
-    fs::create_dir_all(directory)?;
-    write_json(path, &enabled)
+fn import_legacy(
+    db: &mut Connection,
+    preference_path: &Path,
+    token_path: &Path,
+) -> Result<(), String> {
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS agent_bridge_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            enabled INTEGER,
+            legacy_preference BLOB
+        );",
+    )
+    .map_err(|error| error.to_string())?;
+    let transaction = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|error| error.to_string())?;
+    let imported = transaction
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM agent_bridge_settings WHERE id = 1)",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+        .map_err(|error| error.to_string())?;
+    if !imported {
+        let legacy = legacy_preference(preference_path).map_err(|error| {
+            format!("Could not import the legacy agent bridge preference: {error}")
+        })?;
+        let enabled = legacy
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice::<bool>(bytes).ok());
+        mcp_credentials::import_token(&transaction, token_path)?;
+        transaction
+            .execute(
+                "INSERT INTO agent_bridge_settings (id, enabled, legacy_preference) VALUES (1, ?1, ?2)",
+                params![enabled, legacy],
+            )
+            .map_err(|error| error.to_string())?;
+    }
+    transaction.commit().map_err(|error| error.to_string())
 }
 
+fn database(app: &AppHandle) -> Result<crate::app_data::AppConnection, String> {
+    let paths = app.path();
+    let data = paths.app_data_dir().map_err(|error| error.to_string())?;
+    let config = paths.app_config_dir().map_err(|error| error.to_string())?;
+    let local = paths
+        .app_local_data_dir()
+        .map_err(|error| error.to_string())?;
+    let mut db = crate::app_data::connect(&data)?;
+    import_legacy(
+        &mut db,
+        &config.join(PREFERENCE_FILE),
+        &local.join(mcp_credentials::TOKEN_FILE),
+    )?;
+    Ok(db)
+}
+
+pub(crate) fn migrate(app: &AppHandle) -> Result<(), String> {
+    database(app).map(drop)
+}
+
+fn read_preference(db: &Connection) -> Result<Option<bool>, String> {
+    let result = db
+        .query_row(
+            "SELECT enabled, legacy_preference IS NOT NULL FROM agent_bridge_settings WHERE id = 1",
+            [],
+            |row| Ok((row.get::<_, Option<bool>>(0)?, row.get::<_, bool>(1)?)),
+        )
+        .optional()
+        .map_err(|error| error.to_string())?;
+    match result {
+        Some((None, true)) => {
+            Err("The legacy agent bridge preference is invalid. Set it again in Settings.".into())
+        }
+        Some((enabled, _)) => Ok(enabled),
+        None => Err("The agent bridge settings have not finished migrating.".into()),
+    }
+}
+
+fn write_preference(db: &Connection, enabled: bool) -> Result<(), String> {
+    db.execute(
+        "UPDATE agent_bridge_settings SET enabled = ?1 WHERE id = 1",
+        [enabled],
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[cfg(any(windows, test))]
 fn write_json(path: &Path, value: &impl Serialize) -> io::Result<()> {
     let directory = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let mut temporary = tempfile::NamedTempFile::new_in(directory)?;
@@ -421,6 +489,7 @@ fn endpoint_path(app: &AppHandle) -> io::Result<PathBuf> {
 
 fn apply_enabled(
     app: &AppHandle,
+    db: &mut Connection,
     bridge: &AgentBridge,
     runtime: &mut BridgeRuntime,
     enabled: bool,
@@ -449,11 +518,8 @@ fn apply_enabled(
     }
 
     let http_app = app.clone();
-    let http_worker = app
-        .path()
-        .app_local_data_dir()
+    let http_worker = mcp_credentials::load_token(db)
         .map_err(io::Error::other)
-        .and_then(|path| mcp_credentials::load_token(&path.join(mcp_credentials::TOKEN_FILE)))
         .and_then(|token| {
             mcp_http::start(MCP_PORT, &token, move |active, request| {
                 request_webview(&http_app, active, request)
@@ -474,15 +540,23 @@ fn apply_enabled(
 pub fn start(app: &AppHandle) {
     let bridge = app.state::<AgentBridge>();
     let mut runtime = bridge.runtime.lock().unwrap();
-    match preference_path(app).and_then(|path| read_preference(&path)) {
-        Ok(saved) => {
+    match database(app).and_then(|db| read_preference(&db).map(|saved| (db, saved))) {
+        Ok((mut db, saved)) => {
             #[cfg(unix)]
             let default_enabled = development_socket().is_some();
             #[cfg(windows)]
             let default_enabled = false;
-            apply_enabled(app, &bridge, &mut runtime, saved.unwrap_or(default_enabled));
+            apply_enabled(
+                app,
+                &mut db,
+                &bridge,
+                &mut runtime,
+                saved.unwrap_or(default_enabled),
+            );
         }
         Err(error) => {
+            stop_worker(&bridge, &mut runtime);
+            runtime.enabled = false;
             runtime.error = Some(format!(
                 "Could not read the agent bridge preference: {error}"
             ))
@@ -557,10 +631,10 @@ pub async fn taxmate_ui_agent_set_enabled(
     tauri::async_runtime::spawn_blocking(move || {
         let bridge = app.state::<AgentBridge>();
         let mut runtime = bridge.runtime.lock().unwrap();
-        preference_path(&app)
-            .and_then(|path| write_preference(&path, enabled))
+        let mut db = database(&app)?;
+        write_preference(&db, enabled)
             .map_err(|error| format!("Could not save the agent bridge preference: {error}"))?;
-        apply_enabled(&app, &bridge, &mut runtime, enabled);
+        apply_enabled(&app, &mut db, &bridge, &mut runtime, enabled);
         Ok(runtime.status())
     })
     .await
@@ -726,14 +800,50 @@ mod tests {
     fn preference_starts_unset_and_persists_on_and_off() {
         let directory = tempfile::tempdir().unwrap();
         let preference = directory.path().join(PREFERENCE_FILE);
-        assert_eq!(read_preference(&preference).unwrap(), None);
-        write_preference(&preference, true).unwrap();
-        assert_eq!(read_preference(&preference).unwrap(), Some(true));
-        write_preference(&preference, false).unwrap();
-        assert_eq!(read_preference(&preference).unwrap(), Some(false));
+        let token = directory.path().join(mcp_credentials::TOKEN_FILE);
+        let database = directory.path().join("settings.sqlite3");
+        let mut db = Connection::open(&database).unwrap();
+        import_legacy(&mut db, &preference, &token).unwrap();
+        assert_eq!(read_preference(&db).unwrap(), None);
+        write_preference(&db, true).unwrap();
+        assert!(
+            !preference.exists(),
+            "enablement must not create a legacy JSON file"
+        );
+        drop(db);
+        let mut db = Connection::open(database).unwrap();
+        assert_eq!(read_preference(&db).unwrap(), Some(true));
+        write_preference(&db, false).unwrap();
+        fs::write(&preference, "true").unwrap();
+        import_legacy(&mut db, &preference, &token).unwrap();
+        assert_eq!(read_preference(&db).unwrap(), Some(false));
+        assert_eq!(fs::read_to_string(&preference).unwrap(), "true");
+    }
+
+    #[test]
+    fn saves_legacy_enablement_and_preserves_invalid_preferences_for_recovery() {
+        let directory = tempfile::tempdir().unwrap();
+        let preference = directory.path().join(PREFERENCE_FILE);
+        let token = directory.path().join(mcp_credentials::TOKEN_FILE);
+        fs::write(&preference, "true").unwrap();
+        let mut db = Connection::open_in_memory().unwrap();
+        import_legacy(&mut db, &preference, &token).unwrap();
+        assert_eq!(read_preference(&db).unwrap(), Some(true));
 
         fs::write(&preference, "invalid").unwrap();
-        assert!(read_preference(&preference).is_err());
+        let mut db = Connection::open_in_memory().unwrap();
+        import_legacy(&mut db, &preference, &token).unwrap();
+        assert!(read_preference(&db).is_err());
+        write_preference(&db, false).unwrap();
+        assert_eq!(read_preference(&db).unwrap(), Some(false));
+        let preserved: Vec<u8> = db
+            .query_row(
+                "SELECT legacy_preference FROM agent_bridge_settings",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(preserved, b"invalid");
     }
 
     #[cfg(unix)]

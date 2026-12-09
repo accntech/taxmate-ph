@@ -1,8 +1,7 @@
 use std::{
     fs,
-    fs::OpenOptions,
     io,
-    io::{Read, Seek, SeekFrom, Write},
+    io::{Read, Write},
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
@@ -26,6 +25,8 @@ mod dispatcher;
 
 #[path = "submission-transport.rs"]
 mod transport;
+#[path = "submission-restoration.rs"]
+pub(crate) mod restoration;
 
 const SUBMISSION_LOG_TAIL_BYTES: u64 = 128 * 1024;
 
@@ -64,57 +65,51 @@ fn submission_log_path(root: &Path) -> PathBuf {
     root.join("logfile").join("submission.log")
 }
 
+pub(crate) fn migrate_log(root: &Path) -> io::Result<()> {
+    let mut db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS submission_log (id INTEGER PRIMARY KEY CHECK(id=1), content BLOB NOT NULL);").map_err(io::Error::other)?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(io::Error::other)?;
+    let exists: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM submission_log)", [], |row| row.get(0)).map_err(io::Error::other)?;
+    if !exists {
+        let bytes = match fs::read(submission_log_path(root)) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error),
+        };
+        tx.execute("INSERT INTO submission_log VALUES (1, ?1)", [bytes]).map_err(io::Error::other)?;
+    }
+    tx.commit().map_err(io::Error::other)
+}
+
 pub fn clear_submission_log_at(root: &Path) -> io::Result<()> {
-    let file = match OpenOptions::new()
-        .write(true)
-        .open(submission_log_path(root))
-    {
-        Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error),
-    };
-    // Open without truncating so a concurrent writer can finish its entry.
-    file.lock()?;
-    file.set_len(0)
+    migrate_log(root)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    db.execute("UPDATE submission_log SET content=x'' WHERE id=1", [])
+        .map_err(io::Error::other)?;
+    Ok(())
 }
 
 pub fn read_submission_log_at(root: &Path) -> io::Result<SubmissionLog> {
-    let path = submission_log_path(root);
-    let mut log = SubmissionLog {
-        path: path_to_string(&path),
-        content: String::new(),
-        truncated: false,
-    };
-    let mut file = match fs::File::open(&path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(log),
-        Err(error) => return Err(error),
-    };
-    file.lock_shared()?;
-    let length = file.metadata()?.len();
-    log.truncated = length > SUBMISSION_LOG_TAIL_BYTES;
-    file.seek(SeekFrom::Start(
-        length.saturating_sub(SUBMISSION_LOG_TAIL_BYTES),
-    ))?;
-    let mut bytes = Vec::new();
-    file.take(SUBMISSION_LOG_TAIL_BYTES)
-        .read_to_end(&mut bytes)?;
-    let start = if log.truncated {
-        bytes
-            .iter()
-            .position(|byte| byte & 0xc0 != 0x80)
-            .unwrap_or(bytes.len())
-    } else {
-        0
-    };
-    let bytes = &bytes[start..];
-    // A log left by an interrupted write may end partway through a character.
-    let end = match std::str::from_utf8(bytes) {
+    migrate_log(root)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    let (length, bytes): (u64, Vec<u8>) = db.query_row(
+        "SELECT length(content), COALESCE(substr(content, -?1), x'') FROM submission_log WHERE id=1",
+        [SUBMISSION_LOG_TAIL_BYTES], |row| Ok((row.get(0)?, row.get(1)?)),
+    ).map_err(io::Error::other)?;
+    let truncated = length > SUBMISSION_LOG_TAIL_BYTES;
+    let start = if truncated {
+        bytes.iter().position(|byte| byte & 0xc0 != 0x80).unwrap_or(bytes.len())
+    } else { 0 };
+    let tail = &bytes[start..];
+    let end = match std::str::from_utf8(tail) {
         Err(error) if error.error_len().is_none() => error.valid_up_to(),
-        _ => bytes.len(),
+        _ => tail.len(),
     };
-    log.content = String::from_utf8_lossy(&bytes[..end]).into_owned();
-    Ok(log)
+    Ok(SubmissionLog {
+        path: "SQLite submission log".into(),
+        content: String::from_utf8_lossy(&tail[..end]).into_owned(),
+        truncated,
+    })
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -127,6 +122,10 @@ pub enum SubmissionMode {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubmissionRequest {
+    #[serde(default)]
+    pub working_copy_id: Option<String>,
+    #[serde(default)]
+    pub working_copy_updated_at: Option<u64>,
     pub xml: String,
     #[serde(default)]
     pub rdo_xml: Option<String>,
@@ -219,6 +218,8 @@ pub struct SubmissionReceipt {
     pub submitted_at: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub history_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub working_copy_committed: Option<bool>,
     pub final_flag: String,
     pub save_path: String,
     pub send_path: String,
@@ -235,6 +236,7 @@ pub struct SftpUploadPlan {
     pub username: String,
     pub password: String,
     pub local_path: PathBuf,
+    pub(crate) contents: Option<Vec<u8>>,
     pub remote_path: String,
 }
 
@@ -276,7 +278,7 @@ pub fn run_submission(
     run_submission_with(
         root,
         request,
-        submission_passwords::load_for_submission,
+        || submission_passwords::load_for_submission(root),
         transport::upload,
     )
 }
@@ -310,237 +312,164 @@ fn run_submission_with(
     upload: impl FnOnce(&SftpUploadPlan) -> Result<(), SubmissionError>,
 ) -> Result<SubmissionReceipt, SubmissionError> {
     validate_request(&request)?;
-    // Check both names before creating any files or contacting a dispatcher.
-    let save_copy_name = email_file_name(&request.return_filename, &request.email)?;
-    let mut email_name = match (&request.mode, &request.rdo_filename) {
-        (SubmissionMode::LegacySftp, Some(filename)) => email_file_name(filename, &request.email)?,
-        _ => save_copy_name,
-    };
-    let passwords = match request.mode {
-        SubmissionMode::LegacySftp => Some(
-            load_passwords()
-                .and_then(SubmissionPasswords::into_required)
-                .map_err(SubmissionError::new)?,
-        ),
-        SubmissionMode::DryRun => None,
-    };
-    let logger = SubmissionLogger::new(root)?;
-    logger.log(format!(
-        "submission_start mode={:?} form={} tin={} return_filename={}",
-        request.mode, request.form_code, request.tin, request.return_filename
-    ));
-
-    let live_submission = if let Some(passwords) = passwords {
-        let defaults = BirDispatcherConfig::default();
-        let config = match (request.fetch_dispatcher, &request.dispatcher_config) {
-            (true, Some(config)) => config,
-            _ => &defaults,
-        };
-        let urls = config
-            .urls(&request.tin, &request.form_code)
-            .map_err(|error| {
-                logger.log(format!("dispatcher_config_error {}", error.message));
-                SubmissionError::with_log_path(error.message, &logger)
-            })?;
-        Some((urls, passwords))
-    } else {
-        None
-    };
-
-    let save_dir = root.join("savefile");
-    let rdo_dir = root.join("IAF_RDO_Copy");
-    fs::create_dir_all(&save_dir)?;
-    fs::create_dir_all(&rdo_dir)?;
-
-    let save_path = save_dir.join(&request.return_filename);
-    let _active_return = ActiveReturn::acquire(&save_path)?;
-    // A title number can itself end in V1. Use the return's amendment state for Form 1706.
-    let versioned_name = request.form_code != "1706"
-        || request
-            .history
-            .as_ref()
-            .is_some_and(|details| details.amended);
-    if let (SubmissionMode::LegacySftp, Some(filename)) = (&request.mode, &request.rdo_filename) {
-        if let Some(stem) = filename.strip_suffix("V1.xml").filter(|_| versioned_name) {
-            email_name = next_amendment_copy_name(&rdo_dir, stem, &request.email)?;
-        }
-    }
-    let send_path = rdo_dir.join(email_name);
-    let prepared_xml = update_final_flag(&request.xml, "2");
-
-    // Preserve any legacy submitted copy before a draft or resend overwrites it.
-    crate::return_history::load_history(root)?;
-    fs::write(&save_path, &prepared_xml)?;
-    let rdo = request.rdo_xml.as_deref().unwrap_or(&request.xml);
-    let prepared_rdo = match (&request.mode, &request.rdo_filename) {
-        (SubmissionMode::LegacySftp, Some(_)) => rdo.to_owned(),
-        _ => update_final_flag(rdo, "2"),
-    };
-    fs::write(&send_path, &prepared_rdo)?;
-    logger.log(format!(
-        "files_prepared save_path={} send_path={}",
-        path_to_string(&save_path),
-        path_to_string(&send_path)
-    ));
-
-    let Some(((primary_url, backup_url), (dispatcher_secret_password, return_copy_password))) =
-        live_submission
-    else {
+    let _lease = crate::app_data::lease(root, false).map_err(SubmissionError::new)?;
+    let save_name = &request.return_filename;
+    email_file_name(save_name, &request.email)?;
+    let rdo_filename = request.rdo_filename.as_deref().unwrap_or(save_name);
+    let plain_send_name = email_file_name(rdo_filename, &request.email)?;
+    if request.mode == SubmissionMode::DryRun {
+        let logger = SubmissionLogger::new(root)?;
+        logger.log("submission_start mode=DryRun");
+        logger.log("prepared_without_xml");
         logger.log("dry_run_complete");
         return Ok(SubmissionReceipt {
-            status: SubmissionStatus::Drafted,
-            submitted_at: None,
-            history_id: None,
-            final_flag: "2".into(),
-            save_path: path_to_string(&save_path),
-            send_path: path_to_string(&send_path),
-            dispatcher_url: None,
-            exit_code: None,
-            log_path: Some(logger.path_string()),
-            message: "Dry run prepared the savefile and email-named RDO copy without upload."
-                .into(),
+            status: SubmissionStatus::Drafted, submitted_at: None, history_id: None,
+            working_copy_committed: None, final_flag: "2".into(), save_path: save_name.clone(),
+            send_path: plain_send_name, dispatcher_url: None, exit_code: None,
+            log_path: Some(logger.path_string()), message: "Preparation completed without upload.".into(),
         });
+    }
+
+    crate::return_history::migrate_file_history(root).map_err(SubmissionError::new)?;
+    {
+        let db = crate::app_data::open_database(root).map_err(SubmissionError::new)?;
+        restoration::check(&db, &request)?;
+    }
+    let (dispatcher_password, return_password) = load_passwords()
+        .and_then(SubmissionPasswords::into_required).map_err(SubmissionError::new)?;
+    if let Some(snapshot) = &request.filing_snapshot {
+        snapshot.validate()?;
+    }
+    let logger = SubmissionLogger::new(root)?;
+    logger.log(format!("submission_start mode=LegacySftp form={}", request.form_code));
+    let defaults = BirDispatcherConfig::default();
+    let config = if request.fetch_dispatcher {
+        request.dispatcher_config.as_ref().unwrap_or(&defaults)
+    } else { &defaults };
+    let (primary, backup) = config.urls(&request.tin, &request.form_code)?;
+    let (dispatcher, dispatcher_url) = resolve_dispatcher(
+        &request, primary.as_str(), backup.as_ref().map(Url::as_str), &logger,
+    )?;
+    // A title number can itself end in V1. Use the return amendment state for Form 1706.
+    let versioned = request.rdo_filename.is_some()
+        && (request.form_code != "1706" || request.history.as_ref().is_some_and(|details| details.amended));
+    let stem = rdo_filename.strip_suffix("V1.xml").filter(|_| versioned);
+    let family = stem.unwrap_or(rdo_filename);
+    let attempt_id = crate::return_history::unique_id();
+    let version = restoration::reserve(root, &request, &attempt_id, family, stem.is_some())?;
+    let prepared = (|| -> Result<(SftpUploadPlan, Vec<u8>, String), SubmissionError> {
+        let send_name = match stem {
+            Some(stem) => email_file_name(&format!("{stem}V{version}.xml"), &request.email)?,
+            None => plain_send_name,
+        };
+        let local_path = PathBuf::from(&send_name);
+        let rdo = request.rdo_xml.as_deref().ok_or_else(|| SubmissionError::new("A compatible RDO payload is required."))?;
+        let rdo = if request.rdo_filename.is_some() {
+            std::borrow::Cow::Borrowed(rdo)
+        } else {
+            std::borrow::Cow::Owned(update_final_flag(rdo, "2"))
+        };
+        let bytes = encrypt_return_bytes(rdo.as_bytes(), &return_password)?;
+        logger.log("native_encrypt_complete");
+        let mut plan = build_sftp_upload_plan(&dispatcher, &request.form_code, local_path, &dispatcher_password)?;
+        plan.contents = Some(bytes.clone());
+        Ok((plan, bytes, send_name))
+    })();
+    let (plan, outgoing, send_name) = match prepared {
+        Ok(prepared) => prepared,
+        Err(error) => {
+            let db = crate::app_data::open_database(root).map_err(SubmissionError::new)?;
+            restoration::outcome(&db, &attempt_id, "failed_before_send")
+                .map_err(|error| SubmissionError::new(error.to_string()))?;
+            return Err(error);
+        }
     };
 
-    let (dispatcher, dispatcher_url) = resolve_dispatcher(
-        &request,
-        primary_url.as_str(),
-        backup_url.as_ref().map(Url::as_str),
-        &logger,
-    )?;
-    encrypt_native_return_copy(&send_path, &return_copy_password).map_err(|error| {
-        logger.log(format!("native_encrypt_error {}", error.message));
-        SubmissionError::with_log_path(error.message, &logger)
-    })?;
-    logger.log(format!(
-        "native_encrypt_complete file={}",
-        path_to_string(&send_path)
-    ));
-
-    let plan = build_sftp_upload_plan(
-        &dispatcher,
-        &request.form_code,
-        send_path.clone(),
-        &dispatcher_secret_password,
-    )
-    .map_err(|error| {
-        logger.log(format!("native_sftp_plan_error {}", error.message));
-        SubmissionError::with_log_path(error.message, &logger)
-    })?;
-    let attempt_id = crate::return_history::unique_id();
-    let had_snapshot = request.filing_snapshot.is_some();
-    let snapshot = request.filing_snapshot.filter(|snapshot| {
-        crate::return_history::stage_filing_snapshot(root, &attempt_id, snapshot).is_ok()
-    });
-    let capture_failed = had_snapshot && snapshot.is_none();
     let upload = run_native_sftp(&plan, &logger, upload);
-    let submitted_at = upload.as_ref().ok().copied();
-    let submitted = submitted_at.is_some();
-    let exit_code = if submitted { 0 } else { 1 };
-    let upload_error = upload.err().map(|error| error.message);
-    let final_flag = if submitted { "1" } else { "2" };
-    let final_xml = update_final_flag(&prepared_xml, final_flag);
-
-    // The remote upload has already succeeded: local history errors must not invite a resend.
     let mut history_id = None;
-    let mut history_warning = None;
-    if let Some(upload_time) = submitted_at {
-        let published = crate::return_history::record_submission_at(
-            root,
-            &save_path,
-            &final_xml,
-            &request.form_code,
-            &request.tin,
-            upload_time,
-            request.history,
-            &attempt_id,
-            snapshot,
-        );
-        if published.is_ok() {
-            history_id = Some(attempt_id.clone());
-        } else {
-            history_warning = Some(String::from(
-                " Upload completed, but history could not be saved.",
-            ));
+    let mut warning = String::new();
+    let mut working_copy_committed = false;
+    let submitted_at = upload.as_ref().ok().copied();
+    let final_flag = if submitted_at.is_some() { "1" } else { "2" };
+    if let Some(time) = submitted_at {
+        let saved = (|| -> Result<bool, String> {
+            let mut db = crate::app_data::open_database(root)?;
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|error| error.to_string())?;
+            let xml = update_final_flag(&request.xml, "1");
+            crate::return_history::record_native_filing(&tx, &request, &attempt_id, time, &xml, &outgoing, &send_name)?;
+            restoration::outcome(&tx, &attempt_id, "uploaded").map_err(|error| error.to_string())?;
+            let committed = update_working_copy(&tx, &request, &attempt_id, time)?;
+            tx.commit().map_err(|error| error.to_string())?;
+            Ok(committed)
+        })();
+        match saved {
+            Ok(committed) => {
+                history_id = Some(attempt_id.clone());
+                working_copy_committed = committed;
+            }
+            Err(error) => {
+                warning = " Upload completed, but the result could not be saved. Review filing history before sending again.".into();
+                logger.log(format!("submission_history_write_failed {error}"));
+            }
         }
-        if capture_failed {
-            history_warning
-                .get_or_insert_with(String::new)
-                .push_str(" Carry-forward fields could not be captured.");
+    } else {
+        // A transport failure can happen after the remote has accepted bytes.
+        let result = crate::app_data::open_database(root).and_then(|db|
+            restoration::outcome(&db, &attempt_id, "uncertain").map_err(|error| error.to_string()));
+        if let Err(error) = result {
+            logger.log(format!("submission_outcome_write_failed {error}"));
         }
     }
-    crate::return_history::clear_staged_snapshot(root, &attempt_id);
-    if let Err(error) = fs::write(&save_path, &final_xml) {
-        if !submitted {
-            return Err(error.into());
-        }
-        let warning =
-            format!(" Upload completed, but the local return copy could not be updated: {error}");
-        history_warning
-            .get_or_insert_with(String::new)
-            .push_str(&warning);
-    }
-    if let Some(warning) = &history_warning {
-        logger.log(warning);
-    }
-    logger.log(format!(
-        "submission_complete status={} final_flag={}",
-        if submitted { "submitted" } else { "failed" },
-        final_flag
-    ));
-
+    let submitted = submitted_at.is_some();
+    logger.log(format!("submission_complete status={} final_flag={final_flag}", if submitted { "submitted" } else { "uncertain" }));
     Ok(SubmissionReceipt {
-        status: if submitted {
-            SubmissionStatus::Submitted
-        } else {
-            SubmissionStatus::Failed
-        },
-        submitted_at,
-        history_id,
-        final_flag: final_flag.into(),
-        save_path: path_to_string(&save_path),
-        send_path: path_to_string(&send_path),
-        dispatcher_url: Some(dispatcher_url),
-        exit_code: Some(exit_code),
-        log_path: Some(logger.path_string()),
-        message: if submitted {
-            format!(
-                "Return uploaded by SFTP. BIR acknowledgment is still required.{}",
-                history_warning.unwrap_or_default()
-            )
-        } else {
-            format!(
-                "Return upload failed: {}",
-                upload_error.unwrap_or_else(|| "unknown transport error".into())
-            )
+        status: if submitted { SubmissionStatus::Submitted } else { SubmissionStatus::Failed },
+        submitted_at, history_id, working_copy_committed: Some(working_copy_committed),
+        final_flag: final_flag.into(), save_path: save_name.clone(), send_path: send_name,
+        dispatcher_url: Some(dispatcher_url), exit_code: Some(if submitted { 0 } else { 1 }),
+        log_path: Some(logger.path_string()), message: match upload {
+            Ok(_) => format!("Return uploaded by SFTP. BIR acknowledgment is still required.{warning}"),
+            Err(error) => format!("Delivery uncertain: {}. Review filing history before sending again.", error.message),
         },
     })
 }
 
-fn next_amendment_copy_name(
-    dir: &Path,
-    stem: &str,
-    email: &str,
-) -> Result<String, SubmissionError> {
-    let prefix = format!("{stem}V");
-    let mut latest = 0_u32;
-    for entry in fs::read_dir(dir)? {
-        let filename = entry?.file_name();
-        let Some(version) = filename
-            .to_str()
-            .and_then(|name| name.strip_prefix(&prefix))
-            .and_then(|tail| tail.strip_suffix("#.xml"))
-            .and_then(|tail| tail.split_once('#'))
-            .and_then(|(number, _)| number.parse::<u32>().ok())
-        else {
-            continue;
-        };
-        latest = latest.max(version);
-    }
-    let next = latest
-        .checked_add(1)
-        .ok_or_else(|| SubmissionError::new("Amendment version limit reached."))?;
-    email_file_name(&format!("{prefix}{next}.xml"), email)
+fn update_working_copy(
+    db: &rusqlite::Connection, request: &SubmissionRequest, attempt_id: &str, time: u64,
+) -> Result<bool, String> {
+    let (Some(id), Some(revision)) = (&request.working_copy_id, request.working_copy_updated_at) else {
+        return Ok(false);
+    };
+    commit_working_copy(db, id, revision, &request.form_code, attempt_id, time)
+}
+
+pub(crate) fn commit_working_copy(
+    db: &rusqlite::Connection,
+    id: &str,
+    revision: u64,
+    form: &str,
+    attempt_id: &str,
+    time: u64,
+) -> Result<bool, String> {
+    use rusqlite::OptionalExtension;
+    let data: Option<String> = db.query_row("SELECT data FROM working_return_snapshot WHERE id=1", [], |row| row.get(0))
+        .optional().map_err(|error| error.to_string())?;
+    let Some(data) = data else { return Ok(false) };
+    let mut document: serde_json::Value = serde_json::from_str(&data).map_err(|error| error.to_string())?;
+    let row = document["returns"].as_array_mut().and_then(|rows| rows.iter_mut().find(|row| {
+        row["id"].as_str() == Some(id)
+            && row["updatedAt"].as_u64() == Some(revision)
+            && row["formCode"].as_str() == Some(form)
+    }));
+    let Some(row) = row else { return Ok(false) };
+    row["status"] = "Submitted".into();
+    row["finalFlag"] = "1".into();
+    row["submittedAt"] = time.into();
+    row["updatedAt"] = time.into();
+    row["submissionHistoryId"] = attempt_id.into();
+    db.execute("UPDATE working_return_snapshot SET data=?1 WHERE id=1", [document.to_string()])
+        .map_err(|error| error.to_string())?;
+    Ok(true)
 }
 
 pub fn email_file_name(file_name: &str, email: &str) -> Result<String, SubmissionError> {
@@ -876,8 +805,7 @@ pub fn decrypt_dispatcher_secret(
 
 pub fn encrypt_native_return_copy(path: &Path, password: &str) -> Result<(), SubmissionError> {
     let plain = fs::read(path)?;
-    let compressed = zlib_compress(&plain)?;
-    let encrypted = dcpcrypt_transform(&compressed, password, true)?;
+    let encrypted = encrypt_return_bytes(&plain, password)?;
     let mut staging =
         tempfile::NamedTempFile::new_in(path.parent().unwrap_or_else(|| Path::new(".")))?;
     staging.write_all(&encrypted)?;
@@ -886,6 +814,10 @@ pub fn encrypt_native_return_copy(path: &Path, password: &str) -> Result<(), Sub
         .map_err(|error| SubmissionError::from(error.error))?;
 
     Ok(())
+}
+
+fn encrypt_return_bytes(plain: &[u8], password: &str) -> Result<Vec<u8>, SubmissionError> {
+    dcpcrypt_transform(&zlib_compress(plain)?, password, true)
 }
 
 pub fn decrypt_native_return_copy(
@@ -942,6 +874,7 @@ pub fn build_sftp_upload_plan(
         username,
         password,
         local_path,
+        contents: None,
         remote_path: format!("/{remote_folder}/{file_name}"),
     })
 }
@@ -1126,35 +1059,29 @@ fn xor_block(block: &mut [u8; 16], chain: &[u8; 16]) {
 }
 
 struct SubmissionLogger {
-    path: PathBuf,
+    root: PathBuf,
 }
 
 impl SubmissionLogger {
     fn new(root: &Path) -> Result<Self, SubmissionError> {
-        let path = submission_log_path(root);
-        fs::create_dir_all(root.join("logfile"))?;
-        let logger = Self { path };
+        migrate_log(root)?;
+        let logger = Self { root: root.to_path_buf() };
         logger.log("logger_ready");
-
         Ok(logger)
     }
 
     fn log(&self, message: impl AsRef<str>) {
-        if let Ok(mut file) = OpenOptions::new()
-            .create(true)
-            .append(true)
-            // Windows requires read or write access beyond append to lock the file.
-            .read(true)
-            .open(&self.path)
-        {
-            if file.lock().is_ok() {
-                let _ = writeln!(file, "{} {}", log_timestamp(), message.as_ref());
-            }
+        let line = format!("{} {}\n", log_timestamp(), message.as_ref());
+        if let Ok(db) = crate::app_data::connect(&self.root) {
+            let _ = db.execute(
+                "UPDATE submission_log SET content=CAST(content || ?1 AS BLOB) WHERE id=1",
+                [line.as_bytes()],
+            );
         }
     }
 
     fn path_string(&self) -> String {
-        path_to_string(&self.path)
+        "SQLite submission log".into()
     }
 }
 
@@ -1181,49 +1108,174 @@ impl SubmissionError {
     }
 }
 
-fn path_to_string(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
-}
-
-struct ActiveReturn {
-    _file: fs::File,
-}
-
-impl Drop for ActiveReturn {
-    fn drop(&mut self) {
-        // Closing alone can retain a lock while a spawned child has inherited
-        // the handle. Release the lease explicitly when this operation ends.
-        let _ = self._file.unlock();
-    }
-}
-
-impl ActiveReturn {
-    fn acquire(save_path: &Path) -> Result<Self, SubmissionError> {
-        let directory = save_path.parent().unwrap().join(".submission-locks");
-        fs::create_dir_all(&directory)?;
-        let digest = Sha256::digest(save_path.file_name().unwrap().as_encoded_bytes());
-        let name = digest
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
-        let file = fs::File::options()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(directory.join(name))?;
-        file.try_lock().map_err(|_| SubmissionError::new(
-            "This return is already being prepared or submitted, or could not be locked. Try again after the current operation finishes."
-        ))?;
-        Ok(Self { _file: file })
-    }
-}
-
 #[cfg(test)]
 mod compatibility_tests {
     use super::*;
 
     const FIXTURE_PASSWORD: &str = "public synthetic compatibility test";
+
+    #[test]
+    fn older_backup_preserves_later_filing_and_blocks_live_send_before_transport() {
+        let root = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let backup = files.path().join("old.taxmate");
+        crate::app_data_backup::export(root.path(), &backup, "synthetic backup passphrase").unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        crate::return_history::create_filing_tables(&db).unwrap();
+        db.execute_batch(
+            "INSERT INTO filing_attempts VALUES ('later', 'uploaded', 'synthetic filing', 'synthetic family', 3);
+             INSERT INTO filing_attempts VALUES ('uncertain', 'reserved', 'synthetic filing', 'synthetic family', 4);",
+        ).unwrap();
+        drop(db);
+        crate::app_data_backup::restore(root.path(), &backup, "synthetic backup passphrase").unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        assert_eq!(db.query_row("SELECT MAX(version) FROM filing_attempts", [], |row| row.get::<_, u32>(0)).unwrap(), 4);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM filing_attempts WHERE state='uploaded'", [], |row| row.get::<_, u32>(0)).unwrap(), 1);
+        drop(db);
+        assert_restored_send_blocked(root.path());
+
+        let fresh = tempfile::tempdir().unwrap();
+        crate::app_data_backup::restore(fresh.path(), &backup, "synthetic backup passphrase").unwrap();
+        assert_restored_send_blocked(fresh.path());
+    }
+
+    fn assert_restored_send_blocked(root: &Path) {
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
+            "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false
+        })).unwrap();
+        let passwords = std::cell::Cell::new(0);
+        let uploads = std::cell::Cell::new(0);
+        let result = run_submission_with(root, request, || {
+            passwords.set(passwords.get() + 1);
+            Err("unexpected credential request".into())
+        }, |_| {
+            uploads.set(uploads.get() + 1);
+            Ok(())
+        });
+        assert_eq!((passwords.get(), uploads.get()), (0, 0));
+        assert!(result.unwrap_err().message.contains("Review filing history before sending"));
+    }
+
+    #[test]
+    fn restore_rejects_real_later_upload_and_requires_separate_review_for_next_amendment() {
+        let root = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("monday.taxmate");
+        crate::working_returns::save_to_root(root.path(), serde_json::json!({
+            "version": 1, "archivedTaxpayerIds": [],
+            "returns": [{
+                "id": "monday-draft", "taxpayerId": "12345678900000", "formCode": "1701A",
+                "returnPeriod": "2025", "status": "Draft", "updatedAt": 123,
+                "finalFlag": "0", "values": {}
+            }]
+        })).unwrap();
+        crate::app_data_backup::export(root.path(), &archive, "synthetic backup passphrase").unwrap();
+        let request = |amended, installer: &str| -> SubmissionRequest {
+            serde_json::from_value(serde_json::json!({
+                "xml": format!("<div>txtFinalFlag=0txtFinalFlag=</div><div>amended={amended}amended=</div>"),
+                "rdoXml": format!("<div>txtFinalFlag=0txtFinalFlag=</div><div>amended={amended}amended=</div>"),
+                "returnFilename": "12345678900000-1701A-2025.xml",
+                "rdoFilename": installer,
+                "formCode": "1701A", "tin": "123456789", "email": "payer@example.com",
+                "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture(),
+                "history": { "returnPeriod": "2025", "taxpayerName": "Synthetic", "amountDue": "100", "amended": amended }
+            })).unwrap()
+        };
+        let mut original = request(false, "12345678900000-1701A-122025.xml");
+        original.working_copy_id = Some("monday-draft".into());
+        original.working_copy_updated_at = Some(123);
+        let uploads = std::cell::Cell::new(0);
+        let first = run_submission_with(root.path(), original.clone(), test_passwords, |_| {
+            uploads.set(uploads.get() + 1);
+            Ok(())
+        }).unwrap();
+        assert!(first.history_id.is_some());
+        assert_eq!(first.working_copy_committed, Some(true));
+        let db = crate::app_data::connect(root.path()).unwrap();
+        db.execute(
+            "INSERT INTO filing_attempts VALUES('uncertain-amendment','reserved',?1,?2,4)",
+            ["123456789:00000:1701A:2025", "12345678900000-1701A-122025"],
+        ).unwrap();
+        drop(db);
+
+        crate::app_data_backup::restore(root.path(), &archive, "synthetic backup passphrase").unwrap();
+        let history = crate::return_history::load_history(root.path()).unwrap();
+        assert_eq!(Some(&history[0].id), first.history_id.as_ref());
+        let restored = crate::working_returns::load_from_root(root.path()).unwrap().unwrap();
+        assert_eq!(restored["returns"][0]["status"], "Submitted");
+        assert_eq!(restored["returns"][0]["submissionHistoryId"], history[0].id);
+        let duplicate = run_submission_with(root.path(), original, test_passwords, |_| panic!("duplicate upload"))
+            .unwrap_err();
+        assert!(duplicate.message.contains("already uploaded") || duplicate.message.contains("cannot be sent again"));
+
+        let amended = request(true, "12345678900000-1701A-122025V1.xml");
+        let blocked = run_submission_with(root.path(), amended.clone(), test_passwords, |_| panic!("unreviewed upload"))
+            .unwrap_err();
+        assert!(blocked.message.contains("Review filing history before sending"));
+        let review = serde_json::from_value(serde_json::json!({
+            "outcome": "filed", "reference": "Synthetic channel records through Tuesday", "highestAmendment": 4
+        })).unwrap();
+        restoration::approve(root.path(), amended.clone(), review).unwrap();
+        assert_eq!(uploads.get(), 1, "restore and evidence review cannot upload");
+        let sent = run_submission_with(root.path(), amended.clone(), test_passwords, |plan| {
+            uploads.set(uploads.get() + 1);
+            assert!(plan.remote_path.ends_with("122025V5#payer@example.com#.xml"));
+            Ok(())
+        }).unwrap();
+        assert_eq!(sent.status, SubmissionStatus::Submitted);
+        assert!(run_submission_with(root.path(), amended, test_passwords, |_| panic!("reused approval")).is_err());
+        assert_eq!(uploads.get(), 2, "exactly the original and the separately approved amendment ran");
+        crate::app_data_backup::restore(root.path(), &archive, "synthetic backup passphrase").unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        let reference: String = db.query_row("SELECT reference FROM filing_reviews", [], |row| row.get(0)).unwrap();
+        assert_eq!(reference, "Synthetic channel records through Tuesday");
+    }
+
+    #[test]
+    fn post_upload_database_failure_leaves_attempt_uncertain_and_never_retries() {
+        let root = tempfile::tempdir().unwrap();
+        let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
+            "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture()
+        })).unwrap();
+        let receipt = run_submission_with(root.path(), request.clone(), test_passwords, |_| {
+            let db = crate::app_data::connect(root.path()).unwrap();
+            db.execute_batch(
+                "CREATE TRIGGER fail_publication BEFORE INSERT ON filing_history
+                 BEGIN SELECT RAISE(ABORT,'synthetic disk-write failure'); END;",
+            ).unwrap();
+            Ok(())
+        }).unwrap();
+        assert_eq!(receipt.status, SubmissionStatus::Submitted);
+        assert!(receipt.history_id.is_none());
+        assert!(receipt.message.contains("Review filing history before sending"));
+        let db = crate::app_data::connect(root.path()).unwrap();
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM filing_attempts WHERE state='reserved'", [], |row| row.get::<_, u32>(0)).unwrap(), 1);
+        drop(db);
+        assert!(run_submission_with(root.path(), request, test_passwords, |_| panic!("must not resend")).unwrap_err()
+            .message.contains("Review filing history before sending"));
+    }
+
+    const DISPATCHER_FIELD: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEmCXtW80jwF3G1BcsvLsw==";
+
+    fn dispatcher_fixture() -> serde_json::Value {
+        serde_json::json!({ "mode": "2", "server": DISPATCHER_FIELD, "port": "22", "sslPort": "",
+            "username": DISPATCHER_FIELD, "password": DISPATCHER_FIELD })
+    }
+
+    fn test_passwords() -> Result<SubmissionPasswords, String> {
+        Ok(SubmissionPasswords {
+            dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
+            return_copy_password: Some(FIXTURE_PASSWORD.into()),
+        })
+    }
 
     fn unhex(text: &str) -> Vec<u8> {
         text.as_bytes()
@@ -1280,22 +1332,16 @@ mod compatibility_tests {
             "returnFilename": "12345678900000-1701A-2025.xml",
             "rdoFilename": "12345678900000-1701A-122025V1.xml",
             "formCode": "1701A", "tin": "123456789", "email": "payer@example.com",
-            "mode": "legacy_sftp", "fetchDispatcher": false
+            "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture()
         })).unwrap();
-        let _ = run_submission_with(
-            root.path(),
-            request,
-            || {
-                Ok(SubmissionPasswords {
-                    dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
-                    return_copy_password: Some(FIXTURE_PASSWORD.into()),
-                })
-            },
-            |_| panic!("no dispatcher was configured"),
-        );
-        assert!(copies
-            .join("12345678900000-1701A-122025V4#payer@example.com#.xml")
-            .is_file());
+        let receipt = run_submission_with(root.path(), request, test_passwords, |plan| {
+            assert_eq!(plan.remote_path, "/1701A/12345678900000-1701A-122025V4#payer@example.com#.xml");
+            assert!(plan.contents.as_ref().is_some_and(|bytes| !bytes.is_empty()));
+            assert!(!plan.local_path.exists());
+            Ok(())
+        }).unwrap();
+        assert_eq!(receipt.status, SubmissionStatus::Submitted);
+        assert!(!copies.join("12345678900000-1701A-122025V4#payer@example.com#.xml").is_file());
     }
 
     #[test]
@@ -1438,21 +1484,17 @@ mod compatibility_tests {
             "rdoFilename": "12345678900000-1706-07012025_T1234V1.xml",
             "formCode": "1706", "tin": "123456789", "email": "payer@example.com",
             "history": { "returnPeriod": "2025-07-01", "taxpayerName": "Example", "amountDue": "0", "amended": false },
-            "mode": "legacy_sftp", "fetchDispatcher": false
+            "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture()
         })).unwrap();
 
-        let _ = run_submission_with(
-            root.path(),
-            request,
-            || {
-                Ok(SubmissionPasswords {
-                    dispatcher_secret_password: Some(FIXTURE_PASSWORD.into()),
-                    return_copy_password: Some(FIXTURE_PASSWORD.into()),
-                })
-            },
-            |_| panic!("no dispatcher was configured"),
-        );
-        assert_eq!(fs::read_to_string(&copy).unwrap(), "original return");
+        let receipt = run_submission_with(root.path(), request, test_passwords, |plan| {
+            assert_eq!(plan.remote_path, "/1706/12345678900000-1706-07012025_T1234V1#payer@example.com#.xml");
+            assert!(plan.contents.as_ref().is_some_and(|bytes| !bytes.is_empty()));
+            assert!(!plan.local_path.exists());
+            Ok(())
+        }).unwrap();
+        assert_eq!(receipt.status, SubmissionStatus::Submitted);
+        assert_eq!(fs::read_to_string(&copy).unwrap(), "previous local attempt");
         assert_eq!(fs::read_dir(&copies).unwrap().count(), 1);
     }
 
@@ -1487,9 +1529,9 @@ mod compatibility_tests {
                     plan.remote_path,
                     "/1701v2013/12345678900000-1701-1225#payer@example.com#.xml"
                 );
-                let content = fs::read(&plan.local_path).unwrap();
+                let content = plan.contents.as_ref().unwrap();
                 assert_eq!(
-                    decrypt_native_return_copy(&content, FIXTURE_PASSWORD).unwrap(),
+                    decrypt_native_return_copy(content, FIXTURE_PASSWORD).unwrap(),
                     payload.as_bytes()
                 );
                 Ok(())
@@ -1553,11 +1595,10 @@ mod compatibility_tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].submitted_at, submitted_at);
         assert_eq!(receipt["historyId"], rows[0].id);
-        let path = root
-            .join("submitted-returns")
-            .join(format!("{}.json", rows[0].id));
-        let persisted: serde_json::Value =
-            serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let db = crate::app_data::connect(root).unwrap();
+        let body: String = db.query_row("SELECT body FROM filing_history WHERE id=?1", [&rows[0].id], |row| row.get(0)).unwrap();
+        let persisted = serde_json::from_str(&body).unwrap();
+        assert!(!root.join("submitted-returns").exists());
         (receipt, persisted)
     }
 
@@ -1572,16 +1613,18 @@ mod compatibility_tests {
     }
 
     #[test]
-    fn stage_failure_keeps_successful_upload_and_metadata_only_history() {
+    fn unreadable_migration_source_blocks_before_transport() {
         let root = tempfile::tempdir().unwrap();
         fs::write(root.path().join("pending-filing-capture"), "no directory").unwrap();
-        let (receipt, persisted) = assert_upload_history(root.path());
-        assert_eq!(receipt["status"], "submitted");
-        assert!(receipt["message"]
-            .as_str()
-            .unwrap()
-            .contains("Carry-forward fields"));
-        assert!(persisted.get("snapshot").is_none());
+        let request = serde_json::from_value(serde_json::json!({
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
+            "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture()
+        })).unwrap();
+        let result = run_submission_with(root.path(), request, test_passwords, |_| panic!("unexpected upload"));
+        assert!(result.is_err());
     }
 
     #[test]
@@ -1606,7 +1649,7 @@ mod compatibility_tests {
             let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
                 "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
                 "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
-                "returnFilename": "return.xml", "formCode": "1601EQ", "tin": "123456789",
+                "returnFilename": "1234567890000-1601EQ-2026Q1.xml", "formCode": "1601EQ", "tin": "123456789",
                 "email": "payer@example.com", "mode": "legacy_sftp", "fetchDispatcher": true,
                 "dispatcherConfig": {
                     "primaryAddress": format!("http://{dispatcher_address}/"), "backupAddress": "",
@@ -1686,33 +1729,27 @@ mod compatibility_tests {
     }
 
     #[test]
-    fn an_in_flight_return_cannot_be_overwritten_by_another_preparation() {
+    fn a_live_attempt_excludes_restore_and_a_concurrent_send() {
         let root = tempfile::tempdir().unwrap();
-        let save_dir = root.path().join("savefile");
-        fs::create_dir_all(&save_dir).unwrap();
-        let path = save_dir.join("return.xml");
-        fs::write(&path, b"original in-flight return").unwrap();
-        let active = ActiveReturn::acquire(&path).unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("before.taxmate");
+        crate::app_data_backup::export(root.path(), &archive, "synthetic backup passphrase").unwrap();
         let request: SubmissionRequest = serde_json::from_value(serde_json::json!({
-            "xml":"<div>txtFinalFlag=0txtFinalFlag=</div>",
-            "returnFilename":"return.xml", "formCode":"1601EQ", "tin":"123456789",
-            "email":"payer@example.com", "mode":"dry_run", "fetchDispatcher":false
-        }))
-        .unwrap();
-        let result = run_submission(root.path(), request);
-        assert!(
-            result.is_err(),
-            "a concurrent command must fail before overwriting this return"
-        );
-        assert_eq!(fs::read(&path).unwrap(), b"original in-flight return");
-        // A process launch can temporarily inherit/duplicate the file handle.
-        let inherited_handle = active._file.try_clone().unwrap();
-        drop(active);
-        assert!(
-            ActiveReturn::acquire(&path).is_ok(),
-            "dropping the holder releases the OS lock"
-        );
-        drop(inherited_handle);
+            "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
+            "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
+            "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false, "dispatcher": dispatcher_fixture()
+        })).unwrap();
+        let result = run_submission_with(root.path(), request.clone(), test_passwords, |_| {
+            let restore_error = crate::app_data_backup::restore(root.path(), &archive, "synthetic backup passphrase").unwrap_err();
+            assert!(restore_error.contains("busy"));
+            let send_error = run_submission_with(root.path(), request, test_passwords, |_| panic!("duplicate transport"))
+                .unwrap_err();
+            assert!(send_error.message.contains("Review filing history before sending"));
+            Ok(())
+        }).unwrap();
+        assert_eq!(result.status, SubmissionStatus::Submitted);
     }
 
     #[test]

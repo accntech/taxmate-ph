@@ -3,6 +3,7 @@ const { submit, profileLoad } = vi.hoisted(() => ({ submit: vi.fn(), profileLoad
 vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: (error: unknown) => String(error) }));
 vi.mock('$lib/tauri/submission', () => ({ createSubmissionClient: () => submit, formatSubmissionError: (error: unknown) => String(error) }));
 import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+import { settings } from '$lib/settings.svelte';
 
 const other = { ...initialProfile, id: '9876543210000', tin1: '987', tin2: '654', tin3: '321', taxpayerName: 'Other Taxpayer' };
 let saved: Map<string, string>;
@@ -17,8 +18,8 @@ beforeEach(async () => {
  workspace.formValues = createInitialFormValues(initialProfile);
  workspace.finalFlag = '0';
  workspace.submissionReceipt = null;
- workspace.isSavingDraft = false;
  workspace.isSubmitting = false;
+ await settings.updatePrefs({ submissionMode: 'legacy_sftp' });
 });
 
 describe('taxpayer scoped return workspace', () => {
@@ -125,10 +126,12 @@ describe('working copy lifecycle', () => {
  it('records a successful upload but never labels a dry run submitted', async () => {
   await workspace.loadCreatedReturns();
   const id = await validReturn();
-  submit.mockResolvedValue({ status:'drafted', finalFlag:'0', message:'Local package', savePath:'', sendPath:'' });
-  await workspace.submitCurrentReturn();
+  await settings.updatePrefs({ submissionMode: 'dry_run' });
+  expect(await workspace.submitCurrentReturn()).toBe(true);
+  expect(submit).not.toHaveBeenCalled();
   expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Draft');
   expect(workspace.createdReturns.find(item => item.id === id)?.submittedAt).toBeUndefined();
+  await settings.updatePrefs({ submissionMode: 'legacy_sftp' });
   const uploadedAt = Date.now() - 3_000;
   submit.mockResolvedValue({ status:'submitted', finalFlag:'1', message:'Uploaded', savePath:'', sendPath:'', submittedAt: uploadedAt });
   await workspace.submitCurrentReturn();
@@ -152,13 +155,33 @@ describe('working copy lifecycle', () => {
   await workspace.loadCreatedReturns();
   expect(workspace.createdReturns.find(item => item.id === id)).toEqual(uploaded);
  });
- it('saves incomplete draft edits before attempting legacy file output', async () => {
+ it('reloads a native filing commit without writing the receipt back from the editor', async () => {
+  await workspace.loadCreatedReturns();
+  const id = await validReturn();
+  const key = 'ebirforms-created-returns-v1';
+  const write = vi.fn((name: string, value: string) => saved.set(name, value));
+  vi.stubGlobal('localStorage', { getItem: (name: string) => saved.get(name) ?? null, setItem: write });
+  const uploadedAt = Date.now();
+  submit.mockImplementation(async () => {
+   const data = JSON.parse(saved.get(key)!);
+   Object.assign(data.returns[0], { status: 'Submitted', submittedAt: uploadedAt, submissionHistoryId: 'native-filing', finalFlag: '1' });
+   saved.set(key, JSON.stringify(data));
+   return { status: 'submitted', submittedAt: uploadedAt, historyId: 'native-filing', workingCopyCommitted: true, finalFlag: '1', message: 'Uploaded' };
+  });
+
+  expect(await workspace.submitCurrentReturn()).toBe(true);
+  expect(workspace.createdReturns.find(item => item.id === id)).toMatchObject({
+   status: 'Submitted', submittedAt: uploadedAt, submissionHistoryId: 'native-filing'
+  });
+  expect(write).not.toHaveBeenCalled();
+ });
+ it('saves incomplete draft edits without invoking the submission client', async () => {
   await workspace.loadCreatedReturns();
   const id = workspace.createReturn(initialProfile.id, '1601EQ')!;
   workspace.formValues['frm1601EQ:txtYear'] = '';
   workspace.formValues['frm1601EQ:txtRemittanceFirstMonth'] = '12.';
-  submit.mockRejectedValue(new Error('Legacy files unavailable'));
-  await workspace.saveDraft();
+  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
+  expect(submit).not.toHaveBeenCalled();
   workspace.openReturn(id);
   expect(workspace.formValues['frm1601EQ:txtYear']).toBe('');
   expect(workspace.formValues['frm1601EQ:txtRemittanceFirstMonth']).toBe('12.');
@@ -217,19 +240,6 @@ describe('navigation and in-flight return isolation', () => {
   await pending;
   expect(workspace.createdReturns.find(item => item.id === id)?.status).toBe('Submitted');
   expect(workspace.profile.id).toBe(other.id);
-  expect(workspace.finalFlag).toBe('0');
-  expect(workspace.submissionReceipt).toBeNull();
- });
- it('does not attach a draft output receipt to another taxpayer after navigation', async () => {
-  await workspace.loadCreatedReturns();
-  workspace.createReturn(initialProfile.id, '1601EQ');
-  let finish!: (value: unknown) => void;
-  submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-  const pending = workspace.saveDraft();
-  await vi.waitFor(() => expect(submit).toHaveBeenCalled());
-  workspace.startNewTaxpayerProfile();
-  finish({ status:'drafted', finalFlag:'2', message:'Draft saved', savePath:'', sendPath:'' });
-  await pending;
   expect(workspace.finalFlag).toBe('0');
   expect(workspace.submissionReceipt).toBeNull();
  });

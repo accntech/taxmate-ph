@@ -21,6 +21,10 @@ export function createReturnHistoryClient(call: typeof invoke = invoke): ReturnH
 	return { load: () => call<SubmittedReturn[]>('list_submitted_returns') };
 }
 
+export function readFiledReturnXml(id: string) {
+	return invoke<{ filename: string; xml: string }>('read_filed_return_xml', { id });
+}
+
 export type FilingSnapshot = {
 	version: 1;
 	periodStart?: string;

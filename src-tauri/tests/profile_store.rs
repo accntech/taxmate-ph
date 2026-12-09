@@ -37,23 +37,22 @@ fn sample_profile() -> TaxpayerProfile {
 }
 
 #[test]
-fn saves_taxpayer_profile_to_legacy_profile_folder() {
-    let root = tempfile::tempdir().expect("temp app data root");
-    let saved = save_taxpayer_profile_to_root(root.path(), sample_profile()).expect("save profile");
-
-    assert!(saved.path.ends_with("profile/1234567890000.xml"));
-
-    let xml = fs::read_to_string(saved.path).expect("profile xml");
-    assert!(xml.contains("<div>fn=Sample%20Taxpayerfn=</div>"));
-    assert!(xml.contains("<div>tin1=123tin1=</div>"));
-    assert!(xml.contains("<div>tin4=0000tin4=</div>"));
-    assert!(xml.contains("<div>rdo=040rdo=</div>"));
-    assert!(xml.contains("<div>addr=123%20Sample%20Streetaddr=</div>"));
-    assert!(xml.contains("<div>addr2=Barangay%20Example%2C%20Makati%20Cityaddr2=</div>"));
-    assert!(xml.contains("<div>zip=1200zip=</div>"));
-    assert!(xml.contains("<div>tel=09171234567tel=</div>"));
-    assert!(xml.contains("<div>category=Pcategory=</div>"));
-    assert!(xml.contains("<div>email=taxpayer@example.comemail=</div>"));
+fn preserves_ordinary_saved_profile_in_sqlite() {
+    let root = tempfile::tempdir().unwrap();
+    let saved = save_taxpayer_profile_to_root(root.path(), sample_profile()).unwrap();
+    assert_eq!(saved.profile, sample_profile());
+    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
+    let doc: String = db
+        .query_row(
+            "SELECT document FROM taxpayer_profile WHERE id=?1",
+            [saved.profile.id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<TaxpayerProfile>(&doc).unwrap(),
+        sample_profile()
+    );
 }
 
 #[test]
@@ -96,7 +95,7 @@ fn reloads_email_containing_legacy_field_markers() {
 }
 
 #[test]
-fn retains_business_and_tax_classification_in_profile_xml() {
+fn retains_business_and_tax_classification_in_saved_profile() {
     let root = tempfile::tempdir().expect("temp app data root");
     let mut data = serde_json::to_value(sample_profile()).expect("profile JSON");
     data["lineOfBusiness"] = serde_json::json!("Accounting & advisory / services");
@@ -190,17 +189,14 @@ fn saves_and_clears_optional_psoc_code() {
     let mut data = serde_json::to_value(sample_profile()).unwrap();
     data["psocCode"] = serde_json::json!("0123");
     let profile = serde_json::from_value(data.clone()).unwrap();
-    let saved = save_taxpayer_profile_to_root(root.path(), profile).unwrap();
-    assert!(fs::read_to_string(&saved.path)
-        .unwrap()
-        .contains("<div>taxMatePsocCode=0123taxMatePsocCode=</div>"));
+    save_taxpayer_profile_to_root(root.path(), profile).unwrap();
     let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
     assert_eq!(serde_json::to_value(&loaded[0]).unwrap()["psocCode"], "0123");
 
     data["psocCode"] = serde_json::json!(" ");
     let profile = serde_json::from_value(data).unwrap();
     save_taxpayer_profile_to_root(root.path(), profile).unwrap();
-    assert!(!fs::read_to_string(&saved.path).unwrap().contains("taxMatePsocCode="));
+
     let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
     assert!(serde_json::to_value(&loaded[0]).unwrap().get("psocCode").is_none());
 }
@@ -227,4 +223,31 @@ fn preserves_three_digit_taxpayer_and_spouse_branches() {
     let profile: TaxpayerProfile = serde_json::from_value(data).unwrap();
     save_taxpayer_profile_to_root(root.path(), profile.clone()).expect("save three-digit branches");
     assert_eq!(list_taxpayer_profiles_from_root(root.path()).unwrap(), vec![profile]);
+}
+
+#[test]
+fn profile_save_uses_sqlite_without_materializing_xml() {
+    let root = tempfile::tempdir().unwrap();
+    save_taxpayer_profile_to_root(root.path(), sample_profile()).unwrap();
+    assert!(root.path().join("returns.sqlite3").is_file(), "saved profile requires SQLite");
+    assert!(!root.path().join("profile/1234567890000.xml").exists());
+    assert_eq!(list_taxpayer_profiles_from_root(root.path()).unwrap(), vec![sample_profile()]);
+}
+
+#[test]
+fn migrates_uppercase_xml_extensions_and_preserves_the_original_source_name() {
+    let root = tempfile::tempdir().unwrap();
+    let profiles = root.path().join("profile");
+    fs::create_dir(&profiles).unwrap();
+    let xml = "<div>fn=Legacyfn=</div><div>tin1=123tin1=</div>";
+    fs::write(profiles.join("1234567890000.XML"), xml).unwrap();
+    let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
+    assert_eq!(loaded.len(), 1);
+    assert_eq!(loaded[0].id, "1234567890000");
+    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
+    let bytes: Vec<u8> = db.query_row(
+        "SELECT recovery_bytes FROM record_import WHERE source='profile/1234567890000.XML'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(bytes, xml.as_bytes());
 }

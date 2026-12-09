@@ -14,7 +14,6 @@ cpSync(join(nativeRoot, "icons/android"), resources, {
   filter: (path) => !basename(path).startsWith("."),
 });
 
-copyFileSync(
-  join(nativeRoot, "android/MainActivity.kt"),
-  join(androidMain, "java/ph/taxmate/desktop/MainActivity.kt"),
-);
+for (const template of ["MainActivity.kt", "TaxMateDataKey.kt"]) {
+  copyFileSync(join(nativeRoot, "android", template), join(androidMain, "java/ph/taxmate/desktop", template));
+}

@@ -1,8 +1,8 @@
 # BIR return submission dataflow
 
-TaxMate prepares returns locally. **Prepare locally** writes two copies of the
-app XML on the device. **Send to BIR** uses the experimental legacy SFTP path
-from Form 1601-EQ with a revision-specific installer payload and filename.
+TaxMate saves working returns and prepared revisions as structured records in
+SQLite. **Download XML** creates a file at the chosen destination. **Send to BIR**
+uses the legacy SFTP path with a revision-specific installer payload and filename.
 Live BIR acceptance and Windows ANSI byte parity remain unverified.
 [Serializer coverage tests](../src/tests/lib/legacy/submission-payload.test.ts),
 [installer reference and verification limits](../README.md#pdfs-and-filing).
@@ -31,115 +31,50 @@ The January 2020 Form 2200-A, January 2018 Form 2200-AN, January 2018 Form
 7.9.6.2 installer has no production SFTP folder for those revision keys.
 [Native production route checks](../src-tauri/src/submission.rs)
 
-## Level 1 dataflow
+## Save, prepare, download, and submit
 
-The two views share the output from process 2. Rectangles represent external
-entities, rounded nodes represent processes, and cylinders represent local
-data stores. Labels identify the data carried by each arrow.
-
-### Local preparation
-
-```mermaid
-flowchart TB
-    Filer["Taxpayer or preparer"]
-
-    subgraph Device["TaxMate desktop"]
-        Profiles[("Taxpayer profiles")]
-        Working[("Working returns")]
-        Settings[("Submission preferences")]
-        Capture("1. Validate and serialize return")
-        Stage("2. Prepare local copies")
-        Present("5. Present result and update working return")
-        Savefile[("savefile/")]
-        Copies[("IAF_RDO_Copy/")]
-
-        Profiles -->|"Profile defaults"| Capture
-        Working -->|"Saved return and identity"| Capture
-        Settings -->|"Sending mode and dispatcher configuration"| Capture
-        Capture -->|"Submission request via Tauri IPC"| Stage
-        Stage -->|"Prepared app XML"| Savefile
-        Stage -->|"Prepared RDO copy"| Copies
-        Stage -->|"Prepared receipt · local mode"| Present
-        Present -->|"Captured values and local status"| Working
-    end
-
-    Filer -->|"Return values and submission request"| Capture
-    Present -->|"Preparation status"| Filer
-```
-
-The request carries app XML, return identifiers, and the selected mode. For
-live mode it also carries the separately encoded RDO XML and history metadata.
-Validation or encoding errors return to the filer before the native command
-starts. In local mode the prepared receipt ends the submission path. In live
-mode process 2 passes the staged paths and request metadata to process 3.
-
-### Live transport
-
-```mermaid
-flowchart TB
-    Dispatcher["BIR dispatcher"]
-    Receiver["BIR SFTP receiver"]
-    Filer["Taxpayer or preparer"]
-
-    subgraph Device["TaxMate desktop"]
-        Stage("2. Prepare local copies")
-        Vault[("OS credential store")]
-        Route("3. Resolve route and package upload")
-        Result("4. Send copy and record outcome")
-        Copies[("IAF_RDO_Copy/")]
-        History[("submitted-returns/")]
-        Savefile[("savefile/")]
-        Log[("logfile/submission.log")]
-        Present("5. Present result and update working return")
-        Working[("Working returns")]
-
-        Vault -->|"Submission passwords"| Stage
-        Stage -->|"Staged paths, request data and passwords"| Route
-        Copies -->|"Staged RDO XML"| Route
-        Route -->|"Compressed and encrypted copy"| Copies
-        Route -->|"Upload plan and return metadata"| Result
-        Copies -->|"Encrypted upload bytes"| Result
-        Result -->|"Uploaded snapshot and metadata · success"| History
-        Result -->|"App XML with updated final flag"| Savefile
-        Result -->|"Transport events and local write warnings"| Log
-        Result -->|"Upload receipt or failure"| Present
-        Present -->|"Captured values and status · success"| Working
-    end
-
-    Route -->|"TIN and form revision"| Dispatcher
-    Dispatcher -->|"Routing mode and connection settings"| Route
-    Result -->|"Encrypted return copy via SFTP"| Receiver
-    Receiver -->|"SFTP operation result"| Result
-    Present -->|"Upload status and warnings"| Filer
-```
-
-Preparation and routing also write diagnostic events to the log. The workspace
-presents preparation and routing errors, and updates a matching saved working
-return after a prepared or uploaded result.
-
-## What the records mean
-
-| Record or outcome | Meaning |
+| Action or outcome | What TaxMate stores or does |
 | --- | --- |
-| **Draft** | Editable working copy saved by TaxMate. |
-| **Final** | Working copy validated and marked final locally. |
-| **Prepare locally** | TaxMate writes app XML to `savefile/` and an email-named copy derived from that XML to `IAF_RDO_Copy/`. The local receipt records preparation. |
-| **Submitted** | TaxMate recorded a completed SFTP transfer. The native command updates the app XML and attempts to save a submission history snapshot. Local write problems after transfer are reported as warnings alongside the upload result. |
-| **BIR acknowledgment** | Filing evidence obtained separately from the applicable BIR channel. For eBIRForms, BIR describes the Tax Return Receipt Confirmation as an email confirming receipt subject to BIR validation. [RMC 141-2022](https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%20141-2022%20%281%29.pdf). |
+| **Save draft** | Save structured form values in SQLite. |
+| **Prepare locally** | Validate and save a prepared revision in SQLite. A download from that revision uses its frozen values after an edit or restart. |
+| **Download XML** | Generate XML for the requested working or prepared revision. For a filed return, retrieve exact captured bytes when the artifact can be attributed to that filing. |
+| **Send to BIR** | Validate the installer payload, run the native filing guard, and transactionally reserve an attempt and its amendment number. Encrypt the installer payload and send it from memory. |
+| **Uploaded** | Commit the filing snapshot, XML evidence, transport outcome, and the matching working revision status together. Keep a newer working revision if the original changed. |
+| **Delivery uncertain** | Preserve the reservation and block another send for the filing until review resolves the outcome. A failure to save the local outcome after transport also leaves the attempt unresolved. |
+| **BIR acknowledgment** | Record evidence separately from an SFTP transfer. The applicable BIR channel determines acknowledgment. [RMC 141-2022](https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%20141-2022%20%281%29.pdf) |
 
-The live path stages revision-specific RDO XML and keeps the app XML under its
-own filename. If the dispatcher requires eFPS or disallows SFTP, TaxMate reports
-the route error and leaves the staged files on the device. Use the applicable
-BIR channel for eFPS filing. PDF export produces a local review copy through a
-separate path. Production use requires the applicable BIR authorization and
-approved interface for the certified forms.
-[BIR eServices](https://www.bir.gov.ph/eServices),
-[BIR software certification guidance](https://bir-cdn.bir.gov.ph/local/pdf/RMO%20NO.%208-2019.pdf).
+The app imports legacy history and artifacts from `submitted-returns/`,
+`pending-filing-capture/`, `confirmed-filing-capture/`, `savefile/`, and
+`IAF_RDO_Copy/`. Those paths are migration inputs. SQLite holds submission
+diagnostics, and the saved dispatcher and return-copy passwords are encrypted
+with a key protected by the OS.
+
+## Filing after a restore
+
+When a user restores a backup, TaxMate preserves available filing evidence and
+amendment reservations from the receiving installation before applying the
+archive. Every restore creates a review marker. The native send command checks
+the current filing identity and requires independently reviewed evidence where
+the restored history may be older than the last activity. New drafts are
+subject to the same check. The review records the reference and any known
+amendment number. Sending requires a separate action.
+
+A new installation has no visibility into later filings on a different
+device. Review current records from the applicable filing channel or the
+latest submitting installation before sending. TaxMate blocks the send while
+the evidence is missing or conflicts with an existing filing. Restore and
+review do not initiate an upload. The local guard covers competing commands
+using the same data store. Separate installations need a submitting-device
+handover or a shared filing authority.
+
+If the dispatcher requires eFPS or disallows SFTP, use the applicable BIR
+channel. [BIR eServices](https://www.bir.gov.ph/eServices) ·
+[BIR software certification guidance](https://bir-cdn.bir.gov.ph/local/pdf/RMO%20NO.%208-2019.pdf)
 
 ## Implementation references
 
-| Processes | Code |
+| Responsibility | Code |
 | --- | --- |
-| 1 and 5 | [Return workspace](../src/lib/ebirforms/ebirforms-workspace.svelte.ts), [installer payload encoders](../src/lib/legacy/submission-payload.ts), [Tauri request and receipt types](../src/lib/tauri/submission.ts) |
-| 2–4 | [Native submission workflow](../src-tauri/src/submission.rs), [credential storage](../src-tauri/src/submission-passwords.rs), [submitted-return history](../src-tauri/src/return_history.rs) |
+| Form and output | [Return workspace](../src/lib/ebirforms/ebirforms-workspace.svelte.ts), [installer payload encoders](../src/lib/legacy/submission-payload.ts), [Tauri request and receipt types](../src/lib/tauri/submission.ts) |
+| Native submission and restore | [Native submission workflow](../src-tauri/src/submission.rs), [credential storage](../src-tauri/src/submission-passwords.rs), [submitted-return history](../src-tauri/src/return_history.rs), [restore review](../src-tauri/src/submission-restoration.rs), [encrypted backup and restore](../src-tauri/src/app-data-backup.rs) |
 | Local records and PDF | [Working-return storage](../src-tauri/src/working_returns.rs), [return report](../src/lib/printing/return-report.ts), [TaxMate implementation guide](verification/taxmate-implementation-guide.md#verify-locally) |

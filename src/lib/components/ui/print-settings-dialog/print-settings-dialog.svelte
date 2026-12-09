@@ -15,8 +15,7 @@
   import { RadioButton } from "../radio-button";
   import {
     DEFAULT_PRINT_SETTINGS,
-    hasPrintSettings,
-    loadPrintSettings,
+    readPrintProfile,
     MARGINS,
     ORIENTATIONS,
     PAPER_SIZES,
@@ -74,7 +73,8 @@
   let activeRequest = false;
   let activeProfile: string | undefined;
   let generating = $state(false);
-  const busy = $derived(printing || generating);
+  let saving = $state(false);
+  const busy = $derived(printing || generating || saving);
   let requestVersion = 0;
 
   async function generate(settings: PrintSettings, automatic = false) {
@@ -93,6 +93,30 @@
         generating = false;
         if (automatic && open) dialogOpen = true;
       }
+    }
+  }
+
+  async function openProfile(profile: string | undefined, canReuse: boolean) {
+    const version = requestVersion;
+    try {
+      const { settings, complete } = await readPrintProfile(profile);
+      if (version !== requestVersion || !open) return;
+      paperSize = settings.paperSize;
+      margin = settings.margin;
+      orientation = settings.orientation;
+      if (profile && canReuse && !confirmDisabled && complete) {
+        dialogOpen = false;
+        void generate(settings, true);
+      } else {
+        dialogOpen = true;
+      }
+    } catch {
+      if (version !== requestVersion || !open) return;
+      paperSize = DEFAULT_PRINT_SETTINGS.paperSize;
+      margin = DEFAULT_PRINT_SETTINGS.margin;
+      orientation = DEFAULT_PRINT_SETTINGS.orientation;
+      error = "Could not load saved print settings. Try again.";
+      dialogOpen = true;
     }
   }
 
@@ -116,22 +140,7 @@
       requestVersion += 1;
       generating = false;
       error = "";
-      const settings = loadPrintSettings(profile);
-      paperSize = settings.paperSize;
-      margin = settings.margin;
-      orientation = settings.orientation;
-      if (
-        profile &&
-        !forced &&
-        !confirmDisabled &&
-        !requiresContentChoices &&
-        hasPrintSettings(profile)
-      ) {
-        dialogOpen = false;
-        void generate(settings, true);
-      } else {
-        dialogOpen = true;
-      }
+      void openProfile(profile, !forced && !requiresContentChoices);
     });
   });
 
@@ -155,11 +164,20 @@
     orientation = DEFAULT_PRINT_SETTINGS.orientation;
   }
 
-  function confirm() {
+  async function confirm() {
     if (busy || confirmDisabled) return;
+    const version = requestVersion;
     const settings: PrintSettings = { paperSize, margin, orientation };
-    savePrintSettings(settings, settingsKey);
-    void generate(settings);
+    error = "";
+    saving = true;
+    try {
+      await savePrintSettings(settings, settingsKey);
+      if (version === requestVersion && open) void generate(settings);
+    } catch {
+      if (version === requestVersion && open) error = "Could not save print settings. Try again.";
+    } finally {
+      saving = false;
+    }
   }
 </script>
 
