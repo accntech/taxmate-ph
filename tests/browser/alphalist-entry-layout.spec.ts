@@ -159,7 +159,9 @@ test("Alphalist filing menu archives, restores and deletes only the selected fil
   await selected.click();
   await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText(["View", "Restore", "Delete"]);
   await page.screenshot({ path: info.outputPath("alphalist-archived-filing-menu.png"), animations: "disabled" });
-  await page.getByRole("menuitem", { name: /^View 1604C/ }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^1604C.* for 2026 · Archived/ }).click();
+  await expect(page).toHaveURL("/alphalist/filings/filing");
   await expect(page.getByText("This archived filing is read-only.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Export DAT", exact: true })).toBeEnabled();
   await expect(page.getByRole("link", { name: "Add record", exact: true })).toHaveCount(0);
@@ -288,7 +290,7 @@ test("filing navigation and deletion preserve the withholding agent and branch",
   const taxpayerTin = breadcrumb.getByText("123-456-789-0004", { exact: true });
   const taxpayerLink = breadcrumb.getByRole("link", { name: "123-456-789-0004", exact: true });
   await page.goto(list);
-  const openFiling = page.getByRole("link", { name: /^1601EQ/ });
+  const openFiling = page.getByRole("link", { name: /^1601EQ.* for Q4 · Dec 2026 · Original$/ });
   await expect(page.getByRole("main").getByText("123-456-789-0004", { exact: true })).toBeVisible();
   await expect(taxpayerLink).toHaveAttribute("href", "/alphalist/taxpayers/agent/edit");
   await openFiling.press("Enter");

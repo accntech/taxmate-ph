@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
+
+async function editSavedTaxpayer(page: Page) {
+	await page.getByRole('button', { name: 'More actions for Example Services Corporation', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Edit profile for Example Services Corporation', exact: true }).click();
+}
 
 test('saves a trade name and a PSIC chosen by activity description', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 960 });
@@ -33,7 +38,7 @@ test('saves a trade name and a PSIC chosen by activity description', async ({ pa
 	await expect(psic).toContainText('47913');
 	await page.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page).toHaveURL('/ebirforms/taxpayers');
-	await page.locator(`a[href="${editPath}"]`).click();
+	await editSavedTaxpayer(page);
 	await expect(tradeName).toHaveValue('Alex & Reyes Advisory');
 	await expect(psic).toContainText('47913');
 });
@@ -89,8 +94,7 @@ test('saves an optional taxpayer type only for an Individual profile', async ({ 
 	await page.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page).toHaveURL('/ebirforms/taxpayers');
 
-	const edit = page.locator(`a[href="${editPath}"]`);
-	await edit.click();
+	await editSavedTaxpayer(page);
 	await expect(taxpayerType).toHaveText('Estate');
 	await classification.click();
 	await page.getByRole('option', { name: 'Non-individual', exact: true }).click();
@@ -98,7 +102,7 @@ test('saves an optional taxpayer type only for an Individual profile', async ({ 
 	await page.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page).toHaveURL('/ebirforms/taxpayers');
 
-	await edit.click();
+	await editSavedTaxpayer(page);
 	await classification.click();
 	await page.getByRole('option', { name: 'Individual', exact: true }).click();
 	await expect(taxpayerType).toHaveText('Not specified');

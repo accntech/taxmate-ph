@@ -382,12 +382,13 @@
 			emptyMessage="No returns created yet. Choose Create return to get started.">
 			{#snippet cell(row, key)}
 				{#if key === 'form'}
-					<span class={stylex.attrs(styles.formCode).class}>BIR Form {row.form}</span>
 					<a
-						class="mobile-return-link"
+						class={['return-link', stylex.attrs(styles.formCode).class]}
 						href={route(row.id, String(row.form))}
 						aria-label={`${row.access === 'editable' ? 'Edit' : 'View'} BIR Form ${row.form}, ${row.period}`}
-					></a>
+					>
+						BIR Form {row.form}
+					</a>
 				{:else if key === 'status'}
 					<Badge size="sm" tone={row.status === 'Submitted' ? 'success' : row.status === 'Final' ? 'info' : row.status === 'For resubmission' ? 'warn' : 'neutral'}>
 						{row.status}{row.access === 'uploaded' && row.status !== 'Submitted' && typeof row.submittedAt === 'number' ? ' · prior upload' : ''}
@@ -497,10 +498,6 @@
 	:global(.form-action) { width: 100%; min-height: 2rem; justify-content: flex-start; gap: .5rem; padding: .375rem .625rem; font-size: 12.5px; }
 	:global(.form-action[data-button-variant="ghost"]) { font-weight: 400; }
 	.action-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
-	.mobile-return-link {
-		display: none;
-	}
-
 	@media (width < 48rem) {
 		:global(html:not([data-tauri-platform]) .return-list-back) {
 			display: none;
@@ -511,13 +508,11 @@
 			gap: 0.75rem;
 		}
 
-		:global(html:not([data-tauri-platform]) .record-summary) .mobile-return-link {
-			display: block;
-			position: absolute;
-			inset: 0;
+		:global(html:not([data-tauri-platform]) .record-summary) .return-link:focus-visible {
+			box-shadow: none;
 		}
 
-		.mobile-return-link:focus-visible {
+		:global(html:not([data-tauri-platform]) .record-summary) .return-link:focus-visible::after {
 			outline: 2px solid var(--accent);
 			outline-offset: -2px;
 		}

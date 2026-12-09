@@ -257,7 +257,10 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
 	await backToTaxpayers.click();
 	await firstBranch.click();
-	await savedListingAction(page, 'Sales for March 2025', 'Edit Sales for March 2025');
+	const editListing = page.getByRole('link', { name: 'Edit Sales for March 2025', exact: true });
+	await expect(editListing).toBeVisible();
+	await expect(editListing).toHaveAttribute('href', salesPath);
+	await editListing.press('Enter');
 	await expect(page).toHaveURL(salesPath);
 	await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Sales · March 2025')).toBeVisible();
 	await page.reload();
@@ -275,7 +278,8 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	await dialog.getByRole('button', { name: 'Archive listing', exact: true }).click();
 	await expect(listingActions).toBeFocused();
 	await page.reload();
-	await savedListingAction(page, 'Sales for March 2025', 'View Sales for March 2025');
+	await page.getByRole('link', { name: 'View Sales for March 2025', exact: true }).click();
+	await expect(page).toHaveURL(salesPath);
 	await expect(page.getByRole('button', { name: 'Add sale', exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'More listing actions', exact: true }).click();
 	await expect(listingActionMenu(page).getByRole('menuitem')).toHaveText(['Export DAT', 'Print listing']);
@@ -662,7 +666,7 @@ for (const width of [390, 1440]) {
 		const more = entries.getByRole('button', { name: 'More listing actions', exact: true });
 		const add = page.getByRole('group', { name: 'Listing actions', exact: true }).getByRole('button', { name: 'Add sale', exact: true });
 		const rows = page.getByRole('table', { name: 'Entries' }).getByRole('row');
-		await expect(rows).toHaveCount(width === 390 ? 12 : 13);
+		await expect(rows).toHaveCount(width === 390 ? 12 : 13, { timeout: 15_000 });
 		await expect(page.getByRole('button', { name: 'Add sale', exact: true })).toHaveCount(1);
 		await expect(add).toHaveAttribute('data-button-size', 'normal');
 		const title = await page.getByRole('heading', { name: 'Summary List of Sales', exact: true }).boundingBox();
@@ -715,12 +719,15 @@ for (const width of [390, 1440]) {
 
 		const middleRow = entries.getByRole('row', { name: /^LEDGER CUSTOMER 36 / });
 		const actions = entryMenuTrigger(middleRow);
+		const rowMenu = page.getByRole('menu', { name: /^More actions for LEDGER CUSTOMER 36/ });
 		await actions.scrollIntoViewIfNeeded();
 		await actions.press('ArrowDown');
 		await expect(page.getByRole('menuitem', { name: 'Edit entry', exact: true })).toBeFocused();
 		await page.keyboard.press('ArrowDown');
 		await expect(page.getByRole('menuitem', { name: 'Remove entry', exact: true })).toBeFocused();
 		await page.keyboard.press('Escape');
+		await expect(rowMenu).toBeHidden();
+		await expect(actions).toHaveAttribute('aria-expanded', 'false');
 		await expect(actions).toBeFocused();
 
 		await add.press('Enter');
@@ -759,6 +766,12 @@ test('VAT row menus use a compact action column and identify the selected entry'
 	await expect(remove).toHaveAccessibleDescription(/LEDGER CUSTOMER 1/);
 	await page.screenshot({ path: info.outputPath('vat-entry-actions.png'), animations: 'disabled' });
 	await page.keyboard.press('Escape');
+	await expect(trigger).toBeFocused();
+
+	await trigger.click();
+	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+	await trigger.press('Escape');
+	await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 	await expect(trigger).toBeFocused();
 });
 

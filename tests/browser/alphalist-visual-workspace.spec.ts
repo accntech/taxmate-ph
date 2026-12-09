@@ -129,7 +129,8 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(table.getByRole("link", { name: /^1600VT/ })).toHaveCount(0);
   await search.clear();
   await mapFiling.click();
-  await page.getByRole("link", { name: "Back to filings" }).click();
+  await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings/map1");
+  await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filings", exact: true }).click();
   await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings");
   const newFiling = page.getByRole("link", { name: "New filing", exact: true });
   await newFiling.click();
@@ -318,4 +319,8 @@ test("phones can switch between withholding agents and all filings", async ({ pa
   await page.screenshot({ path: info.outputPath("alphalist-mobile-editor.png"), animations: "disabled" });
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(newFiling).toBeFocused();
+  const branchFiling = filingList.getByRole("link", { name: /^1601EQ.* for Q1 · Mar 2026.*999[-–]001[-–]111[-–]0012$/ });
+  await expect(branchFiling).toHaveAttribute("href", "/alphalist/filings/f2");
+  await branchFiling.click();
+  await expect(page).toHaveURL("/alphalist/filings/f2");
 });

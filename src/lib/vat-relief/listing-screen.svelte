@@ -122,12 +122,14 @@
         {/snippet}
         {#snippet cell(row, key)}
           {#if key === 'listing'}
-            {#snippet listingLabel()}
+            <a
+              class="listing-link"
+              href={String(row.href)}
+              aria-label={`${row.status === 'Archived' ? 'View' : 'Edit'} ${row.listingType} for ${displayMonth(String(row.period))}`}
+            >
               <strong>{row.listingType}</strong>
               <small class="font-mono">{displayMonth(String(row.period))}</small>
-            {/snippet}
-            <span class="desktop-listing-label">{@render listingLabel()}</span>
-            <a class="mobile-listing-link" href={String(row.href)}>{@render listingLabel()}</a>
+            </a>
           {:else if key === 'status'}
             <Badge size="sm" tone={row.status === 'Archived' ? 'neutral' : 'info'}>{row.status}</Badge>
           {:else if key === 'vat'}
@@ -428,20 +430,25 @@
     .listing-totals dd { font-size: .9375rem; }
   }
 
-  .mobile-listing-link, .listing-commit :global(.mobile-export-dat) { display: none; }
+  .listing-link {
+    display: inline-block;
+    color: var(--accent);
+    text-underline-offset: 4px;
+  }
+  .listing-link:hover, .listing-link:focus-visible { text-decoration: underline; }
+  .listing-commit :global(.mobile-export-dat) { display: none; }
 
   @media (width < 48rem) {
     :global(html:not([data-tauri-platform])) .vat-listing-screen {
       .index-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
       .listing-commit > :global(button) { flex: 1 1 8rem; }
       .listing-commit :global(.mobile-export-dat) { display: inline-flex; }
-      .desktop-listing-label { display: none; }
-      .mobile-listing-link { display: block; color: var(--accent); }
-      .mobile-listing-link:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-        border-radius: var(--radius-sm);
-      }
+    }
+    :global(html:not([data-tauri-platform]) .record-summary) .listing-link { display: block; }
+    :global(html:not([data-tauri-platform]) .record-summary) .listing-link:focus-visible { box-shadow: none; }
+    :global(html:not([data-tauri-platform]) .record-summary) .listing-link:focus-visible::after {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
     }
   }
 

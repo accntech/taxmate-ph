@@ -67,6 +67,20 @@
     triggerBtn?.focus({ preventScroll: true });
   }
 
+  function dismissOnEscape(node: HTMLDivElement) {
+    function onEscape(event: KeyboardEvent) {
+      if (!open || event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (!(event.target instanceof Element) || event.target.closest(".menu-root") !== node) return;
+
+      // Handle Escape here before the SDK's document listener can give it to a tooltip.
+      event.preventDefault();
+      close();
+    }
+
+    node.addEventListener("keydown", onEscape);
+    return () => node.removeEventListener("keydown", onEscape);
+  }
+
   function onPopoverChange(next: boolean, details: ChangeDetails<PopoverOpenChangeReason>) {
     if (
       (next && disabled) ||
@@ -339,7 +353,7 @@
 <svelte:window onkeydown={onKey} />
 
 <Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
-  <div bind:this={root} class={["menu-root", rootClass]}>
+  <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
     <PopoverTrigger
       {disabled}
       onkeydown={onTriggerKey}

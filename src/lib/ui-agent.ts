@@ -212,6 +212,9 @@ export async function listenForUiAgentRequests() {
 			element.dispatchEvent(new Event('input', { bubbles: true }));
 			element.dispatchEvent(new Event('change', { bubbles: true }));
 			if (element.hasAttribute('data-taxmate-agent-currency')) element.dispatchEvent(new Event('blur'));
+			if (element.closest('[data-slot="month-year-input"]')) {
+				element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+			}
 			await tick();
 			const display = describe(control);
 			return { ok: true, result: { target, value: display.value } };

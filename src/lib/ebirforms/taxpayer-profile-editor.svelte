@@ -184,7 +184,7 @@
 		if (saved) {
 			await goto(exitHref, {
 				replaceState: !!correctionReturnTo,
-				invalidateAll: exitHref === resolve('/ebirforms/taxpayers')
+				invalidateAll: exitHref === resolve('/ebirforms/taxpayers') || exitHref === resolve('/tin-library')
 			});
 		}
 	}

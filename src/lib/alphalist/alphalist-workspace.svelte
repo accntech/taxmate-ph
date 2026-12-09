@@ -13,10 +13,10 @@
   import type { TaxpayerProfile } from '$lib/profiles/profile';
   import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
   import { filedReturnOptions, matchingFiling, selectedFilingDetails } from './lib/filed-returns';
-  import { createProfileStoreClient } from '$lib/tauri/profile-store';
+  import { loadAlphalistWorkspace, type AlphalistWorkspaceData } from './workspace-data';
   import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { useMobileBack } from '$lib/apps/mobile-back';
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { resolve } from '$app/paths';
@@ -27,7 +27,7 @@
   import { Badge, Button, ButtonLink, CheckboxInput, Input, Menu, MenuItem, Page, Select } from '$lib/components/ui';
   import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
   import './workspace.css';
-  import { invoke, isTauri } from "@tauri-apps/api/core";
+  import { isTauri } from "@tauri-apps/api/core";
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
   import Add from "@solar-icons/svelte-v2/linear/add";
   import Download from "@solar-icons/svelte-v2/linear/download";
@@ -64,7 +64,7 @@
     type Entry,
   } from "./lib/domain";
   import { datFilename, exportDat, importDat } from "./lib/dat";
-  import { load, persist, download, upload, uploadBytes } from "./lib/storage";
+  import { persist, download, upload, uploadBytes } from "./lib/storage";
   import { certificateOptions, type CertificateKind } from "./lib/certificate-options";
   import birLookups from "./lib/bir-lookups.json";
   import { calculateCompensationTotals } from "./lib/payroll";
@@ -75,7 +75,10 @@
   import { submissionDraft, supportsEmailDraft } from "./lib/submission";
   import { importLegacyDetails } from "./lib/legacy-dbf";
 
-  let data = $state<Workspace>(emptyWorkspace());
+  let { initialWorkspace }: { initialWorkspace: AlphalistWorkspaceData } = $props();
+  // The workspace owns edits across Alphalist's child routes.
+  const initial = untrack(() => initialWorkspace);
+  let data = $state<Workspace>(initial.workspace ?? emptyWorkspace());
   const screen = $derived(route.data.alphaScreen);
   const activeProfile = $derived(route.params.id);
   const currentId = $derived(route.params.filingId);
@@ -109,9 +112,9 @@
   let leavingEditor = false;
   let query = $state('');
   let schedule = $state('All');
-  let ready = $state(false),
+  let ready = $state(true),
     busy = $state(false),
-    loadFailed = $state(false),
+    loadFailed = $state(initial.loadFailed),
     error = $state(""),
     toast = $state(""),
     showValidation = $state(false);
@@ -140,9 +143,8 @@
   let prefillReturn = $state(false),
     inactiveReturnMonths = $state(false),
     noReturnTreaty = $state(false);
-  const windowsDesktop = isTauri() && navigator.userAgent.includes("Windows");
-  let access = $state<LocalAccess>({ enabled: false, username: null, administrator: false, operators: [] });
-  const accountLocked = $derived(windowsDesktop && access.enabled && !access.username);
+  let access = $state(initial.access);
+  const accountLocked = $derived(access.enabled && !access.username);
   beforeNavigate(navigation => {
     if (busy) navigation.cancel();
   });
@@ -172,7 +174,7 @@
       });
     }
   });
-  let sharedProfiles = $state.raw<TaxpayerProfile[]>([]);
+  let sharedProfiles = $state.raw<TaxpayerProfile[]>(initial.profiles);
   let taxpayerToDelete = $state<{ id: string; name: string }>();
   let taxpayerNotice = $state<{ id: string; name: string; archived: boolean }>();
   let taxpayerActionError = $state('');
@@ -350,7 +352,7 @@
   })) : '');
 
   function initializeEditor() {
-    if (!ready || loadFailed || missing || editorKey === initializedEditor) return;
+    if (!ready || loadFailed || accountLocked || missing || editorKey === initializedEditor) return;
     initializedEditor = editorKey;
     modalError = '';
     if (!editorKey) return;
@@ -813,19 +815,14 @@
   }
   async function loadWorkspace() {
     loadFailed = false; error = ""; ready = false;
-    try {
-      const [workspace, profiles] = await Promise.all([
-        load(),
-        createProfileStoreClient().load(),
-        ebirformsWorkspace.loadCreatedReturns()
-      ]);
+    const { access: nextAccess, workspace, profiles, loadFailed: failed } = await loadAlphalistWorkspace();
+    access = nextAccess;
+    if (workspace) {
       data = workspace;
       sharedProfiles = profiles;
-    } catch {
-      loadFailed = true;
-    } finally {
-      ready = true;
     }
+    loadFailed = failed;
+    ready = true;
     initializeEditor();
   }
   async function accountStatusChanged(status: LocalAccess) {
@@ -838,20 +835,7 @@
       await loadWorkspace();
     }
   }
-  onMount(async () => {
-    if (windowsDesktop) {
-      try {
-        access = await invoke<LocalAccess>("alphalist_local_accounts", { request: { action: "status" } });
-      } catch (reason) {
-        loadFailed = true;
-        error = String(reason);
-        ready = true;
-        return;
-      }
-      if (access.enabled && !access.username) return;
-    }
-    await loadWorkspace();
-  });
+  onMount(initializeEditor);
 </script>
 
 <svelte:head>
@@ -1012,7 +996,7 @@
             {/if}
           {/snippet}
         </TaxpayerDirectory>
-        {#if windowsDesktop && access.enabled}
+        {#if access.enabled}
           <LocalAccounts {access} onstatus={accountStatusChanged} />
         {/if}
       {:else if screen === 'filings'}
@@ -1050,7 +1034,14 @@
               >
                 {#snippet cell(row, key)}
                   {#if key === 'label'}
-                    <a href={alphaFilingHref(row.id, activeProfile)} class={stylex.attrs(directoryStyles.taxpayerLink).class}>{row.label}</a>
+                    {@const ownerDetails = activeProfile ? '' : ` · ${row.agent}${row.tin ? ` · ${row.tin}` : ''}`}
+                    <a
+                      class="alpha-filing-link"
+                      href={alphaFilingHref(row.id, activeProfile)}
+                      aria-label={`${row.label} for ${row.period} · ${row.status}${ownerDetails}`}
+                    >
+                      {row.label}
+                    </a>
                   {:else if key === 'agent'}
                     <span class="alpha-agent-cell">
                       <span data-record-text>{row.agent}</span>

@@ -1,10 +1,45 @@
 import { expect, test } from '@playwright/test';
+import { seedWorkspace } from './fixtures';
 
 const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
 	taxpayerName: 'SHARED COMPANY', taxpayerClassification: 'N', rdoCode: '040',
 	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', contactNumber: '', email: 'shared@example.test', category: 'P'
 };
+
+for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, theme: 'dark' }]) {
+	test(`keeps taxpayers visible while the TIN Library loads at ${width}px in ${theme} mode`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await seedWorkspace(page, theme, 'loaded', {}, undefined, { uiAgent: true });
+		await page.goto('/ebirforms/taxpayers');
+		const taxpayer = page.getByRole('link', { name: 'Example Services Corporation', exact: true });
+		await expect(taxpayer).toBeVisible({ timeout: 15_000 });
+		await page.evaluate(() => {
+			const native = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = native.invoke;
+			native.invoke = async (command: string, ...args: unknown[]) => {
+				if (command === 'alphalist_load_workspace' || command === 'relief_load_workspace') return null;
+				if (command !== 'load_tin_library') return invoke(command, ...args);
+				await new Promise<void>(resolve => Reflect.set(window, 'releaseTinLibraryLoad', resolve));
+				return null;
+			};
+		});
+
+		try {
+			if (width === 390) await page.getByRole('button', { name: 'More', exact: true }).click();
+			await page.locator('a[href="/tin-library"]:visible').press('Enter');
+			await page.waitForFunction(() => typeof Reflect.get(window, 'releaseTinLibraryLoad') === 'function');
+			expect(new URL(page.url()).pathname).toBe('/ebirforms/taxpayers');
+			await expect(taxpayer).toBeVisible();
+		} finally {
+			await page.evaluate(() => Reflect.get(window, 'releaseTinLibraryLoad')?.());
+		}
+
+		await expect(page).toHaveURL('/tin-library');
+		await expect(page.getByRole('heading', { name: 'TIN Library', exact: true })).toBeVisible();
+		await expect(page.getByText('Example Services Corporation', { exact: true })).toBeVisible();
+	});
+}
 
 test('TIN Library uses the shared taxpayer actions and combines TIN with branch', async ({ page }, testInfo) => {
 	await page.addInitScript(p => {
@@ -78,6 +113,42 @@ test('a library-only TIN can be edited from its row menu', async ({ page }) => {
 	await editor.getByLabel('Address line 1', { exact: true }).fill('NEW LIBRARY ADDRESS');
 	await editor.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('row').filter({ hasText: 'LIBRARY COMPANY' })).toContainText('NEW LIBRARY ADDRESS');
+});
+
+test('TIN Library retries a failed read in place', async ({ page }) => {
+	await page.addInitScript(savedProfile => {
+		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([savedProfile]));
+		localStorage.setItem('taxmate.tin-library.v1', 'invalid JSON');
+	}, profile);
+	await page.goto('/tin-library');
+	await expect(page.getByRole('heading', { name: 'Could not load the TIN Library' })).toBeVisible();
+	await page.evaluate(() => localStorage.removeItem('taxmate.tin-library.v1'));
+	await page.getByRole('button', { name: 'Retry', exact: true }).click();
+	await expect(page.getByText(profile.taxpayerName, { exact: true })).toBeVisible();
+});
+
+test('TIN Library shows the saved taxpayer after preloading the return link', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 1600 });
+	await page.addInitScript(savedProfile => {
+		if (!localStorage.getItem('taxmate.taxpayer-profiles.v1')) {
+			localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([savedProfile]));
+		}
+	}, profile);
+	await page.goto(`/ebirforms/taxpayers/${profile.id}/edit?from=tin-library`);
+	const updatedName = 'UPDATED LIBRARY TAXPAYER';
+	await page.getByRole('textbox', { name: 'Taxpayer name', exact: true }).fill(updatedName);
+	await page.evaluate(() => {
+		const getItem = Storage.prototype.getItem;
+		Storage.prototype.getItem = function (key) {
+			if (key === 'taxmate.tin-library.v1') Reflect.set(window, 'tinLibraryPreloaded', true);
+			return getItem.call(this, key);
+		};
+	});
+	await page.getByRole('link', { name: 'Back to TIN Library', exact: true }).hover();
+	await page.waitForFunction(() => Reflect.get(window, 'tinLibraryPreloaded') === true);
+	await page.getByRole('button', { name: 'Save profile', exact: true }).press('Enter');
+	await expect(page).toHaveURL('/tin-library');
+	await expect(page.getByText(updatedName, { exact: true })).toBeVisible();
 });
 
 for (const width of [390, 1440]) {

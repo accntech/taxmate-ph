@@ -107,7 +107,13 @@ export const styles = stylex.create({
     "whiteSpace": "nowrap",
     "fontFamily": "var(--font-mono)",
     "fontWeight": 500,
-    "color": "var(--accent)"
+    "color": "var(--accent)",
+    "textUnderlineOffset": "4px",
+    "textDecorationLine": {
+      "default": null,
+      ":hover": "underline",
+      ":focus-visible": "underline"
+    }
   },
   "updatedAt": {
     "whiteSpace": "nowrap",

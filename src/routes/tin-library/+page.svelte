@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
-	import { onMount } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { untrack } from 'svelte';
+	import { beforeNavigate, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
 	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
 	import { Badge, Button, ButtonLink, Dialog, Input, Label, MenuItem, Page } from '$lib/components/ui';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -14,12 +15,12 @@
 	import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
 	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
 	import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
-	import { blankTinEntry, loadTinLibrary, saveTinEntry, tinKey, tinName, type TinEntry } from '$lib/profiles/tin-library';
+	import { blankTinEntry, saveTinEntry, tinKey, tinName, type TinEntry } from '$lib/profiles/tin-library';
 
-	let entries = $state<TinEntry[]>([]);
-	let loading = $state(true);
+	let { data }: PageProps = $props();
+	const entries = $derived(data.library.entries);
+	const error = $derived(data.library.error);
 	let saving = $state(false);
-	let error = $state('');
 	let editError = $state('');
 	let archiveError = $state('');
 	let notice = $state('');
@@ -54,7 +55,7 @@
 			{ value: 'Historical', label: 'Historical' }
 		]
 	}];
-	const profilesByTin = $derived(new Map(workspace.profiles.map(profile => [
+	const profilesByTin = $derived(new Map((data.library.profileResult.profiles ?? []).map(profile => [
 		tinKey(profile.tin1 + profile.tin2 + profile.tin3, profile.branchCode), profile
 	])));
 	const archivedIds = $derived(new Set(workspace.archivedTaxpayerIds));
@@ -72,24 +73,14 @@
 		};
 	}));
 
-	onMount(() => { void load(); });
+	$effect.pre(() => {
+		const result = data.library.profileResult;
+		untrack(() => workspace.applyTaxpayerProfiles(result));
+	});
 	beforeNavigate(navigation => { if (saving || changingArchive) navigation.cancel(); });
 
-	async function load() {
-		loading = true;
-		error = '';
-		try {
-			await Promise.all([workspace.loadTaxpayerProfiles(), workspace.loadCreatedReturns()]);
-			if (workspace.profileLoadState !== 'loaded') {
-				error = workspace.profileLoadError;
-				return;
-			}
-			entries = await loadTinLibrary({ profiles: workspace.profiles });
-		} catch (cause) {
-			error = String(cause);
-		} finally {
-			loading = false;
-		}
+	function refreshLibrary() {
+		return invalidate('taxmate:tin-library');
 	}
 
 	function editEntry(id: string) {
@@ -108,7 +99,7 @@
 			await saveTinEntry($state.snapshot(draft));
 			editing = false;
 			notice = 'TIN Library entry saved.';
-			await load();
+			await refreshLibrary();
 		} catch (cause) {
 			editError = String(cause);
 		} finally {
@@ -141,7 +132,7 @@
 
 	function taxpayerDeleted(id: string) {
 		if (archivedTaxpayer?.id === id) archivedTaxpayer = undefined;
-		void load();
+		void refreshLibrary();
 		notice = workspace.statusMessage;
 	}
 </script>
@@ -173,13 +164,12 @@
 			</div>
 		{/if}
 		{#if error}
-			<ErrorState title="Could not load the TIN Library" description={error} onRetry={load} />
+			<ErrorState title="Could not load the TIN Library" description={error} onRetry={refreshLibrary} />
 		{:else}
 			<RecordTable
 				{rows}
 				{columns}
 				{filters}
-				{loading}
 				compactActions
 				label="TIN Library"
 				stateKey="tin-library-v2"

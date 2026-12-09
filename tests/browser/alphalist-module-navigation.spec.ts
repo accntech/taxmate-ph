@@ -1,4 +1,39 @@
 import { expect, test } from "@playwright/test";
+import { seedWorkspace } from "./fixtures";
+
+for (const { width, theme } of [{ width: 1440, theme: "light" }, { width: 390, theme: "dark" }]) {
+  test(`keeps taxpayers visible while Alphalist loads at ${width}px in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await seedWorkspace(page, theme, "loaded", {}, undefined, { uiAgent: true });
+    await page.goto("/ebirforms/taxpayers");
+    const taxpayer = page.getByRole("link", { name: "Example Services Corporation", exact: true });
+    await expect(taxpayer).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => {
+      const native = Reflect.get(window, "__TAURI_INTERNALS__");
+      const invoke = native.invoke;
+      native.invoke = async (command: string, ...args: unknown[]) => {
+        if (command === "relief_load_workspace" || command === "load_tin_library") return null;
+        if (command !== "alphalist_load_workspace") return invoke(command, ...args);
+        await new Promise<void>(resolve => Reflect.set(window, "releaseAlphalistLoad", resolve));
+        return null;
+      };
+    });
+
+    try {
+      const alphalist = page.locator('a[href="/alphalist"]:visible');
+      await alphalist.press("Enter");
+      await page.waitForFunction(() => typeof Reflect.get(window, "releaseAlphalistLoad") === "function");
+      expect(new URL(page.url()).pathname).toBe("/ebirforms/taxpayers");
+      await expect(taxpayer).toBeVisible();
+    } finally {
+      await page.evaluate(() => Reflect.get(window, "releaseAlphalistLoad")?.());
+    }
+
+    await expect(page).toHaveURL("/alphalist");
+    await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible();
+    await expect(taxpayer).toHaveAttribute("href", /\/alphalist\/taxpayers\/.*\/filings$/);
+  });
+}
 
 test("Alphalist directory has a single header action and no Backup & tools route", async ({ page }) => {
   await page.goto("/alphalist");
@@ -19,6 +54,43 @@ test("an unreadable Alphalist workspace offers Retry without backup controls", a
   await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Restore a backup" })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("taxmate.alphalist.v1"))).toBe("{invalid");
+  await page.evaluate(() => localStorage.removeItem("taxmate.alphalist.v1"));
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible();
+});
+
+test("Alphalist waits for Windows sign-in before reading the workspace", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { value: "Windows" });
+    let username: string | null = null;
+    let workspaceReads = 0;
+    Object.defineProperty(window, "alphalistWorkspaceReads", { get: () => workspaceReads });
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+        transformCallback: () => 1,
+        async invoke(command: string, args?: { request: { action: string; username: string } }) {
+          if (command === "desktop_platform") return "windows";
+          if (command === "alphalist_local_accounts") {
+            if (args?.request.action === "sign_in") username = args.request.username;
+            return { enabled: true, username, administrator: false, operators: [] };
+          }
+          if (command === "list_taxpayer_profiles") return [];
+          if (command === "alphalist_load_workspace") workspaceReads++;
+          return null;
+        }
+      }
+    });
+  });
+  await page.goto("/alphalist");
+  await expect(page.getByRole("heading", { name: "Sign in to Alphalist" })).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(window, "alphalistWorkspaceReads"))).toBe(0);
+  await page.getByLabel("Username").fill("operator");
+  await page.getByLabel("Password", { exact: true }).fill("example-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(window, "alphalistWorkspaceReads"))).toBe(1);
 });
 
 for (const { width, colorScheme } of [

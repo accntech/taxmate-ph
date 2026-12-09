@@ -13,14 +13,17 @@ test('table owns the return actions and editor saves back to the table', async (
 	await seedWorkspace(page);
 	await page.goto(tablePath);
 	await expect(page.getByRole('columnheader', { name: 'Actions', exact: true })).toHaveText('', { timeout: 15_000 });
-	await expect(page.getByRole('link', { name: /^Edit BIR Form / })).toHaveCount(0);
+	const formLink = page.getByRole('link', { name: 'Edit BIR Form 1601EQ, 2026Q2', exact: true });
+	await expect(formLink).toHaveText('BIR Form 1601EQ');
+	await expect(formLink).toHaveAttribute('href', formPath);
 	await menu(page);
 	for (const name of ['Archive', 'Delete…', 'Mark as final', 'Submit to BIR', 'Print PDF']) {
 		await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
 	}
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.form-actions-panel')).toHaveCount(0);
-	await editReturn(page);
+	await formLink.focus();
+	await formLink.press('Enter');
 	await expect(page).toHaveURL(formPath);
 	for (const name of ['Mark as final', 'Submit to BIR', 'Print to PDF']) {
 		await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
@@ -92,7 +95,8 @@ test('mark final and submit update the selected table row without entering the e
 	const view = page.getByRole('menuitem', { name: 'View BIR Form 1601EQ, 2026Q2', exact: true });
 	await expect(view).toBeVisible();
 	await page.screenshot({ path: testInfo.outputPath('form-menu-view.png'), animations: 'disabled' });
-	await view.click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('link', { name: 'View BIR Form 1601EQ, 2026Q2', exact: true }).click();
 	await expect(page).toHaveURL(formPath);
 	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
 	await page.getByRole('link', { name: '← Back to forms', exact: true }).click();
@@ -169,6 +173,7 @@ test('row action targets the selected return rather than the previously edited o
 	await page.getByRole('link', { name: '← Back to forms', exact: true }).click();
 	await page.getByRole('button', { name: 'More actions for BIR Form 1601EQ, 2026Q3', exact: true }).click();
 	await page.getByRole('menuitem', { name: 'Mark as final', exact: true }).click();
+	await expect(page.getByRole('row').filter({ hasText: '2026Q3' })).toContainText('Final');
 	const returns = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns);
 	expect(returns.find((record: any) => record.id === 'second-return').status).toBe('Final');
 	expect(returns.find((record: any) => record.id === 'review-return').status).toBe('Draft');
