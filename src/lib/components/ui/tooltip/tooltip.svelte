@@ -10,6 +10,7 @@
 
   let {
     label,
+    leadingIcon,
     placement = 'bottom',
     align = 'center',
     clamp = true,
@@ -20,6 +21,7 @@
     children,
   }: {
     label: string;
+    leadingIcon?: Snippet;
     placement?: Placement;
     align?: Align;
     clamp?: boolean;
@@ -136,12 +138,27 @@
         {@render content?.(state)}
       </div>
     {/snippet}
-    {label}
+    {#if leadingIcon}
+      <span class="tooltip-label">
+        <span aria-hidden="true">{@render leadingIcon()}</span>
+        {label}
+      </span>
+    {:else}
+      {label}
+    {/if}
     <TooltipArrow class="tooltip-arrow" />
   </TooltipContent>
 </Tooltip>
 
 <style>
+  .tooltip-label {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+  }
+  .tooltip-label > span {
+    display: flex;
+  }
   :global(.tooltip-bubble) {
     opacity: 1;
     scale: 1;

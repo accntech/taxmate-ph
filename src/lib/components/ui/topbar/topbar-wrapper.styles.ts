@@ -8,7 +8,11 @@ export const wrapperStyles = stylex.create({
     "display": "flex",
     "minHeight": "calc(var(--spacing) * 14)",
     "alignItems": "center",
-    "gap": "calc(var(--spacing) * 3.5)",
+    "gap": {
+      "default": "calc(var(--spacing) * 3)",
+      "@media (width <= 26rem)": "2px",
+      "@media (width >= 48rem)": "calc(var(--spacing) * 3.5)"
+    },
     "borderBottomStyle": "var(--sx-border-style)",
     "borderBottomWidth": "1px",
     "borderColor": "var(--border-soft)",
@@ -28,7 +32,10 @@ export const wrapperStyles = stylex.create({
   "history": {
     "display": "flex",
     "flexShrink": 0,
-    "gap": "calc(var(--spacing) * 1)"
+    "gap": {
+      "default": "calc(var(--spacing) * 1)",
+      "@media (width <= 26rem)": "2px"
+    }
   },
   "menuButton": {
     "display": "grid",
@@ -157,6 +164,9 @@ export const wrapperStyles = stylex.create({
     "marginLeft": "auto",
     "display": "flex",
     "alignItems": "center",
-    "gap": "calc(var(--spacing) * 2)"
+    "gap": {
+      "default": "calc(var(--spacing) * 2)",
+      "@media (width <= 26rem)": "2px"
+    }
   }
 });

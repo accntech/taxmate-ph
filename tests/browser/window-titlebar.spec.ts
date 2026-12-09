@@ -263,7 +263,7 @@ for (const platform of ['macos', 'windows', 'linux']) {
 		await expect(page.locator('html')).toHaveAttribute('data-tauri-platform', platform);
 		const bar = page.getByRole('banner', { name: 'Window title bar' });
 		const theme = bar.getByRole('button', { name: platform === 'windows' ? 'Dark theme' : 'Light theme' });
-		const github = bar.getByRole('link', { name: 'GitHub', exact: true });
+		const github = bar.getByRole('link', { name: 'Star us on GitHub', exact: true });
 		const divider = bar.locator('.caption-divider');
 		const minimize = bar.getByRole('button', { name: 'Minimize window' });
 		await expect(github).toBeVisible({ timeout: 4000 });
@@ -271,8 +271,9 @@ for (const platform of ['macos', 'windows', 'linux']) {
 		await expect(github).toHaveAttribute('target', '_blank');
 		await expect(github.locator('svg')).toHaveAttribute('fill', 'none');
 		await github.hover();
-		await expect(page.getByRole('tooltip')).toHaveText('GitHub');
-		await expect(page.getByRole('tooltip')).toBeInViewport({ ratio: 1 });
+		const githubTooltip = page.getByRole('tooltip', { name: 'Star us on GitHub', exact: true });
+		await expect(githubTooltip.locator('svg.solar-star-bold[aria-hidden="true"] path[fill="currentColor"]')).toBeVisible();
+		await expect(githubTooltip).toBeInViewport({ ratio: 1 });
 		expect((await theme.boundingBox())!.x).toBeLessThan((await github.boundingBox())!.x);
 		if (platform === 'macos') {
 			await expect(divider).toHaveCount(0);

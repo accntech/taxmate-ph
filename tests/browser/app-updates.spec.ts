@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current' | null, failFirstCheck = false, time = '2027-01-07T02:00:00Z') {
+async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current' | null, failFirstCheck = false, time = '2027-01-07T02:00:00Z', desktopPlatform = 'macos') {
 	await page.clock.setFixedTime(new Date(time));
-	await page.addInitScript(({ channel, failFirstCheck }) => {
+	await page.addInitScript(({ channel, failFirstCheck, desktopPlatform }) => {
 		const calls: string[] = [];
 		let checkAttempts = 0;
 		if (channel === 'android') Object.defineProperty(navigator, 'userAgent', { value: 'Android' });
@@ -17,7 +17,10 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current
 					calls.push(command);
 					switch (command) {
 						case 'app_update_channel': return channel === 'current' ? 'desktop' : channel;
-						case 'desktop_platform': return channel === 'android' ? 'android' : 'macos';
+						case 'desktop_platform': return channel === 'android' ? 'android' : desktopPlatform;
+						case 'window_chrome_sync':
+							if (desktopPlatform === 'windows') return { extended: true, height: 35, leftInset: 0, rightInset: 138 };
+							break;
 						case 'check_android_update':
 							return {
 								version: '0.2.0',
@@ -37,7 +40,7 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current
 				}
 			}
 		});
-	}, { channel, failFirstCheck });
+	}, { channel, failFirstCheck, desktopPlatform });
 	await page.goto('/');
 }
 
@@ -92,18 +95,26 @@ test('retries an offline update check when requested', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Restart to update' })).toBeVisible();
 });
 
-test('mobile browser keeps the theme and GitHub shortcuts in the header', async ({ page }) => {
+test('mobile browser keeps the theme, GitHub, and Ko-fi shortcuts in the header', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2027-01-07T02:00:00Z'));
 	await page.setViewportSize({ width: 320, height: 720 });
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('/');
 	const header = page.getByRole('banner', { name: 'Mobile navigation' });
 	const theme = header.getByRole('button', { name: 'System theme', exact: true });
-	const github = header.getByRole('link', { name: 'GitHub', exact: true });
+	const github = header.getByRole('link', { name: 'Star us on GitHub', exact: true });
 
 	await expect(theme).toBeVisible({ timeout: 3000 });
 	await expect(github).toBeVisible();
 	await expect(github).toHaveAttribute('href', 'https://github.com/accntech/taxmate-ph');
+	const sponsor = header.getByRole('link', { name: 'Sponsor on Ko-fi', exact: true });
+	await expect(sponsor).toBeInViewport({ ratio: 1 });
+	await expect(sponsor).toHaveAttribute('href', 'https://ko-fi.com/accountech');
+	await expect(sponsor).toHaveAttribute('target', '_blank');
+	await sponsor.hover();
+	const sponsorTooltip = page.getByRole('tooltip', { name: 'Sponsor on Ko-fi', exact: true });
+	await expect(sponsorTooltip.locator('svg.solar-heart-bold[aria-hidden="true"] path[fill="currentColor"]')).toBeVisible();
+	await expect(sponsorTooltip).toBeInViewport({ ratio: 1 });
 	await expect(header.getByRole('button', { name: /^Notifications/ })).toHaveCount(0);
 	await theme.click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -114,7 +125,53 @@ test('mobile browser keeps the theme and GitHub shortcuts in the header', async 
 	await expect(header).toBeHidden();
 	const titlebar = page.getByRole('banner', { name: 'Window title bar' });
 	await expect(titlebar.getByRole('button', { name: 'Light theme', exact: true })).toBeVisible();
-	await expect(titlebar.getByRole('link', { name: 'GitHub', exact: true })).toBeVisible();
+	await expect(titlebar.getByRole('link', { name: 'Star us on GitHub', exact: true })).toBeVisible();
+	await expect(titlebar.getByRole('link', { name: 'Sponsor on Ko-fi', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('opens the bug report dialog from mobile and desktop navigation', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 720 });
+	await page.goto('/');
+	const mobileNav = page.getByRole('banner', { name: 'Mobile navigation' });
+	await expect(mobileNav).toBeVisible();
+	const mobileButton = mobileNav.getByRole('button', { name: 'Report a bug', exact: true });
+	await expect(mobileButton).toBeInViewport({ ratio: 1 });
+	await mobileButton.click();
+	const dialog = page.getByRole('dialog', { name: 'Report a bug', exact: true });
+	await expect(dialog).toBeInViewport({ ratio: 1 });
+	const github = dialog.getByRole('link', { name: 'Report on GitHub', exact: true });
+	const email = dialog.getByRole('link', { name: 'Email support', exact: true });
+	await expect(github).toHaveAttribute('href', 'https://github.com/accntech/taxmate-ph/issues/new');
+	await expect(github).toHaveAttribute('target', '_blank');
+	await expect(email).toHaveAttribute('href', 'mailto:accntech.dev@gmail.com');
+	await expect(email).toHaveAttribute('target', '_blank');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(mobileButton).toBeFocused();
+
+	await page.setViewportSize({ width: 1100, height: 720 });
+	const titlebar = page.getByRole('banner', { name: 'Window title bar' });
+	const desktopButton = titlebar.getByRole('button', { name: 'Report a bug', exact: true });
+	await expect(desktopButton).toBeInViewport({ ratio: 1 });
+	await desktopButton.press('Enter');
+	await expect(dialog).toBeVisible();
+});
+
+test('keeps the bug report and notifications clear of the Windows caption controls', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 720 });
+	await stubUpdates(page, 'current', false, undefined, 'windows');
+	const bar = page.getByRole('banner', { name: 'Window title bar' });
+	const report = bar.getByRole('button', { name: 'Report a bug', exact: true });
+	const notifications = bar.getByRole('button', { name: 'Notifications', exact: true });
+	const minimize = bar.getByRole('button', { name: 'Minimize window', exact: true });
+	await expect(minimize).toBeVisible();
+	await expect(notifications).toBeVisible();
+	await expect.poll(async () => {
+		const bellBounds = (await notifications.boundingBox())!;
+		return bellBounds.x + bellBounds.width - (await minimize.boundingBox())!.x;
+	}).toBeLessThanOrEqual(0);
+	await report.click();
+	await expect(page.getByRole('dialog', { name: 'Report a bug', exact: true })).toBeVisible();
 });
 
 test('offers the Android APK download in the narrow notification panel', async ({ page }, testInfo) => {
@@ -123,7 +180,7 @@ test('offers the Android APK download in the narrow notification panel', async (
 	await stubUpdates(page, 'android');
 	const header = page.getByRole('banner', { name: 'Mobile navigation' });
 	await expect(header.getByRole('button', { name: 'System theme', exact: true })).toBeVisible({ timeout: 3000 });
-	await expect(header.getByRole('link', { name: 'GitHub', exact: true })).toBeVisible();
+	await expect(header.getByRole('link', { name: 'Star us on GitHub', exact: true })).toBeVisible();
 	await header.getByRole('button', { name: 'Notifications, update available' }).click();
 	const panel = page.getByRole('region', { name: 'Notifications' });
 	await expect(panel).toContainText('TaxMate PH 0.2.0');
