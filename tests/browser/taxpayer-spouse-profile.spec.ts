@@ -135,7 +135,7 @@ test('shows optionally saved spouse information in both taxpayer profile pages',
 	const savedSpouse = page.getByRole('region', { name: 'Spouse details', exact: true });
 	await expect(savedSpouse).toContainText('Reyes, Cameron');
 	const personal = page.getByRole('region', { name: 'Personal details', exact: true });
-	await expect(personal).toContainText('Occupation code (PSOC)');
+	await expect(personal).toContainText('Occupation (PSOC)');
 	await expect(personal).toContainText(/0110.*Armed Forces/i);
 	await expect(savedSpouse).toContainText('123-456-789-00001');
 	await expect(savedSpouse).toContainText('cameron@example.test');

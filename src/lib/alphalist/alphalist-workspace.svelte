@@ -8,6 +8,7 @@
   import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
   import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
   import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
+  import TaxpayerDetails from '$lib/profiles/taxpayer-details.svelte';
   import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
@@ -283,12 +284,12 @@
     data.profiles.find((p) => p.id === activeProfile),
   );
   useTaxpayerBreadcrumb(() => {
-    if (!ready || loadFailed || accountLocked) return;
+    if (!ready || loadFailed || accountLocked || screen === 'profile-details') return;
     const taxpayer = currentId ? filingAgent : activeAgent;
     if (!taxpayer) return;
     return {
       label: formatTinValue(taxpayer.tin + taxpayer.branch),
-      href: screen === 'profile-edit' ? undefined : resolve('/alphalist/taxpayers/[id]/edit', { id: taxpayer.id })
+      href: resolve('/alphalist/taxpayers/[id]', { id: taxpayer.id })
     };
   });
   const editingTaxpayerId = $derived(screen === 'profile-edit' ? activeProfile : undefined);
@@ -296,6 +297,9 @@
     && (screen === 'profile-new' || (editingTaxpayerId && activeAgent)));
   const historicalProfile = $derived(editingTaxpayerId && activeAgent && !sharedProfilesById.has(editingTaxpayerId)
     ? alphaTaxpayerProfile(activeAgent) : undefined);
+  const detailsProfile = $derived(screen === 'profile-details' && ready && !loadFailed && !accountLocked && activeAgent
+    ? sharedProfilesById.get(activeAgent.id) ?? alphaTaxpayerProfile(activeAgent)
+    : undefined);
   let signatory = $derived(editingTaxpayerId ? activeAgent?.signatory ?? '' : '');
   const recordsById = $derived(new Map(records.map(entry => [entry.id, entry])));
   const currentEntry = $derived(recordId ? recordsById.get(recordId) : undefined);
@@ -309,7 +313,8 @@
     : recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
-      : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
+      : screen === 'profile-details' ? 'Taxpayer'
+        : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
         : filing ? `${filing.form} · ${filingLabel(filing)}` : '')
   );
   const entrySubmit = $derived(editor === 'entry' && !recordId ? 'Add record' : 'Save');
@@ -841,7 +846,14 @@
 <svelte:head>
   {#if !showTaxpayerEditor}<title>{pageTitle ? `${pageTitle} | Alphalist` : "Alphalist"} | TaxMate PH</title>{/if}
 </svelte:head>
-{#if showTaxpayerEditor}
+{#if detailsProfile && activeAgent}
+  <TaxpayerDetails
+    profile={detailsProfile}
+    recordsHref={filingsHref}
+    recordsLabel="Alphalist filings"
+    editHref={resolve('/alphalist/taxpayers/[id]/edit', { id: activeAgent.id })}
+  />
+{:else if showTaxpayerEditor}
   {#key editingTaxpayerId}
     <TaxpayerProfileEditor
       alphalist

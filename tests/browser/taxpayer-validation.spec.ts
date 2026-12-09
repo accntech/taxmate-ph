@@ -49,7 +49,7 @@ test('shows PSOC only for profiles classified as Individual', async ({ page }) =
 	await page.goto(profilePath);
 	const personal = page.getByRole('region', { name: 'Personal details', exact: true });
 	await expect(personal).toContainText('Single', { timeout: 15000 });
-	await expect(personal).not.toContainText('Occupation code (PSOC)');
+	await expect(personal).not.toContainText('Occupation (PSOC)');
 	await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
 	const classification = page.getByRole('combobox', { name: 'Tax classification', exact: true });
 	const psoc = page.getByRole('combobox', { name: 'Occupation code (PSOC)', exact: true });

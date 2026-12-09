@@ -291,15 +291,16 @@ test("filing navigation and deletion preserve the withholding agent and branch",
   const taxpayerLink = breadcrumb.getByRole("link", { name: "123-456-789-0004", exact: true });
   await page.goto(list);
   const openFiling = page.getByRole("link", { name: /^1601EQ.* for Q4 · Dec 2026 · Original$/ });
-  await expect(page.getByRole("main").getByText("123-456-789-0004", { exact: true })).toBeVisible();
-  await expect(taxpayerLink).toHaveAttribute("href", "/alphalist/taxpayers/agent/edit");
+  await expect(page.getByRole("main").getByText("123-456-789-0004", { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(taxpayerLink).toHaveAttribute("href", "/alphalist/taxpayers/agent");
   await openFiling.press("Enter");
   await expect(page).toHaveURL(detail);
   await expect(taxpayerTin).toBeVisible();
   await taxpayerLink.press("Enter");
-  await expect(page).toHaveURL("/alphalist/taxpayers/agent/edit");
-  await expect(page.getByRole("heading", { name: "Edit taxpayer", exact: true })).toBeVisible();
-  await expect(taxpayerTin).toBeVisible();
+  await expect(page).toHaveURL("/alphalist/taxpayers/agent");
+  await expect(page.getByRole("region", { name: "Registration" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit profile" })).toHaveAttribute("href", "/alphalist/taxpayers/agent/edit");
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Taxpayer details");
   await expect(taxpayerLink).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(detail);
@@ -339,8 +340,9 @@ test("filing navigation and deletion preserve the withholding agent and branch",
   await expect(page.getByRole("link", { name: "Add record" })).toBeVisible();
   await expect(breadcrumb.getByText("123-456-789-0005", { exact: true })).toBeVisible();
   await page.goto("/alphalist/filings/other-filing");
-  await expect(breadcrumb.getByRole("link", { name: "123-456-789-0005", exact: true }))
-    .toHaveAttribute("href", "/alphalist/taxpayers/other-agent/edit");
+  await breadcrumb.getByRole("link", { name: "123-456-789-0005", exact: true }).click();
+  await expect(page).toHaveURL("/alphalist/taxpayers/other-agent");
+  await expect(page.getByRole("main").getByRole("definition").filter({ hasText: /^00005$/ })).toBeVisible();
 });
 
 test("deleting the last filing for an unlinked withholding agent returns to the directory", async ({ page }) => {

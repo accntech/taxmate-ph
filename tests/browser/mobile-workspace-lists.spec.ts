@@ -72,7 +72,7 @@ test('mobile Tax Returns can go back to an explicitly opened taxpayer profile', 
 	await seedWorkspace(page);
 	const profile = `/ebirforms/taxpayers/${taxpayerId}`;
 	await page.goto(profile);
-	await page.getByRole('link', { name: 'Create or manage forms', exact: true }).click();
+	await page.getByRole('link', { name: 'Tax returns', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Tax Returns', exact: true })).toBeVisible();
 	const back = page.getByRole('banner', { name: 'Mobile navigation' })
 		.getByRole('link', { name: '001-234-563-0008', exact: true });

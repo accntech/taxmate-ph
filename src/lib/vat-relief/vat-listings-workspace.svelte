@@ -32,7 +32,7 @@
 		if (page.params.id === taxpayerId && (view.screen === 'index' || view.screen === 'listing')) {
 			return {
 				label: view.taxpayer.identifier,
-				href: resolve('/vat-relief/taxpayers/[id]/edit', { id: taxpayerId })
+				href: resolve('/vat-relief/taxpayers/[id]', { id: taxpayerId })
 			};
 		}
 	});

@@ -20,7 +20,10 @@
   let error = $state('');
   useTaxpayerBreadcrumb(() => {
     if (!loading && !error && owner && page.params.id === profileId) {
-      return { label: formatTinValue(owner.tin + (owner.branch ?? '')) };
+      return {
+        label: formatTinValue(owner.tin + (owner.branch ?? '')),
+        href: resolve('/vat-relief/taxpayers/[id]', { id: owner.id })
+      };
     }
   });
   let fiscalYearStart = $state('1');

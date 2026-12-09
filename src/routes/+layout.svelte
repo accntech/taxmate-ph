@@ -116,6 +116,12 @@
 	});
 
 	let pathname = $derived(page.url.pathname);
+	const taxpayerDetails = $derived(
+		page.route.id === '/ebirforms/taxpayers/[id]' ||
+		page.route.id === '/vat-relief/taxpayers/[id]' ||
+		page.route.id === '/alphalist/taxpayers/[id]'
+	);
+	const taxpayerDetailsCrumb = { label: 'Taxpayer details' };
 	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library)(?:\/|$)/.test(pathname));
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	const taxpayerCrumbs: Crumb[] = $derived.by(() => {
@@ -130,6 +136,7 @@
 			const { id, filingId, recordId } = page.params;
 			const screen = page.data.alphaScreen;
 			if (screen === 'profile-new') return [directory, { label: 'New taxpayer' }];
+			if (taxpayerDetails) return [directory, taxpayerDetailsCrumb];
 			const trail = [directory, ...taxpayerCrumbs];
 			if (screen === 'profile-edit') return [...trail, { label: 'Edit taxpayer' }];
 			const filings = { label: id ? 'Filings' : 'All filings', href: alphaFilingsHref(id) };
@@ -147,6 +154,7 @@
 		if (pathname.startsWith('/vat-relief/taxpayers/')) {
 			const directory = { label: 'VAT Relief', href: '/vat-relief' };
 			if (pathname === '/vat-relief/taxpayers/new') return [directory, { label: 'New taxpayer' }];
+			if (taxpayerDetails) return [directory, taxpayerDetailsCrumb];
 			const { id, month, listingType } = page.params;
 			const trail = [directory, ...taxpayerCrumbs];
 			if (pathname.endsWith('/edit')) return [...trail, { label: 'Edit taxpayer' }];
@@ -174,6 +182,7 @@
 			const directory = { label: 'eBIRForms', href: '/ebirforms/taxpayers' };
 			if (pathname === directory.href) return [{ label: directory.label }];
 			if (pathname === `${directory.href}/new`) return [directory, { label: 'New taxpayer' }];
+			if (taxpayerDetails) return [directory, taxpayerDetailsCrumb];
 
 			const id = page.params.id;
 			if (!id) return [directory];
@@ -479,7 +488,7 @@
 		</Sidebar>
 
 		<div class={stylex.attrs(styles.mainColumn).class}>
-			<main id="main-content" class="app-main" tabindex="-1"
+			<main id="main-content" class={['app-main', { 'taxpayer-details-surface': taxpayerDetails }]} tabindex="-1"
 				data-uppercase-records={recordWorkspace && settings.prefs.uppercaseRecordText ? '' : undefined}>
 				{@render children()}
 			</main>
@@ -488,6 +497,10 @@
 {/if}
 
 <style>
+	.app-main.taxpayer-details-surface {
+		background: var(--bg);
+	}
+
 	.brand {
 		display: flex;
 		align-items: center;

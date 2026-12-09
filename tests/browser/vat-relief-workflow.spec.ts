@@ -184,10 +184,13 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	const main = page.getByRole('main');
 	await expect(taxpayerTin).toBeVisible();
 	await taxpayerLink.click();
-	await expect(page).toHaveURL(`/vat-relief/taxpayers/${profile.id}/edit`);
-	await expect(main.getByRole('heading', { name: 'Edit taxpayer', exact: true })).toBeVisible();
-	await expect(taxpayerTin).toBeVisible();
+	await expect(page).toHaveURL(`/vat-relief/taxpayers/${profile.id}`);
+	await expect(main.getByRole('heading', { name: profile.taxpayerName, exact: true })).toBeVisible();
+	await expect(main.getByRole('definition').filter({ hasText: /^00008$/ })).toBeVisible();
+	await expect(main.getByRole('definition').filter({ hasText: /^040$/ })).toBeVisible();
+	await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Taxpayer details');
 	await expect(taxpayerLink).toHaveCount(0);
+	await expect(main.getByRole('link', { name: 'Edit profile' })).toHaveAttribute('href', `/vat-relief/taxpayers/${profile.id}/edit`);
 	await page.goBack();
 	await expect(page).toHaveURL(listingsPath);
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
@@ -217,7 +220,7 @@ test('VAT listings autosave and reopen under the correct branch', async ({ page 
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Add sale', exact: true }).first().click();
 	const addForm = page.getByRole('form', { name: 'Add sale', exact: true });
-	await expect(taxpayerLink).toHaveAttribute('href', `/vat-relief/taxpayers/${profile.id}/edit`);
+	await expect(taxpayerLink).toHaveAttribute('href', `/vat-relief/taxpayers/${profile.id}`);
 	await expect(main.getByText('001-234-563-00008', { exact: true })).toBeVisible();
 	const tinInput = addForm.getByLabel('TIN / branch', { exact: true });
 	await tinInput.fill('99900222200712');

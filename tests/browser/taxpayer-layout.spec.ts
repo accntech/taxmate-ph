@@ -62,7 +62,7 @@ test('taxpayer checkpoint keeps the primary action and long profile values reada
 	await page.setViewportSize({ width: 320, height: 640 });
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}`);
 	const emailValue = page.getByText(email, { exact: true });
-	const forms = page.getByRole('link', { name: 'Create or manage forms', exact: true });
+	const forms = page.getByRole('link', { name: 'Tax returns', exact: true });
 	await expect(emailValue).toBeVisible({ timeout: 15_000 });
 	await expect(page.getByText('No spouse details saved.', { exact: true })).toBeVisible();
 	expect(await emailValue.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(
