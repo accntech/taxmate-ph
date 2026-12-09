@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import { onMount, tick, untrack } from 'svelte';
   import { Button, CurrencyInput, DateInput, Dialog, Input, TinInput } from '$lib/components/ui';
   import { commitCurrencyInput } from '$lib/components/ui/currency-input/currency';
@@ -61,7 +62,7 @@
       : 'Edit either VATable sales or Output VAT to update the other.');
   let searchOpen = $state(false);
   let heading: HTMLHeadingElement;
-  let errorTarget = $state<HTMLElement>();
+  let errorTarget = $state<HTMLDivElement>();
   let values = $state<Record<string, string>>(untrack(() => entry
     ? { ...Object.fromEntries(listing.fields.map(({ key }) => [key, entry[key] ?? ''])), branch: entry.branch ?? '' }
     : {}));
@@ -239,7 +240,7 @@
     </div>
 
     {#if error}
-      <p class="error" role="alert" tabindex="-1" bind:this={errorTarget}>{error}</p>
+      <ErrorState variant="inline" description={error} class="entry-error" bind:element={errorTarget} />
     {/if}
     <footer role="group" aria-label="Entry actions">
       <Button type="submit" disabled={saving}>{saving ? 'Saving…' : entry ? 'Update entry' : 'Add entry'}</Button>
@@ -338,13 +339,7 @@
   .search-icon { display: inline-flex; flex: none; width: 1rem; height: 1rem; }
   .editor-fields :global(input),
   .editor-fields :global(button) { scroll-margin-block: 4rem; }
-  .error {
-    padding: .75rem 1rem;
-    border-top: 1px solid var(--border-soft);
-    background: var(--danger-soft);
-    color: var(--danger);
-    font-size: .8125rem;
-  }
+  form :global(.entry-error) { margin: 0 1rem 0.75rem; }
   footer {
     position: sticky;
     bottom: 0;
@@ -374,7 +369,7 @@
   }
 
   @container (min-width: 32rem) {
-    header, fieldset, footer, .error, .party-heading, .party-section .field-grid { padding-inline: 1.25rem; }
+    header, fieldset, footer, .party-heading, .party-section .field-grid { padding-inline: 1.25rem; }
     .field-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .entry-field { grid-column: span 3; }
     .field-wide { grid-column: 1 / -1; }

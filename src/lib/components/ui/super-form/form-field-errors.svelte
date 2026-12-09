@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fieldErrors } from "./form-field-errors.styles";
+  import { wrapperStyles } from "../field-errors/field-errors-wrapper.styles";
 
   import * as stylex from "@stylexjs/stylex";
 
@@ -18,7 +18,7 @@
 </script>
 
 <FormPrimitive.FieldErrors
-  class={[stylex.attrs(fieldErrors.root, sx).class, className]
+  class={[stylex.attrs(wrapperStyles.root, sx).class, className]
     .flat(Infinity)
     .filter(Boolean)
     .join(" ")}
@@ -29,7 +29,9 @@
       {@render children({ errors, errorProps })}
     {:else}
       {#each errors as error (error)}
-        <div {...errorProps} class={errorClasses ?? ""}>{error}</div>
+        <div {...errorProps} class={[stylex.attrs(wrapperStyles.message).class, errorClasses]}>
+          <span>{error}</span>
+        </div>
       {/each}
     {/if}
   {/snippet}

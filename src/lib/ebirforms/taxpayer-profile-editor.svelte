@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { profileEditor } from './taxpayer-profile-editor.styles';
 	import { onMount, tick, type Snippet } from 'svelte';
@@ -193,26 +194,28 @@
 	<title>{profileId ? 'Edit taxpayer' : 'New taxpayer'} | {appName}</title>
 </svelte:head>
 
-<Page size="md">
-	<ButtonLink href={isSavingProfile ? undefined : exitHref} aria-disabled={isSavingProfile || undefined} data-sveltekit-replacestate={correctionReturnTo ? 'true' : undefined} variant="ghost" size="sm" class={['mobile-inline-back', stylex.attrs(profileEditor.backLink).class].join(' ')}>
+{#snippet back(variant: 'ghost' | 'primary' | 'secondary')}
+	<ButtonLink href={isSavingProfile ? undefined : exitHref} aria-disabled={isSavingProfile || undefined} data-sveltekit-replacestate={correctionReturnTo ? 'true' : undefined} {variant} size={variant === 'ghost' ? 'sm' : 'md'} class={variant === 'ghost' ? ['mobile-inline-back', stylex.attrs(profileEditor.backLink).class].join(' ') : undefined}>
 		{correctionReturnTo ? 'Back to return' : fromTinLibrary ? 'Back to TIN Library' : 'Back to taxpayers'}
 	</ButtonLink>
+{/snippet}
+
+<Page size="md">
+	{#if !ready || (workspace.profileLoadState !== 'error' && !notFound)}
+		{@render back('ghost')}
+	{/if}
 	{#if !ready}
 		<Card>
 			<p role="status">Loading taxpayer profile…</p>
 		</Card>
 	{:else if workspace.profileLoadState === 'error'}
-		<Card>
-			<div role="alert"><h1>Could not load taxpayer</h1><p>{workspace.profileLoadError}</p></div>
-			<Button variant="secondary" onclick={() => void loadProfile()}>Retry</Button>
-		</Card>
+		<ErrorState variant="page" title="Could not load taxpayer" description={workspace.profileLoadError} onRetry={loadProfile}>
+			{#snippet actions()}{@render back('secondary')}{/snippet}
+		</ErrorState>
 	{:else if notFound}
-		<Card>
-			<h1>Taxpayer not found</h1>
-			<p class={stylex.attrs(profileEditor.loadError).class}>
-				This profile is unavailable. Return to the taxpayer list to select a profile.
-			</p>
-		</Card>
+		<ErrorState variant="page" title="Taxpayer not found" description="This profile is unavailable." announce={false}>
+			{#snippet actions()}{@render back('primary')}{/snippet}
+		</ErrorState>
 	{:else}
 		<form
 			class="profile-workspace"
@@ -234,12 +237,10 @@
 			</header>
 
 			{#if Object.keys(validationErrors).length > 0}
-				<div class="validation-summary" role="alert">
-					Profile not saved. Correct the highlighted fields and try again.
-				</div>
+				<ErrorState variant="inline" title="Profile not saved" description="Correct the highlighted fields and try again." />
 			{/if}
 			{#if additionalError}
-				<div class="validation-summary" role="alert">{additionalError}</div>
+				<ErrorState variant="inline" description={additionalError} />
 			{/if}
 
 			<div class="editor-fields">
@@ -545,13 +546,6 @@
 	.editor-heading :global(a) {
 		flex-shrink: 0;
 	}
-	.validation-summary {
-		padding: 0.75rem 1rem;
-		border-bottom: 1px solid var(--border-soft);
-		background: var(--danger-soft);
-		color: var(--danger);
-		font-size: 0.8rem;
-	}
 	fieldset {
 		min-width: 0;
 		margin: 0;
@@ -629,8 +623,7 @@
 	@container taxpayer-workspace (min-width: 24rem) {
 		.editor-heading,
 		fieldset,
-		.editor-footer,
-		.validation-summary {
+		.editor-footer {
 			padding-inline: 1.25rem;
 		}
 		.field-grid {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './return.styles';
 	import { onMount, setContext, type Snippet } from 'svelte';
@@ -196,22 +197,29 @@
 	<title>{params.formCode} | eBIRForms</title>
 </svelte:head>
 
-<Page size="xl" class="return-editor-page">
+{#snippet backToForms()}
 	<ButtonLink href={`/ebirforms/taxpayers/${params.id}/forms`} variant="ghost" size="sm" class={['return-editor-back', stylex.attrs(styles.backLink).class].join(' ')}>
 		← Back to forms
 	</ButtonLink>
+{/snippet}
+
+<Page size="xl" class="return-editor-page">
 	{#if !ready}
+		{@render backToForms()}
 		<FormSkeleton />
 	{:else if workspace.profileLoadState === 'error'}
-		<div role="alert" class={stylex.attrs(styles.error).class}>{workspace.profileLoadError}</div>
-		<Button variant="secondary" onclick={() => void loadReturn()}>Retry</Button>
+		<ErrorState variant="page" title="Could not load taxpayer" description={workspace.profileLoadError}
+			onRetry={loadReturn} backHref={resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id })} backLabel="Back to forms" />
 	{:else if recordError}
-		<p role="alert" class={stylex.attrs(styles.error).class}>{recordError}</p>
+		<ErrorState variant="page" title="Could not open this return" description={recordError}
+			backHref={resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id })} backLabel="Back to forms" />
 	{:else}
 		{#await editorSelection}
+			{@render backToForms()}
 			<FormSkeleton />
 		{:then editor}
 			{@const corporateForm = editor?.kind === 'corporate' ? editor.form : undefined}
+			{@render backToForms()}
 			<section class="eq-workspace paper-workspace" aria-label={`BIR Form ${params.formCode} workspace`}>
 				<header class="eq-header paper-status">
 					<div class="eq-heading">
@@ -325,7 +333,7 @@
 						</div>
 					</div>
 					{#if saveError}
-						<p role="alert" class={stylex.attrs(styles.error).class}>{saveError}</p>
+						<ErrorState variant="inline" description={saveError} />
 					{:else}
 						<div class="eq-status" role="status">
 							<span class="eq-status-dot" aria-hidden="true"></span>
@@ -335,7 +343,9 @@
 				</footer>
 			</section>
 		{:catch}
-			<p role="alert" class={stylex.attrs(styles.error).class}>The form editor could not be loaded. Return to the forms list and try again.</p>
+			<ErrorState variant="page" title="Could not open the form editor"
+				description="Return to the forms list and open this form again."
+				backHref={resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id })} backLabel="Back to forms" />
 		{/await}
 	{/if}
 </Page>

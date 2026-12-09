@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from "$lib/components/ui/error-state";
 	import { onMount } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { openUrl } from '@tauri-apps/plugin-opener';
@@ -209,7 +210,6 @@
 						{:else if phase === 'restart-required'}
 							<p>Restart TaxMate PH to use the installed update.</p>
 						{/if}
-						{#if apkOpenError}<p class="download-message">Could not open the APK download. Try again.</p>{/if}
 					</div>
 					{#if phase === 'downloading'}
 						<div class="download-progress" role="progressbar" aria-label="Update download" aria-valuenow={percent}>
@@ -220,6 +220,7 @@
 						</div>
 					{/if}
 				</div>
+				{#if apkOpenError}<ErrorState variant="inline" description="Could not open the APK download. Try again." />{/if}
 				<div class="notification-actions">
 					{#if phase === 'current'}
 						<Button size="sm" variant="secondary" onclick={checkForUpdates}>
@@ -358,9 +359,6 @@
 		font-weight: 500;
 	}
 
-	.download-message {
-		color: var(--danger);
-	}
 
 	.notification-actions {
 		display: flex;

@@ -21,7 +21,7 @@
       case "warning":
         return glyphs.warningTriangle;
       case "error":
-        return glyphs.closeCircle;
+        return glyphs.warningTriangle;
     }
   }
 </script>
@@ -43,20 +43,15 @@
   >
 </span>
 <div class={[stylex.attrs(toastItem.copy).class]}>
-  <p
-    class={[
-      stylex.attrs(
-        toastItem.heading,
-        item.type === "success" && toastItem.successHeading,
-        item.type === "info" && toastItem.infoHeading,
-        item.type === "warning" && toastItem.warningHeading,
-        item.type === "error" && toastItem.errorHeading,
-      ).class,
-    ]}
-  >
-    {item.type === "error" ? "Needs attention" : item.type}
-  </p>
-  <p class={[stylex.attrs(toastItem.message).class]}>
+  {#if item.type !== "error"}
+    <p class={stylex.attrs(
+      toastItem.heading,
+      item.type === "success" && toastItem.successHeading,
+      item.type === "info" && toastItem.infoHeading,
+      item.type === "warning" && toastItem.warningHeading,
+    ).class}>{item.type}</p>
+  {/if}
+  <p class={stylex.attrs(toastItem.message, item.type === "error" && toastItem.errorMessage).class}>
     {item.message}
   </p>
   {#if item.description}

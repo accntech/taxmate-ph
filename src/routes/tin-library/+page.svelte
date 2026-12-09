@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
@@ -161,7 +162,7 @@
 			</ButtonLink>
 		</header>
 		{#if archiveError}
-			<p role="alert" class={stylex.attrs(styles.error).class}>{archiveError}</p>
+			<ErrorState variant="inline" description={archiveError} />
 		{/if}
 		{#if notice}
 			<div class={stylex.attrs(styles.archiveNotice).class}>
@@ -172,7 +173,7 @@
 			</div>
 		{/if}
 		{#if error}
-			<div role="alert">{error} <Button variant="secondary" onclick={load}>Retry</Button></div>
+			<ErrorState title="Could not load the TIN Library" description={error} onRetry={load} />
 		{:else}
 			<RecordTable
 				{rows}
@@ -240,7 +241,7 @@
 			{/each}
 			<p class={stylex.attrs(styles.description).class}>Library edits apply when you choose this entry for a new record.</p>
 			{#if editError}
-				<p role="alert">{editError}</p>
+				<ErrorState variant="inline" description={editError} />
 			{/if}
 		</div>
 		<div class="actions">

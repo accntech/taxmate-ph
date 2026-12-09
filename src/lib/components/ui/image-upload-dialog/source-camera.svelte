@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { icons as cameraLayoutIcons } from "./source-camera.icons";
-  import { Icon as SolarIcon } from "../icon/base";
+  import { ErrorState } from "../error-state";
 
   import { camera as cameraLayout } from "./source-camera.styles";
 
@@ -80,15 +79,7 @@
 
 <div class={[stylex.attrs(cameraLayout.root).class]}>
   {#if error}
-    <div class={[stylex.attrs(cameraLayout.error).class]}>
-      <span
-        data-icon
-        class={[stylex.attrs(cameraLayout.errorIcon).class]}
-        aria-hidden="true"
-        ><SolarIcon icon={cameraLayoutIcons.errorIcon} /></span
-      >
-      <p class={[stylex.attrs(cameraLayout.statusMessage).class]}>{error}</p>
-    </div>
+    <ErrorState variant="inline" description={error} />
   {:else}
     {#if !stream}
       <div class={[stylex.attrs(cameraLayout.loading).class]}>

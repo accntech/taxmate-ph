@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from "$lib/components/ui/error-state";
 	import { onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -74,7 +75,7 @@
 			</button>
 		</div>
 	{/if}
-	{#if captionError}<span class="caption-error" role="alert">{captionError}</span>{/if}
+	{#if captionError}<ErrorState variant="inline" description={captionError} class="caption-error" />{/if}
 </header>
 
 <style>
@@ -123,5 +124,5 @@
 	.window-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 	.window-controls button.close:hover, .window-controls button.close:active { background: #e81123; color: #fff; }
 	.window-controls svg { fill: none; stroke: currentColor; stroke-width: 1; }
-	.caption-error { position: absolute; top: 100%; right: 0; padding: .5rem; background: var(--bg-elev); color: var(--fg); }
+	.window-titlebar :global(.caption-error) { position: absolute; top: 100%; right: .5rem; max-inline-size: calc(100vw - 1rem); }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { untrack } from "svelte";
@@ -15,7 +16,6 @@
   import AddCircle from "@solar-icons/svelte/category/ui/Linear/AddCircle.svelte";
 
   let { data }: PageProps = $props();
-  let retrying = $state(false);
   let taxpayerToDelete = $state<{ id: string; name: string }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
   const rows = $derived(workspace.profiles.map(profile =>
@@ -28,12 +28,7 @@
   });
 
   async function retryDirectory() {
-    retrying = true;
-    try {
-      await invalidate(ebirformsListData);
-    } finally {
-      retrying = false;
-    }
+    await invalidate(ebirformsListData);
   }
 
   async function archiveProfile(id: string, name: string) {
@@ -70,33 +65,14 @@
     {/snippet}
     {#snippet fallback()}
       {#if data.list.profileResult.error !== null}
-        <section
-          aria-labelledby="load-error-title"
-          class={stylex.attrs(styles.loadError).class}
-        >
-          <div role="alert">
-            <h2 id="load-error-title" class={stylex.attrs(styles.errorHeading).class}>
-              Could not load taxpayers
-            </h2>
-            <p class={stylex.attrs(styles.errorDescription).class}>{data.list.profileResult.error.message}</p>
-            <p class={stylex.attrs(styles.description).class}>
-              {workspace.hasLoadedProfiles
-                ? "Previously loaded taxpayers are hidden until their saved records can be checked."
-                : "No saved taxpayer records have been loaded."}
-            </p>
-          </div>
-          <Button class={stylex.attrs(styles.retryAction).class} disabled={retrying} onclick={() => void retryDirectory()}>
-            {retrying ? "Retrying…" : "Retry"}
-          </Button>
-          {#if data.list.profileResult.error.details}
-            <details class={stylex.attrs(styles.technicalDetails).class}>
-              <summary class={stylex.attrs(styles.technicalSummary).class}>Technical details</summary>
-              <p class={stylex.attrs(styles.technicalMessage).class}>
-                {data.list.profileResult.error.details}
-              </p>
-            </details>
-          {/if}
-        </section>
+        <ErrorState title="Could not load taxpayers" description={data.list.profileResult.error.message}
+          onRetry={retryDirectory} technicalDetails={data.list.profileResult.error.details}>
+          <p class={stylex.attrs(styles.description).class}>
+            {workspace.hasLoadedProfiles
+              ? "Previously loaded taxpayers are hidden until their saved records can be checked."
+              : "No saved taxpayer records have been loaded."}
+          </p>
+        </ErrorState>
       {/if}
     {/snippet}
     {#snippet beforeTable()}

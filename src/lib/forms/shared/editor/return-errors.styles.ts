@@ -1,22 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const returnErrors = stylex.create({
-  summary: {
-    borderRadius: "0.375rem",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "color-mix(in oklab, var(--danger) 30%, transparent)",
-    backgroundColor: "var(--danger-soft)",
-    padding: "0.75rem",
-    fontSize: "0.875rem",
-    lineHeight: "calc(1.25 / 0.875)",
-    color: "var(--fg)"
-  },
-  heading: {
-    fontWeight: 500
-  },
   list: {
-    marginTop: "0.5rem",
+    marginTop: "0.375rem",
+    fontSize: "0.875rem",
     listStyleType: "disc",
     display: "grid",
     rowGap: "0.25rem",

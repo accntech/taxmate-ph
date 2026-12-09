@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
 	import { onMount, untrack } from 'svelte';
@@ -31,7 +32,6 @@
 
 	let { data, params }: PageProps = $props();
 	const storageReady = $derived(data.list.storageReady);
-	let retrying = $state(false);
 	let createOpen = $state(false);
 	let createError = $state('');
 	let deleteId = $state('');
@@ -290,12 +290,7 @@
 	});
 
 	async function retryRecords() {
-		retrying = true;
-		try {
-			await invalidate(ebirformsListData);
-		} finally {
-			retrying = false;
-		}
+		await invalidate(ebirformsListData);
 	}
 	onMount(() => {
 		const savedReturnNotice = workspace.savedReturnNotice;
@@ -335,15 +330,14 @@
 
 <svelte:head><title>Tax Returns | eBIRForms</title></svelte:head>
 <Page size="full">
-	<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 	{#if data.list.profileResult.error !== null}
-		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Could not load taxpayer</h1><p class={stylex.attrs(styles.notFoundDescription).class}>{data.list.profileResult.error.message}</p></div>
-		<Button variant="secondary" disabled={retrying} onclick={() => void retryRecords()}>
-			{retrying ? 'Retrying…' : 'Retry'}
-		</Button>
+		<ErrorState variant="page" title="Could not load taxpayer" description={data.list.profileResult.error.message}
+			onRetry={retryRecords} backHref={resolve('/ebirforms/taxpayers')} backLabel="Back to taxpayers" />
 	{:else if !profile}
-		<div role="alert"><h1 class={stylex.attrs(styles.notFoundHeading).class}>Taxpayer not found</h1><p class={stylex.attrs(styles.notFoundDescription).class}>Return to the taxpayers list and select a saved profile.</p></div>
+		<ErrorState variant="page" title="Taxpayer not found" description="Select a saved taxpayer profile to continue."
+			backHref={resolve('/ebirforms/taxpayers')} backLabel="Back to taxpayers" announce={false} />
 	{:else}
+		<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 		<header class={["returns-header", stylex.attrs(styles.header).class]}>
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
 			<Button data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
@@ -351,32 +345,37 @@
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
 		{#if recordNotice || archivedNotice}
 			<div class={stylex.attrs(styles.archiveNotice).class}>
-				{#if recordNotice}<p role={recordNotice.error ? 'alert' : 'status'} class={stylex.attrs(recordNotice.error ? styles.error : styles.statusMessage).class}>{recordNotice.message}</p>{/if}
+				{#if recordNotice?.error}
+					<ErrorState variant="inline" description={recordNotice.message} />
+				{:else if recordNotice}
+					<p role="status" class={stylex.attrs(styles.statusMessage).class}>{recordNotice.message}</p>
+				{/if}
 				{#if archivedNotice}<Button variant="secondary" size="sm" disabled={busy} onclick={() => archivedNotice && restoreForm(archivedNotice)}>Undo archive</Button>{/if}
 			</div>
 		{/if}
 		{#if errorRecord && Object.keys(actionErrors).length}
 			{@const issueRecord = errorRecord}
-			<div role="alert" class={stylex.attrs(styles.validationNotice).class}>
-				<p class={stylex.attrs(styles.validationHeading).class}>Review BIR Form {errorRecord.formCode}, {errorRecord.returnPeriod} before continuing.</p>
+			<ErrorState variant="inline" title={`Review BIR Form ${issueRecord.formCode}, ${issueRecord.returnPeriod}`}>
 				<ul class={stylex.attrs(styles.validationList).class}>
 					{#each Object.entries(actionErrors) as [id, message] (id)}
 						<li>{getFormDefinition(errorRecord.formCode)?.fields.find(field => field.id === id)?.label.replace(/^\d+[A-Z]?\s+/, '') || (id.endsWith(':overpaymentOption') ? 'Over-remittance treatment' : 'Return details')}: {message}</li>
 					{/each}
 				</ul>
-				{#if getReturnAccess(errorRecord) === 'editable'}
-					<ButtonLink href={`${route(errorRecord.id, errorRecord.formCode)}&validate=true`} variant="secondary" size="sm">Edit return to fix errors</ButtonLink>
-				{:else if getReturnAccess(errorRecord) === 'final'}
-					<Button variant="secondary" size="sm" disabled={busy} onclick={() => askToReopen(issueRecord.id)}>Reopen as draft…</Button>
-				{/if}
-			</div>
+				{#snippet actions()}
+					{#if getReturnAccess(issueRecord) === 'editable'}
+						<ButtonLink href={`${route(issueRecord.id, issueRecord.formCode)}&validate=true`} variant="secondary" size="sm">Edit return to fix errors</ButtonLink>
+					{:else if getReturnAccess(issueRecord) === 'final'}
+						<Button variant="secondary" size="sm" disabled={busy} onclick={() => askToReopen(issueRecord.id)}>Reopen as draft…</Button>
+					{/if}
+				{/snippet}
+			</ErrorState>
 		{/if}
-		{#if submissionNotice}
-			<p role={submissionNotice.error ? 'alert' : 'status'} class={(submissionNotice.error ? stylex.attrs(styles.submissionNotice, styles.errorTone).class : stylex.attrs(styles.submissionNotice, styles.normalTone).class)}>
-				{submissionNotice.message}
-			</p>
+		{#if submissionNotice?.error}
+			<ErrorState variant="inline" description={submissionNotice.message} />
+		{:else if submissionNotice}
+			<p role="status" class={stylex.attrs(styles.submissionNotice, styles.normalTone).class}>{submissionNotice.message}</p>
 		{/if}
-		{#if !storageReady}<p role="alert" class={stylex.attrs(styles.error).class}>{data.list.storageError}</p>{/if}
+		{#if !storageReady}<ErrorState variant="inline" description={data.list.storageError} />{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
 			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
 			initialFilters={{ status: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission'] }}
@@ -450,7 +449,7 @@
 </Dialog>
 <Dialog open={!!deleteId} onOpenChange={(open) => { if (!open && !deleting) deleteId = ''; }} closedByBackdrop={!deleting} closedByEscape={!deleting} title="Delete return?"
 	description={`Delete BIR Form ${deletingRecord?.formCode || ''}, ${deletingRecord?.returnPeriod || ''}? This removes the working copy permanently. Submitted return history is kept.`}>
-	{#if deleteError}<p role="alert" class={stylex.attrs(styles.error).class}>{deleteError}</p>{/if}
+	{#if deleteError}<ErrorState variant="inline" description={deleteError} />{/if}
 	{#snippet footer()}
 		<Button variant="secondary" disabled={deleting} onclick={() => deleteId = ''}>Cancel</Button>
 		<Button variant="danger" data-agent-confirm="delete" disabled={deleting || busy || !storageReady} onclick={deleteForm}>{deleting ? 'Deleting…' : 'Delete return'}</Button>
@@ -459,7 +458,7 @@
 <Dialog open={!!reopenId} onOpenChange={(open) => { if (!open && !reopening) reopenId = ''; }} closedByBackdrop={!reopening} closedByEscape={!reopening}
 	hideCloseButton title="Reopen as draft?"
 	description={reopeningRecord ? `${returnDescription(reopeningRecord)} will change from Final to Draft so you can edit it again.` : undefined}>
-	{#if reopenError}<p role="alert" class={stylex.attrs(styles.error).class}>{reopenError}</p>{/if}
+	{#if reopenError}<ErrorState variant="inline" description={reopenError} />{/if}
 	{#snippet footer()}
 		<Button variant="secondary" disabled={reopening} onclick={() => reopenId = ''}>Cancel</Button>
 		<Button disabled={reopening || busy || !storageReady} onclick={reopenForm}>{reopening ? 'Reopening…' : 'Reopen as draft'}</Button>

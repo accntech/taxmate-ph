@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { Icon as SolarIcon } from "../icon/base";
-
-  import { glyphs } from "../glyphs";
+  import { ErrorState } from "../error-state";
 
   import { imageUpload } from "./image-upload-dialog.styles";
 
@@ -196,30 +194,7 @@
         {:else if step === "uploading" && croppedBlob}
           <UploadProgress previewBlob={croppedBlob} {progress} />
         {:else if step === "error"}
-          <div class={[stylex.attrs(imageUpload.error).class]}>
-            <div class={[stylex.attrs(imageUpload.errorBadge).class]}>
-              <span
-                data-icon
-                class={[stylex.attrs([imageUpload.errorIcon]).class]}
-                aria-hidden="true"><SolarIcon icon={glyphs.shieldAlert} /></span
-              >
-            </div>
-            <div class={[stylex.attrs(imageUpload.errorCopy).class]}>
-              <p class={[stylex.attrs(imageUpload.errorTitle).class]}>
-                Upload failed
-              </p>
-              <p class={[stylex.attrs(imageUpload.errorMessage).class]}>
-                {errorMessage}
-              </p>
-            </div>
-            <button
-              type="button"
-              class={[stylex.attrs(imageUpload.retryButton).class]}
-              onclick={handleRetry}
-            >
-              Try Again
-            </button>
-          </div>
+          <ErrorState title="Upload failed" description={errorMessage} onRetry={handleRetry} retryLabel="Try again" />
         {/if}
       </div>
     {/key}

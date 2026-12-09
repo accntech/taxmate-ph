@@ -17,7 +17,9 @@
 		{...restProps}
 	>
 		{#each errors as error, index (`${index}-${error}`)}
-			<div data-slot="form-field-error">{error}</div>
+			<div data-slot="form-field-error" class={stylex.attrs(wrapperStyles.message).class}>
+				<span>{error}</span>
+			</div>
 		{/each}
 	</div>
 {/if}

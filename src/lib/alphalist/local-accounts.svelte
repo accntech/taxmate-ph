@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import { invoke } from "@tauri-apps/api/core";
   import Logout from "@solar-icons/svelte-v2/linear/logout-3";
   let { access, onstatus }: {
@@ -105,7 +106,7 @@
       {/if}
     {/if}
   {/if}
-  {#if error}<p class="alert error" role="alert">{error}</p>{/if}
+  {#if error}<ErrorState variant="inline" description={error} />{/if}
   {#if message}<p role="status">{message}</p>{/if}
   {#if locked || mode}
     <form onsubmit={(event) => {

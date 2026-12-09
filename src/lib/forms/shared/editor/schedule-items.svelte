@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from "$lib/components/ui/error-state";
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
 	import * as stylex from '@stylexjs/stylex';
 	import { scheduleItems } from './schedule-items.styles';
@@ -412,7 +413,7 @@
 	{#if open && editorRow}
 		<div class="editor-fields">
 			{#if isNew && !reorderable}<Select id={`${uid}-assigned-row`} label="Schedule row" required options={availableRows.map(row => ({ value: row.id, label: row.label }))} value={editingRowId} onchange={selectAssignedRow} />{/if}
-			{#if contextErrors.length}<div role="alert" class="error">{#each contextErrors as [id, message] (id)}<p>{message}</p>{/each}</div>{/if}
+			{#if contextErrors.length}<ErrorState variant="inline">{#each contextErrors as [id, message] (id)}<p>{message}</p>{/each}</ErrorState>{/if}
 			<fieldset class="editor-row" aria-label={`${schedule.title}: ${editorRow.label}`}>
 				<legend class={stylex.attrs(scheduleItems.announcement).class}>{editorRow.label}</legend>
 				{#each editorRow.fields as field (field.id)}{@render control(field)}{/each}

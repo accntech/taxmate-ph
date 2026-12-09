@@ -28,6 +28,6 @@ export const toastPresentation = stylex.create({
     borderColor: "var(--warn)",
   },
   error: {
-    borderColor: "var(--danger)",
+    borderColor: "color-mix(in oklab, var(--danger) 28%, var(--border))",
   },
 });

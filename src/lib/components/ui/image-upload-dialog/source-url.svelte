@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ErrorState } from "../error-state";
   import { Button } from "../button/base";
   import { icons as imageUrlIcons } from "./source-url.icons";
   import { Icon as SolarIcon } from "../icon/base";
@@ -168,14 +169,7 @@
   </div>
 
   {#if error}
-    <div class={[stylex.attrs(imageUrl.error).class]}>
-      <span
-        data-icon
-        class={[stylex.attrs([imageUrl.errorIcon]).class]}
-        aria-hidden="true"><SolarIcon icon={glyphs.shieldAlert} /></span
-      >
-      <p class={[stylex.attrs(imageUrl.errorMessage).class]}>{error}</p>
-    </div>
+    <ErrorState variant="inline" description={error} />
   {/if}
 
   {#if previewUrl}

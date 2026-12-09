@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
 	import { styles } from './settings.styles';
@@ -670,7 +671,7 @@
 					</p>
 				{/if}
 				{#if dispatcherError}
-					<p role="alert" class={stylex.attrs(styles.settingDescription, styles.dispatcherError).class}>{dispatcherError}</p>
+					<ErrorState variant="inline" description={dispatcherError} />
 				{/if}
 				{#if dispatcherSaved}
 					<p role="status" class={stylex.attrs(styles.settingDescription).class}>Dispatcher settings saved.</p>
@@ -746,7 +747,7 @@
 						</Button>
 					</div>
 					{#if passwordsError}
-						<p role="alert" class={stylex.attrs(styles.settingDescription, styles.dispatcherError).class}>{passwordsError}</p>
+						<ErrorState variant="inline" description={passwordsError} />
 					{:else if passwordsSaved}
 						<p role="status" class={stylex.attrs(styles.settingDescription).class}>Submission passwords saved.</p>
 					{/if}
@@ -821,7 +822,7 @@
 					{#if logLoading}
 						<p role="status" class={stylex.attrs(styles.logStatus).class}>Loading submission log…</p>
 					{:else if logError}
-						<p role="alert" class={stylex.attrs(styles.logError).class}>{logError}</p>
+						<ErrorState variant="inline" description={logError} />
 					{:else if submissionLog}
 						<p class={stylex.attrs(styles.logPath).class}>{submissionLog.path}</p>
 						{#if submissionLog.truncated}
@@ -840,7 +841,7 @@
 								<p role="status" class={stylex.attrs(styles.visuallyHidden).class}>Log copied to clipboard.</p>
 							{/if}
 							{#if logCopyError}
-								<p role="alert" class={stylex.attrs(styles.copyError).class}>{logCopyError}</p>
+								<ErrorState variant="inline" description={logCopyError} />
 							{/if}
 						{:else}
 							<p role="status" class={stylex.attrs(styles.logStatus).class}>
@@ -911,12 +912,10 @@
 					{agentSetupCopy.item === 'prompt' ? 'Setup prompt copied.' : 'Access token copied.'}
 				</p>
 			{:else if agentSetupCopy?.status === 'error'}
-				<p role="alert" class={stylex.attrs(styles.copyError).class}>
-					Could not copy the {agentSetupCopy.item === 'prompt' ? 'setup prompt' : 'access token'}. Try again.
-				</p>
+				<ErrorState variant="inline" description={`Could not copy the ${agentSetupCopy.item === 'prompt' ? 'setup prompt' : 'access token'}. Try again.`} />
 			{/if}
 			{#if agentBridgeError || agentBridge.error}
-				<p role="alert" class={stylex.attrs(styles.logError).class}>{agentBridgeError || agentBridge.error}</p>
+				<ErrorState variant="inline" description={agentBridgeError || agentBridge.error} />
 			{/if}
 		</Card>
 	{/if}
@@ -977,7 +976,7 @@
 	closedByEscape={!logClearing}
 >
 	{#if clearLogError}
-		<p role="alert" class={stylex.attrs(styles.logError).class}>{clearLogError}</p>
+		<ErrorState variant="inline" description={clearLogError} />
 	{/if}
 	{#snippet footer()}
 		<Button variant="secondary" disabled={logClearing} onclick={() => (clearLogOpen = false)}>Cancel</Button>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import { onMount } from 'svelte';
 	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
@@ -87,23 +89,21 @@
 {/snippet}
 
 <Page size="lg" class="taxpayer-checkpoint">
-	<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class="checkpoint-back">
-		<ChevronLeft size={16} color="currentColor" aria-hidden="true" />
-		Back to taxpayers
-	</ButtonLink>
+	{#if workspace.profileLoadState !== 'error' && (profile || workspace.profileLoadState !== 'loaded')}
+		<ButtonLink href={resolve('/ebirforms/taxpayers')} variant="ghost" size="sm" class="checkpoint-back">
+			<ChevronLeft size={16} color="currentColor" aria-hidden="true" />
+			Back to taxpayers
+		</ButtonLink>
+	{/if}
 
 	{#if workspace.profileLoadState === 'error'}
-		<Card>
-			<div role="alert">
-				<h1>Could not load taxpayer</h1>
-				<p>{workspace.profileLoadError}</p>
-			</div>
-			<Button variant="secondary" onclick={() => void loadProfile()}>Retry</Button>
-		</Card>
+		<ErrorState variant="page" title="Could not load taxpayer" description={workspace.profileLoadError}
+			onRetry={loadProfile} backHref={resolve('/ebirforms/taxpayers')} backLabel="Back to taxpayers" />
 	{:else if workspace.profileLoadState !== 'loaded'}
 		<Card><p role="status">Loading taxpayer…</p></Card>
 	{:else if !profile}
-		<Card><div role="alert"><h1>Taxpayer not found</h1><p>Return to the taxpayers list and select a saved profile.</p></div></Card>
+		<ErrorState variant="page" title="Taxpayer not found" description="Select a saved taxpayer profile to continue."
+			backHref={resolve('/ebirforms/taxpayers')} backLabel="Back to taxpayers" announce={false} />
 	{:else}
 	<div class="checkpoint">
 		<header class="checkpoint-header">

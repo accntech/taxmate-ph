@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import { resolve } from '$app/paths';
   import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
   import Upload from '@solar-icons/svelte/category/arrows-action/Linear/Upload.svelte';
@@ -87,19 +88,20 @@
   }
 </script>
 
-<div class={['vat-listing-screen', { 'listing-workspace': listingRoute }]}>
+<div class="vat-listing-screen">
+  {#if view.screen !== 'error'}
   <div class="back mobile-inline-back">
     <ButtonLink href={back} variant="ghost" size="sm"><span aria-hidden="true">←</span> {listingRoute ? 'Back to VAT listings' : 'Back to taxpayers'}</ButtonLink>
   </div>
 
+  {/if}
+
   {#if view.screen === 'loading'}
     <p role="status" class="muted">Loading VAT listings…</p>
   {:else if view.screen === 'error'}
-    <div class="load-error" role={view.retry ? 'alert' : undefined}>
-      <h1 tabindex="-1">{view.heading}</h1>
-      {#if view.detail}<p class="muted">{view.detail}</p>{/if}
-      {#if view.retry}<Button variant="secondary" size="sm" onclick={() => onaction('retry')}>Retry</Button>{/if}
-    </div>
+    <ErrorState variant="page" title={view.heading} description={view.detail ?? ''}
+      announce={!!view.retry} onRetry={view.retry ? () => onaction('retry') : undefined}
+      backHref={back} backLabel={listingRoute ? 'Back to VAT listings' : 'Back to taxpayers'} />
   {:else if view.screen === 'index'}
     <header class="index-heading">
       <div>
@@ -354,7 +356,6 @@
 
 <style>
   .vat-listing-screen { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 1rem; }
-  .listing-workspace { width: 100%; max-width: var(--container-6xl); margin-inline: auto; }
   .back { justify-self: start; }
   h1 { margin: 0; font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.25; font-weight: 650; }
   h2 { margin: 0; font-size: .9375rem; font-weight: 650; }
@@ -417,7 +418,6 @@
   .listing-totals div:last-child { padding-block-end: 0; }
   dt { color: var(--fg-muted); font-size: .8125rem; }
   dd { margin: 0; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
-  .load-error { display: grid; justify-items: start; gap: .5rem; }
 
   @container vat-listing (min-width: 38rem) {
     .listing-heading { grid-template-columns: minmax(0, 1fr) fit-content(50%); align-items: center; }

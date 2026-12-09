@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import * as stylex from '@stylexjs/stylex';
   import { beforeNavigate, invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -17,7 +18,6 @@
   let { data }: PageProps = $props();
   const directory = $derived(data.directory);
   const ready = $derived(directory.error === null);
-  let retrying = $state(false);
   let taxpayerToDelete = $state<{ id: string; name: string }>();
   let deleting = $state(false);
   let deleteError = $state('');
@@ -45,12 +45,7 @@
   });
 
   async function retryDirectory() {
-    retrying = true;
-    try {
-      await invalidate(vatDirectoryData);
-    } finally {
-      retrying = false;
-    }
+    await invalidate(vatDirectoryData);
   }
 
   async function changeArchive(id: string, name: string, archived: boolean) {
@@ -137,7 +132,7 @@
     {/snippet}
     {#snippet beforeTable()}
       {#if taxpayerActionError}
-        <p role="alert" class={stylex.attrs(styles.error).class}>{taxpayerActionError}</p>
+        <ErrorState variant="inline" description={taxpayerActionError} />
       {/if}
       {#if taxpayerNotice}
         <div class={stylex.attrs(styles.archiveNotice).class}>
@@ -151,15 +146,7 @@
       {/if}
     {/snippet}
     {#snippet fallback()}
-      <section class={stylex.attrs(styles.loadError).class}>
-        <div role="alert">
-          <h2 class={stylex.attrs(styles.errorHeading).class}>Could not load taxpayers</h2>
-          <p class={stylex.attrs(styles.errorDescription).class}>{directory.error}</p>
-        </div>
-        <Button class={stylex.attrs(styles.retryAction).class} disabled={retrying} onclick={() => void retryDirectory()}>
-          {retrying ? 'Retrying…' : 'Retry'}
-        </Button>
-      </section>
+      <ErrorState title="Could not load taxpayers" description={directory.error} onRetry={retryDirectory} />
     {/snippet}
   </TaxpayerDirectory>
 </Page>
@@ -172,7 +159,7 @@
   closedByBackdrop={!deleting}
   closedByEscape={!deleting}
 >
-  {#if deleteError}<p role="alert" class={stylex.attrs(styles.error).class}>{deleteError}</p>{/if}
+  {#if deleteError}<ErrorState variant="inline" description={deleteError} />{/if}
   {#snippet footer()}
     <Button variant="secondary" disabled={deleting} onclick={() => (taxpayerToDelete = undefined)}>Cancel</Button>
     <Button variant="danger" disabled={deleting} onclick={() => void deleteTaxpayer()}>{deleting ? 'Deleting…' : 'Delete taxpayer'}</Button>

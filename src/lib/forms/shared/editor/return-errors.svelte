@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { returnErrors } from './return-errors.styles';
 	import type { FormDefinition } from '$lib/forms';
@@ -37,12 +38,11 @@
 </script>
 
 {#if Object.keys(errors).length}
-	<div role="alert" class={stylex.attrs(returnErrors.summary).class}>
-		<p class={stylex.attrs(returnErrors.heading).class}>Correct these fields</p>
+	<ErrorState variant="inline" title="Correct these fields">
 		<ul class={stylex.attrs(returnErrors.list).class}>
 			{#each Object.entries(errors) as [id, message] (id)}
 				<li><a class={stylex.attrs(returnErrors.link).class} href={taxpayerHref && isTaxpayerField(id) ? taxpayerHref : `#${encodeURIComponent(id)}`} onclick={(event) => { if (!taxpayerHref || !isTaxpayerField(id)) focusField(event, id); }}>{label(id)}: {message}</a></li>
 			{/each}
 		</ul>
-	</div>
+	</ErrorState>
 {/if}

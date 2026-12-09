@@ -52,9 +52,6 @@ export const toastItem = stylex.create({
   warningHeading: {
     color: "var(--warn)",
   },
-  errorHeading: {
-    color: "var(--danger)",
-  },
   message: {
     marginTop: "calc(var(--spacing) * 0.5)",
     fontSize: "13px",
@@ -64,6 +61,11 @@ export const toastItem = stylex.create({
     fontWeight: "var(--font-weight-medium)",
     textWrap: "pretty",
     overflowWrap: "break-word",
+  },
+  errorMessage: {
+    marginTop: 0,
+    fontWeight: "var(--font-weight-semibold)",
+    overflowWrap: "anywhere",
   },
   description: {
     marginTop: "var(--spacing)",

@@ -1,12 +1,9 @@
 <script lang="ts">
-  import { Icon as SolarIcon } from "../icon/base";
-
-  import { glyphs } from "../glyphs";
+  import { ErrorState } from "../error-state";
 
   import { auditPanel } from "./audit-panel.styles";
 
   import * as stylex from "@stylexjs/stylex";
-  import { Button } from "../button/base";
   import { AuditSection } from "../audit-section";
   import type { AuditInfo } from "../types/audit";
 
@@ -55,41 +52,7 @@
     </div>
   </div>
 {:else if state.kind === "error"}
-  <div class={[stylex.attrs(auditPanel.errorPanel).class]}>
-    <div class={[stylex.attrs(auditPanel.errorSummary).class]}>
-      <span
-        data-icon
-        class={[stylex.attrs([auditPanel.errorIcon]).class]}
-        aria-hidden="true"><SolarIcon icon={glyphs.warningTriangle} /></span
-      >
-      <div class={[stylex.attrs(auditPanel.errorCopy).class]}>
-        <p class={[stylex.attrs(auditPanel.errorTitle).class]}>
-          Could not load audit.
-        </p>
-        <p class={[stylex.attrs(auditPanel.errorMessage).class]}>
-          {state.message}
-        </p>
-      </div>
-    </div>
-    {#if onRetry}
-      <div>
-        <Button
-          type="button"
-          size="compact"
-          variant="outlined"
-          onclick={onRetry}
-          sx={auditPanel.retryButton}
-        >
-          <span
-            data-icon
-            class={[stylex.attrs([auditPanel.retryIcon]).class]}
-            aria-hidden="true"><SolarIcon icon={glyphs.sync} /></span
-          >
-          Retry
-        </Button>
-      </div>
-    {/if}
-  </div>
+  <ErrorState variant="inline" title="Could not load audit" description={state.message} {onRetry} />
 {:else if state.data}
   <AuditSection audit={state.data} {animationDelay} />
 {/if}

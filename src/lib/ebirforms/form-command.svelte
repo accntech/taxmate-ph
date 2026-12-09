@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import fuzzysort from 'fuzzysort';
 	import { formCommand } from './form-command.styles';
@@ -182,7 +183,7 @@
 			</div>
 		{/if}
 	</div>
-	{#if status}<p role="alert" class={stylex.attrs(formCommand.status).class}>{status}</p>{/if}
+	{#if status}<ErrorState variant="inline" description={status} />{/if}
 	<div class="taxmate-modal-footer taxmate-command-footer">
 		<div class={stylex.attrs(formCommand.footerStatus).class}>
 			<Button variant="ghost" size="sm" onclick={oncancel}>Cancel</Button>

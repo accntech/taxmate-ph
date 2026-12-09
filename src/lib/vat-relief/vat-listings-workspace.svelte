@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -344,7 +345,7 @@
 				onchange={() => (exportError = '')} />
 		</div>
 		{#if exportError}
-			<p class="quarter-feedback" role="alert">{exportError}</p>
+			<ErrorState variant="inline" description={exportError} />
 		{:else if !hasQuarterEntries}
 			<p class="quarter-feedback" role="status">No sales or purchases entries for this quarter.</p>
 		{/if}

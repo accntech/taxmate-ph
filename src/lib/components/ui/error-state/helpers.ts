@@ -1,5 +1,5 @@
 export const DEFAULT_ERROR_STATE_MESSAGE =
-	'Something went wrong while fetching this section. The error has been reported — you can retry, or move on.';
+	'TaxMate could not complete this action.';
 
 export function errorStateMessage(description: string | undefined, error: unknown): string {
 	if (description) return description;

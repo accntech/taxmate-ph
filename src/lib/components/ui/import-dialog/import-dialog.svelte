@@ -2,6 +2,7 @@
   lang="ts"
   generics="Preview extends ImportDialogPreview, Summary extends ImportDialogSummary"
 >
+  import { ErrorState } from "../error-state";
   import { Icon as SolarIcon } from "../icon/base";
 
   import { glyphs } from "../glyphs";
@@ -298,12 +299,7 @@
       </div>
 
       {#if preview.errors.length > 0}
-        <div class={[stylex.attrs(importDialog.errors).class]}>
-          <div class={[stylex.attrs(importDialog.errorCount).class]}>
-            {preview.errors.length} error{preview.errors.length === 1
-              ? ""
-              : "s"}
-          </div>
+        <ErrorState variant="inline" title={`Review ${preview.errors.length} import error${preview.errors.length === 1 ? "" : "s"}`}>
           <ul
             class={[stylex.attrs(importDialog.errorList).class, "error-list"]}
           >
@@ -321,7 +317,7 @@
               </li>
             {/each}
           </ul>
-        </div>
+        </ErrorState>
       {:else if duplicateNote && preview.willCreate === 0}
         <div class={[stylex.attrs(importDialog.duplicateNotice).class]}>
           Nothing new to import - all {preview.willSkipDuplicate} row{preview.willSkipDuplicate ===
@@ -353,7 +349,7 @@
       {/if}
 
       {#if commitError}
-        <div role="alert" class={[stylex.attrs(importDialog.errors).class]}>{commitError}</div>
+        <ErrorState variant="inline" description={commitError} />
       {/if}
       <div class={[stylex.attrs(importDialog.previewActions).class]}>
         <Button

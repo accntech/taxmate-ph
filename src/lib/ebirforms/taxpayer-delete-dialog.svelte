@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { beforeNavigate } from '$app/navigation';
 	import { Button, Dialog } from '$lib/components/ui';
@@ -52,7 +53,7 @@
 	closedByEscape={!deleting}
 >
 	{#if error}
-		<p role="alert" class={stylex.attrs(styles.error).class}>{error}</p>
+		<ErrorState variant="inline" description={error} />
 	{/if}
 	{#snippet footer()}
 		<Button variant="secondary" disabled={deleting} onclick={dismiss}>Cancel</Button>

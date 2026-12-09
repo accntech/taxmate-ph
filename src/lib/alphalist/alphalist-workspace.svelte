@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import * as stylex from '@stylexjs/stylex';
   import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
   import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -103,7 +104,7 @@
     : editor === 'filing' ? filingsHref : resolve('/alphalist'));
   let initializedEditor = $state('');
   let editorHeading = $state<HTMLHeadingElement>();
-  let editorError = $state<HTMLElement>();
+  let editorError = $state<HTMLDivElement>();
   let editorOrigin: string | undefined;
   let leavingEditor = false;
   let query = $state('');
@@ -882,36 +883,27 @@
   </nav>
 {/snippet}
 <div class={["workspace-content", { "alpha-directory": screen === 'directory' && ready && !loadFailed }]} inert={busy && !editor}>
-      {#if error && !loadFailed}<div class="alert error" role="alert">
-          <DangerCircle size={18} />
-          <div>{error}</div>
-          <button
-            class="icon-button"
-            aria-label="Dismiss error"
-            onclick={() => (error = "")}
-          >
-            <Close size={17} />
-          </button>
-        </div>{/if}
+      {#if error && !loadFailed}
+        <ErrorState variant="inline" description={error}>
+          {#snippet actions()}
+            <Button variant="ghost" size="sm" onclick={() => (error = "")}>Dismiss error</Button>
+          {/snippet}
+        </ErrorState>
+      {/if}
       {#if !ready}
         <p class="alpha-feedback" role="status">Opening your workspace…</p>
       {:else if loadFailed}
-        <section class="alpha-feedback" role="alert" aria-labelledby="alpha-load-error">
-          <h2 id="alpha-load-error">Your saved workspace needs attention</h2>
-          <p>Alphalist couldn’t read the saved workspace. Your saved file is intact. Try loading it again.</p>
-          <Button variant="secondary" size="sm" onclick={loadWorkspace}>Retry</Button>
-        </section>
+        <ErrorState variant="page" title="Your saved workspace needs attention"
+          description="Alphalist couldn’t read the saved workspace. Try loading it again before making changes."
+          onRetry={loadWorkspace} />
       {:else if missing}
-        <section class="alpha-missing">
-          <h1>{missing}</h1>
-          <p>{missing === 'Record not found' ? 'This record is no longer available in this filing.'
+        <ErrorState variant="page" title={missing} announce={false}
+          description={missing === 'Record not found' ? 'This record is no longer available in this filing.'
             : missing === 'Filing not found' ? 'This filing is no longer available at this address.'
-              : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
-                : 'This withholding agent is no longer available.'}</p>
-          <ButtonLink href={currentId && filing ? withFilingGroup(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref} variant="secondary">
-            {currentId && filing ? 'Back to filing' : activeProfile && !activeAgent ? 'Back to taxpayers' : 'Back to filings'}
-          </ButtonLink>
-        </section>
+            : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
+            : 'This withholding agent is no longer available.'}
+          backHref={currentId && filing ? withFilingGroup(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref}
+          backLabel={currentId && filing ? 'Back to filing' : activeProfile && !activeAgent ? 'Back to taxpayers' : 'Back to filings'} />
       {:else if editor === 'entry' && filing?.archived}
         <section class="alpha-missing">
           <h1>This filing is archived</h1>
@@ -952,7 +944,7 @@
                 {/if}
               </header>
               <fieldset class="alpha-editor-fields" disabled={busy}>
-                {#if modalError}<div class="alert error preserve-lines" role="alert" tabindex="-1" bind:this={editorError}>{modalError}</div>{/if}
+                {#if modalError}<ErrorState variant="inline" description={modalError} bind:element={editorError} />{/if}
                 {@render editorFields()}
               </fieldset>
               <footer class="alpha-editor-actions">
@@ -986,7 +978,7 @@
           {/snippet}
           {#snippet beforeTable()}
             {#if taxpayerActionError}
-              <p role="alert" class={stylex.attrs(directoryStyles.error).class}>{taxpayerActionError}</p>
+              <ErrorState variant="inline" description={taxpayerActionError} />
             {/if}
             {#if taxpayerNotice}
               <div class={stylex.attrs(directoryStyles.archiveNotice).class}>
@@ -1309,10 +1301,7 @@
       </button>
     </div>
     <div class="taxmate-modal-body" inert={busy}>
-      {#if modalError}<div class="alert error" role="alert">
-          <DangerCircle size={18} />
-          <div class="preserve-lines">{modalError}</div>
-        </div>{/if}
+      {#if modalError}<ErrorState variant="inline" description={modalError} />{/if}
       {#if modal === "official-return" && officialPeriod && filing}
         <div class="form-fields">
           <p class="span-two"><span data-record-text>{agent(filing)?.name}</span> · {officialPeriod.label} · {filing.amended ? "Amended" : "Original"}</p>
@@ -1471,10 +1460,7 @@
           </fieldset>
         {:else}
           {#if historyState === 'error'}
-            <div class="alpha-context">
-              <span role="alert">Filed returns could not be loaded.</span>
-              <Button variant="ghost" size="sm" onclick={loadFiledReturns}>Retry</Button>
-            </div>
+            <ErrorState variant="inline" description="Filed returns could not be loaded." onRetry={loadFiledReturns} />
           {:else if eligibleReturns.length}
             <div>
               <Button variant="ghost" size="sm" onclick={() => setManualFiling(false)}>

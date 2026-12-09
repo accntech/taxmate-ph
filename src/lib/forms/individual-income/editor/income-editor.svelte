@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
 	import { tick } from 'svelte';
 	import { getTinDigits, splitTinSegments } from '$lib/components/ui/tin-input/tin';
@@ -1595,9 +1596,8 @@
 <div bind:this={editor} class="paper-sheet income-editor" class:full-annual-editor={fullAnnual} class:short-annual-editor={compactAnnual} class:micro-small-editor={microSmall} class:quarterly-editor={form.quarter} class:legacy-quarterly-editor={legacyQuarterly} class:legacy-1700-editor={legacy1700} class:legacy-1701-editor={legacyAnnual} class:revised-1700-editor={form.code === '1700v2018'} role="region" aria-label={form.title}>
 	<PaperFormHeader number={formNumber} {revision} title={shortTitle} subtitle={description} />
 	{#if Object.keys(errors).length}
-		<div class="income-errors" role="alert">
-			<strong>Correct these items</strong>
-			<ul>
+		<ErrorState variant="inline" title="Correct these items">
+			<ul class="income-errors">
 				{#each Object.entries(errors) as [id, error] (id)}
 					{@const targetId = form.quarter ? id.replace(/Birth(?:Day|Year)$/, 'BirthMonth') : id}
 					{@const target = fieldsById.get(form.code === '1701v2018' ? revisedActivityTemplateId(targetId) :
@@ -1618,7 +1618,7 @@
 					</li>
 				{/each}
 			</ul>
-		</div>
+		</ErrorState>
 	{/if}
 
 	<div class="page-context">
@@ -2665,8 +2665,7 @@
 	.legacy-quarterly-editor .annual-schedule .summary-number { width: 4rem; }
 	.income-control :global(input:not([type="checkbox"]):not([type="radio"])) { min-width: 0; max-width: 100%; }
 	.wide { grid-column: 1 / -1; }
-	.income-errors { border-bottom: 1px solid var(--border); padding: .75rem .875rem; }
-	.income-errors ul { margin-block-end: 0; }
+	.income-errors { margin-block: 0.375rem 0; padding-inline-start: 1.125rem; font-size: 0.875rem; }
 	.income-errors button { color: inherit; font: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
 	@container paper-form (min-width: 36rem) { .income-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@container paper-form (min-width: 58rem) { .income-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

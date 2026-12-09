@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import { onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -71,15 +72,13 @@
 
 {#if loading || error}
   <Page size="md">
-    <ButtonLink class="mobile-inline-back" href={resolve('/vat-relief')} variant="ghost" size="sm">Back to taxpayers</ButtonLink>
-    <Card>
-      {#if loading}
-        <p role="status">Loading VAT Relief settings…</p>
-      {:else}
-        <div role="alert"><h1>Could not load VAT Relief settings</h1><p>{error}</p></div>
-        <Button variant="secondary" onclick={() => void load()}>Retry</Button>
-      {/if}
-    </Card>
+    {#if loading}<ButtonLink class="mobile-inline-back" href={resolve('/vat-relief')} variant="ghost" size="sm">Back to taxpayers</ButtonLink>{/if}
+    {#if loading}
+      <Card><p role="status">Loading VAT Relief settings…</p></Card>
+    {:else}
+      <ErrorState variant="page" title="Could not load VAT Relief settings" description={error}
+        onRetry={load} backHref={resolve('/vat-relief')} backLabel="Back to taxpayers" />
+    {/if}
   </Page>
 {:else}
   <TaxpayerProfileEditor

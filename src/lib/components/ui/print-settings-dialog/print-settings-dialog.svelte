@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from '$lib/components/ui/error-state';
   import { PrintButton } from "../print-button";
   import { Icon as SolarIcon } from "../icon/base";
   import type { IconComponent } from "../icon/base";
@@ -183,7 +184,7 @@
 >
   <div class={[stylex.attrs(printSettings.options).class]}>
     {#if error}
-      <p role="alert">{error}</p>
+      <ErrorState variant="inline" description={error} />
     {/if}
     {#if leadingOptions}
       {@render leadingOptions()}

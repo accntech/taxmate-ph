@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { ErrorState } from "../error-state";
   import { icons as localImageIcons } from "./source-local.icons";
   import { Icon as SolarIcon } from "../icon/base";
 
-  import { glyphs } from "../glyphs";
 
   import { localImage } from "./source-local.styles";
 
@@ -146,14 +146,8 @@
 
   <span class={[stylex.attrs(localImage.browseLabel).class]}> Browse </span>
 
-  {#if error}
-    <div class={[stylex.attrs(localImage.error).class]}>
-      <span
-        data-icon
-        class={[stylex.attrs([localImage.errorIcon]).class]}
-        aria-hidden="true"><SolarIcon icon={glyphs.shieldAlert} /></span
-      >
-      <p class={[stylex.attrs(localImage.errorMessage).class]}>{error}</p>
-    </div>
-  {/if}
 </button>
+
+{#if error}
+  <ErrorState variant="inline" description={error} />
+{/if}

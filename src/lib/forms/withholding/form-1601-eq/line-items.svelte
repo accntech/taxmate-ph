@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ErrorState } from "$lib/components/ui/error-state";
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
 	import * as stylex from '@stylexjs/stylex';
 	import { lineItems } from './line-items.styles';
@@ -347,7 +348,7 @@
 			</ol>
 		{/if}
 		{#if removed}<div class="eq-undo"><span>Line item removed.</span><Button variant="ghost" size="sm" onclick={undo}>Undo</Button></div>{/if}
-		{#if rows.length === 0 && errors[prefix + 'txtATC13']}<p class="error">{errors[prefix + 'txtATC13']}</p>{/if}
+		{#if rows.length === 0 && errors[prefix + 'txtATC13']}<ErrorState variant="inline" description={errors[prefix + 'txtATC13']} />{/if}
 	{:else if values[prefix + 'optTaxesWithheld'] === 'N'}
 		<p class="eq-muted">No taxes withheld this quarter.</p>
 	{:else}
