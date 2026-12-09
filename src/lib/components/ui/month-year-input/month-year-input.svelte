@@ -346,7 +346,7 @@
 			{/each}
 		</div>
 		{#if !fixedMonth}
-			<DateCalendarTrigger class="picker-trigger" {disabled} label="Choose month and year"
+			<DateCalendarTrigger {disabled} label="Choose month and year"
 				open={open && !disabled} controls={`${uid}-picker`} ontrigger={toggle} />
 		{/if}
 	</div>
@@ -442,7 +442,7 @@
 		}
 	}
 	@media (pointer: coarse) {
-		.period-field, .period-picker button, .period-picker-header > input { min-height: 2.75rem; }
-		.period-field :global(.picker-trigger), .period-picker-header > button { min-width: 2.75rem; min-height: 2.75rem; }
+		.period-picker button, .period-picker-header > input { min-height: 2.75rem; }
+		.period-picker-header > button { min-width: 2.75rem; }
 	}
 </style>

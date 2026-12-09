@@ -1,6 +1,61 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
+test.describe('two-column profile fields on a phone', () => {
+	test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 900 } });
+
+	test('Alphalist contact controls leave a gap and fit inside the form', async ({ page }) => {
+		await page.goto('/alphalist');
+		await page.getByRole('link', { name: 'New taxpayer', exact: true }).click();
+		const contact = page.getByRole('group', { name: 'Contact', exact: true });
+		const email = contact.getByRole('textbox', { name: 'Email', exact: true });
+		const number = contact.getByRole('textbox', { name: 'Contact number', exact: true });
+		await expect(email).toBeVisible();
+		await expect(number).toBeVisible();
+		const emailBox = (await email.locator('..').boundingBox())!;
+		const numberBox = (await number.locator('..').boundingBox())!;
+		expect.soft(numberBox.x - emailBox.x - emailBox.width, 'gap between contact controls').toBeGreaterThanOrEqual(6);
+		const contactBox = (await contact.boundingBox())!;
+		expect(numberBox.x + numberBox.width, 'right edge of contact number').toBeLessThan(contactBox.x + contactBox.width);
+	});
+
+	test('TIN Library shortens the business label on mobile and leaves a gap before the PSIC picker', async ({ page }, testInfo) => {
+		await seedWorkspace(page, 'dark');
+		await page.goto('/tin-library');
+		await page.getByRole('link', { name: 'Add Taxpayer', exact: true }).click();
+		const taxpayer = page.getByRole('group', { name: 'Taxpayer information', exact: true });
+		const occupation = taxpayer.getByRole('textbox', { name: /^Line of business/ });
+		const industry = taxpayer.getByRole('combobox', { name: 'PSIC code', exact: true });
+		await expect(occupation).toBeVisible();
+		await expect(industry).toBeVisible();
+		const occupationBox = (await occupation.locator('..').boundingBox())!;
+		const industryBox = (await industry.boundingBox())!;
+		expect(industryBox.x - occupationBox.x - occupationBox.width).toBeGreaterThanOrEqual(6);
+		await taxpayer.screenshot({ path: testInfo.outputPath('taxpayer-information.png') });
+		await expect(occupation).toHaveAccessibleName('Line of business');
+
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await expect(occupation).toHaveAccessibleName('Line of business / occupation');
+	});
+
+	test('birth date controls fit the personal and spouse profile grids', async ({ page }) => {
+		await seedWorkspace(page, 'light', 'loaded', {
+			taxpayerClassification: 'I', civilStatus: 'Married'
+		});
+		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
+		for (const section of ['Personal details', 'Spouse details']) {
+			const group = page.getByRole('group', { name: section, exact: true });
+			const date = group.locator('[data-slot="date-input"]').getByRole('group');
+			await expect(date).toBeVisible();
+			const controlOverflow = await date.evaluate(element => {
+				const field = element.closest('[data-slot="date-input"]')!;
+				return element.getBoundingClientRect().right - field.getBoundingClientRect().right;
+			});
+			expect.soft(controlOverflow, `${section} date fits its grid cell`).toBeLessThanOrEqual(1);
+		}
+	});
+});
+
 test('taxpayer checkpoint keeps the primary action and long profile values readable in a narrow window', async ({ page }) => {
 	const email = 'long.taxpayer.registration.address@example-business-services.test';
 	await seedWorkspace(page, 'light', 'loaded', { email, civilStatus: 'Married' });

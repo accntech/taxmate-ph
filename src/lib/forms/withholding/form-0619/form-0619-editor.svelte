@@ -167,7 +167,7 @@
 		border-bottom: 1px solid var(--border);
 	}
 	.period-cell:last-child { border-bottom: 0; }
-	.period-cell :global([data-slot="date-input"]) { max-inline-size: 18rem; }
+	.period-cell :global(:is([data-slot="date-input"], [data-slot="month-year-input"])) { max-inline-size: 18rem; }
 	.period-cell :global(legend) { white-space: nowrap; }
 	.period-cell :global(legend > span[aria-hidden="true"]) { margin-inline-start: .25rem; }
 	.period-cell :global([data-slot="form-item"]), .remittance-row :global([data-slot="form-item"]) {

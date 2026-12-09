@@ -8,6 +8,7 @@ export const wrapperStyles = stylex.create({
   },
   "field": {
     "display": "grid",
+    "gridTemplateColumns": "minmax(0, 1fr)",
     "minWidth": "calc(var(--spacing) * 0)",
     "gap": "calc(var(--spacing) * 2)"
   },

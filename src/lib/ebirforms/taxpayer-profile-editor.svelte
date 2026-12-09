@@ -3,6 +3,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { profileEditor } from './taxpayer-profile-editor.styles';
 	import { onMount, tick, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
@@ -34,6 +35,7 @@
 		onSaved?: (id: string) => Promise<void>;
 	} = $props();
 	const appName = $derived(alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms');
+	const mobileViewport = new MediaQuery('(width < 48rem)');
 	const correctionReturnTo = $derived(!vatRelief && !alphalist && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
 	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : alphalist ? '/alphalist' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
 	useMobileBack(() => ({
@@ -352,7 +354,7 @@
 								oninput={(event) => workspace.profile.tradeName = event.currentTarget.value} />
 						</div>
 						<Input
-							label="Line of business / occupation"
+							label={mobileViewport.current ? 'Line of business' : 'Line of business / occupation'}
 							value={workspace.profile.lineOfBusiness ?? ''}
 							oninput={(event) => workspace.profile.lineOfBusiness = event.currentTarget.value} />
 						<div class="classification-picker">
@@ -631,6 +633,11 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.full-width {
+			grid-column: 1 / -1;
+		}
+	}
+	@container taxpayer-workspace (width < 27rem) {
+		.field-grid > :global([data-slot='date-input']) {
 			grid-column: 1 / -1;
 		}
 	}

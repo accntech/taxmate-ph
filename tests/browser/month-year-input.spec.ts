@@ -1,20 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 
-const code = '0619E';
 const prefix = 'frm0619E:';
 const draftId = 'month-year-draft';
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
-const returnPath = `${formsPath}/${code}?return=${draftId}`;
 
-async function openMonthlyDraft(page: import('@playwright/test').Page) {
+async function openMonthlyDraft(page: import('@playwright/test').Page, code = '0619E') {
+	const formPrefix = `frm${code}:`;
 	await page.routeWebSocket('**/*', socket => socket.close());
 	await seedWorkspace(page, 'light', 'loaded', {}, [{
 		id: draftId, taxpayerId, formCode: code, returnPeriod: '2025-06',
 		status: 'Draft', updatedAt: 1794441600000, finalFlag: '0',
-		values: { [prefix + 'txtMonth']: '06', [prefix + 'txtYear']: '2025' }
+		values: { [formPrefix + 'txtMonth']: '06', [formPrefix + 'txtYear']: '2025' }
 	}]);
-	await page.goto(returnPath);
+	await page.goto(`${formsPath}/${code}?return=${draftId}`);
 	const field = page.getByRole('group', { name: 'For the month', exact: true });
 	return {
 		field,
@@ -218,4 +217,35 @@ test('the calendar button opens on the selected month and restores focus when th
 	await expect(date).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(dateToggle).toBeFocused();
+});
+
+test.describe('touch date controls', () => {
+	test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+
+	for (const code of ['0619E', '0619F']) {
+		test(`saved ${code} dates use matching field and calendar sizes`, async ({ page }, testInfo) => {
+			const { field } = await openMonthlyDraft(page, code);
+			const dueDate = page.getByRole('group', { name: 'Due date', exact: true });
+			const monthCalendar = field.getByRole('button', { name: 'Choose month and year' });
+			const dateCalendar = dueDate.getByRole('button', { name: 'Open calendar' });
+			await expect(dateCalendar).toBeVisible({ timeout: 15_000 });
+			await page.getByRole('region', { name: 'Return period' }).screenshot({ path: testInfo.outputPath('touch-period.png') });
+			expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+			expect((await field.boundingBox())!.height).toBeCloseTo((await dueDate.boundingBox())!.height, 0);
+			expect((await field.boundingBox())!.width).toBeCloseTo((await dueDate.boundingBox())!.width, 0);
+			const monthIcon = (await monthCalendar.locator('svg').boundingBox())!;
+			const dateIcon = (await dateCalendar.locator('svg').boundingBox())!;
+			expect(monthIcon.width).toBeCloseTo(dateIcon.width, 0);
+			expect(monthIcon.width).toBeLessThanOrEqual(18);
+			for (const [control, icon] of [[field, monthIcon], [dueDate, dateIcon]] as const) {
+				const bounds = (await control.boundingBox())!;
+				const rightInset = bounds.x + bounds.width - icon.x - icon.width;
+				expect(rightInset).toBeGreaterThanOrEqual(14);
+				expect(rightInset).toBeLessThanOrEqual(20);
+				expect(icon.y + icon.height / 2).toBeCloseTo(bounds.y + bounds.height / 2, 0);
+			}
+			expect((await monthCalendar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+			expect((await dateCalendar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		});
+	}
 });

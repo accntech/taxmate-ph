@@ -9,10 +9,16 @@ export const dateField = stylex.create({
     fontSize: "12.5px",
   },
   medium: {
-    minHeight: "calc(var(--spacing) * 9.5)",
+    minHeight: {
+      default: "calc(var(--spacing) * 9.5)",
+      "@media (pointer: coarse)": "46px",
+    },
     gap: "calc(var(--spacing) * 2)",
     paddingInline: "calc(var(--spacing) * 3)",
-    paddingBlock: "calc(var(--spacing) * 1.5)",
+    paddingBlock: {
+      default: "calc(var(--spacing) * 1.5)",
+      "@media (pointer: coarse)": 0,
+    },
     fontSize: "13px",
   },
   segments: {
@@ -55,6 +61,8 @@ export const dateField = stylex.create({
     color: "var(--fg-subtle)",
   },
   calendarButton: {
+    display: "grid",
+    placeItems: "center",
     flex: "none",
     cursor: "pointer",
     borderRadius: "var(--radius-sm)",
@@ -73,8 +81,22 @@ export const dateField = stylex.create({
     height: "calc(var(--spacing) * 3.5)",
   },
   mediumCalendarButton: {
-    width: "calc(var(--spacing) * 4)",
-    height: "calc(var(--spacing) * 4)",
+    "--date-calendar-icon-size": {
+      default: "calc(var(--spacing) * 4)",
+      "@media (pointer: coarse)": "18px",
+    },
+    marginInlineEnd: {
+      default: null,
+      "@media (pointer: coarse)": "calc(var(--spacing) * -2)",
+    },
+    width: {
+      default: "calc(var(--spacing) * 4)",
+      "@media (pointer: coarse)": "44px",
+    },
+    height: {
+      default: "calc(var(--spacing) * 4)",
+      "@media (pointer: coarse)": "44px",
+    },
   },
   root: {
     display: "flex",
