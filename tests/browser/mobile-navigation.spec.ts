@@ -64,7 +64,7 @@ test('a mobile deep link exposes the parent and keeps editor actions clear of ta
 	await expect(page).toHaveURL(taxpayer + '/forms');
 	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
 	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
-	await expect(header.getByRole('link', { name: '001-234-563-0008' })).toHaveAttribute('href', taxpayer);
+	await expect(header.getByRole('link', { name: 'eBIRForms', exact: true })).toHaveAttribute('href', '/ebirforms/taxpayers');
 	await expect(page.getByRole('navigation', { name: 'Tax returns pagination' })).toBeHidden();
 	await expect(page.getByRole('button', { name: 'Rows per page' })).toBeVisible();
 	await page.screenshot({ path: info.outputPath('320px-tax-returns.png'), animations: 'disabled' });

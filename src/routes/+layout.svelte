@@ -61,6 +61,7 @@
 	let historyPosition = $state(0);
 	let firstHistoryPosition = $state(0);
 	let lastHistoryPosition = $state(0);
+	let returnsOpenedFromProfile = $state(false);
 	const desktopScrollPositions = new Map<number, number>();
 	beforeNavigate(() => {
 		if (document.documentElement.hasAttribute('data-tauri-platform')) {
@@ -68,6 +69,12 @@
 		}
 	});
 	afterNavigate((navigation) => {
+		const { from, to } = navigation;
+		if (to?.route.id === '/ebirforms/taxpayers/[id]/forms' &&
+			(from?.route.id !== to.route.id || from.params?.id !== to.params?.id)) {
+			returnsOpenedFromProfile = from?.route.id === '/ebirforms/taxpayers/[id]' &&
+				from.params?.id === to.params?.id;
+		}
 		if (navigation.type === 'popstate') {
 			historyPosition += navigation.delta;
 			firstHistoryPosition = Math.min(firstHistoryPosition, historyPosition);
@@ -196,7 +203,11 @@
 
 	const currentWorkspace = $derived(navItems.find(isCurrent));
 	// Profile editor links are shortcuts, so keep mobile Back on the workspace hierarchy.
-	const mobileParent = $derived(crumbs.slice(0, -1).findLast(crumb => crumb.href && crumb !== taxpayerCrumbs[0]));
+	const mobileParent = $derived(
+		page.route?.id === '/ebirforms/taxpayers/[id]/forms' && !returnsOpenedFromProfile
+			? crumbs[0]
+			: crumbs.slice(0, -1).findLast(crumb => crumb.href && crumb !== taxpayerCrumbs[0])
+	);
 	const mobileBack = $derived(mobileBackReaders.map(read => read()).findLast(Boolean));
 	const vatEntry = $derived(page.url.searchParams.get('entry'));
 	const focusedEditor = $derived(

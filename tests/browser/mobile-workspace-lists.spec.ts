@@ -46,21 +46,63 @@ test('a return opens directly from its mobile record row', async ({ page }) => {
 	await expect(page).toHaveURL(/\/forms\/1601EQ\?return=review-return/);
 });
 
-test('taxpayer pages use the mobile header to go back without a duplicate page link', async ({ page }) => {
+test('mobile Tax Returns goes back to the directory when opened from a taxpayer row', async ({ page }, testInfo) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await seedWorkspace(page);
-	const taxpayer = `/ebirforms/taxpayers/${taxpayerId}`;
+	const directory = '/ebirforms/taxpayers';
 	const header = page.getByRole('banner', { name: 'Mobile navigation' });
-	const pageLink = page.getByRole('main').getByRole('link', { name: /Back to taxpayers/ });
+	await page.goto(directory);
+	await page.getByRole('link', { name: 'Example Services Corporation', exact: true }).click();
+	await expect(page).toHaveURL(`${directory}/${taxpayerId}/forms`);
 
-	await page.goto(`${taxpayer}/forms`);
-	await expect(header.getByRole('link', { name: '001-234-563-0008', exact: true })).toHaveAttribute('href', taxpayer);
-	await expect(pageLink).toBeHidden();
-	await header.getByRole('link', { name: '001-234-563-0008', exact: true }).click();
-	await expect(page).toHaveURL(taxpayer);
-	await expect(header.getByRole('link', { name: 'eBIRForms', exact: true })).toHaveAttribute('href', '/ebirforms/taxpayers');
-	await expect(pageLink).toBeHidden();
-
-	await page.setViewportSize({ width: 1280, height: 844 });
-	await expect(pageLink).toBeVisible();
+	const back = header.locator('a.parent');
+	await expect(back).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath('back-button.png'), animations: 'disabled' });
+	const backHref = await back.getAttribute('href');
+	await expect(page.getByRole('main').getByRole('link', { name: /Back to taxpayers/ })).toBeHidden();
+	await back.click();
+	await expect(page).toHaveURL(backHref!);
+	await page.screenshot({ path: testInfo.outputPath('back-destination.png'), animations: 'disabled' });
+	expect(backHref).toBe(directory);
+	await expect(page).toHaveURL(directory);
 });
+
+test('mobile Tax Returns can go back to an explicitly opened taxpayer profile', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	const profile = `/ebirforms/taxpayers/${taxpayerId}`;
+	await page.goto(profile);
+	await page.getByRole('link', { name: 'Create or manage forms', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Tax Returns', exact: true })).toBeVisible();
+	const back = page.getByRole('banner', { name: 'Mobile navigation' })
+		.getByRole('link', { name: '001-234-563-0008', exact: true });
+	await back.click();
+	await expect(page).toHaveURL(profile);
+});
+
+for (const { path, heading, action } of [
+	{ path: `/ebirforms/taxpayers/${taxpayerId}/forms`, heading: 'Tax Returns', action: 'Create return' },
+	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', action: 'New taxpayer' },
+	{ path: '/tin-library', heading: 'TIN Library', action: 'Add Taxpayer' },
+	{ path: '/vat-relief', heading: 'VAT Relief', action: 'New taxpayer' }
+]) {
+	test(`${heading} primary action fills its row on phones`, async ({ page }, testInfo) => {
+		await seedWorkspace(page, 'dark', 'loaded', {}, []);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		const header = page.getByRole('heading', { name: heading, exact: true }).locator('xpath=ancestor::header');
+		const primary = header.getByRole(heading === 'Tax Returns' ? 'button' : 'link', { name: action, exact: true });
+		await expect(primary).toBeVisible();
+		const mobileHeader = (await header.boundingBox())!;
+		const mobileAction = (await primary.boundingBox())!;
+		await page.screenshot({ path: testInfo.outputPath('mobile.png'), animations: 'disabled' });
+		expect(mobileAction.x).toBeCloseTo(mobileHeader.x, 0);
+		expect(mobileAction.width).toBeCloseTo(mobileHeader.width, 0);
+
+		await page.setViewportSize({ width: 320, height: 800 });
+		expect((await primary.boundingBox())!.width).toBeCloseTo((await header.boundingBox())!.width, 0);
+
+		await page.setViewportSize({ width: 1440, height: 960 });
+		expect((await primary.boundingBox())!.width).toBeLessThan((await header.boundingBox())!.width / 2);
+	});
+}

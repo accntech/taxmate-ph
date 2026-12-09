@@ -396,7 +396,7 @@
 		<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 		<header class={["returns-header", stylex.attrs(styles.header).class]}>
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
-			<Button data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
+			<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
 		</header>
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
 		{#if recordNotice || archivedNotice}
@@ -646,8 +646,13 @@
 		}
 
 		:global(html:not([data-tauri-platform])) .returns-header {
-			display: grid;
+			flex-direction: column;
+			align-items: stretch;
 			gap: 0.75rem;
+		}
+
+		:global(html:not([data-tauri-platform])) .returns-header :global(.create-return-action) {
+			inline-size: 100%;
 		}
 
 		:global(html:not([data-tauri-platform]) .record-summary) .return-link:focus-visible {
