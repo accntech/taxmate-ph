@@ -2,7 +2,7 @@
 	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { toast, Toaster } from '$lib/components/ui/toaster';
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
@@ -12,7 +12,9 @@
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import {
 		canRecordExternalSubmission, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
-		hasReturnUpload, isTaxpayerDraft, type CreatedReturn, type ExternalSubmissionChannel
+		hasReturnUpload, isTaxpayerDraft, normalizeExternalPaymentEvidence, parseExternalSubmissionTime,
+		supportsExternalPaymentEvidence,
+		type CreatedReturn, type ExternalPaymentEvidence, type ExternalSubmissionChannel
 	} from '$lib/ebirforms/created-returns';
 	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '$lib/forms/form-runtime';
 	import { getFormDefinition } from '$lib/forms';
@@ -21,7 +23,7 @@
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
-	import { Badge, Button, ButtonLink, DateTimeInput, Dialog, Page, Select } from '$lib/components/ui';
+	import { Badge, Button, ButtonLink, CheckboxInput, CurrencyInput, DateInput, DateTimeInput, Dialog, Input, Page, Select } from '$lib/components/ui';
 	import Menu from '$lib/components/ui/menu/menu.svelte';
 	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -44,8 +46,14 @@
 	let externalChannel = $state<ExternalSubmissionChannel | ''>('');
 	let externalDate = $state('');
 	let externalTime = $state('');
+	let recordExternalPayment = $state(false);
+	let externalPaymentStep = $state(false);
+	let externalPayment = $state<ExternalPaymentEvidence>({ taxPaid: '', penaltiesPaid: '', paidOn: '', bank: '', reference: '' });
 	let externalError = $state('');
 	let savingExternal = $state(false);
+	let annualPaymentWarning = $state.raw<number[] | 'unavailable'>();
+	const missingQuarterLabels = $derived(Array.isArray(annualPaymentWarning)
+		? annualPaymentWarning.map(quarter => `Q${quarter}`).join(', ') : '');
 	const filingMethods = Object.entries(externalSubmissionChannels).map(([value, label]) => ({
 		value: value as ExternalSubmissionChannel, label
 	}));
@@ -111,21 +119,60 @@
 		const dateTime = record.submittedAt === undefined ? '' : formatExternalSubmissionTime(record.submittedAt);
 		externalDate = dateTime.slice(0, 10);
 		externalTime = dateTime.slice(11);
+		const payment = workspace.recordedPayment(id);
+		recordExternalPayment = !!payment;
+		externalPaymentStep = false;
+		externalPayment = payment
+			? { ...payment, bank: payment.bank ?? '', reference: payment.reference ?? '' }
+			: { taxPaid: '', penaltiesPaid: '', paidOn: '', bank: '', reference: '' };
 		externalError = '';
+		annualPaymentWarning = undefined;
 		externalRecord = record;
 	}
-	async function saveExternalSubmission(event: SubmitEvent) {
-		event.preventDefault();
+	async function showExternalPaymentStep(showPayment: boolean) {
+		externalPaymentStep = showPayment;
+		externalError = '';
+		await tick();
+		document.getElementById(showPayment ? 'external-tax-paid' : 'external-submission-continue')?.focus();
+	}
+	async function saveExternalSubmission(acknowledgeWarning = false) {
 		const record = externalRecord && recordForAction(externalRecord.id);
 		if (!record || savingExternal) return;
 		if (!externalChannel) {
 			externalError = 'Choose the filing method.';
 			return;
 		}
+		const supportsPayment = supportsExternalPaymentEvidence(record.formCode);
+		const dateTime = `${externalDate}T${externalTime}`;
+		const submittedAt = parseExternalSubmissionTime(dateTime);
+		if (submittedAt === undefined || submittedAt > Date.now()) {
+			externalError = submittedAt === undefined ? 'Enter a valid submission date and time.' : 'The submission date and time cannot be in the future.';
+			return;
+		}
+		if (supportsPayment && recordExternalPayment && !externalPaymentStep) {
+			await showExternalPaymentStep(true);
+			return;
+		}
+		const payment = recordExternalPayment && supportsPayment ? normalizeExternalPaymentEvidence(externalPayment) : undefined;
+		if (recordExternalPayment && supportsPayment && !payment) {
+			externalError = 'Enter a valid payment date and tax paid. Use up to two decimal places for amounts.';
+			return;
+		}
 		savingExternal = true;
 		externalError = '';
 		try {
-			if (!await workspace.recordExternalSubmission(record.id, externalChannel, `${externalDate}T${externalTime}`)) {
+			if (record.formCode === '1604Ev2018' && record.status !== 'Submitted') {
+				const missing = await workspace.missingAnnualPaymentQuarters(record).catch(() => 'unavailable' as const);
+				if ((missing === 'unavailable' || missing.length) &&
+					(!acknowledgeWarning || String(annualPaymentWarning) !== String(missing))) {
+					annualPaymentWarning = missing;
+					savingExternal = false;
+					await tick();
+					document.getElementById('annual-payment-review')?.focus();
+					return;
+				}
+			}
+			if (!await workspace.recordExternalSubmission(record.id, externalChannel, dateTime, supportsPayment ? payment ?? null : undefined)) {
 				externalError = workspace.statusMessage;
 				return;
 			}
@@ -313,12 +360,21 @@
 				...(draftDeletion?.taxpayerId === params.id
 					? [{ target: 'Confirm draft deletion', confirm: confirmDraftDeletion }]
 					: []),
+				...workspace.createdReturns
+					.filter(record => record.taxpayerId === params.id && canRecordExternalSubmission(record))
+					.map(record => ({
+						target: `Set manual submission date for ${returnDescription(record)} (${record.id})`,
+						press: () => {
+							openExternalSubmission(record.id);
+							return { ok: true as const, result: { opened: true } };
+						}
+					})),
 				...editControls
 			];
 		});
 	});
 	beforeNavigate(({ cancel }) => {
-		if (busy) {
+		if (busy || savingExternal) {
 			toast.info('Wait for the current operation to finish before leaving.');
 			cancel();
 			return;
@@ -468,20 +524,78 @@
 <Dialog open={!!externalRecord}
 	onOpenChange={(open) => { if (!open && !savingExternal) externalRecord = undefined; }}
 	closedByBackdrop={!savingExternal} closedByEscape={!savingExternal} hideCloseButton
-	title="Set manual submission date"
-	description={externalRecord ? `${returnDescription(externalRecord)}. Saving marks this copy as submitted and read-only.` : undefined}>
-	<form id="external-submission" class="external-submission-form" onsubmit={saveExternalSubmission}>
-		<Select label="Filing method" placeholder="Choose a filing method" bind:value={externalChannel}
-			options={filingMethods} required disabled={savingExternal} />
-		<DateTimeInput dateLabel="Date submitted" timeLabel="Time submitted" help="Philippine time (UTC+8)"
-			bind:date={externalDate} bind:time={externalTime} required disabled={savingExternal} />
-		{#if externalError}<p role="alert" class={stylex.attrs(styles.error).class}>{externalError}</p>{/if}
+	title={annualPaymentWarning === 'unavailable' ? 'Couldn’t check Schedule 1 payments'
+		: annualPaymentWarning ? `Schedule 1 is missing amounts for ${missingQuarterLabels}` : externalPaymentStep ? 'Payment details' : 'Set manual submission date'}
+	description={externalRecord ? annualPaymentWarning ? `Form 1604-E · Filing year ${externalRecord.returnPeriod}` : returnDescription(externalRecord) + (externalPaymentStep
+		? '. For an amendment, enter only the additional amount paid with that filing.'
+		: '. Saving marks this copy as submitted and read-only.') : undefined}>
+	<form id="external-submission" class="external-submission-form" onsubmit={(event) => { event.preventDefault(); void saveExternalSubmission(); }}>
+		{#if annualPaymentWarning}
+			<div class="external-filing-warning">
+				{#if annualPaymentWarning === 'unavailable'}
+					<p id="annual-payment-warning">Open the return to review Schedule 1 before saving.</p>
+				{:else}
+					<p id="annual-payment-warning">{annualPaymentWarning.length === 1 ? 'This quarter has' : 'These quarters have'} recorded payments. Enter the amounts in Schedule 1 before saving.</p>
+				{/if}
+				<p class="external-warning-consequence">Saving anyway locks this copy as submitted.</p>
+			</div>
+		{:else if externalPaymentStep}
+			<div class="external-payment-fields">
+				<CurrencyInput id="external-tax-paid" label="Tax paid" bind:value={externalPayment.taxPaid} required disabled={savingExternal} />
+				<CurrencyInput label="Penalties paid" bind:value={externalPayment.penaltiesPaid} disabled={savingExternal} />
+				<div class="external-payment-bank">
+					<Input label="Bank or agency" bind:value={externalPayment.bank} maxlength={120} disabled={savingExternal} />
+				</div>
+				<DateInput id="external-payment-date" label="Date paid" bind:value={externalPayment.paidOn} required disabled={savingExternal} />
+				<Input label="Payment reference" bind:value={externalPayment.reference} maxlength={120} disabled={savingExternal} />
+			</div>
+		{:else}
+			<Select label="Filing method" placeholder="Choose a filing method" bind:value={externalChannel}
+				options={filingMethods} required disabled={savingExternal} />
+			<DateTimeInput dateLabel="Date submitted" timeLabel="Time submitted" help="Philippine time (UTC+8)"
+				bind:date={externalDate} bind:time={externalTime} required disabled={savingExternal} />
+			{#if externalRecord && supportsExternalPaymentEvidence(externalRecord.formCode)}
+				<div class="external-payment">
+					<CheckboxInput label="Record payment details" bind:checked={recordExternalPayment} disabled={savingExternal}
+						aria-describedby="external-payment-help" />
+					<p id="external-payment-help">Optional. Include any payment made with this filing.</p>
+				</div>
+			{/if}
+		{/if}
+		{#if externalError}<ErrorState variant="inline" description={externalError} />{/if}
 	</form>
 	{#snippet footer()}
-		<Button variant="secondary" disabled={savingExternal} onclick={() => externalRecord = undefined}>Cancel</Button>
-		<Button type="submit" form="external-submission" disabled={savingExternal || busy || !storageReady}>
-			{savingExternal ? 'Saving…' : 'Save submission'}
-		</Button>
+		{#if annualPaymentWarning}
+			<div class="external-warning-actions">
+				<Button class="external-warning-back" variant="ghost" disabled={savingExternal} onclick={async () => {
+					annualPaymentWarning = undefined;
+					externalError = '';
+					await tick();
+					document.getElementById('external-submission-save')?.focus();
+				}}>Back</Button>
+				<Button variant="secondary" disabled={savingExternal || busy || !storageReady} onclick={() => void saveExternalSubmission(true)}>
+					{savingExternal ? 'Saving…' : 'Save anyway'}
+				</Button>
+				{#if externalRecord}
+					<ButtonLink id="annual-payment-review" class="external-warning-open" href={route(externalRecord.id, externalRecord.formCode) +
+						(Array.isArray(annualPaymentWarning) ? `&schedule1Quarter=${annualPaymentWarning[0]}` : '')}
+						aria-describedby="annual-payment-warning" aria-disabled={savingExternal}>Open return</ButtonLink>
+				{/if}
+			</div>
+		{:else}
+			{#if externalPaymentStep}
+				<Button variant="secondary" disabled={savingExternal} onclick={() => showExternalPaymentStep(false)}>Back</Button>
+			{:else}
+				<Button variant="secondary" disabled={savingExternal} onclick={() => externalRecord = undefined}>Cancel</Button>
+			{/if}
+			{#if recordExternalPayment && !externalPaymentStep}
+				<Button id="external-submission-continue" type="submit" form="external-submission" disabled={busy || !storageReady}>Continue to payment</Button>
+			{:else}
+				<Button id="external-submission-save" type="submit" form="external-submission" disabled={savingExternal || busy || !storageReady}>
+					{savingExternal ? 'Saving…' : 'Save submission'}
+				</Button>
+			{/if}
+		{/if}
 	{/snippet}
 </Dialog>
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
@@ -491,6 +605,35 @@
 <style>
 	.external-submission-channel { display: block; margin-top: .25rem; color: var(--fg-muted); }
 	.external-submission-form { display: grid; gap: .75rem; }
+	.external-filing-warning { display: grid; gap: .5rem; }
+	.external-filing-warning p { margin: 0; font-size: .9rem; line-height: 1.45; }
+	.external-warning-consequence { color: var(--fg-subtle); }
+	.external-warning-actions { display: flex; gap: .5rem; width: 100%; }
+	.external-warning-actions :global(.external-warning-back) { margin-inline-end: auto; }
+	@media (max-width: 27rem) {
+		.external-warning-actions { display: grid; grid-template-columns: auto auto; justify-content: space-between; }
+		.external-warning-actions :global(.external-warning-open) { grid-column: 1 / -1; }
+	}
+	.external-payment { display: grid; gap: .5rem; padding-block-start: .75rem; border-block-start: 1px solid var(--border-soft); }
+	.external-payment p { margin: 0; color: var(--fg-muted); font-size: .8125rem; }
+	.external-payment-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+	.external-payment-bank { grid-column: 1 / -1; }
+	.external-payment-fields :global([data-slot='currency-input'] > [data-slot='form-item']) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	@media (19rem <= width < 34rem) {
+		.external-payment-fields > :global([data-slot='form-item']) { grid-template-columns: minmax(0, 1fr); }
+		.external-payment-fields :global([data-slot='date-input'] [role='group']) {
+			padding-inline: var(--spacing);
+			gap: var(--spacing);
+		}
+		.external-payment-fields :global([data-slot='date-input'] [role='group'] > div) {
+			gap: calc(var(--spacing) * .5);
+		}
+	}
+	@media (width < 19rem) {
+		.external-payment-fields { grid-template-columns: minmax(0, 1fr); }
+	}
 	:global(.form-actions-trigger) { min-width: 1.875rem; min-height: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
 	:global(.form-actions-panel) { min-width: 12.5rem; max-width: calc(100vw - 1rem); }
 	.action-icon { display: block; flex: none; width: 1rem; height: 1rem; }

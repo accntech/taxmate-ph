@@ -195,6 +195,7 @@ describe('navigation and in-flight return isolation', () => {
   let finish!: (value: unknown) => void;
   submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const pending = workspace.submitCurrentReturn();
+  await vi.waitFor(() => expect(submit).toHaveBeenCalled());
   workspace.formValues['frm1601EQ:txtAddress'] = 'Changed during upload';
   finish({ status:'submitted', finalFlag:'1', message:'Uploaded', savePath:'', sendPath:'' });
   await pending;
@@ -210,6 +211,7 @@ describe('navigation and in-flight return isolation', () => {
   let finish!: (value: unknown) => void;
   submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   const pending = workspace.submitCurrentReturn();
+  await vi.waitFor(() => expect(submit).toHaveBeenCalled());
   workspace.selectTaxpayerProfile(other.id);
   finish({ status:'submitted', finalFlag:'1', message:'Uploaded', savePath:'', sendPath:'' });
   await pending;

@@ -281,3 +281,58 @@ fn external_submission_dates_do_not_claim_automatic_uploads() {
     snapshot["returns"][2]["submittedAt"] = json!(UPLOADED_AT);
     assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
 }
+
+#[test]
+fn a_stale_working_copy_save_keeps_external_filing_history() {
+    let root = tempfile::tempdir().unwrap();
+    let original = serde_json::json!({"version": 1, "returns": [], "archivedTaxpayerIds": []});
+    let mut recorded = original.clone();
+    recorded["externalFilings"] = serde_json::json!([{"id": "external-1", "workingCopyId": "copy-1"}]);
+    taxmate_ph_lib::working_returns::save_to_root(root.path(), recorded).unwrap();
+    taxmate_ph_lib::working_returns::save_to_root(root.path(), original).unwrap();
+    let loaded = taxmate_ph_lib::working_returns::load_from_root(root.path()).unwrap().unwrap();
+    assert_eq!(loaded["externalFilings"][0]["id"], "external-1");
+}
+
+#[test]
+fn round_trips_payment_evidence_and_rejects_invalid_amount_or_date() {
+    let root = tempfile::tempdir().unwrap();
+    let mut snapshot = data();
+    snapshot["externalFilings"] = json!([{
+        "id": "external-payment",
+        "formCode": "0619E",
+        "payment": {
+            "taxPaid": "4000.50", "penaltiesPaid": "0.00", "paidOn": "2026-02-10",
+            "bank": "Example bank", "reference": "DEBIT-004"
+        }
+    }]);
+    save_to_root(root.path(), snapshot.clone()).unwrap();
+    for (key, invalid) in [("taxPaid", "-1.00"), ("penaltiesPaid", "0.005"), ("paidOn", "2026-02-30")] {
+        let mut invalid_snapshot = snapshot.clone();
+        invalid_snapshot["externalFilings"][0]["id"] = json!("invalid-payment");
+        invalid_snapshot["externalFilings"][0]["payment"][key] = json!(invalid);
+        assert!(save_to_root(root.path(), invalid_snapshot).is_err(), "{key}");
+    }
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(snapshot));
+}
+
+#[test]
+fn rejects_conflicting_payment_corrections_from_the_same_filing() {
+    let root = tempfile::tempdir().unwrap();
+    let mut original = data();
+    original["externalFilings"] = json!([{
+        "id": "external-original", "workingCopyId": "return-1", "formCode": "0619E"
+    }]);
+    save_to_root(root.path(), original.clone()).unwrap();
+    let correction = |id, tax_paid| json!({
+        "id": id, "workingCopyId": "return-1", "formCode": "0619E",
+        "supersedesId": "external-original", "previousUpdatedAt": 1,
+        "payment": { "taxPaid": tax_paid, "penaltiesPaid": "0.00", "paidOn": "2026-02-10" }
+    });
+    let mut first = original.clone();
+    first["externalFilings"].as_array_mut().unwrap().push(correction("first", "4000.50"));
+    save_to_root(root.path(), first.clone()).unwrap();
+    original["externalFilings"].as_array_mut().unwrap().push(correction("stale", "5000.50"));
+    assert!(save_to_root(root.path(), original).is_err());
+    assert_eq!(load_from_root(root.path()).unwrap(), Some(first));
+}

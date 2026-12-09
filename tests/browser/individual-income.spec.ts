@@ -318,7 +318,7 @@ for (const code of ['1701Q', '1701Qv2018']) {
 		await seedWorkspace(page, 'light', 'loaded', { ...fixture, branchCode: '078' });
 		await page.goto(`${list}/${code}?new=true`);
 		const information = page.getByRole('region', { name: 'Taxpayer information', exact: true });
-		const tin = information.getByText('001-234-563-078', { exact: true });
+		const tin = information.getByText('001-234-563-00078', { exact: true });
 		await expect(tin).toBeVisible({ timeout: 60_000 });
 		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 		await expect(page).toHaveURL(/\/forms$/);

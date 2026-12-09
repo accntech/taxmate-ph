@@ -18,13 +18,14 @@
 	import { activeScheduleRows, isReorderableSchedule, nextScheduleDraft, scheduleItemValues, validateScheduleDraft, writeScheduleItems } from './schedule-items';
 
 	type Values = Record<string, string>;
-	let { definition, schedule, values, errors = {}, onchange, totals, printedRange }: {
+	let { definition, schedule, values, errors = {}, onchange, totals, supportingActions, printedRange }: {
 		definition: WithholdingDefinition;
 		schedule: WithholdingSchedule;
 		values: Values;
 		errors?: Values;
 		onchange: (patch: Values) => void;
 		totals?: Snippet;
+		supportingActions?: Snippet;
 		printedRange?: readonly [number, number];
 	} = $props();
 
@@ -128,14 +129,20 @@
 		const next = row ? null : nextScheduleDraft(definition, schedule, values);
 		const target = row ?? next?.row;
 		if (!target) return;
-		isNew = !row;
+		isNew = !row || !rows.some(item => item.id === row.id);
 		allocationPatch = next?.allocationPatch ?? {};
-		returnFocus = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+		const active = document.activeElement;
+		returnFocus = opener ?? (active instanceof HTMLElement && active !== document.body ? active : null);
 		startDraft(target, Object.fromEntries(target.fields.map(field => [field.id, row ? values[field.id] ?? '' : field.defaultValue ?? ''])));
 		if (row) draftErrors = Object.fromEntries(target.fields.flatMap(field => errors[field.id] ? [[field.id, errors[field.id]]] : []));
 		if (detailsElement) detailsElement.open = true;
 		open = true;
 		void focus(fieldId ?? target.fields.find(field => !field.readonly && visible(field, editorValues))?.id ?? '');
+	}
+
+	export function revealField(id: string) {
+		const row = schedule.rows.find(item => item.fields.some(field => field.id === id && !field.readonly));
+		if (row && !reorderable) edit(row, id);
 	}
 
 	function selectAssignedRow(id: string) {
@@ -383,13 +390,14 @@
 	</div>
 {/if}
 
-<details bind:this={detailsElement} class="eq-section eq-disclosure wh-schedule" open={schedule.id === 'atc' || rows.length > 0 || open}>
+<details bind:this={detailsElement} class="eq-section eq-disclosure wh-schedule" open={schedule.id === 'atc' || rows.length > 0}>
 	<summary><span class="eq-disclosure-icon" aria-hidden="true"><AltArrowRight size={16} color="currentColor" /></span>{schedule.title}</summary>
 	<section aria-label={schedule.title}>
 		<div class="schedule-actions">
 			<span class="count">{rows.length}{itemLimit === null ? '' : ` / ${itemLimit}`} {rows.length === 1 ? 'item' : 'items'}</span>
 			<Button id={addId} aria-label={`Add line item to ${schedule.title}`} variant="secondary" size="sm" disabled={!nextDraft} onclick={(event) => edit(undefined, undefined, event.currentTarget)}>Add item</Button>
 		</div>
+		{@render supportingActions?.()}
 		{#if rows.length === 0}
 			<p class="schedule-empty-message">No items added</p>
 		{:else}

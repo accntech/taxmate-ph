@@ -10,6 +10,8 @@
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { businessTaxFields } from '$lib/forms/business-tax';
 	import { corporateFieldLabel } from '$lib/forms/corporate-income';
+	import { getCarryForwardRule } from '$lib/forms/carry-forward/coverage';
+	import type { CarryForwardProposal } from '$lib/forms/carry-forward/types';
 	import type BusinessTaxEditor from '$lib/forms/business-tax/editor/business-tax-editor.svelte';
 	import type CorporateEditor from '$lib/forms/corporate-income/editor/corporate-editor.svelte';
 	import type IncomeEditor from '$lib/forms/individual-income/editor/income-editor.svelte';
@@ -28,11 +30,13 @@
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
 	import { june1701AuditorTinId } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { Badge, Button, ButtonLink, Dialog, Menu, Page } from '$lib/components/ui';
+	import { Badge, Button, ButtonLink, CurrencyInput, Dialog, Menu, Page } from '$lib/components/ui';
+	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import { toast, Toaster } from '$lib/components/ui/toaster';
+	import WithholdingReceiptReview from './withholding-receipt-review.svelte';
 
 	let { params } = $props();
 	let ready = $state(false);
@@ -46,6 +50,7 @@
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
 	let incomeEditor = $state<ReturnType<typeof IncomeEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
+	let annualReceiptReview = $state<ReturnType<typeof WithholdingReceiptReview>>();
 	// Keep the editor mounted when navigation changes only the return page.
 	const formCode = $derived(params.formCode);
 	const editorSelection = $derived(selectReturnEditor(formCode));
@@ -67,8 +72,147 @@
 		};
 	});
 	const busy = $derived(saving || workspace.isSavingDraft || workspace.isSubmitting || workspace.isPersisting || isPrinting);
+	const related = $derived(workspace.relatedReturns);
+	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
+	const amendmentSelected = $derived(!!amendmentRule && workspace.formValues[amendmentRule.field] === amendmentRule.yes);
+	const relatedAmounts = $derived((related?.proposals ?? []).map(proposal => {
+		const current = workspace.formValues[proposal.field]?.trim();
+		const numericValue = current ? Number(current.replaceAll(',', '')) : NaN;
+		const currentAmount = Number.isFinite(numericValue) ? numericValue : undefined;
+		const provenance = workspace.carryForward[proposal.field];
+		const paymentConfirmed = provenance?.paymentConfirmed && provenance.sourceIds.length === proposal.sourceIds.length
+			&& proposal.sourceIds.every(id => provenance.sourceIds.includes(id));
+		const status = provenance?.manual ? 'edited'
+			: paymentConfirmed ? 'confirmed-payment'
+			: proposal.requiresPaymentConfirmation ? 'needs-payment'
+			: currentAmount === proposal.amount ? 'applied' : 'suggested';
+		return { ...proposal, status, currentAmount };
+	}));
+	const suggestedFields = $derived(relatedAmounts.filter(amount => amount.status === 'suggested').map(amount => amount.field));
+	const pendingPayments = $derived(relatedAmounts.filter(amount => amount.status === 'needs-payment'));
+	const orderedAmounts = $derived([...pendingPayments, ...relatedAmounts.filter(amount => amount.status !== 'needs-payment')]);
+	const hasDraftAmounts = $derived(relatedAmounts.some(amount => !['needs-payment', 'suggested'].includes(amount.status)));
+	const relatedSummary = $derived.by(() => {
+		const messages: string[] = [];
+		if (related?.amendment.status === 'confirmed') {
+			messages.push(amendmentSelected ? 'Amendment selected' : 'Amendment needs review');
+		} else if (related?.amendment.status === 'ambiguous') {
+			messages.push('Choose a prior filing');
+		} else if (related?.amendment.status === 'unavailable' && confirmedReview !== related) {
+			messages.push('Filing history unavailable');
+		} else if (related?.review.some(issue => issue.candidateIds?.length)) {
+			messages.push('Prior filings need review');
+		}
+		if (pendingPayments.length) messages.push(`${pendingPayments.length} ${pendingPayments.length === 1 ? 'payment' : 'payments'} to confirm`);
+		if (suggestedFields.length) messages.push(`${suggestedFields.length} suggested ${suggestedFields.length === 1 ? 'amount' : 'amounts'}`);
+		if (!messages.length && relatedAmounts.length) {
+			messages.push(`${relatedAmounts.length} ${relatedAmounts.length === 1 ? 'amount' : 'amounts'} in this draft`);
+		}
+		return messages.join(' · ') || 'No amounts available';
+	});
+	const uid = $props.id();
+	const paymentFormId = `${uid}-payment-confirmation`;
+	let paymentReview = $state.raw<{ proposal: CarryForwardProposal; draftId: string | null }>();
+	let confirmedPaymentAmount = $state('');
+	let paymentError = $state('');
+	let confirmedReview = $state.raw<typeof related>();
+	const filingDateTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
+	const filingMonth = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+	const filingAmount = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+
+	const carriedAmountLabels: Record<string, string> = {
+		'frm1601EQ:txtRemittanceFirstMonth': 'Item 20 · First-month remittance',
+		'frm1601EQ:txtRemittanceSecondMonth': 'Item 21 · Second-month remittance',
+		'frm1601EQ:txtOverremittancePreviousQuarter': 'Item 23 · Over-remittance from the previous quarter',
+		'frm1701q:txt35A': 'Item 35 · Taxable income from previous quarters',
+		'frm1701q:txt35B': 'Item 35 · Spouse’s taxable income from previous quarters',
+		'frm1701q:txt42A': 'Item 42 · Taxable income from previous quarters',
+		'frm1701q:txt42B': 'Item 42 · Spouse’s taxable income from previous quarters',
+		'frm1701q:txt50A': 'Item 50 · Taxable income from the previous quarter',
+		'frm1701q:txt50B': 'Item 50 · Spouse’s taxable income from the previous quarter',
+		'frm1701:txtPg4IPart7_3A': 'Part VII, Item 3 · Creditable tax withheld for the first three quarters',
+		'frm1701A:txt59A': 'Item 59 · Creditable tax withheld for the first three quarters',
+		'frm1701MS:txtCreditableTaxNo3a': 'Item 3 · Creditable tax withheld for the first three quarters',
+		'frm1702q:Sched1:txtTax8A': 'Schedule 1, Item 8A · Exempt taxable income from previous quarters',
+		'frm1702q:Sched1:txtTax8B': 'Schedule 1, Item 8B · Special-rate taxable income from previous quarters',
+		'frm1702q:Sched2:txtTax8': 'Schedule 2, Item 8 · Taxable income from previous quarters',
+		'frm2550qv2024:inputTaxCarried': 'Item 38B · Input tax carried over from the previous quarter'
+	};
+
+	function relatedAmountLabel(field: string) {
+		const annual = /^frm1604e:txtSched1(TaxWithheld|Penalties)([1-4])$/.exec(field);
+		if (annual) {
+			return `Schedule 1, Q${annual[2]} · ${annual[1] === 'TaxWithheld' ? 'Taxes withheld' : 'Penalties'}`;
+		}
+		return carriedAmountLabels[field] ?? workspace.selectedForm?.fields.find(item => item.id === field)?.label ?? 'Carry-forward amount';
+	}
+
+	function filingLabel(code: string, period: string) {
+		const form = code.replace(/^1601EQ$/, '1601-EQ').replace(/^0619E$/, '0619-E').replace(/v(\d{4})$/, ' ($1)');
+		const quarter = /^(\d{4})-?Q([1-4])$/i.exec(period);
+		const month = /^(\d{4})-?(0[1-9]|1[0-2])$/.exec(period);
+		const label = quarter ? `Q${quarter[2]} ${quarter[1]}`
+			: month ? filingMonth.format(new Date(`${month[1]}-${month[2]}-01T00:00:00Z`)) : period;
+		return `Form ${form} · ${label}`;
+	}
+
+	function reviewRelatedPayment(proposal: CarryForwardProposal) {
+		paymentReview = { proposal, draftId: workspace.activeReturnId };
+		confirmedPaymentAmount = '';
+		paymentError = '';
+	}
+
+	function confirmRelatedPayment(event: SubmitEvent) {
+		event.preventDefault();
+		if (!paymentReview || busy) return;
+		const { proposal, draftId } = paymentReview;
+		const paid = normalizeCurrencyInput(confirmedPaymentAmount);
+		if (!paid) {
+			paymentError = 'Enter a valid tax amount actually paid.';
+			return;
+		}
+		if (formCode === '1604Ev2018' && Number(paid) !== proposal.amount) {
+			paymentError = 'The payment differs from the filed taxes withheld. Reconcile them and complete the Schedule 1 row manually.';
+			return;
+		}
+		if (draftId !== workspace.activeReturnId ||
+			!workspace.confirmRelatedPayment(proposal.field, paid, proposal.sourceIds)) {
+			paymentError = 'The related filing may have changed. Close this dialog and review the current suggestion.';
+			return;
+		}
+		paymentReview = undefined;
+	}
+
+	async function goToRelatedAmount(field: string) {
+		if (incomeEditor) {
+			await incomeEditor.revealField(field);
+			return;
+		}
+		if (formCode === '1604Ev2018' && withholdingEditor) {
+			await withholdingEditor.revealRelatedField(field);
+			return;
+		}
+		const target = document.getElementById(
+			await corporateEditor?.revealField(field) ?? await businessTaxEditor?.revealField(field) ?? field
+		);
+		const disclosure = target?.closest('details');
+		if (disclosure) disclosure.open = true;
+		target?.focus({ preventScroll: true });
+		target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+	}
+
 	let loadVersion = 0;
 	let requestedHref: string | undefined;
+	let openedSchedule1Quarter = false;
+	$effect(() => {
+		const quarter = page.url.searchParams.get('schedule1Quarter');
+		if (!ready || recordError || formCode !== '1604Ev2018' || !recordId || workspace.activeReturnId !== recordId ||
+			!quarter || !/^[1-4]$/.test(quarter) || openedSchedule1Quarter) return;
+		if (readOnly ? !annualReceiptReview : !withholdingEditor) return;
+		openedSchedule1Quarter = true;
+		if (readOnly) void annualReceiptReview?.openReview(Number(quarter));
+		else void withholdingEditor?.revealRelatedField(`frm1604e:txtSched1TaxWithheld${quarter}`);
+	});
 	onMount(() => {
 		loadRequestedReturn();
 		const stopCloseGuard = isTauri() ? guardWindowClose() : undefined;
@@ -103,7 +247,9 @@
 	async function loadReturn() {
 		const version = ++loadVersion;
 		ready = false;
+		openedSchedule1Quarter = false;
 		saveError = '';
+		confirmedReview = undefined;
 		await workspace.ensureReturnEditorData();
 		if (version !== loadVersion) return;
 		if (workspace.profileLoadState === 'loaded') openRequestedReturn();
@@ -234,7 +380,155 @@
 						{#if readOnly}<p class="eq-muted">{readOnlyMessage}</p>{/if}
 					</div>
 				</header>
+				{#if !readOnly && related && (related.amendment.status !== 'none' || related.proposals.length || related.review.length || workspace.relatedCandidates.length)}
+					<section class="related-section" aria-label="Related returns">
+						<details>
+							<summary class="related-summary">
+								<span class="related-summary-icon" aria-hidden="true"><Icon icon={glyphs.chevronRight} /></span>
+								<span class="related-summary-copy">
+									<strong>Related returns</strong>
+									<span>{relatedSummary}</span>
+								</span>
+							</summary>
+							<div class="related-returns">
+								{#if related.amendment.status === 'confirmed'}
+									<div class="related-message">
+										<h2>Amended return</h2>
+										<p role="status">
+											A prior submission matches this filing.
+											{amendmentSelected ? 'Amended return is selected.' : 'Mark this draft as amended before preparing it.'}
+										</p>
+										{#if !amendmentSelected}
+											<Button size="sm" variant="secondary" disabled={busy}
+												onclick={() => workspace.applyRelatedReturns(true, { fields: [] })}>
+												Mark as amended
+											</Button>
+										{/if}
+									</div>
+								{:else if related.amendment.status === 'ambiguous'}
+									<div class="related-message">
+										<h2>Which filing does this return amend?</h2>
+										<p>Select the earlier filing or continue as a separate transaction.</p>
+										<div class="related-actions">
+											{#each workspace.relatedCandidates.filter(source => related.amendment.candidates.includes(source.id)) as source (source.id)}
+												<Button size="sm" variant="secondary" disabled={busy} onclick={() => void workspace.selectRelatedFiling(source.id)}>
+													{filingLabel(source.formCode, source.returnPeriod)} · {filingDateTime.format(source.submittedAt)}
+												</Button>
+											{/each}
+											<Button size="sm" variant="secondary" disabled={busy} onclick={() => void workspace.selectRelatedFiling()}>
+												Separate transaction
+											</Button>
+										</div>
+									</div>
+								{:else if related.amendment.status === 'unavailable'}
+									<div class="related-message">
+										<h2>Filing history unavailable</h2>
+										<p role="status">Check whether this is an amended return before preparing it.</p>
+										<div class="related-actions">
+											<Button size="sm" variant="secondary" disabled={busy} onclick={() => void workspace.refreshRelatedReturns(true)}>
+												Retry filing history
+											</Button>
+											{#if confirmedReview === related}
+												<span>Filing choice confirmed</span>
+											{:else}
+												<Button size="sm" variant="secondary" disabled={busy} onclick={() => {
+													workspace.confirmUnavailableFilingHistory();
+													confirmedReview = related;
+												}}>Confirm current filing choice</Button>
+											{/if}
+										</div>
+									</div>
+								{/if}
+								{#if relatedAmounts.length}
+									<div class="related-message">
+										{#if pendingPayments.length}
+											<h2>{pendingPayments.length} {pendingPayments.length === 1 ? 'payment' : 'payments'} to confirm</h2>
+										{:else}
+											<h2>{hasDraftAmounts ? 'Brought forward from filed returns' : 'Available from filed returns'}</h2>
+											{#if suggestedFields.length}<p>Review the filed amounts before applying them to this draft.</p>{/if}
+										{/if}
+										<ul class="related-amounts" aria-label="Amounts from related returns">
+											{#each orderedAmounts as amount (amount.field)}
+												{@const label = relatedAmountLabel(amount.field)}
+												{@const pending = amount.status === 'needs-payment'}
+												{@const shownAmount = amount.status === 'edited' || amount.status === 'confirmed-payment'
+													? amount.currentAmount : amount.amount}
+												<li class:pending-payment={pending}>
+													<div class="related-amount-source">
+														<span class="related-field-label">{label}</span>
+														<span>
+															From {filingLabel(amount.formCode, amount.returnPeriod)}
+															{#if amount.status === 'edited' || amount.status === 'confirmed-payment'}
+																· {amount.amountBasis === 'recorded-payment' ? 'Recorded payment' : 'Filed amount'} {filingAmount.format(amount.amount)}
+															{/if}
+														</span>
+													</div>
+													<div class="related-amount-value">
+														<strong>{shownAmount === undefined ? 'Cleared' : filingAmount.format(shownAmount)}{pending ? ' filed' : ''}</strong>
+														{#if amount.status === 'edited'}
+															<span>Edited in this draft</span>
+														{:else if amount.status === 'confirmed-payment'}
+															<span>Payment confirmed in this draft</span>
+														{:else if pending}
+															<span>Payment not verified</span>
+														{:else if amount.status === 'suggested'}
+															<span>Suggested{amount.currentAmount ? ' · Draft has ' + filingAmount.format(amount.currentAmount) : ''}</span>
+														{:else}
+															<span>{amount.amountBasis === 'recorded-payment' ? 'Applied from recorded payment' : 'In this draft'}</span>
+														{/if}
+													</div>
+													{#if pending}
+														<div class="related-payment-action">
+														<p>{formCode === '1601EQ' ? `Enter the tax actually paid to fill ${label.split(' · ')[0]}.` : 'Check the actual tax paid for this quarter.'}</p>
+															<Button size="sm" disabled={busy}
+																aria-label={`Confirm payment for ${label}`} onclick={() => reviewRelatedPayment(amount)}>
+																Confirm payment
+															</Button>
+														</div>
+													{:else}
+														<Button size="sm" variant="ghost" disabled={busy} aria-label={'Go to ' + label}
+															onclick={() => void goToRelatedAmount(amount.field)}>
+															Go to field
+														</Button>
+													{/if}
+												</li>
+											{/each}
+										</ul>
+										{#if suggestedFields.length}
+											<Button size="sm" variant="secondary" disabled={busy}
+												onclick={() => workspace.applyRelatedReturns(true, { fields: suggestedFields, amendment: false })}>
+												Apply suggested amounts
+											</Button>
+										{/if}
+									</div>
+								{/if}
+								{#if related.review.length}
+									<ul class="related-review" aria-label="Prior-return amounts that need review">
+										{#each related.review as issue (JSON.stringify([issue.reason, issue.sourceIds]))}
+											<li>
+												<p>{issue.reason}</p>
+												{#if issue.candidateIds?.length}
+													<div class="related-actions">
+														{#each workspace.relatedCandidates.filter(source => issue.candidateIds?.includes(source.id)) as source (source.id)}
+															<Button size="sm" variant="secondary" disabled={busy} onclick={() => void workspace.selectRelatedFiling(source.id)}>
+																Use {filingLabel(source.formCode, source.returnPeriod)} · {filingDateTime.format(source.submittedAt)}
+															</Button>
+														{/each}
+													</div>
+												{/if}
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</div>
+						</details>
+					</section>
+				{/if}
 				{#if workspace.selectedForm}
+					{#snippet receiptReview()}
+						<WithholdingReceiptReview bind:this={annualReceiptReview} year={workspace.formValues['frm1604e:txtYear'] ?? ''}
+							load={(quarter) => workspace.loadQuarterReceipts(quarter)} />
+					{/snippet}
 					{#snippet taxpayerInformation()}
 							<ReturnTaxpayerInformation formCode={params.formCode} values={workspace.formValues} profile={workspace.profile} {taxpayerHref} />
 					{/snippet}
@@ -246,6 +540,11 @@
 										?? editor.form.sections.find(section => section.repeat?.countKey === id)?.title.replace(/^\d+\s+·\s+/, '')
 									: undefined}
 								onreveal={corporateEditor?.revealField ?? withholdingEditor?.revealField ?? businessTaxEditor?.revealField} />
+						</div>
+					{/if}
+					{#if formCode === '1604Ev2018' && readOnly && (page.url.searchParams.get('page') ?? '1') === '1'}
+						<div class="related-returns">
+							{@render receiptReview()}
 						</div>
 					{/if}
 					<fieldset disabled={busy || readOnly} class="eq-form-controls">
@@ -276,7 +575,10 @@
 							<editor.Component code={editor.code} values={workspace.formValues} errors={workspace.validationErrors} onvaluechange={(patch) => workspace.updateFormValues(patch)} {taxpayerInformation} />
 						{:else if editor?.kind === 'withholding'}
 							{#key `${params.formCode}:${recordId ?? ''}`}
-									<editor.Component bind:this={withholdingEditor} definition={editor.definition} values={workspace.formValues} errors={workspace.validationErrors} profile={workspace.profile} {taxpayerHref} onvaluechange={(patch) => workspace.updateFormValues(patch)} />
+								<editor.Component bind:this={withholdingEditor} definition={editor.definition} values={workspace.formValues}
+									errors={workspace.validationErrors} profile={workspace.profile} {taxpayerHref}
+									receiptReview={formCode === '1604Ev2018' && !readOnly ? receiptReview : undefined}
+									onvaluechange={(patch) => workspace.updateFormValues(patch)} />
 							{/key}
 						{/if}
 					</fieldset>
@@ -349,6 +651,26 @@
 		{/await}
 	{/if}
 </Page>
+<Dialog open={!!paymentReview} onOpenChange={(open) => { if (!open) paymentReview = undefined; }} hideCloseButton
+	title="Confirm payment amount"
+	description={formCode === '1604Ev2018'
+		? 'Check the payment records for this quarter. Enter the total tax paid, excluding penalties, to confirm it matches the filed taxes withheld.'
+		: 'Check the payment records for this month. Enter the total tax paid, excluding penalties.'}>
+	{#if paymentReview}
+		<form id={paymentFormId} class="related-payment-form" onsubmit={confirmRelatedPayment}>
+			<p>
+				<strong>{relatedAmountLabel(paymentReview.proposal.field)}</strong>
+				<span>{filingLabel(paymentReview.proposal.formCode, paymentReview.proposal.returnPeriod)} reported {filingAmount.format(paymentReview.proposal.amount)}.</span>
+			</p>
+			<CurrencyInput id={paymentFormId + '-amount'} label="Tax amount actually paid" required disabled={busy}
+				bind:value={confirmedPaymentAmount} error={paymentError} onchange={() => paymentError = ''} />
+		</form>
+	{/if}
+	{#snippet footer()}
+		<Button variant="secondary" onclick={() => paymentReview = undefined}>Cancel</Button>
+		<Button type="submit" form={paymentFormId} disabled={busy}>Use confirmed amount</Button>
+	{/snippet}
+</Dialog>
 <Dialog open={!!pendingExit} onOpenChange={(open) => { if (!open) pendingExit = null; }} hideCloseButton
 	title="Discard unsaved changes?"
 	description="Your changes to this return will be lost if you leave without saving.">
@@ -365,6 +687,108 @@
 
 <style>
 	.paper-status { min-height: 0; }
+	.related-returns {
+		min-width: 0;
+		padding: .75rem 1rem;
+		display: grid;
+		gap: .75rem;
+		border-bottom: 1px solid var(--border-soft);
+	}
+	.related-section { min-width: 0; border-bottom: 1px solid var(--border-soft); }
+	.related-section .related-returns { border-block-start: 1px solid var(--border-soft); border-block-end: 0; }
+	.related-summary {
+		display: flex;
+		align-items: start;
+		gap: .375rem;
+		padding: .5rem 1rem;
+		min-width: 0;
+		cursor: pointer;
+		list-style: none;
+		font-size: .8rem;
+		line-height: 1.4;
+	}
+	.related-summary::-webkit-details-marker { display: none; }
+	.related-summary:hover { background: var(--bg-hover); }
+	.related-summary:focus-visible { outline-offset: -3px; }
+	.related-summary-icon { display: inline-flex; flex: none; width: 1rem; height: 1rem; }
+	.related-section details[open] .related-summary-icon { rotate: 90deg; }
+	.related-summary-copy { display: flex; flex-wrap: wrap; gap: .125rem .625rem; min-width: 0; }
+	.related-summary-copy > span { color: var(--fg-muted); overflow-wrap: anywhere; }
+	.related-message {
+		display: grid;
+		justify-items: start;
+		gap: .375rem;
+		min-width: 0;
+	}
+	.related-message h2 {
+		margin: 0;
+		font: 600 .875rem/1.35 var(--font-sans);
+	}
+	.related-message p, .related-review p {
+		margin: 0;
+	}
+	.related-message p, .related-review, .related-amount-source span:last-child, .related-amount-value span {
+		color: var(--fg-muted);
+		font-size: .8rem;
+		line-height: 1.4;
+	}
+	.related-amounts, .related-review {
+		display: grid;
+		gap: .375rem;
+		margin: 0;
+		list-style: none;
+	}
+	.related-amounts, .related-review { padding: 0; }
+	.related-amounts { width: 100%; }
+	.related-amounts li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: .25rem .75rem;
+		min-width: 0;
+		padding-block: .5rem;
+		border-top: 1px solid var(--border-soft);
+	}
+	.related-amount-source, .related-amount-value {
+		display: grid;
+		gap: .125rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.related-field-label, .related-amount-value strong {
+		font-size: .875rem;
+		font-weight: 600;
+	}
+	.related-amount-source .related-field-label { color: var(--fg); font-size: .875rem; }
+	.related-amount-value {
+		max-width: 13rem;
+		text-align: end;
+	}
+	.related-amount-value strong { font-variant-numeric: tabular-nums; }
+	.pending-payment .related-amount-value span { font-weight: 600; }
+	.related-payment-action {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .375rem .75rem;
+	}
+	.related-amounts li > :global(button) { grid-column: 1 / -1; justify-self: start; }
+	.related-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .5rem; }
+	.related-actions :global(button) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+	.related-review .related-actions { margin-top: .375rem; }
+	.related-payment-form, .related-payment-form p { display: grid; gap: .375rem; }
+	.related-payment-form { gap: .875rem; }
+	.related-payment-form p { margin: 0; }
+	.related-payment-form p span { color: var(--fg-muted); font-size: .875rem; }
+	@container return-workspace (min-width: 24rem) {
+		.related-returns, .related-summary { padding-inline: 1.25rem; }
+	}
+	@container return-workspace (min-width: 36rem) {
+		.related-amounts li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+		.related-amounts li > :global(button) { grid-column: auto; }
+		.related-amounts .pending-payment { grid-template-columns: minmax(0, 1fr) auto; }
+	}
 	.paper-workspace .eq-action-bar {
 		flex-direction: column;
 		align-items: stretch;

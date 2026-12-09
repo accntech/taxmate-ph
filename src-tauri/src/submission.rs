@@ -133,6 +133,7 @@ pub struct SubmissionRequest {
     #[serde(default)]
     pub rdo_filename: Option<String>,
     pub history: Option<crate::return_history::SubmissionHistoryDetails>,
+    pub filing_snapshot: Option<crate::return_history::FilingSnapshot>,
     pub return_filename: String,
     pub form_code: String,
     pub tin: String,
@@ -216,6 +217,8 @@ pub struct SubmissionReceipt {
     pub status: SubmissionStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub submitted_at: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub history_id: Option<String>,
     pub final_flag: String,
     pub save_path: String,
     pub send_path: String,
@@ -387,6 +390,7 @@ fn run_submission_with(
         return Ok(SubmissionReceipt {
             status: SubmissionStatus::Drafted,
             submitted_at: None,
+            history_id: None,
             final_flag: "2".into(),
             save_path: path_to_string(&save_path),
             send_path: path_to_string(&send_path),
@@ -423,6 +427,12 @@ fn run_submission_with(
         logger.log(format!("native_sftp_plan_error {}", error.message));
         SubmissionError::with_log_path(error.message, &logger)
     })?;
+    let attempt_id = crate::return_history::unique_id();
+    let had_snapshot = request.filing_snapshot.is_some();
+    let snapshot = request.filing_snapshot.filter(|snapshot| {
+        crate::return_history::stage_filing_snapshot(root, &attempt_id, snapshot).is_ok()
+    });
+    let capture_failed = had_snapshot && snapshot.is_none();
     let upload = run_native_sftp(&plan, &logger, upload);
     let submitted_at = upload.as_ref().ok().copied();
     let submitted = submitted_at.is_some();
@@ -432,8 +442,10 @@ fn run_submission_with(
     let final_xml = update_final_flag(&prepared_xml, final_flag);
 
     // The remote upload has already succeeded: local history errors must not invite a resend.
-    let mut history_warning = if let Some(upload_time) = submitted_at {
-        crate::return_history::record_submission_at(
+    let mut history_id = None;
+    let mut history_warning = None;
+    if let Some(upload_time) = submitted_at {
+        let published = crate::return_history::record_submission_at(
             root,
             &save_path,
             &final_xml,
@@ -441,12 +453,23 @@ fn run_submission_with(
             &request.tin,
             upload_time,
             request.history,
-        )
-        .err()
-        .map(|error| format!(" Upload completed, but history could not be saved: {error}"))
-    } else {
-        None
-    };
+            &attempt_id,
+            snapshot,
+        );
+        if published.is_ok() {
+            history_id = Some(attempt_id.clone());
+        } else {
+            history_warning = Some(String::from(
+                " Upload completed, but history could not be saved.",
+            ));
+        }
+        if capture_failed {
+            history_warning
+                .get_or_insert_with(String::new)
+                .push_str(" Carry-forward fields could not be captured.");
+        }
+    }
+    crate::return_history::clear_staged_snapshot(root, &attempt_id);
     if let Err(error) = fs::write(&save_path, &final_xml) {
         if !submitted {
             return Err(error.into());
@@ -473,6 +496,7 @@ fn run_submission_with(
             SubmissionStatus::Failed
         },
         submitted_at,
+        history_id,
         final_flag: final_flag.into(),
         save_path: path_to_string(&save_path),
         send_path: path_to_string(&send_path),
@@ -1482,19 +1506,20 @@ mod compatibility_tests {
         assert!(rows[0].amended);
     }
 
-    #[test]
-    fn receipt_and_history_record_the_successful_upload_time() {
+    fn assert_upload_history(root: &Path) -> (serde_json::Value, serde_json::Value) {
         use std::time::{SystemTime, UNIX_EPOCH};
 
         // Synthetic encrypted dispatcher fields for the in-process transport stub.
         const FIELD: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEmCXtW80jwF3G1BcsvLsw==";
-        let root = tempfile::tempdir().unwrap();
         let request = serde_json::from_value(serde_json::json!({
             "xml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
             "rdoXml": "<div>txtFinalFlag=0txtFinalFlag=</div>",
             "returnFilename": "1234567890000-1601EQ-2026Q1.xml",
             "formCode": "1601EQ", "tin": "123456789", "email": "payer@example.com",
             "mode": "legacy_sftp", "fetchDispatcher": false,
+            "history": { "returnPeriod": "2026Q1", "taxpayerName": "Example", "amountDue": "100", "amended": false },
+            "filingSnapshot": { "version": 1, "periodStart": "2026-01-01", "periodEnd": "2026-03-31",
+                "identity": {}, "fields": {"frm1601EQ:txtTotalTaxesWithheld": "100"} },
             "dispatcher": { "mode": "2", "server": FIELD, "port": "22", "sslPort": "",
                 "username": FIELD, "password": FIELD }
         }))
@@ -1505,7 +1530,7 @@ mod compatibility_tests {
         };
         let mut completed = None;
         let receipt = run_submission_with(
-            root.path(),
+            root,
             request,
             || Ok(passwords),
             |_| {
@@ -1524,9 +1549,39 @@ mod compatibility_tests {
             .as_u64()
             .expect("upload timestamp on the receipt");
         assert!(submitted_at >= completed_ms);
-        let rows = crate::return_history::load_history(root.path()).unwrap();
+        let rows = crate::return_history::load_history(root).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].submitted_at, submitted_at);
+        assert_eq!(receipt["historyId"], rows[0].id);
+        let path = root
+            .join("submitted-returns")
+            .join(format!("{}.json", rows[0].id));
+        let persisted: serde_json::Value =
+            serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        (receipt, persisted)
+    }
+
+    #[test]
+    fn receipt_and_history_record_the_successful_upload_time() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, persisted) = assert_upload_history(root.path());
+        assert_eq!(
+            persisted["snapshot"]["fields"]["frm1601EQ:txtTotalTaxesWithheld"],
+            "100"
+        );
+    }
+
+    #[test]
+    fn stage_failure_keeps_successful_upload_and_metadata_only_history() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("pending-filing-capture"), "no directory").unwrap();
+        let (receipt, persisted) = assert_upload_history(root.path());
+        assert_eq!(receipt["status"], "submitted");
+        assert!(receipt["message"]
+            .as_str()
+            .unwrap()
+            .contains("Carry-forward fields"));
+        assert!(persisted.get("snapshot").is_none());
     }
 
     #[test]

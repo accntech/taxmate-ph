@@ -1,6 +1,7 @@
 //! Durable working-copy snapshots. A missing snapshot is distinct from an empty one,
 //! allowing the frontend to import its old localStorage data without overwriting it.
 use crate::return_history::{load_recorded_history, SubmittedReturn};
+use chrono::NaiveDate;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -69,6 +70,52 @@ fn validate(data: &Value) -> Result<(), String> {
         );
     }
     let _ = parsed.archived_taxpayer_ids;
+    for event in data["externalFilings"].as_array().into_iter().flatten() {
+        if let Some(payment) = event.get("payment") {
+            validate_payment(event, payment)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_payment(event: &Value, payment: &Value) -> Result<(), String> {
+    if !matches!(event["formCode"].as_str(), Some("0619E" | "1601EQ")) {
+        return Err("Payment details are only supported for 0619-E and 1601-EQ.".into());
+    }
+    let valid_amount = |key| {
+        payment[key].as_str().is_some_and(|amount| {
+            amount.split_once('.').is_some_and(|(whole, cents)| {
+                (1..=13).contains(&whole.len())
+                    && cents.len() == 2
+                    && whole
+                        .bytes()
+                        .chain(cents.bytes())
+                        .all(|byte| byte.is_ascii_digit())
+                    && (whole.len() == 1 || !whole.starts_with('0'))
+            })
+        })
+    };
+    let valid_date = payment["paidOn"].as_str().is_some_and(|date| {
+        date.len() == 10
+            && date >= "0001-01-01"
+            && NaiveDate::parse_from_str(date, "%Y-%m-%d")
+                .is_ok_and(|parsed| parsed.format("%Y-%m-%d").to_string() == date)
+    });
+    let valid_text = |key| {
+        payment.get(key).is_none_or(|value| {
+            value.as_str().is_some_and(|text| {
+                text.chars().count() <= 120 && !text.chars().any(char::is_control)
+            })
+        })
+    };
+    if !valid_amount("taxPaid")
+        || !valid_amount("penaltiesPaid")
+        || !valid_date
+        || !valid_text("bank")
+        || !valid_text("reference")
+    {
+        return Err("Invalid recorded payment details.".into());
+    }
     Ok(())
 }
 fn connect(root: &Path) -> Result<Connection, String> {
@@ -267,10 +314,63 @@ fn load_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
     })
     .transpose()
 }
-pub fn save_to_root(root: &Path, data: Value) -> Result<(), String> {
+fn merge_external_filings(current: &Value, incoming: &mut Value) -> Result<(), String> {
+    let mut merged = current["externalFilings"].as_array().cloned().unwrap_or_default();
+    let mut newly_recorded = HashSet::new();
+    if let Some(events) = incoming.get("externalFilings") {
+        for event in events.as_array().ok_or("Invalid external filing history.")? {
+            let id = event["id"].as_str().filter(|id| !id.is_empty()).ok_or("Invalid external filing ID.")?;
+            if let Some(existing) = merged.iter().find(|existing| existing["id"] == id) {
+                if existing != event {
+                    return Err("Conflicting external filing record. Reload saved forms.".into());
+                }
+                continue;
+            }
+            if let Some(previous) = event["previousUpdatedAt"].as_u64() {
+                let current_row = current["returns"].as_array().and_then(|rows| {
+                    rows.iter().find(|row| row["id"] == event["workingCopyId"])
+                });
+                let prior_filing = merged.iter().rfind(|filing| filing["workingCopyId"] == event["workingCopyId"]);
+                if current_row.and_then(|row| row["updatedAt"].as_u64()) != Some(previous)
+                    || prior_filing.and_then(|filing| filing["id"].as_str()) != event["supersedesId"].as_str()
+                {
+                    return Err("The working copy changed. Reload before recording the filing.".into());
+                }
+            }
+            if let Some(working_copy_id) = event["workingCopyId"].as_str() {
+                newly_recorded.insert(working_copy_id.to_owned());
+            }
+            merged.push(event.clone());
+        }
+    }
+    for record in current["returns"].as_array().into_iter().flatten() {
+        let Some(id) = record["id"].as_str() else { continue };
+        if record["submissionChannel"].is_null() || record["submittedAt"].is_null()
+            || newly_recorded.contains(id) {
+            continue;
+        }
+        let next = incoming["returns"].as_array().and_then(|rows| {
+            rows.iter().find(|row| row["id"] == id)
+        });
+        if !next.is_some_and(|row| row["submittedAt"] == record["submittedAt"]
+            && row["submissionChannel"] == record["submissionChannel"])
+        {
+            return Err("A filing was recorded in another window. Reload saved forms before saving changes.".into());
+        }
+    }
+    if !merged.is_empty() {
+        incoming["externalFilings"] = Value::Array(merged);
+    }
+    Ok(())
+}
+
+pub fn save_to_root(root: &Path, mut data: Value) -> Result<(), String> {
     validate(&data)?;
     let mut connection = connect(root)?;
-    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
+    if let Some(current) = load_snapshot(&transaction)? {
+        merge_external_filings(&current, &mut data)?;
+    }
     transaction.execute("INSERT INTO working_return_snapshot(id, data) VALUES(1, ?1) ON CONFLICT(id) DO UPDATE SET data = excluded.data", [data.to_string()]).map_err(|e| e.to_string())?;
     transaction.commit().map_err(|e| e.to_string())
 }

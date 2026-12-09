@@ -1,5 +1,5 @@
-use taxmate_ph_lib::return_history::{load_history, record_submission};
 use std::fs;
+use taxmate_ph_lib::return_history::{load_history, record_submission};
 
 fn xml(flag: &str) -> String {
     [
@@ -74,6 +74,7 @@ fn dry_run_preserves_prior_submission_without_adding_history() {
             rdo_xml: None,
             rdo_filename: None,
             history: None,
+            filing_snapshot: None,
             return_filename: filename.into(),
             form_code: "1601EQ".into(),
             tin: "123456789".into(),
@@ -121,4 +122,104 @@ fn new_submissions_keep_branch_code_even_when_dispatcher_uses_nine_digit_tin() {
     let path = root.path().join("savefile/1234567890123-1601EQ-2026Q1.xml");
     record_submission(root.path(), &path, &xml("1"), "1601EQ", "123456789").unwrap();
     assert_eq!(load_history(root.path()).unwrap()[0].tin, "1234567890123");
+}
+
+#[test]
+fn scoped_lookup_emits_only_matching_filing_metadata_and_requested_values() {
+    use taxmate_ph_lib::return_history::{scoped_history, FilingHistoryQuery};
+
+    let root = tempfile::tempdir().unwrap();
+    let history = root.path().join("submitted-returns");
+    fs::create_dir(&history).unwrap();
+    let make = |id: &str, tin: &str, code: &str, end: &str, include_fields: bool| {
+        let mut row = serde_json::json!({
+            "id": id, "submittedAt": 100, "formCode": code, "returnPeriod": "2026Q1",
+            "taxpayerName": "Private name", "amountDue": "100", "amended": true,
+            "savePath": "/private/return.xml", "tin": tin
+        });
+        if include_fields {
+            row["snapshot"] = serde_json::json!({
+                "version": 1, "periodStart": "2025-01-01", "periodEnd": end,
+                "identity": {"regime": "8"},
+                "fields": {"allowed": "100", "unrequested": "321"}
+            });
+        }
+        fs::write(history.join(format!("{id}.json")), row.to_string()).unwrap();
+    };
+    make("original", "1234567890000", "1601EQ", "2026-03-31", true);
+    make("amendment", "12345678900000", "1601EQ", "", false);
+    make("other-tin", "9876543210000", "1601EQ", "2026-03-31", true);
+    make(
+        "other-branch",
+        "1234567890001",
+        "1601EQ",
+        "2026-03-31",
+        true,
+    );
+    make("other-form", "1234567890000", "1601FQ", "2026-03-31", true);
+    make(
+        "outside-window",
+        "1234567890000",
+        "1601EQ",
+        "2025-03-31",
+        true,
+    );
+    let query = FilingHistoryQuery {
+        tin: "123456789".into(),
+        branch: "00000".into(),
+        form_codes: vec!["1601EQ".into()],
+        from: "2026-01-01".into(),
+        to: "2026-06-30".into(),
+        field_ids: vec!["allowed".into()],
+    };
+    let events = scoped_history(root.path(), &query).unwrap();
+    assert_eq!(events.len(), 2);
+    let pack = serde_json::to_string(&events).unwrap();
+    assert!(!pack.contains("Private name"));
+    assert!(!pack.contains("savePath"));
+    assert!(!pack.contains("amountDue"));
+    assert!(!pack.contains("unrequested"));
+    let original = events.iter().find(|row| row.id == "original").unwrap();
+    assert_eq!(original.branch, "00000");
+    assert_eq!(original.snapshot.as_ref().unwrap().fields["allowed"], "100");
+    assert!(events
+        .iter()
+        .find(|row| row.id == "amendment")
+        .unwrap()
+        .snapshot
+        .is_none());
+}
+
+#[test]
+fn history_republishes_confirmed_attempts_once_and_ignores_unconfirmed_staging() {
+    let root = tempfile::tempdir().unwrap();
+    let pending = root.path().join("pending-filing-capture");
+    let confirmed = root.path().join("confirmed-filing-capture");
+    fs::create_dir(&pending).unwrap();
+    fs::create_dir(&confirmed).unwrap();
+    fs::write(pending.join("unconfirmed.json"), "{}").unwrap();
+    let history = serde_json::json!({
+        "id": "confirmed", "submittedAt": 1, "formCode": "1601EQ", "returnPeriod": "2026Q1",
+        "taxpayerName": "Example", "amountDue": "110", "amended": false,
+        "savePath": "/example/return.xml", "tin": "1234567890000",
+        "snapshot": {
+            "version": 1, "identity": {}, "fields": {"eligible": "100"}
+        }
+    });
+    let recovery = confirmed.join("confirmed.json");
+    fs::write(&recovery, history.to_string()).unwrap();
+    let first = load_history(root.path()).unwrap();
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].id, "confirmed");
+    assert!(!recovery.exists());
+    let mut conflict = history.clone();
+    conflict["snapshot"]["fields"]["eligible"] = "120".into();
+    fs::write(&recovery, conflict.to_string()).unwrap();
+    assert_eq!(load_history(root.path()).unwrap().len(), 1);
+    assert!(recovery.exists());
+    let persisted: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(root.path().join("submitted-returns/confirmed.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(persisted["snapshot"]["fields"]["eligible"], "100");
 }

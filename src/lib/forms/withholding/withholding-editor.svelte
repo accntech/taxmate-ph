@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import type { TaxpayerProfile } from '$lib/profiles/profile';
 	import PaperFormHeader from '../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../shared/editor/return-pagination.svelte';
@@ -17,13 +17,14 @@
 	import './withholding-layout.css';
 	import '../shared/editor/form-editor-layout.css';
 
-	let { definition, values, errors = {}, onvaluechange, profile, taxpayerHref }: {
+	let { definition, values, errors = {}, onvaluechange, profile, taxpayerHref, receiptReview }: {
 		definition: WithholdingDefinition;
 		values: Record<string, string>;
 		errors?: Record<string, string>;
 		onvaluechange: (patch: Record<string, string>) => void;
 		profile: TaxpayerProfile;
 		taxpayerHref: string;
+		receiptReview?: Snippet;
 	} = $props();
 	const calculated = $derived(calculateWithholding(definition.code, values));
 	const schedulesEnabled = $derived(withholdingSchedulesEnabled(definition, values));
@@ -39,6 +40,7 @@
 	const selectedPage = $derived(getReturnPage());
 	const current = $derived(pages.find(item => item.id === selectedPage)?.id ?? '1');
 	let heading = $state<HTMLHeadingElement>();
+	let scheduleEditors = $state<Record<string, ReturnType<typeof ScheduleItems> | undefined>>({});
 	const headingId = $props.id();
 	const annual = $derived(definition.period === 'year');
 	const propertyReturn = $derived(definition.code === '1606');
@@ -128,6 +130,11 @@
 		if (propertyDetails.some(group => group.fields.some(field => field.id === id))) {
 			await propertyRecord?.revealField(id);
 		}
+	}
+
+	export async function revealRelatedField(id: string) {
+		await revealField(id);
+		scheduleEditors['remittances-1']?.revealField(id);
 	}
 
 	function shortName(field: WithholdingField) {
@@ -249,7 +256,8 @@
 {/snippet}
 
 {#snippet scheduleEditor(schedule: WithholdingSchedule)}
-	<ScheduleItems {definition} {schedule} {values} {errors} onchange={applyChange} printedRange={layout.scheduleItems?.[schedule.id]}>
+	<ScheduleItems bind:this={scheduleEditors[schedule.id]} {definition} {schedule} {values} {errors} onchange={applyChange}
+		printedRange={layout.scheduleItems?.[schedule.id]} supportingActions={schedule.id === 'remittances-1' ? receiptReview : undefined}>
 		{#snippet totals()}
 			{#if !annual && schedule.totals?.length}
 				<div class="eq-field-grid wh-schedule-totals">

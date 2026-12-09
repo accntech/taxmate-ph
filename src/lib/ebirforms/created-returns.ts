@@ -1,3 +1,7 @@
+import type { FilingHistoryEvent } from '$lib/tauri/return-history';
+import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+
 /** App-managed working copies. Successful TaxMate uploads remain in return history. */
 export const externalSubmissionChannels = {
  efps: 'eFPS',
@@ -18,8 +22,30 @@ export type CreatedReturn = {
  values: Record<string, string>;
  finalFlag: string;
  archived?: boolean;
+ carryForward?: Record<string, { context: string; amount: string; sourceIds: string[]; ruleRevision: string; manual?: boolean; paymentConfirmed?: boolean }>;
+ filingReview?: { context: string; selectedEventIds?: string[]; distinctEventIds?: string[]; historyUnavailableConfirmed?: boolean };
 };
-export type CreatedReturnsData = { version: 1; returns: CreatedReturn[]; archivedTaxpayerIds: string[] };
+export type ExternalPaymentEvidence = {
+ taxPaid: string;
+ penaltiesPaid: string;
+ paidOn: string;
+ bank?: string;
+ reference?: string;
+};
+export type ExternalFilingEvent = Omit<FilingHistoryEvent, 'source'> & {
+ source: 'external';
+ channel: ExternalSubmissionChannel;
+ workingCopyId: string;
+ previousUpdatedAt: number;
+ supersedesId?: string;
+ payment?: ExternalPaymentEvidence;
+};
+export type CreatedReturnsData = {
+ version: 1;
+ returns: CreatedReturn[];
+ archivedTaxpayerIds: string[];
+ externalFilings?: ExternalFilingEvent[];
+};
 export type DraftDeletion = { data: CreatedReturnsData; deletedIds: string[] };
 
 export function hasReturnUpload(record: CreatedReturn): boolean {
@@ -48,6 +74,35 @@ export function parseExternalSubmissionTime(value: string): number | undefined {
  const timestamp = Date.parse(`${dateTime}+08:00`);
  if (!Number.isFinite(timestamp) || timestamp < 0 || formatExternalSubmissionTime(timestamp) !== dateTime) return;
  return timestamp;
+}
+
+export function supportsExternalPaymentEvidence(formCode: string): boolean {
+ return formCode === '0619E' || formCode === '1601EQ';
+}
+
+export function normalizeExternalPaymentEvidence(input: unknown, now = Date.now()): ExternalPaymentEvidence | undefined {
+ if (!isObject(input) || typeof input.paidOn !== 'string' || !parseIso(input.paidOn) ||
+  input.paidOn < '0001-01-01' || input.paidOn > formatExternalSubmissionTime(now).slice(0, 10)) return;
+ const taxPaid = paymentAmount(input.taxPaid);
+ const penaltiesPaid = paymentAmount(input.penaltiesPaid === '' ? '0' : input.penaltiesPaid);
+ if (taxPaid === undefined || penaltiesPaid === undefined) return;
+ const bank = paymentText(input.bank);
+ const reference = paymentText(input.reference);
+ if (bank === null || reference === null) return;
+ return { taxPaid, penaltiesPaid, paidOn: input.paidOn, ...(bank ? { bank } : {}), ...(reference ? { reference } : {}) };
+}
+
+function paymentAmount(value: unknown): string | undefined {
+ if (typeof value !== 'string') return;
+ const normalized = normalizeCurrencyInput(value);
+ if (!normalized || !/^\d{1,13}(?:\.\d{1,2})?$/.test(normalized)) return;
+ return Number(normalized).toFixed(2);
+}
+
+function paymentText(value: unknown): string | null | undefined {
+ if (value === undefined) return;
+ if (typeof value !== 'string' || [...value].length > 120 || /\p{Cc}/u.test(value)) return null;
+ return value.trim() || undefined;
 }
 
 export function isTaxpayerDraft(record: CreatedReturn, taxpayerId: string): boolean {
@@ -97,4 +152,37 @@ export function loadCreatedReturnsData(): CreatedReturnsData {
 }
 export function saveCreatedReturnsData(data: CreatedReturnsData): void {
  localStorage.setItem(storageKey, JSON.stringify(data));
+}
+
+export async function saveBrowserWorkingReturns(data: CreatedReturnsData): Promise<void> {
+ const locks = typeof window === 'undefined' ? undefined : navigator.locks;
+ const write = () => {
+  const current = loadCreatedReturnsData();
+  const merged = new Map((current.externalFilings ?? []).map(event => [event.id, event]));
+  const updated = new Set<string>();
+  for (const event of data.externalFilings ?? []) {
+   const existing = merged.get(event.id);
+   if (existing) {
+    if (JSON.stringify(existing) !== JSON.stringify(event)) throw new Error('Conflicting external filing record. Reload saved forms.');
+    continue;
+   }
+   const prior = [...merged.values()].findLast(filing => filing.workingCopyId === event.workingCopyId);
+   if (current.returns.find(record => record.id === event.workingCopyId)?.updatedAt !== event.previousUpdatedAt ||
+    prior?.id !== event.supersedesId) {
+    throw new Error('The working copy changed. Reload before recording the filing.');
+   }
+   merged.set(event.id, event);
+   updated.add(event.workingCopyId);
+  }
+  for (const record of current.returns) {
+   if (!locks || !record.submissionChannel || !record.submittedAt || updated.has(record.id)) continue;
+   const next = data.returns.find(item => item.id === record.id);
+   if (!next || next.submissionChannel !== record.submissionChannel || next.submittedAt !== record.submittedAt) {
+    throw new Error('A filing was recorded in another window. Reload saved forms before saving changes.');
+   }
+  }
+  saveCreatedReturnsData(merged.size ? { ...data, externalFilings: [...merged.values()] } : data);
+ };
+ if (locks) await locks.request(storageKey, write);
+ else write();
 }

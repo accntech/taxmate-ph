@@ -1,21 +1,29 @@
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
 import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
+import { withRevisedVatPeriod } from '$lib/forms/business-tax/vat/vat-revised';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/form-1701/annual-2018-activities';
 import { isRevisedActivityRollupField } from '$lib/forms/individual-income/form-1701/annual-activity-calculations';
 import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
 import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/short-returns/annual-short';
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
+import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import {
 	canRecordExternalSubmission, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
-	loadCreatedReturnsData, parseExternalSubmissionTime, saveCreatedReturnsData,
-	type CreatedReturn, type CreatedReturnStatus, type ExternalSubmissionChannel
+	loadCreatedReturnsData, normalizeExternalPaymentEvidence, parseExternalSubmissionTime, saveBrowserWorkingReturns, supportsExternalPaymentEvidence,
+	type CreatedReturn, type CreatedReturnsData, type CreatedReturnStatus, type ExternalFilingEvent,
+	type ExternalPaymentEvidence, type ExternalSubmissionChannel
 } from './created-returns';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnEmailFieldId, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
+import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/return-history';
+import { reviewAnnualWithholdingReceipts } from '$lib/forms/carry-forward/annual-withholding-receipts';
+import { annualYear, cents } from '$lib/forms/carry-forward/withholding-payments';
+import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '$lib/forms/carry-forward/coverage';
+import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
 import { settings } from '$lib/settings.svelte';
 import { isTauri } from '@tauri-apps/api/core';
 import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
@@ -26,6 +34,7 @@ import {
 	mapRegisteredLines,
 	normalizeTinNumber,
 	normalizeTinParts,
+	formatFiveDigitBranchCode,
 	registeredAddressLines,
 	findMatchingTaxpayerProfile,
 	taxpayerEmailError,
@@ -83,7 +92,22 @@ type ProfileCorrection = {
 	status: CreatedReturnStatus;
 	validate: boolean;
 	isNew: boolean;
+	carryForward: NonNullable<CreatedReturn['carryForward']>;
 };
+
+type RelatedReturnContext = Parameters<typeof resolveRelatedReturns>[0];
+type RelatedReturnResult = ReturnType<typeof resolveRelatedReturns>;
+
+function filingSnapshot(code: string, period: string, values: Record<string, string>) {
+	const bounds = filingPeriodBounds(code, period, values);
+	if (!bounds) return;
+	const projected = getReturnExportValues(code, values);
+	return {
+		version: 1 as const, ...bounds,
+		identity: projectFilingIdentity(code, values),
+		fields: projectCarryForwardValues(code, projected)
+	};
+}
 
 class EbirformsWorkspace {
 	#pendingReturn = $state<CreatedReturn | null>(null);
@@ -93,6 +117,18 @@ class EbirformsWorkspace {
 	#workingCopiesLoaded = false;
 	#workingCopiesLoadFailed = false;
 	#workingCopiesLoad: Promise<boolean> | null = null;
+	#externalFilings: ExternalFilingEvent[] = [];
+	#relatedContextKey = '';
+	#relatedGeneration = 0;
+	#relatedTouched = new Set<string>();
+	#relatedCheckInFlight = false;
+	#autoAmendment: { field: string; previous: string } | undefined;
+	#relatedManualConfirmation = '';
+	carryForward = $state<NonNullable<CreatedReturn['carryForward']>>({});
+	relatedReturns = $state.raw<RelatedReturnResult>();
+	relatedCandidates = $state.raw<{ id: string; formCode: string; returnPeriod: string; submittedAt: number }[]>([]);
+	#relatedSelection: { selectedEventIds?: string[]; distinctEventIds?: string[] } | undefined;
+	#savedFilingReview: CreatedReturn['filingReview'];
 	createdReturns = $state<CreatedReturn[]>([]);
 	archivedTaxpayerIds = $state<string[]>([]);
 	activeReturnId = $state<string | null>(null);
@@ -149,6 +185,15 @@ class EbirformsWorkspace {
 
 	updateFormValues(patch: Record<string, string>): void {
 		if (this.isPersisting || this.activeReturnAccess !== 'editable') return;
+		for (const id of Object.keys(patch)) {
+			this.#relatedTouched.add(id);
+			if (this.carryForward[id]) this.carryForward[id].manual = true;
+		}
+		this.#updateWorkingValues(patch);
+		void this.refreshRelatedReturns();
+	}
+
+	#updateWorkingValues(patch: Record<string, string>): void {
 		if (!Object.entries(patch).some(([id, value]) => this.formValues[id] !== value)) return;
 		Object.assign(this.formValues, patch);
 		const income = this.selectedForm && getIndividualIncomeForm(this.selectedForm.code);
@@ -167,6 +212,226 @@ class EbirformsWorkspace {
 		}
 	}
 
+	#resetRelatedReturns() {
+		this.#relatedGeneration += 1;
+		this.#relatedContextKey = '';
+		this.#relatedTouched.clear();
+		this.#autoAmendment = undefined;
+		this.#relatedSelection = undefined;
+		this.#savedFilingReview = undefined;
+		this.carryForward = {};
+		this.relatedReturns = undefined;
+		this.relatedCandidates = [];
+	}
+
+	#filingContext(): RelatedReturnContext | undefined {
+		const code = this.selectedForm?.code;
+		if (!this.activeReturnId || !code) return;
+		return {
+			formCode: code,
+			returnPeriod: this.returnPeriod,
+			tin: normalizeTinNumber(this.returnTin),
+			branch: formatFiveDigitBranchCode(this.returnTin.branchCode),
+			values: code === '2550Qv2024' ? withRevisedVatPeriod(this.formValues) : { ...this.formValues },
+			identity: projectFilingIdentity(code, this.formValues)
+		};
+	}
+
+	#filingKey(context: RelatedReturnContext, rule: NonNullable<ReturnType<typeof getCarryForwardRule>>) {
+		return JSON.stringify([this.activeReturnId, context.formCode, context.returnPeriod, context.tin, context.branch,
+			projectFilingIdentity(context.formCode, context.values), rule.contextFields?.map(id => context.values[id])]);
+	}
+
+	async #readWorkingReturns() {
+		return isTauri() ? await createWorkingReturnsClient().load() : loadCreatedReturnsData();
+	}
+
+	#historicalExternalMarks(data: Pick<CreatedReturnsData, 'externalFilings' | 'returns'>, context: RelatedReturnContext, formCodes: string[]): FilingHistoryEvent[] {
+		const recorded = new Set(data.externalFilings?.map(event => event.workingCopyId));
+		return data.returns.flatMap(record => {
+			if (!record.submittedAt || !record.submissionChannel || record.status !== 'Submitted' ||
+				recorded.has(record.id) || record.id === this.activeReturnId || !formCodes.includes(record.formCode)) return [];
+			const profile = this.profiles.find(item => item.id === record.taxpayerId);
+			if (!profile) return [];
+			const parts = getReturnTin(record.formCode, record.values, profile);
+			const tin = normalizeTinNumber(parts);
+			const branch = formatFiveDigitBranchCode(parts.branchCode);
+			if (tin !== context.tin || branch !== context.branch) return [];
+			// Older marks identify a candidate only. Their working-copy values are mutable.
+			return [{
+				id: `external-mark:${record.id}`, source: 'legacy', tin, branch,
+				submittedAt: record.submittedAt, formCode: record.formCode, returnPeriod: record.returnPeriod,
+				amended: getReturnAmended(record.formCode, record.values)
+			}];
+		});
+	}
+
+	async #loadRelatedFilingHistory(context: RelatedReturnContext, bounds: NonNullable<ReturnType<typeof filingPeriodBounds>>, formCodes: string[], fresh: boolean) {
+		const activeId = this.activeReturnId;
+		const query = {
+			tin: context.tin, branch: context.branch, formCodes, from: bounds.periodStart, to: bounds.periodEnd,
+			fieldIds: [...new Set(formCodes.flatMap(code => getCarryForwardRule(code)?.projectionFields ?? []))]
+		};
+		const [native, data] = await Promise.all([
+			isTauri() ? createFilingHistoryClient().load(query) : [],
+			fresh ? this.#readWorkingReturns() : { returns: this.createdReturns, externalFilings: this.#externalFilings }
+		]);
+		return [...native, ...(data?.externalFilings ?? []).filter(event =>
+			event.tin === context.tin && event.branch === context.branch && formCodes.includes(event.formCode) &&
+			event.workingCopyId !== activeId),
+			...(data ? this.#historicalExternalMarks(data, context, formCodes) : [])];
+	}
+
+	async loadQuarterReceipts(quarter: number) {
+		const context = this.#filingContext();
+		const activeId = this.activeReturnId;
+		if (context?.formCode !== '1604Ev2018' || ![1, 2, 3, 4].includes(quarter)) {
+			throw new Error('Open Schedule 1 of the January 2018 Form 1604-E to review receipts.');
+		}
+		const bounds = filingPeriodBounds('1601EQ', `${context.returnPeriod}Q${quarter}`);
+		if (!bounds) throw new Error('Enter the filing year to review receipts.');
+		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true);
+		const current = this.#filingContext();
+		if (this.activeReturnId !== activeId || current?.formCode !== context.formCode ||
+			current.returnPeriod !== context.returnPeriod || current.tin !== context.tin || current.branch !== context.branch) {
+			throw new Error('The annual return changed. Open the receipt review again.');
+		}
+		const review = reviewAnnualWithholdingReceipts(context, history).find(item => item.quarter === quarter);
+		if (!review) throw new Error('Receipts are unavailable for this quarter.');
+		return review;
+	}
+
+	async refreshRelatedReturns(force = false): Promise<RelatedReturnResult | undefined> {
+		const context = this.#filingContext();
+		if (!context || this.activeReturnAccess === 'uploaded' || this.activeReturnAccess === 'archived') return;
+		const rule = getCarryForwardRule(context.formCode);
+		if (!rule || (!rule.amendment && !rule.getAmounts)) return;
+		const key = this.#filingKey(context, rule);
+		if (!force && key === this.#relatedContextKey) return this.relatedReturns;
+		const changedContext = key !== this.#relatedContextKey;
+		if (changedContext) {
+			const review = this.#savedFilingReview?.context === key ? this.#savedFilingReview : undefined;
+			this.#relatedSelection = review;
+			if (review?.historyUnavailableConfirmed) this.#relatedManualConfirmation = key;
+			this.relatedReturns = undefined;
+			this.relatedCandidates = [];
+			const previous = this.#autoAmendment;
+			if (previous && this.formValues[previous.field] === rule.amendment?.yes) {
+				this.#updateWorkingValues({ [previous.field]: previous.previous });
+			}
+			this.#autoAmendment = undefined;
+			for (const [field, provenance] of Object.entries(this.carryForward)) {
+				if (provenance.context === key) continue;
+				if (!provenance.manual && this.formValues[field] === provenance.amount) {
+					this.#updateWorkingValues({ [field]: '' });
+					delete this.carryForward[field];
+				}
+			}
+		}
+		this.#relatedContextKey = key;
+		const generation = ++this.#relatedGeneration;
+		const bounds = filingQueryBounds(context, rule);
+		if (!bounds) return;
+		const formCodes = [...new Set([...rule.sourceCodes, ...(rule.amendment?.sourceCodes ?? [])])];
+		let history: Parameters<typeof resolveRelatedReturns>[1] = null;
+		try {
+			history = await this.#loadRelatedFilingHistory(context, bounds, formCodes, force);
+		} catch {
+			// Filing history is unavailable. Keep the draft editable and offer a retry.
+		}
+		const current = this.#filingContext();
+		if (generation !== this.#relatedGeneration || !current || this.#filingKey(current, rule) !== key) return;
+		const result = resolveRelatedReturns(current, history, rule, this.#relatedSelection);
+		this.relatedReturns = result;
+		const candidates = new Set([...result.amendment.candidates, ...result.review.flatMap(item => item.candidateIds ?? [])]);
+		this.relatedCandidates = (history ?? []).filter(event => candidates.has(event.id));
+		if (this.#pendingReturn?.id === this.activeReturnId) this.applyRelatedReturns(false);
+		return result;
+	}
+
+	applyRelatedReturns(reviewed = true, selection?: { fields?: readonly string[]; amendment?: boolean }) {
+		const result = this.relatedReturns;
+		const context = this.#filingContext();
+		if (!result || !context || this.activeReturnAccess !== 'editable') return;
+		const amendment = getCarryForwardRule(context.formCode)?.amendment;
+		if (selection?.amendment !== false && result.amendment.status === 'confirmed' && amendment && this.formValues[amendment.field] !== amendment.yes) {
+			this.#autoAmendment = { field: amendment.field, previous: this.formValues[amendment.field] ?? amendment.no };
+			this.#updateWorkingValues({ [amendment.field]: amendment.yes });
+		}
+		for (const proposal of result.proposals) {
+			const provenance = this.carryForward[proposal.field];
+			if (proposal.requiresPaymentConfirmation || (selection?.fields && !selection.fields.includes(proposal.field)) ||
+				provenance?.manual || provenance?.paymentConfirmed) continue;
+			const existing = this.formValues[proposal.field]?.trim();
+			if (!reviewed && (this.#relatedTouched.has(proposal.field) || provenance ||
+				(existing && !/^0+(?:\.0+)?$/.test(existing)))) continue;
+			this.#applyRelatedAmount(proposal, String(proposal.amount));
+			for (const [field, value] of Object.entries(proposal.paymentDetails ?? {})) {
+				if (this.#relatedTouched.has(field) || this.carryForward[field]?.manual || this.formValues[field]?.trim()) continue;
+				this.#applyRelatedAmount({ ...proposal, field }, value);
+			}
+		}
+	}
+
+	#applyRelatedAmount(proposal: RelatedReturnResult['proposals'][number], amount: string, paymentConfirmed = false) {
+		this.#updateWorkingValues({ [proposal.field]: amount });
+		this.carryForward[proposal.field] = {
+			context: this.#relatedContextKey, amount, sourceIds: proposal.sourceIds, ruleRevision: proposal.ruleRevision,
+			...(paymentConfirmed && { paymentConfirmed })
+		};
+	}
+
+	confirmRelatedPayment(field: string, input: string, sourceIds?: readonly string[]): boolean {
+		const amount = normalizeCurrencyInput(input);
+		const proposal = this.relatedReturns?.proposals.find(item => item.field === field && item.requiresPaymentConfirmation);
+		const context = this.#filingContext();
+		const rule = context && getCarryForwardRule(context.formCode);
+		if (!amount || !/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isSafeInteger(Math.round(Number(amount) * 100)) ||
+			!proposal || !context || !rule || this.#filingKey(context, rule) !== this.#relatedContextKey ||
+			this.activeReturnAccess !== 'editable' || this.isPersisting ||
+			(context.formCode === '1604Ev2018' && Number(amount) !== proposal.amount) ||
+			(sourceIds && (sourceIds.length !== proposal.sourceIds.length || sourceIds.some(id => !proposal.sourceIds.includes(id))))) return false;
+		this.#applyRelatedAmount(proposal, amount, true);
+		return true;
+	}
+
+	async selectRelatedFiling(id?: string) {
+		this.#relatedSelection = id
+			? { selectedEventIds: [id] }
+			: { distinctEventIds: this.relatedReturns?.amendment.candidates ?? [] };
+		await this.refreshRelatedReturns(true);
+	}
+
+	confirmUnavailableFilingHistory() {
+		this.#relatedManualConfirmation = this.#relatedContextKey;
+	}
+
+	async #checkFilingBeforeSerialization(): Promise<boolean> {
+		const context = this.#filingContext();
+		const rule = context && getCarryForwardRule(context.formCode);
+		if (!context || !rule?.amendment || !filingQueryBounds(context, rule)) return true;
+		if (this.#relatedCheckInFlight) return false;
+		this.#relatedCheckInFlight = true;
+		try {
+			const key = this.#filingKey(context, rule);
+			const result = await this.refreshRelatedReturns(true);
+			const current = this.#filingContext();
+			if (!result || !current || key !== this.#filingKey(current, rule)) return false;
+			const status = result.amendment.status;
+			if (status === 'confirmed' && !getReturnAmended(context.formCode, this.formValues)) {
+				this.statusMessage = 'A submission already exists for this filing. Open the draft, review the match, and save it as amended.';
+				return false;
+			}
+			if (status === 'ambiguous' || (status === 'unavailable' && this.#relatedManualConfirmation !== this.#relatedContextKey)) {
+				this.statusMessage = 'Open the draft and review its filing history before preparing or submitting it.';
+				return false;
+			}
+			return true;
+		} finally {
+			this.#relatedCheckInFlight = false;
+		}
+	}
+
 	discardReturnChanges(): void {
 		if (this.isPersisting) return;
 		this.june1701CpaNoticeOpen = false;
@@ -175,6 +440,7 @@ class EbirformsWorkspace {
 		if (this.activeReturnId && this.createdReturns.some(item => item.id === this.activeReturnId)
 			&& this.openReturn(this.activeReturnId)) return;
 		this.activeReturnId = null;
+		this.#resetRelatedReturns();
 		this.formValues = createInitialFormValues(this.profile);
 		this.finalFlag = '0';
 		this.validationErrors = {};
@@ -188,7 +454,8 @@ class EbirformsWorkspace {
 		if (!record || record.id !== this.activeReturnId || record.taxpayerId !== taxpayerId || record.formCode !== formCode) return false;
 		this.#profileCorrection = {
 			returnTo, record: { ...record, values: { ...record.values } }, values: { ...this.formValues }, finalFlag: this.finalFlag, status: this.currentReturnStatus,
-			validate: Object.keys(this.validationErrors).length > 0, isNew: !returnId
+			validate: Object.keys(this.validationErrors).length > 0, isNew: !returnId,
+			carryForward: $state.snapshot(this.carryForward)
 		};
 		return true;
 	}
@@ -208,6 +475,8 @@ class EbirformsWorkspace {
 			...getManagedTaxpayerValues(formCode, this.profile, correction.status, correction.values)
 		};
 		this.finalFlag = correction.finalFlag;
+		this.carryForward = correction.carryForward;
+		void this.refreshRelatedReturns();
 		if (correction.validate) this.validationErrors = validateReturnValues(formCode, this.formValues);
 		this.statusMessage = correction.isNew ? newDraftMessage : this.hasUnsavedChanges ? 'Save draft to keep your changes.' : 'Saved form opened.';
 		return true;
@@ -259,6 +528,7 @@ class EbirformsWorkspace {
 			}
 			this.createdReturns = data.returns;
 			this.archivedTaxpayerIds = data.archivedTaxpayerIds;
+			this.#externalFilings = data.externalFilings ?? [];
 			this.#workingCopiesLoaded = true;
 			this.#workingCopiesLoadFailed = false;
 			return true;
@@ -269,15 +539,17 @@ class EbirformsWorkspace {
 		}
 	}
 
-	async #persistWorkingCopies(returns: CreatedReturn[], archivedTaxpayerIds = this.archivedTaxpayerIds): Promise<boolean> {
+	async #persistWorkingCopies(returns: CreatedReturn[], archivedTaxpayerIds = this.archivedTaxpayerIds, externalFiling?: ExternalFilingEvent): Promise<boolean> {
 		if (this.isPersisting || this.#workingCopiesLoad || this.#workingCopiesLoadFailed || (!this.#workingCopiesLoaded && !await this.loadCreatedReturns())) return false;
 		this.isPersisting = true;
 		try {
-			const data = { version: 1 as const, returns: JSON.parse(JSON.stringify(returns)) as CreatedReturn[], archivedTaxpayerIds: [...archivedTaxpayerIds] };
+			const data = { version: 1 as const, returns: JSON.parse(JSON.stringify(returns)) as CreatedReturn[], archivedTaxpayerIds: [...archivedTaxpayerIds],
+				...(externalFiling ? { externalFilings: [externalFiling] } : {}) };
 			if (isTauri()) await createWorkingReturnsClient().save(data);
-			else saveCreatedReturnsData(data);
+			else await saveBrowserWorkingReturns(data);
 			this.createdReturns = returns;
 			this.archivedTaxpayerIds = archivedTaxpayerIds;
+			if (externalFiling) this.#externalFilings = [...this.#externalFilings, externalFiling];
 			return true;
 		} catch (error) {
 			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
@@ -321,6 +593,9 @@ class EbirformsWorkspace {
 			this.#june1701CpaNoticeAcknowledged = false;
 		}
 		this.activeReturnId = id;
+		this.#resetRelatedReturns();
+		this.#savedFilingReview = record.filingReview ? $state.snapshot(record.filingReview) : undefined;
+		this.carryForward = structuredClone($state.snapshot(record.carryForward ?? {}));
 		this.selectedForm = form;
 		this.formValues = getReturnAccess(record) === 'editable'
 			? { ...getWorkpaperDraftDefaults(form.code, record.values), ...record.values,
@@ -332,6 +607,7 @@ class EbirformsWorkspace {
 		this.submissionReceipt = null;
 		this.importBuffer = '';
 		this.statusMessage = 'Saved form opened.';
+		void this.refreshRelatedReturns();
 		return true;
 	}
 
@@ -385,6 +661,17 @@ class EbirformsWorkspace {
 		} else Object.assign(values, calculated);
 		const record: CreatedReturn = { ...active, values, returnPeriod: this.returnPeriod,
 			status: nextStatus, finalFlag: nextStatus === 'Draft' ? '0' : this.finalFlag, updatedAt: Date.now() };
+		if (Object.keys(this.carryForward).length) record.carryForward = $state.snapshot(this.carryForward);
+		else delete record.carryForward;
+		const historyUnavailableConfirmed = !!this.#relatedContextKey && this.#relatedManualConfirmation === this.#relatedContextKey;
+		if (this.#relatedSelection || historyUnavailableConfirmed) {
+			record.filingReview = {
+				context: this.#relatedContextKey,
+				selectedEventIds: this.#relatedSelection?.selectedEventIds,
+				distinctEventIds: this.#relatedSelection?.distinctEventIds,
+				historyUnavailableConfirmed
+			};
+		} else delete record.filingReview;
 		if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
 		const returns = this.createdReturns.some(item => item.id === active.id)
 			? this.createdReturns.map(item => item.id === active.id ? record : item)
@@ -409,7 +696,29 @@ class EbirformsWorkspace {
 		return record;
 	}
 
-	async recordExternalSubmission(id: string, channel: ExternalSubmissionChannel, dateTime: string): Promise<boolean> {
+	recordedPayment(id: string): ExternalPaymentEvidence | undefined {
+		return this.#externalFilings.findLast(event => event.workingCopyId === id)?.payment;
+	}
+
+	async missingAnnualPaymentQuarters(record: CreatedReturn): Promise<number[]> {
+		if (record.formCode !== '1604Ev2018' || record.status === 'Submitted') return [];
+		const { formCode, returnPeriod, values } = record;
+		const bounds = filingPeriodBounds(formCode, returnPeriod);
+		const profile = this.profiles.find(item => item.id === record.taxpayerId);
+		if (!profile || !bounds || values[annualYear] !== returnPeriod) throw new Error('Missing annual filing context.');
+		const parts = getReturnTin(formCode, values, profile);
+		const context = {
+			formCode, returnPeriod, values,
+			tin: normalizeTinNumber(parts), branch: formatFiveDigitBranchCode(parts.branchCode)
+		};
+		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true);
+		return reviewAnnualWithholdingReceipts(context, history)
+			.filter(({ quarter, receipts }) => receipts.length && !cents(values[`frm1604e:txtSched1TaxWithheld${quarter}`]) &&
+				!cents(values[`frm1604e:txtSched1Penalties${quarter}`]))
+			.map(({ quarter }) => quarter);
+	}
+
+	async recordExternalSubmission(id: string, channel: ExternalSubmissionChannel, dateTime: string, payment?: ExternalPaymentEvidence | null): Promise<boolean> {
 		const record = this.#returnForLifecycleChange(id);
 		if (!record) return false;
 		if (!canRecordExternalSubmission(record)) {
@@ -426,10 +735,42 @@ class EbirformsWorkspace {
 			this.statusMessage = 'The submission date and time cannot be in the future.';
 			return false;
 		}
+		const evidence = payment ? normalizeExternalPaymentEvidence(payment) : undefined;
+		if (payment && (!evidence || !supportsExternalPaymentEvidence(record.formCode))) {
+			this.statusMessage = 'Enter valid payment details for this return.';
+			return false;
+		}
 		const submitted: CreatedReturn = {
 			...record, status: 'Submitted', finalFlag: '1', submittedAt, submissionChannel: channel, updatedAt
 		};
-		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? submitted : item))) return false;
+		let event: ExternalFilingEvent | undefined;
+		if (isTauri() || globalThis.navigator?.locks || payment !== undefined) {
+			try {
+				const profile = this.profiles.find(item => item.id === record.taxpayerId);
+				if (!profile) return false;
+				const parts = getReturnTin(record.formCode, record.values, profile);
+				const data = await this.#readWorkingReturns();
+				const previous = data?.externalFilings?.filter(item => item.workingCopyId === id).at(-1);
+				const nextPayment = payment === undefined ? previous?.payment : evidence;
+				if (previous?.submittedAt !== submittedAt || previous?.channel !== channel ||
+					JSON.stringify(previous?.payment) !== JSON.stringify(nextPayment)) {
+					event = {
+						id: crypto.randomUUID(), workingCopyId: id, previousUpdatedAt: record.updatedAt,
+						formCode: record.formCode, returnPeriod: record.returnPeriod, submittedAt, channel, source: 'external',
+						tin: normalizeTinNumber(parts), branch: formatFiveDigitBranchCode(parts.branchCode),
+						amended: getReturnAmended(record.formCode, record.values),
+						supersedesId: previous?.id,
+						snapshot: previous?.snapshot ?? filingSnapshot(record.formCode, record.returnPeriod, record.values),
+						...(nextPayment && { payment: nextPayment })
+					};
+				}
+			} catch (error) {
+				this.statusMessage = `Could not read filing history: ${formatSubmissionError(error)}`;
+				return false;
+			}
+		}
+		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? submitted : item), this.archivedTaxpayerIds, event)) return false;
+		this.historyRevision += 1;
 		if (this.activeReturnId === id) this.openReturn(id);
 		this.statusMessage = 'External submission saved.';
 		return true;
@@ -658,6 +999,7 @@ class EbirformsWorkspace {
 
 	async saveDraft() {
 		if (this.isSavingDraft || this.isSubmitting || this.isPersisting) return;
+		if (this.activeReturnId && !await this.#checkFilingBeforeSerialization()) return;
 		if (this.activeReturnId && !await this.saveActiveReturn('Draft')) return;
 		const code = this.selectedForm?.code ?? '1601EQ';
 		const email = getReturnEmail(code, this.formValues, this.profile);
@@ -791,6 +1133,7 @@ class EbirformsWorkspace {
 		}
 		const submissionMode = this.submissionModeFor(code);
 		const live = submissionMode === 'legacy_sftp';
+		if (this.activeReturnId && !await this.#checkFilingBeforeSerialization()) return;
 		if (!this.validateReturn()) return;
 		// Capture the exact return being transmitted before yielding to the client.
 		// Navigation and edits while the upload runs must not alter its saved identity.
@@ -839,6 +1182,7 @@ class EbirformsWorkspace {
 				rdoXml,
 				rdoFilename,
 				history,
+				...(live ? { filingSnapshot: filingSnapshot(code, submittedPeriod, submittedValues) } : {}),
 				returnFilename: this.returnFilename,
 				formCode: code,
 				tin: this.dispatcherTin,

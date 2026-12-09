@@ -33,6 +33,12 @@ const period = vatPeriod({
 	short: '6 Short period return?', from: '4 Return period from', to: '4 Return period to',
 });
 
+export function withRevisedVatPeriod(values: Values): Values {
+	const result = { ...values };
+	period.apply(result);
+	return result;
+}
+
 const sectionDate = (id: string, label: string) => field(id, label, 'date', { required: true });
 const text = (id: string, label: string, maxLength?: number) => field(id, label, 'text', { required: true, maxLength });
 const rowAmount = (id: string, label: string) => amount(id, label, false, { required: true });

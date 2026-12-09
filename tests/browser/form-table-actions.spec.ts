@@ -283,3 +283,90 @@ for (const [channel, theme, width] of [['eFPS', 'light', 1440], ['Legacy eBIRFor
 		await expect(page.getByText(/^Nov 28, 2026(?:,| at) 10:30:00 PM$/)).toBeVisible();
 	});
 }
+
+test('records and corrects payment evidence separately from the filing timestamp', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { persistReturns: true });
+	await page.clock.setFixedTime(new Date('2026-11-28T17:30:42Z'));
+	await page.goto(tablePath);
+	await menu(page);
+	await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Set manual submission date', exact: true });
+	const paymentDialog = page.getByRole('dialog', { name: 'Payment details', exact: true });
+	const continueToPayment = dialog.getByRole('button', { name: 'Continue to payment', exact: true });
+	const paid = dialog.getByRole('checkbox', { name: 'Record payment details' });
+	await expect(paid).not.toBeChecked();
+	await dialog.getByRole('combobox', { name: 'Filing method' }).click();
+	await page.getByRole('option', { name: 'eFPS', exact: true }).click();
+	for (const [group, fields] of [
+		['Date submitted', [['Month', '11'], ['Day', '24'], ['Year', '2026']]],
+		['Time submitted', [['Hour', '09'], ['Minute', '15'], ['Second', '00']]],
+	] as const) {
+		for (const [label, value] of fields) {
+			await dialog.getByRole('group', { name: group, exact: true }).getByLabel(label, { exact: true }).fill(value);
+		}
+	}
+	await dialog.getByLabel('AM or PM', { exact: true }).press('a');
+	await paid.check();
+	await expect(dialog.getByRole('textbox', { name: 'Tax paid', exact: true })).toHaveCount(0);
+	await continueToPayment.click();
+	await expect(paymentDialog.getByRole('group', { name: 'Date submitted', exact: true })).toHaveCount(0);
+	const tax = paymentDialog.getByRole('textbox', { name: 'Tax paid', exact: true });
+	await expect(tax).toBeFocused();
+	await tax.fill('4000.50');
+	await paymentDialog.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(continueToPayment).toBeFocused();
+	await expect(dialog.getByRole('group', { name: 'Date submitted', exact: true }).getByLabel('Day', { exact: true })).toHaveValue('24');
+	await continueToPayment.click();
+	await expect(tax).toHaveValue('4000.50');
+	await paymentDialog.getByRole('textbox', { name: 'Penalties paid', exact: true }).fill('25');
+	const payDate = paymentDialog.getByRole('group', { name: 'Date paid', exact: true });
+	for (const [label, value] of [['Month', '11'], ['Day', '25'], ['Year', '2026']]) {
+		await payDate.getByLabel(label, { exact: true }).fill(value);
+	}
+	await paymentDialog.getByRole('textbox', { name: 'Bank or agency', exact: true }).fill('Example bank');
+	await paymentDialog.getByRole('textbox', { name: 'Payment reference', exact: true }).fill('DEBIT-004');
+	const amountBounds = await tax.locator('..').boundingBox();
+	const penaltiesBounds = await paymentDialog.getByRole('textbox', { name: 'Penalties paid', exact: true }).locator('..').boundingBox();
+	const bankBounds = await paymentDialog.getByRole('textbox', { name: 'Bank or agency', exact: true }).locator('..').boundingBox();
+	expect(amountBounds!.x + amountBounds!.width).toBeLessThan(penaltiesBounds!.x);
+	expect(penaltiesBounds!.x + penaltiesBounds!.width).toBeCloseTo(bankBounds!.x + bankBounds!.width);
+	const desktopViewport = page.viewportSize()!;
+	await page.setViewportSize({ width: 320, height: 568 });
+	const narrowTax = (await tax.locator('..').boundingBox())!;
+	const narrowPenalties = (await paymentDialog.getByRole('textbox', { name: 'Penalties paid', exact: true }).locator('..').boundingBox())!;
+	const narrowBank = (await paymentDialog.getByRole('textbox', { name: 'Bank or agency', exact: true }).locator('..').boundingBox())!;
+	const narrowReference = (await paymentDialog.getByRole('textbox', { name: 'Payment reference', exact: true }).locator('..').boundingBox())!;
+	const narrowDate = (await payDate.boundingBox())!;
+	const narrowYear = (await payDate.getByLabel('Year', { exact: true }).boundingBox())!;
+	const calendarButton = payDate.getByRole('button', { name: 'Open calendar' });
+	const narrowCalendar = (await calendarButton.boundingBox())!;
+	expect(narrowTax.x + narrowTax.width).toBeLessThan(narrowPenalties.x);
+	expect(narrowTax.y).toBeCloseTo(narrowPenalties.y);
+	expect(narrowDate.x + narrowDate.width).toBeLessThan(narrowReference.x);
+	expect(narrowDate.y).toBeCloseTo(narrowReference.y);
+	expect(narrowYear.x + narrowYear.width).toBeLessThan(narrowCalendar.x);
+	expect(narrowBank.x).toBeCloseTo(narrowTax.x);
+	expect(narrowBank.x + narrowBank.width).toBeCloseTo(narrowPenalties.x + narrowPenalties.width);
+	expect(narrowBank.y + narrowBank.height).toBeLessThan(narrowDate.y);
+	expect(narrowReference.x + narrowReference.width).toBeCloseTo(narrowPenalties.x + narrowPenalties.width);
+	await expect(tax).toBeInViewport({ ratio: 1 });
+	await expect(paymentDialog.getByRole('button', { name: 'Save submission' })).toBeInViewport({ ratio: 1 });
+	await page.setViewportSize(desktopViewport);
+	await paymentDialog.getByRole('button', { name: 'Save submission' }).click();
+	await expect(paymentDialog).toBeHidden();
+	await expect(page.getByText(/^Nov 24, 2026(?:,| at) 9:15:00 AM$/)).toBeVisible();
+	await page.reload();
+	await menu(page);
+	await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
+	await expect(paid).toBeChecked();
+	await continueToPayment.click();
+	await expect(tax).toHaveValue('4000.50');
+	await expect(payDate.getByLabel('Day', { exact: true })).toHaveValue('25');
+	await expect(paymentDialog.getByRole('textbox', { name: 'Payment reference', exact: true })).toHaveValue('DEBIT-004');
+	await tax.fill('4500');
+	await paymentDialog.getByRole('button', { name: 'Save submission' }).click();
+	await expect(paymentDialog).toBeHidden();
+	const events = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).externalFilings);
+	expect(events).toHaveLength(2);
+	expect(events[1]).toMatchObject({ supersedesId: events[0].id, payment: { taxPaid: '4500.00', penaltiesPaid: '25.00', paidOn: '2026-11-25' } });
+});

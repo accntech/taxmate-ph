@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { FilingSnapshot } from './return-history'
 import type { BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config'
 
 export type SubmissionMode = 'dry_run' | 'legacy_sftp'
@@ -17,6 +18,7 @@ export type SubmissionRequest = {
 	rdoXml?: string
 	rdoFilename?: string
 	history?: { returnPeriod: string; taxpayerName: string; amountDue: string; amended: boolean }
+	filingSnapshot?: FilingSnapshot
 	returnFilename: string
 	formCode: string
 	tin: string
@@ -31,6 +33,7 @@ export type SubmissionReceipt = {
 	status: 'drafted' | 'submitted' | 'failed'
 	/** Upload completion time in Unix milliseconds, available on successful uploads. */
 	submittedAt?: number
+	historyId?: string
 	finalFlag: string
 	savePath: string
 	sendPath: string
