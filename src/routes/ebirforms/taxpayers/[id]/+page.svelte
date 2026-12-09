@@ -88,7 +88,7 @@
 	</section>
 {/snippet}
 
-<Page size="lg" class="taxpayer-checkpoint">
+<Page class="taxpayer-checkpoint">
 	{#if workspace.profileLoadState !== 'error' && (profile || workspace.profileLoadState !== 'loaded')}
 		<ButtonLink href={resolve('/ebirforms/taxpayers')} variant="ghost" size="sm" class="checkpoint-back">
 			<ChevronLeft size={16} color="currentColor" aria-hidden="true" />

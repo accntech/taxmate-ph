@@ -872,7 +872,7 @@
     </TaxpayerProfileEditor>
   {/key}
 {:else}
-<Page size="full"><div class="alphalist-workspace">
+<Page><div class="alphalist-workspace">
 {#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
 {:else}

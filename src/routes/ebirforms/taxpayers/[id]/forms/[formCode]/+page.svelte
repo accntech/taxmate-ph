@@ -203,7 +203,7 @@
 	</ButtonLink>
 {/snippet}
 
-<Page size="xl" class="return-editor-page">
+<Page class="return-editor-page">
 	{#if !ready}
 		{@render backToForms()}
 		<FormSkeleton />

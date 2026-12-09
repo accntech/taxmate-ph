@@ -19,7 +19,7 @@
 	} = $props();
 </script>
 
-<Page size="lg" class={stylex.attrs(styles.container).class}>
+<Page class={stylex.attrs(styles.container).class}>
 	<div class="planned-workspace">
 		<header class="workspace-heading">
 			<div class="workspace-title">

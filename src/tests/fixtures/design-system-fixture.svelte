@@ -173,7 +173,7 @@
 	<meta name="description" content="The TaxMate PH design system: tokens, type, and components for Philippine BIR tax workspaces." />
 </svelte:head>
 
-<Page size="lg">
+<Page>
 	<PageHeader
 		eyebrow="Design system"
 		title="A calm, precise system for tax work."

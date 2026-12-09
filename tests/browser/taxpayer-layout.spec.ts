@@ -26,12 +26,23 @@ for (const width of [1440, 390]) {
 		test(`${mode} taxpayer at ${width}px uses the compact workspace and accessible actions`, async ({ page }, testInfo) => {
 			await page.setViewportSize({ width, height: 960 });
 			await seedWorkspace(page);
-			await page.goto(mode === 'new' ? '/ebirforms/taxpayers/new' : `/ebirforms/taxpayers/${taxpayerId}/edit`);
+			await page.goto(mode === 'new' ? '/ebirforms/taxpayers/new?from=tin-library' : `/ebirforms/taxpayers/${taxpayerId}/edit`);
 			const actions = page.locator('footer[aria-label="Taxpayer actions"]');
 			await expect(actions.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible();
 			await expect(actions.getByRole('link', { name: 'Cancel', exact: true })).toBeVisible();
 			await expect(actions.getByRole('button', { name: /apply to (active|current) return/i })).toHaveCount(0);
-			const surface = await page.getByRole('form', { name: 'Taxpayer profile', exact: true }).evaluate(element => getComputedStyle(element).backgroundColor);
+			const profile = page.getByRole('form', { name: 'Taxpayer profile', exact: true });
+			const back = page.getByRole('link', {
+				name: mode === 'new' ? 'Back to TIN Library' : 'Back to taxpayers',
+				exact: true
+			});
+			if (width === 1440) {
+				await expect(back).toBeVisible();
+				expect((await back.boundingBox())!.x).toBeCloseTo((await profile.boundingBox())!.x, 0);
+			} else {
+				await expect(back).toBeHidden();
+			}
+			const surface = await profile.evaluate(element => getComputedStyle(element).backgroundColor);
 			await expect(actions).toHaveCSS('background-color', surface);
 			await expect(actions).toHaveCSS('backdrop-filter', 'none');
 			await expect(page.getByRole('heading', { name: mode === 'new' ? 'New taxpayer' : 'Edit taxpayer', exact: true })).toBeVisible();

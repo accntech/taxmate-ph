@@ -7,6 +7,7 @@ const pages = [
 	{ path: '/settings', heading: 'Settings', dark: true },
 	{ path: '/alphalist', heading: 'Alphalist' },
 	{ path: '/vat-relief', heading: 'VAT Relief' },
+	{ path: '/tin-library', heading: 'TIN Library' },
 	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', dark: true },
 	{ path: '/ebirforms/taxpayers/new', heading: 'New taxpayer' },
 	{ path: taxpayerPath, heading: 'Example Services Corporation' },
@@ -15,9 +16,38 @@ const pages = [
 	{ path: formPath, region: 'BIR Form 1601EQ workspace', dark: true }
 ];
 
+test('Settings header and cards share a centered column up to 56rem', async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 1920, height: 960 });
+	await page.goto('/settings');
+	const content = page.locator('#main-content > section');
+	const header = content.getByRole('heading', { name: 'Settings', exact: true }).locator('xpath=ancestor::header');
+	const cards = content.locator(':scope > section');
+	await expect(cards.first()).toBeVisible({ timeout: 15_000 });
+	const rem = await page.locator('html').evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+	const desktopContent = (await content.boundingBox())!;
+	const desktopHeader = (await header.boundingBox())!;
+	expect(desktopHeader.width).toBe(56 * rem);
+	expect(desktopHeader.x + desktopHeader.width / 2).toBeCloseTo(desktopContent.x + desktopContent.width / 2, 0);
+	for (const card of await cards.all()) {
+		const bounds = (await card.boundingBox())!;
+		expect(bounds.width).toBe(56 * rem);
+		expect(bounds.x).toBeCloseTo(desktopHeader.x, 0);
+	}
+	await page.screenshot({ path: testInfo.outputPath('settings-1920.png'), animations: 'disabled' });
+
+	await page.setViewportSize({ width: 390, height: 960 });
+	const narrowHeader = (await header.boundingBox())!;
+	for (const card of await cards.all()) {
+		const bounds = (await card.boundingBox())!;
+		expect(bounds.width).toBeCloseTo(narrowHeader.width, 0);
+		expect(bounds.x).toBeCloseTo(narrowHeader.x, 0);
+	}
+	await page.screenshot({ path: testInfo.outputPath('settings-390.png'), animations: 'disabled' });
+});
+
 for (const route of pages) {
 	for (const theme of route.dark ? ['light', 'dark'] : ['light']) {
-		for (const width of [1440, 390]) {
+		for (const width of theme === 'light' ? [1920, 1440, 390] : [1440, 390]) {
 			test(`${route.heading ?? route.region} at ${width}px in ${theme} renders without errors or overflow`, async ({ page }) => {
 				const errors: string[] = [];
 				page.on('pageerror', error => errors.push(error.message));
@@ -25,11 +55,15 @@ for (const route of pages) {
 				await seedWorkspace(page, theme);
 				const response = await page.goto(route.path);
 				expect(response?.ok()).toBe(true);
-				const main = page.getByRole('main');
 				const content = route.region
-					? main.getByRole('region', { name: route.region, exact: true })
-					: main.getByRole('heading', { name: route.heading, level: 1, exact: true });
+					? page.getByRole('region', { name: route.region, exact: true })
+					: page.getByRole('heading', { name: route.heading, level: 1, exact: true });
 				await expect(content).toBeVisible({ timeout: 15_000 });
+				if (width === 1920) {
+					const rem = await page.locator('html').evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+					const pageSection = page.locator('#main-content > section').filter({ has: content });
+					await expect(pageSection).toHaveCSS('width', `${80 * rem}px`);
+				}
 				expect(errors).toEqual([]);
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
 			});

@@ -564,7 +564,7 @@
 	<meta name="description" content="Appearance, defaults, data, and app information for TaxMate PH." />
 </svelte:head>
 
-<Page size="md">
+<Page class="settings-page">
 	<PageHeader
 		eyebrow="Preferences"
 		title="Settings"
@@ -987,6 +987,11 @@
 </Dialog>
 
 <style>
+	:global(.settings-page) {
+		grid-template-columns: minmax(0, min(100%, var(--container-4xl)));
+		justify-content: center;
+	}
+
 	:global(.submission-settings) {
 		container: submission-settings / inline-size;
 		min-width: 0;

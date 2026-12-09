@@ -36,7 +36,7 @@
 	/>
 </svelte:head>
 
-<Page size="lg" class={stylex.attrs(styles.container).class}>
+<Page class={stylex.attrs(styles.container).class}>
 	<div class="suite-home">
 		<header class="suite-heading">
 			<h1>Tax workspaces</h1>

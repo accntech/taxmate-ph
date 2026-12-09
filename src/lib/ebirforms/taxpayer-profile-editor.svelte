@@ -200,7 +200,7 @@
 	</ButtonLink>
 {/snippet}
 
-<Page size="md">
+<Page class="profile-editor-page">
 	{#if !ready || (workspace.profileLoadState !== 'error' && !notFound)}
 		{@render back('ghost')}
 	{/if}
@@ -515,11 +515,12 @@
 </Page>
 
 <style>
+	:global(.profile-editor-page) {
+		grid-template-columns: minmax(0, 56rem);
+		justify-content: center;
+	}
 	.profile-workspace {
 		container: taxpayer-workspace / inline-size;
-		width: 100%;
-		max-width: 56rem;
-		margin-inline: auto;
 		overflow: clip;
 		border: 1px solid var(--border-soft);
 		border-radius: 14px;

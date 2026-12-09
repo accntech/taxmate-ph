@@ -272,7 +272,7 @@
 </script>
 
 <svelte:head><title>{title} | VAT Relief</title></svelte:head>
-<Page size="full">
+<Page>
 	<IconSprite />
 	<div class="vat-workspace-host">
 		{#if view.screen === 'listing' && !view.archived && (entryMode === 'add' || editedEntry)}

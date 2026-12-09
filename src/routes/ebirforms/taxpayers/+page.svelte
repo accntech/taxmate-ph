@@ -43,7 +43,7 @@
 </script>
 
 <svelte:head><title>eBIRForms</title></svelte:head>
-<Page size="full">
+<Page>
   <TaxpayerDirectory
     title="eBIRForms"
     description="Manage taxpayer profiles and tax returns. Select a taxpayer to open their tax returns."

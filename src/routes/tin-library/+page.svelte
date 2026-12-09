@@ -150,7 +150,7 @@
 	<title>TIN Library | TaxMate PH</title>
 </svelte:head>
 
-<Page size="full">
+<Page>
 	<div class="directory">
 		<header class={["directory-header", stylex.attrs(styles.header).class]}>
 			<div>

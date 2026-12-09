@@ -71,7 +71,7 @@
 </script>
 
 {#if loading || error}
-  <Page size="md">
+  <Page>
     {#if loading}<ButtonLink class="mobile-inline-back" href={resolve('/vat-relief')} variant="ghost" size="sm">Back to taxpayers</ButtonLink>{/if}
     {#if loading}
       <Card><p role="status">Loading VAT Relief settings…</p></Card>

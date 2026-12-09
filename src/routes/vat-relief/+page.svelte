@@ -89,7 +89,7 @@
 </script>
 
 <svelte:head><title>VAT Relief | TaxMate PH</title></svelte:head>
-<Page size="full">
+<Page>
   <TaxpayerDirectory
     title="VAT Relief"
     description="Prepare monthly VAT listings for sales, purchases, importations, and nonresident services. Select a taxpayer to get started."
