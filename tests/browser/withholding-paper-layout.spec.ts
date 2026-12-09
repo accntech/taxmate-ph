@@ -152,11 +152,17 @@ test('1606 shows the transaction description and overremittance choices only whe
 	await expect(disposition.getByRole('radio', { name: 'Refund', exact: true })).not.toBeChecked();
 });
 
-test('revised 1601C keeps a description beside its same-item amount', async ({ page }) => {
+test('revised 1601C aligns paired and standalone amounts at the shorter width', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 960 });
 	await seedWorkspace(page);
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1601Cv2018?new=true`);
 	await page.getByRole('radiogroup', { name: 'Any tax withheld?' }).getByRole('radio', { name: 'Yes', exact: true }).check();
+	const standardAmount = page.locator('[id="frm1601c:txtTax19"]');
+	const standardWidthInRem = await standardAmount.evaluate(input =>
+		input.parentElement!.getBoundingClientRect().width /
+		Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+	);
+	expect(standardWidthInRem).toBeCloseTo(12, 1);
 	for (const item of ['20', '29']) {
 		const row = page.locator(`[data-computation-item="${item}"]`);
 		await expect(row.locator('.paper-item-number')).toHaveCount(1);
@@ -164,7 +170,10 @@ test('revised 1601C keeps a description beside its same-item amount', async ({ p
 		const amount = row.getByRole('textbox', { name: 'Amount', exact: true });
 		await expect(description).toBeVisible();
 		await expect.poll(() => row.locator('input').evaluateAll(inputs => new Set(inputs.map(input => input.getBoundingClientRect().y)).size)).toBe(1);
-		expect((await amount.boundingBox())!.width).toBeLessThan(290);
+		const standardBox = (await standardAmount.boundingBox())!;
+		const amountBox = (await amount.boundingBox())!;
+		expect(amountBox.width, `Item ${item} amount width`).toBeCloseTo(standardBox.width, 1);
+		expect(amountBox.x + amountBox.width, `Item ${item} right edge`).toBeCloseTo(standardBox.x + standardBox.width, 1);
 	}
 	const amended = page.getByRole('radiogroup', { name: 'Amended return?', exact: true });
 	const prior = page.locator('[id="frm1601c:txtTax28"]');

@@ -202,7 +202,11 @@
 	.business-entry-table .summary-number { width: 3rem; }
 	.business-entry-table .row-number { width: 2.5rem; }
 	.business-entry-table.paired-amounts .summary-number { width: var(--paired-item-width); }
-	.business-entry-table { --summary-amount-width: 11rem; --paired-item-width: 5.25rem; }
+	.business-entry-table {
+		--summary-amount-width: 11rem;
+		--summary-amount-input-width: calc(var(--summary-amount-width) - 1rem);
+		--paired-item-width: 5.25rem;
+	}
 	.business-entry-table.wide-paired-amounts { --paired-item-width: 6rem; }
 	.business-entry-table.wide-paired-amounts .item-number { white-space: nowrap; }
 	.business-entry-table .summary-amount { width: var(--summary-amount-width); }

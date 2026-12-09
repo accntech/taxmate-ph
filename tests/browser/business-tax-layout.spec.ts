@@ -224,7 +224,10 @@ test('revised stock schedule links focus the active calculation and link back', 
 });
 
 test('revised VAT links directly to a source total and adds credits from Item 19', async ({ page }, testInfo) => {
-	const workspace = await openForm(page, '2550Qv2024', 320);
+	await page.setViewportSize({ width: 320, height: 960 });
+	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, []);
+	await page.goto(`${formsPath}/2550Qv2024?new=true`);
+	const workspace = page.locator('.business-tax-paper');
 	const credit = workspace.getByRole('button', { name: 'From Schedule 3', exact: true });
 	await expect(credit).toBeVisible({ timeout: 1500 });
 	await credit.press('Enter');
@@ -270,15 +273,18 @@ test('revised VAT links directly to a source total and adds credits from Item 19
 	await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
 	const detailInput = details.getByRole('textbox', { name: 'Details' });
 	const amountControl = details.getByRole('textbox', { name: 'Amount', exact: true });
+	const surcharge = summary.getByRole('textbox', { name: /Surcharge/i });
 	const narrowDescription = (await detailInput.boundingBox())!;
 	const narrowAmount = (await amountControl.boundingBox())!;
 	expect(narrowDescription.y + narrowDescription.height).toBeLessThan(narrowAmount.y);
+	expect(narrowAmount.width).toBeCloseTo((await surcharge.boundingBox())!.width, 1);
 	await summary.screenshot({ path: testInfo.outputPath('2550q-item19-narrow.png') });
 	await page.setViewportSize({ width: 1440, height: 960 });
 	await details.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
 	await details.screenshot({ path: testInfo.outputPath('2550q-item19-detail-desktop.png') });
 	const desktopDescription = (await detailInput.boundingBox())!;
 	const detailAmount = (await amountControl.boundingBox())!;
+	expect(detailAmount.width).toBeCloseTo((await surcharge.boundingBox())!.width, 1);
 	expect(desktopDescription.x + desktopDescription.width).toBeLessThan(detailAmount.x);
 	expect(Math.abs(desktopDescription.y - detailAmount.y)).toBeLessThanOrEqual(1);
 	const remove = (await details.getByRole('button', { name: 'Remove credit or payment 1' }).boundingBox())!;

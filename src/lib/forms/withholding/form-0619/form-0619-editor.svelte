@@ -223,7 +223,7 @@
 		.period-cell + .period-cell:nth-child(even) { border-inline-start: 1px solid var(--border); }
 		.constant-codes, .final-tax > .period-cell:last-child { grid-column: 1 / -1; }
 		.remittance-row :global([data-slot="currency-input"] > [data-slot="form-item"]) {
-			grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem);
+			grid-template-columns: minmax(0, 1fr) minmax(0, var(--paper-inline-amount-width));
 			align-items: center;
 		}
 	}

@@ -877,6 +877,9 @@
 	}
 	.inline-item-entry + .inline-item-entry { border-block-start: 1px solid var(--border); }
 	.inline-item-entry :global(input) { inline-size: 100%; min-inline-size: 0; }
+	.inline-item-entry > :global([data-slot="currency-input"]) {
+		max-inline-size: var(--summary-amount-input-width, var(--paper-inline-amount-width));
+	}
 	.inline-item-entry > :global(button) { justify-self: start; }
 	.inline-add-short { display: none; }
 	.paper-control .entry-references { margin-block-start: .25rem; }
@@ -967,7 +970,10 @@
 		.schedule-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	}
 	@container paper-form (width >= 36rem) {
-		.inline-item-entry { grid-template-columns: minmax(0, 1fr) minmax(8rem, 12rem) auto; padding-inline-start: 3rem; }
+		.inline-item-entry {
+			grid-template-columns: minmax(0, 1fr) minmax(8rem, var(--summary-amount-input-width, var(--paper-inline-amount-width))) auto;
+			padding-inline-start: 3rem;
+		}
 		.paper-row-controls { grid-template-columns: repeat(var(--row-field-count), minmax(0, 1fr)); }
 		.return-filing > .wide-period { grid-column: span 2; }
 		.schedule-controls.inline-atc { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }

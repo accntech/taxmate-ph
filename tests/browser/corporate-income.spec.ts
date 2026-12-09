@@ -16,6 +16,23 @@ const revisions = [
 	['1702RT', 8], ['1702RTv2018', 4], ['1702RTv2018C', 4]
 ] as const;
 
+for (const code of ['1702RTv2018', '1702RTv2018C']) {
+	test(`${code} aligns the other tax credit amount with the regular credit amount`, async ({ page }) => {
+		await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, []);
+		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);
+		await goToReturnPage(page, 2);
+		const otherCredit = page.locator('[id="frm1702RT:txtPg2Pt4I54C2"]');
+		const ordinaryCredit = page.locator('[id="frm1702RT:txtPg2Pt452SpecialTaxCredits"]');
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 960 });
+			const otherBox = (await otherCredit.boundingBox())!;
+			const ordinaryBox = (await ordinaryCredit.boundingBox())!;
+			expect(otherBox.width, `${width}px amount width`).toBeCloseTo(ordinaryBox.width, 1);
+			expect(otherBox.x + otherBox.width, `${width}px amount right edge`).toBeCloseTo(ordinaryBox.x + ordinaryBox.width, 1);
+		}
+	});
+}
+
 for (const [code] of revisions) {
 	test(`${code} groups filing details and keeps the cover within the viewport`, async ({ page }, info) => {
 		await seedWorkspace(page, 'light', 'loaded', {

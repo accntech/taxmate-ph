@@ -23,7 +23,13 @@
 .eq-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
 .eq-title-row h1 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -.015em; }
 .eq-description { margin-top: .125rem; max-width: 68ch; color: var(--fg-muted); font-size: .8rem; line-height: 1.25rem; }
-.eq-form-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
+.eq-form-controls {
+	--return-field-width: 12rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
 .eq-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
 .eq-fields { min-width: 0; container: return-fields / inline-size; }
 .eq-fields > * + * { border-top: 1px solid var(--border-soft); }
@@ -61,6 +67,25 @@
 	text-align: start;
 }
 .eq-section-header h2, .eq-summary-heading { margin: 0; font-family: var(--font-sans); font-size: .875rem; font-weight: 600; }
+
+@container return-workspace (min-width: 36rem) {
+	/* Size the controls while leaving their labels and validation messages in the form grid. */
+	.eq-form-controls :is(
+		[data-slot="form-item"] > input[data-slot="input"],
+		[data-slot="form-item"] > div:has(> input:is([data-slot="input"], [data-slot="input-group-control"])),
+		[data-slot="date-input"] > div:has(> [role="group"]),
+		[data-slot="month-year-input"] > [role="group"],
+		[data-slot="combobox"],
+		[data-slot="select-trigger"],
+		[data-slot="form-item"] > textarea
+	) {
+		inline-size: min(100%, var(--return-field-width));
+		box-sizing: border-box;
+	}
+	.eq-form-controls :is(td, .amount-controls) [data-slot="currency-input"] [data-slot="form-item"] > div:has(> input) {
+		margin-inline-start: auto;
+	}
+}
 .eq-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--form-field-row-gap) var(--form-field-column-gap); align-items: start; }
 .eq-year { width: 100%; max-width: 10rem; }
 .eq-disclosure > summary { display: flex; width: fit-content; align-items: center; gap: .5rem; list-style: none; cursor: pointer; border: 1px solid transparent; border-radius: .25rem; font-size: .875rem; font-weight: 600; }
@@ -125,7 +150,7 @@
 
 .paper-sheet {
 	--paper-amount-inset: calc(.75rem + 1px);
-	--paper-inline-amount-width: 12rem;
+	--paper-inline-amount-width: var(--return-field-width, 12rem);
 	min-width: 0;
 	margin: 1rem;
 	border: 1px solid var(--border);

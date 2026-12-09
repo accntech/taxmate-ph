@@ -235,7 +235,7 @@
 		.penalties { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 		.penalties > .payment-cell + .payment-cell { border-inline-start: 1px solid var(--border); }
 		.basic-tax :global([data-slot="currency-input"] > [data-slot="form-item"]) {
-			grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem);
+			grid-template-columns: minmax(0, 1fr) minmax(0, var(--paper-inline-amount-width));
 			align-items: center;
 		}
 	}

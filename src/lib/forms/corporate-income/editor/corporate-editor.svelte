@@ -833,7 +833,8 @@
 								{:else if reliefDate}
 									{@render monthYearControl(reliefDate.month, reliefDate.year, row.item === '5' ? 'Relief from' : 'Relief to', row, 2)}
 								{:else if inlineDescription || deductionEntry}
-									<div class={['inline-entry', inlineAmounts.length > 1 && 'multiple-amounts', sectionLabeledAmounts && 'section-labeled-amounts', deductionEntry && 'deduction-entry']}
+								<div class={['inline-entry', inlineAmounts.length > 1 && 'multiple-amounts', sectionLabeledAmounts && 'section-labeled-amounts', deductionEntry && 'deduction-entry',
+									revisedRegular && section.title.startsWith('Part IV') && !row.item && inlineAmounts.length === 1 && 'unnumbered-credit']}
 										role={deductionEntry ? 'group' : undefined} aria-label={deductionEntry ? row.label : undefined}>
 										<div class="inline-entry-details">
 											{#each visible.filter(field => field.kind === 'text') as field (field.id)}
@@ -1180,6 +1181,9 @@
 	.paper-item-number { padding-top: .125rem; }
 	.field-row, .profile-row, .amount-controls { display: grid; gap: var(--form-field-column-gap); }
 	.inline-entry, .inline-entry-details, .inline-entry-amounts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--form-field-column-gap); min-inline-size: 0; }
+	@container paper-form (width < 42rem) {
+		.unnumbered-credit .inline-entry-amounts { margin-inline-start: calc(var(--corporate-item-width) + .5rem); }
+	}
 	.profile-row > :global(*), .field-control, .amount-control { min-width: 0; max-width: 100%; }
 	.field-control.auditor-date { max-inline-size: 17rem; }
 	.field-control.numeric-short { max-width: 10rem; }

@@ -167,7 +167,7 @@
 		.paper-period { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.paper-period-field:nth-child(odd) { border-right: 1px solid var(--border); }
 		.paper-period-field:last-child { grid-column: 1 / -1; border-right: 0; }
-		.paper-amount-row :global([data-slot="currency-input"] > [data-slot="form-item"]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 16rem); gap: .375rem 1rem; align-items: center; }
+		.paper-amount-row :global([data-slot="currency-input"] > [data-slot="form-item"]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--paper-inline-amount-width)); gap: .375rem 1rem; align-items: center; }
 	}
 	@container paper-form (19rem <= width < 36rem) {
 		.paper-period { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }

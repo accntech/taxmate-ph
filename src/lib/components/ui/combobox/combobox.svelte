@@ -570,6 +570,7 @@
 {/snippet}
 
 <div
+  data-slot="combobox"
   {...styleAttributes(
     [comboboxLayout.positioningFrame, sx],
     [klass].flat(Infinity).filter(Boolean).join(" "),
