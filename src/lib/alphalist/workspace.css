@@ -13,7 +13,7 @@
     }
   }
 
-  .alpha-directory-icon {
+  .alpha-directory-icon, .alpha-action-icon {
     display: block;
     flex: none;
     width: 1rem;
@@ -52,7 +52,7 @@
     font-size: .875em;
   }
 
-  :is(.alpha-actions, .actions) {
+  :is(.alpha-actions, .alpha-inline-actions), .account-panel .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -111,6 +111,7 @@
     justify-items: start;
     gap: .5rem;
   }
+  .alpha-paper-editor { max-width: 68rem; }
 
   .alpha-editor form {
     width: 100%;
@@ -131,7 +132,7 @@
 
   .alpha-editor h1 { font-size: 1.5rem; }
 
-  :is(.alpha-editor h1, .alpha-heading h1, .alpha-record-link, .validation-item):focus-visible {
+  :is(.alpha-heading h1, .alpha-record-link):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
     border-radius: .125rem;
@@ -170,6 +171,22 @@
     background: var(--bg-elev);
   }
 
+  .alpha-paper-editor .alpha-editor-actions {
+    align-items: center;
+    justify-content: flex-start;
+    padding-block: .75rem;
+
+    @media (width >= 48rem) {
+      padding-inline: 1.25rem;
+    }
+
+    @media (width < 48rem) {
+      padding-inline: .75rem;
+      padding-block-end: max(.75rem, env(safe-area-inset-bottom));
+      > button { min-height: 44px; }
+    }
+  }
+
   .alpha-editor-fields :is(input, select, textarea, button, summary, [role="alert"]) {
     scroll-margin-block: 4.5rem;
   }
@@ -187,7 +204,7 @@
     gap: .875rem;
   }
 
-  .form-fields label, .alpha-sawt-control {
+  .form-fields > label {
     display: grid;
     align-content: start;
     min-width: 0;
@@ -198,8 +215,7 @@
 
   .span-two { grid-column: 1 / -1; }
 
-  .form-fields :is(input:not([type="checkbox"]), select, textarea),
-  :is(.alpha-schedule-control, .alpha-sawt-control) select {
+  .form-fields > label > :is(input:not([type="checkbox"]), select, textarea) {
     width: 100%;
     min-width: 0;
     min-height: 2.25rem;
@@ -211,14 +227,13 @@
     font: inherit;
   }
 
-  .form-fields :is(input, select, textarea):focus-visible,
-  :is(.alpha-schedule-control, .alpha-sawt-control) select:focus-visible {
+  .form-fields > label > :is(input, select, textarea):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  .form-fields input[readonly] { background: var(--bg-elev-2); color: var(--fg-muted); }
-  .form-fields input::placeholder { color: var(--fg-muted); }
+  .form-fields > label > input[readonly] { background: var(--bg-elev-2); color: var(--fg-muted); }
+  .form-fields > label > input::placeholder { color: var(--fg-muted); }
 
   .form-fields .checkbox-label {
     display: flex;
@@ -273,14 +288,14 @@
 
   .alpha-entries { min-width: 0; }
 
-  :is(.alpha-summary, .alpha-sawt, .alpha-feedback, .alpha-missing, .validation-panel, .account-panel) {
+  :is(.alpha-summary, .alpha-feedback, .alpha-missing, .account-panel) {
     min-width: 0;
     background: var(--bg-elev);
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-panel);
   }
 
-  :is(.alpha-feedback, .alpha-missing, .alpha-summary, .alpha-sawt) {
+  :is(.alpha-feedback, .alpha-missing, .alpha-summary) {
     display: grid;
     justify-items: start;
     align-items: start;
@@ -288,21 +303,18 @@
     padding: .875rem 1rem;
   }
 
-  :is(.alpha-feedback, .alpha-missing, .alpha-summary, .alpha-sawt, .alpha-records-heading, .validation-panel) :is(h2, h3) {
+  :is(.alpha-feedback, .alpha-missing, .alpha-summary, .alpha-records-heading) :is(h2, h3) {
     margin: 0;
     font-size: 1rem;
     font-weight: 650;
   }
 
-  :is(.alpha-feedback, .alpha-missing, .alpha-sawt, .validation-panel) p {
+  :is(.alpha-feedback, .alpha-missing) p {
     margin: 0;
     color: var(--fg-muted);
     font-size: .875rem;
     line-height: 1.5;
   }
-
-  .alpha-sawt { margin-block-end: .875rem; }
-  .alpha-sawt-control { width: min(100%, 15rem); }
 
   .alpha-summary dl { width: 100%; margin: 0; }
   .alpha-summary dt { color: var(--fg-muted); font-size: .8125rem; }
@@ -319,49 +331,40 @@
 
   .alpha-summary dl div + div { border-block-start: 1px solid var(--border-soft); }
 
-  .alpha-records-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .5rem 1rem;
-    margin-block-end: .5rem;
-  }
-
-  .alpha-schedule-control {
-    display: flex;
-    align-items: center;
-    width: min(100%, 20rem);
-    min-width: 0;
-    gap: .5rem;
-    color: var(--fg-muted);
-    font-size: .875rem;
-  }
-
-  .alpha-menu-icon { inline-size: 2.25rem; min-height: 2.25rem; }
+  .alpha-records-heading { margin-block-end: .5rem; }
   .alpha-row-menu-trigger { min-inline-size: 1.875rem; min-block-size: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
   .alpha-row-menu-icon { rotate: 90deg; }
   .alpha-menu-panel.alpha-row-menu-panel { display: flex; flex-direction: column; min-inline-size: 12.5rem; }
-  .alpha-menu-label { padding-inline: .5rem; gap: .375rem; }
   .alpha-menu-panel { display: grid; inline-size: max-content; }
   .alpha-menu-panel [role="menuitem"] { width: 100%; justify-content: flex-start; }
   .alpha-menu-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
 
-  .validation-panel { margin-block-end: .875rem; padding: 1rem; }
-  .validation-panel > h2 { margin-block-end: .5rem; }
-  .validation-item {
-    display: flex;
-    align-items: flex-start;
-    gap: .5rem;
-    padding-block: .5rem;
-    color: var(--fg);
-    font-size: .8125rem;
-    text-decoration: none;
+  .alpha-output-list {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
-  .validation-item + .validation-item { border-block-start: 1px solid var(--border-soft); }
-  .validation-item span { flex: 1; }
-  .validation-item strong { display: block; color: var(--accent); }
-  .validation-item svg { flex: none; }
+
+  .alpha-output-list legend {
+    margin-block-end: .5rem;
+    padding: 0;
+    color: var(--fg-muted);
+    font-size: .875rem;
+  }
+
+  .alpha-output-list .checkbox-label {
+    display: flex;
+    min-block-size: 2.5rem;
+    align-items: center;
+    gap: .625rem;
+    padding-block: .375rem;
+  }
+
+  .alpha-output-list .checkbox-label + .checkbox-label { border-block-start: 1px solid var(--border-soft); }
+  .alpha-output-list .checkbox-label:has(input:enabled) { cursor: pointer; }
+  .alpha-output-list input { flex: none; }
+  .alpha-output-list input:disabled + span { color: var(--fg-muted); }
 
   .alert {
     display: flex;
@@ -401,6 +404,7 @@
   }
 
   .alphalist-dialog { --native-modal-width: 680px; }
+  .alpha-generate-dialog { --native-modal-width: 28rem; }
   .confirmation { display: grid; gap: .5rem; }
   .confirmation :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
   .confirmation p { line-height: 1.5; }
@@ -439,13 +443,11 @@
   @media (max-width: 767px) {
     .alpha-record-link, .alpha-agent-cell { max-inline-size: 9rem; }
     .alpha-heading h1 { font-size: 1.625rem; }
-    .form-fields :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; }
+    .form-fields > label > :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; }
   }
 
   @media (max-width: 480px) {
     .form-fields { grid-template-columns: minmax(0, 1fr); }
-    .alpha-records-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .alpha-schedule-control { width: 100%; }
   }
 }
 

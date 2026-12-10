@@ -2,12 +2,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { datFilename, exportDat } from "./dat";
 import type { Entry, Filing, Profile } from "./domain";
-import { referenceRate } from "./reference-rate";
+import { referenceRate, sawtReferenceRate } from "./reference-rate";
 import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
 import { buildReturnPdf } from "./return-pdf";
-import { submissionDraft } from "./submission";
 
 const profile: Profile = {
   id: "agent", name: "TEST COMPANY", tin: "012345678", branch: "0001",
@@ -111,18 +109,28 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
   });
 });
 
-describe("DAT eSubmission drafts and ATC references", () => {
-  it("keeps the exact checked DAT bytes and original BIR filename in the attachment", () => {
-    const filing = filingFor("1601EQ");
-    const dat = new TextEncoder().encode(exportDat(filing, profile, [payee(filing)]));
-    const draft = submissionDraft(filing, profile, dat);
-    const name = datFilename(filing, profile);
-    expect(draft.filename).toBe(name.replace(".dat", ".eml"));
-    expect(draft.message).toContain("To: esubmission@bir.gov.ph\r\n");
-    expect(draft.message).toContain(`filename="${name}"`);
-    const encoded = draft.message.split(/\r\n\r\n/).at(-1)!.split("\r\n--")[0];
-    expect(Buffer.from(encoded, "base64")).toEqual(Buffer.from(dat));
-    expect(() => submissionDraft(filingFor("1601EQ", 2), profile, dat)).toThrow();
+describe("ATC references", () => {
+  it("uses the percentage tax filing period and skips obsolete stock rates", () => {
+    expect(referenceRate("1600PT", "D1", "WB082", { year: 2023, month: 6 })).toBe("1.00");
+    expect(referenceRate("1600PT", "D1", "WB082", { year: 2023, month: 7 })).toBe("3.00");
+    expect(referenceRate("1600PT", "D1", "WB102", { year: 2026, month: 12 })).toBe("0.00");
+    expect(referenceRate("1600PT", "D1", "WB200", { year: 2025, month: 6 })).toBe("0.60");
+    expect(referenceRate("1600PT", "D1", "WB200", { year: 2025, month: 7 })).toBeUndefined();
+    expect(referenceRate("1600PT", "D1", "WB201", { year: 2020, month: 8 })).toBe("4.00");
+    expect(referenceRate("1600PT", "D1", "WB201", { year: 2020, month: 9 })).toBeUndefined();
+    expect(referenceRate("1600PT", "D1", "WB201", { year: 2020, month: 10 })).toBeUndefined();
+  });
+
+  it("uses the SAWT filing period for rates that change over time", () => {
+    expect(sawtReferenceRate("WI650", { year: 2018, month: 12 })).toBe("25.00");
+    expect(sawtReferenceRate("WI650", { year: 2026, month: 12 })).toBe("15.00");
+    expect(sawtReferenceRate("WB080", { year: 2023, month: 6 })).toBe("1.00");
+    expect(sawtReferenceRate("WB080", { year: 2023, month: 7 })).toBe("3.00");
+    expect(sawtReferenceRate("WC212", { year: 2020, month: 12 })).toBe("30.00");
+    expect(sawtReferenceRate("WC212", { year: 2021, month: 1 })).toBe("25.00");
+    expect(sawtReferenceRate("WC651", { year: 2026, month: 12 })).toBeUndefined();
+    expect(sawtReferenceRate("WI240", { year: 2026, month: 12 })).toBeUndefined();
+    expect(sawtReferenceRate("ZZ999", { year: 2026, month: 12 })).toBeUndefined();
   });
 
   it("offers reference rates only for supported form and schedule combinations", () => {
@@ -130,6 +138,10 @@ describe("DAT eSubmission drafts and ATC references", () => {
     expect(referenceRate("1601EQ", "D2", "WI010")).toBeUndefined();
     expect(referenceRate("1601FQ", "D1", "WI010")).toBeUndefined();
     expect(referenceRate("1600VT", "D1", "WV010")).toBe("5.00");
+    expect(referenceRate("1600VT", "D1", "WV080", { year: 2025, month: 5 })).toBeUndefined();
+    expect(referenceRate("1600VT", "D1", "WV080", { year: 2025, month: 6 })).toBe("12.00");
+    expect(referenceRate("1600VT", "D1", "WV110", { year: 2025, month: 4 })).toBeUndefined();
+    expect(referenceRate("1600VT", "D1", "WV110", { year: 2025, month: 5 })).toBe("12.00");
     expect(referenceRate("1621", "D1", "")).toBe("6.00");
   });
 });

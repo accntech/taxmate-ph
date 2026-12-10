@@ -121,44 +121,46 @@ export function calculatedTax(income: string, rate: string): string {
   if (basis > 10000n) throw new Error("Rate must be between 0 and 100.");
   return decimal(Number((amount * basis + 5000n) / 10000n));
 }
-export function issues(entry: Entry, filing: Filing): string[] {
+export function issues(entry: Entry, filing: Filing, fieldErrors?: Record<string, string>): string[] {
   const schema = formFor(filing).schedules.find((s) => s.id === entry.schedule);
   if (!schema) return ["Unknown schedule"];
   const v = entry.values,
     errors: string[] = [];
+  function add(message: string, field?: string) {
+    errors.push(message);
+    if (field && fieldErrors && !fieldErrors[field]) fieldErrors[field] = message;
+  }
   if (
     schema.fields.some((field) => field.key === "registered_name") &&
     !displayName(v).trim()
   )
-    errors.push("Enter a registered name or an individual name.");
+    add("Enter a registered name or an individual name.", "registered_name");
   if (
     !schema.fields.some((field) => field.key === "registered_name") &&
     ![v.first_name, v.last_name, v.middle_name].some((name) => name?.trim())
   )
-    errors.push("Enter an individual name.");
+    add("Enter an individual name.", "last_name");
   if (filing.form === "1621") {
     if (!v.registered_name?.trim())
-      errors.push("Enter the registered name for Form 1621.");
+      add("Enter the registered name for Form 1621.", "registered_name");
     if (!v.date_death || !v.date_wtheld)
-      errors.push("Enter the date of death and the date withheld.");
+      add("Enter the date of death and the date withheld.", v.date_death ? "date_wtheld" : "date_death");
     if (v.date_death && v.date_wtheld && v.date_death > v.date_wtheld)
-      errors.push("Date withheld cannot precede the date of death.");
+      add("Date withheld cannot precede the date of death.", "date_wtheld");
   }
-  if (!/^\d{9}$/.test(v.tin || "")) errors.push("TIN must contain 9 digits.");
+  if (!/^\d{9}$/.test(v.tin || "")) add("TIN must contain 9 digits.", "tin");
   if (!/^\d{4}$/.test(v.branch_code || ""))
-    errors.push("Branch code must contain 4 digits.");
+    add("Branch code must contain 4 digits.", "branch_code");
   for (const f of schema.fields) {
     const value = v[f.key] || "";
-    if (value.length > f.maxLength) errors.push(`${f.label} is too long.`);
+    if (value.length > f.maxLength) add(`${f.label} is too long.`, f.key);
     if (f.type === "amount" && value) {
       try {
         const n = cents(value);
         if (f.key === "tax_rate" && n > 10000)
-          errors.push("Tax rate must not exceed 100%.");
+          add("Tax rate must not exceed 100%.", f.key);
       } catch {
-        errors.push(
-          `${f.label}: enter a non-negative amount with up to 2 decimals.`,
-        );
+        add(`${f.label}: enter a non-negative amount with up to 2 decimals.`, f.key);
       }
     }
     if (
@@ -168,17 +170,17 @@ export function issues(entry: Entry, filing: Filing): string[] {
         Number.isNaN(Date.parse(value)) ||
         new Date(value).toISOString().slice(0, 10) !== value)
     )
-      errors.push(`${f.label}: invalid date.`);
+      add(`${f.label}: invalid date.`, f.key);
   }
   if (
     schema.fields.some((f) => f.key === "atc_code") &&
     !/^[A-Z]{2}\d{3}$/.test(v.atc_code || "")
   )
-    errors.push("ATC must have two letters and three digits.");
+    add("ATC must have two letters and three digits.", "atc_code");
   if (schema.fields.some((f) => f.key === "income_payment")) {
     try {
       if (cents(v.income_payment || "0") === 0)
-        errors.push("Income payment must be greater than zero.");
+        add("Income payment must be greater than zero.", "income_payment");
     } catch {
       /* field error above */
     }
@@ -188,9 +190,15 @@ export function issues(entry: Entry, filing: Filing): string[] {
     v.employment_to &&
     v.employment_from > v.employment_to
   )
-    errors.push("Employment end cannot precede the start.");
+    add("Employment end cannot precede the start.", "employment_to");
+  if (filing.form === "1604C") {
+    const outsideYear = ["employment_from", "employment_to"].find((field) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(v[field] ?? "") && !v[field].startsWith(`${filing.year}-`)
+    );
+    if (outsideYear) add("Enter employment dates within the filing year.", outsideYear);
+  }
   if (/\r|\n/.test(Object.values(v).join("")))
-    errors.push("Fields cannot contain line breaks.");
+    add("Fields cannot contain line breaks.");
   return errors;
 }
 export function totals(entries: Entry[]) {

@@ -1,6 +1,7 @@
 import { read, utils, write } from "xlsx";
 import {
   filingFieldKeys,
+  formFor,
   issues,
   uid,
   type Entry,
@@ -22,6 +23,33 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
   }));
   sheet["!autofilter"] = { ref: sheet["!ref"]! };
   const workbook = utils.book_new();
+  if (!entries.length) {
+    const formattedRows = 250;
+    for (const key of ["tin", "branch_code"]) {
+      const column = keys.indexOf(key) + 1;
+      if (!column) continue;
+      for (let row = 1; row <= formattedRows; row++) {
+        sheet[utils.encode_cell({ r: row, c: column })] = { t: "s", v: "", z: "@" };
+      }
+    }
+    sheet["!ref"] = utils.encode_range({ r: 0, c: 0 }, { r: formattedRows, c: keys.length });
+    const instructions = utils.aoa_to_sheet([
+      [`Form ${filing.form} import instructions`],
+      ["Enter one recipient record per row starting at row 2 on Alphalist records."],
+      ["Keep the column names. Use Excel text format for TIN and branch code so leading zeros are retained."],
+      ["Enter dates as YYYY-MM-DD and amounts with up to two decimal places. Paste values in place of formulas."],
+      ["An import appends records. Importing the same workbook again creates duplicates."],
+      [],
+      ["Schedule", "Column", "Field"],
+      ...formFor(filing).schedules.flatMap(schedule =>
+        schedule.fields.map(field => [schedule.id, field.key, field.label]),
+      ),
+    ]);
+    instructions["!merges"] = Array.from({ length: 5 }, (_, row) =>
+      utils.decode_range(`A${row + 1}:C${row + 1}`));
+    instructions["!cols"] = [{ wch: 18 }, { wch: 34 }, { wch: 48 }];
+    utils.book_append_sheet(workbook, instructions, "Instructions");
+  }
   utils.book_append_sheet(workbook, sheet, "Alphalist records");
   const bytes: ArrayBuffer = write(workbook, {
     type: "array",
@@ -32,6 +60,15 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
 }
 
 export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
+  const { entries, errors } = previewWorksheet(filing, bytes);
+  if (errors.length) {
+    const firstRow = errors[0].rowNumber;
+    throw new Error(`Worksheet row ${firstRow}: ${errors.filter(error => error.rowNumber === firstRow).map(error => error.message).join(" ")}`);
+  }
+  return entries;
+}
+
+export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
   const maxRows = 10000;
   const workbook = read(bytes, {
     type: "array",
@@ -39,11 +76,11 @@ export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
     cellDates: true,
     cellFormula: true,
     cellHTML: false,
-    sheets: 0,
+    sheets: [0, "Alphalist records"],
   });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const sheet = workbook.Sheets["Alphalist records"] ?? workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet?.["!ref"])
-    throw new Error("The workbook has no records on its first sheet.");
+    throw new Error("The workbook has no Alphalist records sheet.");
   const range = utils.decode_range(sheet["!fullref"] ?? sheet["!ref"]);
   const allowed = new Set(filingFieldKeys(filing));
   if (
@@ -83,6 +120,7 @@ export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
       );
   }
   const entries: Entry[] = [];
+  const errors: { rowNumber: number; field: string; message: string }[] = [];
   for (const [index, row] of rows.entries()) {
     if (row.every((value) => value === "")) continue;
     const values: Record<string, string> = {};
@@ -101,10 +139,18 @@ export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
       schedule: String(row[0]).trim().toUpperCase(),
       values,
     };
-    const problems = issues(entry, filing);
-    if (problems.length)
-      throw new Error(`Worksheet row ${index + 2}: ${problems.join(" ")}`);
-    entries.push(entry);
+    const fieldErrors: Record<string, string> = {};
+    const problems = issues(entry, filing, fieldErrors);
+    if (problems.length) {
+      for (const message of new Set(problems)) {
+        const key = Object.keys(fieldErrors).find(key => fieldErrors[key] === message);
+        const field = formFor(filing).schedules.find(schedule => schedule.id === entry.schedule)
+          ?.fields.find(field => field.key === key)?.label;
+        errors.push({ rowNumber: index + 2, field: field ?? "Record", message });
+      }
+    } else {
+      entries.push(entry);
+    }
   }
-  return entries;
+  return { entries, errors, totalRows: entries.length + new Set(errors.map(error => error.rowNumber)).size };
 }

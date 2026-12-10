@@ -179,6 +179,19 @@ describe("Certificates and payroll", () => {
     );
   });
 
+  it("uses the 1604C taxable components when summarizing Form 2316", () => {
+    const historical = { ...compensation, year: 2017 };
+    const entry = mockEntry(historical, "D2", {
+      tax_basic_sal: "900",
+      pres_taxable_salaries: "200000",
+      exmpn_amt: "100000",
+    });
+    Object.assign(entry.values, calculateCompensationTotals(entry.values, "D2", historical.year));
+    expect(compensationCertificate(historical, entry)).toMatchObject({
+      present: 20_000_000, due: 1_450_000,
+    });
+  });
+
   it("prints zero amounts in an empty filing report", async () => {
     const bytes = await buildFilingReport(withholding, employer, []);
     const text = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("").asText();

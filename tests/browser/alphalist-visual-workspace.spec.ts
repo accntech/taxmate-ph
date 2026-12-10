@@ -223,12 +223,22 @@ test("long ledger names leave row actions visible at desktop size", async ({ pag
   expect(await table.evaluate(region => region.scrollWidth - region.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test("filing actions open by keyboard and deletion identifies the affected filing", async ({ page }) => {
+test("1601EQ file actions open by keyboard and list deletion identifies the affected filing", async ({ page }) => {
   await page.goto("/alphalist/filings/f1");
-  const actions = page.getByRole("button", { name: "More filing actions" });
+  await expect(page.getByRole("link", { name: "Add record", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Export DAT", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More filing actions", exact: true })).toHaveCount(0);
+  const files = page.getByRole("button", { name: "Import", exact: true });
+  await files.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Import records" }).getByRole("button", { name: "Import DAT" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(files).toBeFocused();
+
+  await page.goto("/alphalist/filings");
+  const actions = page.getByRole("row").filter({ has: page.locator('a[href="/alphalist/filings/f1"]') })
+    .getByRole("button", { name: /^More actions for 1601EQ/ });
   await actions.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: "Import DAT" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Delete filing" }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Delete filing?" });
   await expect(dialog).toContainText("1601EQ");
   await expect(dialog).toContainText("This also deletes every record in this filing.");
@@ -241,7 +251,7 @@ test("filing actions open by keyboard and deletion identifies the affected filin
 test("narrow empty ledger recovery fits the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/alphalist/filings/f2");
-  const message = page.getByText("Add a recipient record or import records from the Record files menu.");
+  const message = page.getByText("Add a recipient record or use Import.");
   await expect(message).toBeVisible();
   expect((await message.boundingBox())!.x + (await message.boundingBox())!.width).toBeLessThanOrEqual(390);
 });

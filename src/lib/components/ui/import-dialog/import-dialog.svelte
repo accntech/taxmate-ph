@@ -3,6 +3,7 @@
   generics="Preview extends ImportDialogPreview, Summary extends ImportDialogSummary"
 >
   import { ErrorState } from "../error-state";
+  import type { Snippet } from "svelte";
   import { Icon as SolarIcon } from "../icon/base";
 
   import { glyphs } from "../glyphs";
@@ -27,6 +28,7 @@
     title: string;
     description?: string;
     duplicateNote?: string;
+    otherFormats?: Snippet<[{ close: () => void }]>;
     formatImportLabel: (count: number) => string;
     downloadImportTemplate: () => Promise<ImportDialogTemplateResult | void>;
     previewImport: (input: ImportDialogFileInput) => Promise<Preview>;
@@ -40,6 +42,7 @@
     title,
     description,
     duplicateNote,
+    otherFormats,
     formatImportLabel,
     downloadImportTemplate,
     previewImport,
@@ -273,6 +276,7 @@
           <span class={[stylex.attrs(importDialog.duplicateNote).class]}>{duplicateNote}</span>
         {/if}
       </div>
+      {@render otherFormats?.({ close: closeDialog })}
     </div>
   {:else if stage === "previewing"}
     <div class={[stylex.attrs(importDialog.pending).class]}>

@@ -133,6 +133,10 @@
     if (index >= 0) page = Math.floor(index / pageSize) + 1;
   }
 
+  export function getFilterValues(key: string): readonly string[] {
+    return applied[key] ?? [];
+  }
+
   onMount(() => {
     if (stateKey) {
       try {

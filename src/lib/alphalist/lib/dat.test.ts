@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { datFilename, exportDat, importDat } from "./dat";
+import { calculateCompensationTotals } from "./payroll";
 import {
   forms,
   parseCsv,
@@ -259,6 +260,25 @@ describe("BIR DAT wire layouts", () => {
     expect(() =>
       importDat(f, profile, file.replace(/150\.25\r\n$/, "150.26\r\n")),
     ).toThrow(/C2/);
+  });
+
+  it("exports historical compensation with deductions applied before tax", () => {
+    const f = { ...filing("1604C"), year: 2017 };
+    const employee = record(f.form, "D2", {
+      nontax_basic_sal: "180000",
+      pres_taxable_salaries: "200000",
+      exmpn_amt: "100000",
+      employment_from: "2017-06-01",
+      employment_to: "2017-11-30",
+    });
+    Object.assign(employee.values, calculateCompensationTotals(employee.values, "D2", f.year));
+    const file = exportDat(f, profile, [employee]);
+    const [imported] = importDat(f, profile, file);
+    expect(imported.values).toMatchObject({
+      gross_comp_income: "200000.00", net_taxable_comp_income: "100000.00", tax_due: "14500.00",
+    });
+    expect(calculateCompensationTotals(imported.values, "D2", f.year).tax_due).toBe("14500.00");
+    expect(exportDat(f, profile, [imported])).toBe(file);
   });
 
   it("uses the selected SAWT return code in all records and the filename", () => {

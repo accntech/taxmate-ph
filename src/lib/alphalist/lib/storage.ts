@@ -39,10 +39,12 @@ export async function download(
   const url = URL.createObjectURL(
     new Blob([binary ? new Uint8Array(content) : content], {
       type: binary
-        ? name.endsWith(".xlsx")
+        ? name.endsWith(".zip")
+          ? "application/zip"
+          : name.endsWith(".xlsx")
           ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           : "application/pdf"
-        : name.endsWith(".eml") ? "message/rfc822" : "text/plain;charset=utf-8",
+        : "text/plain;charset=utf-8",
     }),
   );
   const a = document.createElement("a");

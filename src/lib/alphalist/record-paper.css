@@ -1,0 +1,63 @@
+@import "$lib/forms/shared/editor/form-editor-layout.css";
+
+.record-paper {
+  --amount-column: minmax(7.5rem, 11rem);
+  margin: 0;
+}
+
+:where(.record-paper) {
+  .schedule-row {
+    display: grid;
+    gap: var(--form-field-row-gap) var(--form-field-column-gap);
+    align-items: end;
+    padding: .75rem;
+  }
+  .record-part { min-width: 0; border-top: 1px solid var(--border); }
+  .paper-band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .375rem .75rem;
+    padding: .5rem .75rem;
+    background: var(--paper-section-background, var(--bg-hover));
+    border-bottom: 1px solid var(--border);
+  }
+  .paper-band h3, summary.paper-band {
+    margin: 0;
+    font: 650 .875rem/1.35 var(--font-sans);
+  }
+  .search-icon { display: inline-flex; inline-size: 1rem; }
+  .editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--form-field-row-gap) var(--form-field-column-gap);
+    padding: .75rem;
+  }
+  .amount-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--amount-column);
+    align-items: center;
+    gap: .375rem .625rem;
+    min-height: 2.375rem;
+    padding: .375rem .75rem;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: .8125rem;
+  }
+  .amount-row:last-child { border-bottom: 0; }
+  .amount-label { min-width: 0; overflow-wrap: anywhere; }
+  .amount-row input { inline-size: 100%; }
+  .amount-row input[inputmode="decimal"] { text-align: end; }
+  .important-total { background: var(--paper-section-background, var(--bg-hover)); }
+  .important-total .amount-label { font-weight: 650; }
+
+  @container paper-form (min-width: 33rem) {
+    :is(.schedule-row, .editor-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container paper-form (max-width: 25rem) {
+    .amount-row { --amount-column: minmax(7rem, 8.5rem); }
+  }
+  @container paper-form (max-width: 20rem) {
+    .amount-row { --amount-column: minmax(6.5rem, 7.25rem); }
+  }
+}

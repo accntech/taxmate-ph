@@ -17,6 +17,7 @@
 		invalid = false,
 		required = false,
 		error = '',
+		help = '',
 		disabled = false,
 		wrapLabels = false,
 		class: className = '',
@@ -31,6 +32,7 @@
 		invalid?: boolean;
 		required?: boolean;
 		error?: string;
+		help?: string;
 		disabled?: boolean;
 		wrapLabels?: boolean;
 		class?: string;
@@ -40,6 +42,8 @@
 	const labelId = `${uid}-label`;
 	const triggerId = $derived(id ?? `${uid}-trigger`);
 	const errorId = `${uid}-error`;
+	const helpId = `${uid}-help`;
+	const describedBy = $derived([error && errorId, help && helpId].filter(Boolean).join(' ') || undefined);
 	const sourceOptions = $derived(options.map((option) => ({ ...option, description: option.meta })));
 </script>
 
@@ -59,7 +63,7 @@
 		aria-labelledby={label ? labelId : undefined}
 		aria-label={label ? undefined : placeholder}
 		aria-required={required || undefined}
-		aria-describedby={error ? errorId : undefined}
+		aria-describedby={describedBy}
 		onValueChange={(next) => {
 			value = next as T;
 			onchange?.(value);
@@ -76,8 +80,14 @@
 		{/snippet}
 	</BaseSelect>
 	{#if error}<FieldErrors id={errorId} errors={[error]} />{/if}
+	{#if help}<p id={helpId} data-slot="form-description" class="select-help">{help}</p>{/if}
 </div>
 
 <style>
 	.form-select :global([role="combobox"]) { font-size: var(--form-control-size); }
+	.select-help {
+		margin: 0;
+		color: var(--fg-muted);
+		font-size: var(--form-label-size);
+	}
 </style>

@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { CFB } from "xlsx";
 import { seedFiledWithholdingReturn } from "./fixtures";
 test("agent, filing, records, exports and reload work at desktop and mobile sizes", async ({
   page,
@@ -14,9 +16,19 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
     path: info.outputPath("alphalist-directory.png"),
     fullPage: true,
   });
-  await page
-    .getByRole("link", { name: "New taxpayer", exact: true })
-    .click();
+  const newTaxpayer = page.getByRole("link", { name: "New taxpayer", exact: true });
+  const ctaAppearance = (element: HTMLElement) => {
+    const style = getComputedStyle(element);
+    return {
+      background: style.backgroundColor,
+      color: style.color,
+      height: style.height,
+      radius: style.borderRadius,
+      icon: element.querySelector("svg")?.innerHTML,
+    };
+  };
+  const primaryCta = await newTaxpayer.evaluate(ctaAppearance);
+  await newTaxpayer.click();
   const profile = page.getByRole("form", { name: "Taxpayer profile" });
   await expect(profile.getByRole("heading", { name: "New taxpayer", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("New taxpayer");
@@ -48,18 +60,24 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await page.reload();
   await page.getByRole("link", { name: "TEST COMPANY", exact: true }).click();
   await page.getByRole("link", { name: /^1601EQ.*Mar 2026/ }).click();
-  await page
-    .getByRole("link", { name: "Add record", exact: true })
-    .first()
-    .click();
+  const addRecord = page.getByRole("link", { name: "Add record", exact: true }).first();
+  await expect(addRecord).toHaveAttribute("data-button-variant", "accent");
+  expect(await addRecord.evaluate(ctaAppearance)).toEqual(primaryCta);
+  await expect(page.getByRole("button", { name: "Export DAT", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More filing actions", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("alphalist-1601eq-filing.png"), animations: "disabled" });
+  await addRecord.click();
   await editor
     .getByLabel("Registered name", { exact: true })
     .fill("TEST SERVICES");
-  await editor.getByLabel("TIN", { exact: true }).fill("999002222");
-  await editor.getByLabel("ATC", { exact: true }).fill("WI010");
+  await editor.getByLabel("TIN / branch", { exact: true }).fill("999002222");
+  await editor.getByRole("combobox", { name: "ATC", exact: true }).click();
+  const atcSearch = page.getByPlaceholder("Search code or income");
+  await atcSearch.fill("WI010");
+  await atcSearch.press("Enter");
+  await expect(editor.getByLabel("Tax rate (%)", { exact: true })).toHaveValue("5.00");
   await editor.getByLabel("Income payment", { exact: true }).fill("10000");
   await editor.getByLabel("Tax rate (%)", { exact: true }).fill("2");
-  await editor.getByRole("button", { name: "Calculate withholding" }).click();
   await expect(
     editor.getByLabel("Actual tax withheld", { exact: true }),
   ).toHaveValue("200.00");
@@ -83,21 +101,25 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
     animations: "disabled",
   });
   await page.keyboard.press("Escape");
+  const generate = page.getByRole("button", { name: "Generate", exact: true });
+  await generate.click();
+  const generation = page.getByRole("dialog", { name: "Generate Alphalist files", exact: true });
+  await expect(generation.getByRole("button")).toHaveCount(2);
+  await expect(generation.getByRole("checkbox")).toHaveCount(7);
+  await expect(generation.getByText("No monthly file", { exact: false })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("alphalist-generate-desktop.png") });
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export DAT", exact: true }).click();
+  const downloadZip = generation.getByRole("button", { name: "Download ZIP", exact: true });
+  await expect(downloadZip).toHaveAttribute("data-button-variant", "accent");
+  await downloadZip.click();
   const download = await downloadPromise;
-  await download.saveAs(info.outputPath("alphalist-test.dat"));
-  expect(download.suggestedFilename()).toBe("99900111100000320261601EQ.dat");
-  await page.getByRole("button", { name: "More filing actions" }).click();
-  await page.getByRole("menuitem", { name: "BIR return PDF", exact: true }).click();
-  const pdfDownload = page.waitForEvent("download");
-  const savePdf = modal.getByRole("button", { name: "Save return PDF", exact: true });
-  await expect(savePdf).toHaveAttribute("data-button-variant", "accent");
-  await savePdf.click();
-  const pdf = await pdfDownload;
-  expect(pdf.suggestedFilename()).toMatch(/^BIR-1601-EQ-.*\.pdf$/);
-  await pdf.saveAs(info.outputPath("alphalist-return.pdf"));
-  await expect(modal).not.toBeVisible();
+  expect(download.suggestedFilename()).toBe("alphalist-1601EQ-9990011110000-2026-Q1.zip");
+  await download.saveAs(info.outputPath("alphalist-test.zip"));
+  const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
+  expect(CFB.find(archive, "/99900111100000320261601EQ.dat")).toBeTruthy();
+  const pdf = CFB.find(archive, "/BIR-1601-EQ-2026-Q1-9990011110000.pdf");
+  expect(Buffer.from(pdf.content).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(generation).toBeHidden();
   await page
     .getByRole("button", { name: "More actions for TEST SERVICES", exact: true })
     .click();
@@ -105,7 +127,7 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
     .getByRole("menuitem", { name: "Edit TEST SERVICES", exact: true })
     .click();
   await editor.getByLabel("Income payment", { exact: true }).fill("20000");
-  await editor.getByRole("button", { name: "Calculate withholding" }).click();
+  await expect(editor.getByLabel("Actual tax withheld", { exact: true })).toHaveValue("400.00");
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(editor).not.toBeVisible();
   await page
@@ -124,26 +146,20 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await expect(page.getByRole("heading", { name: "Filing totals" })).toBeInViewport();
   await expect(page.getByRole("link", { name: "TEST SERVICES", exact: true })).toBeInViewport();
   await page.screenshot({ path: info.outputPath("alphalist-filing-narrow.png"), fullPage: true });
-  const files = page.getByRole("button", { name: "Record files" });
-  await files.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: "Import Excel" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Import CSV" })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: "Import Excel" })).toBeFocused();
+  await expect(addRecord).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export DAT", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More filing actions", exact: true })).toHaveCount(0);
+  const importer = page.getByRole("button", { name: "Import", exact: true });
+  await importer.press("Enter");
+  const importDialog = page.getByRole("dialog", { name: "Import records", exact: true });
+  await expect(importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" })).toBeVisible();
+  await expect(importDialog.getByRole("button", { name: "Import CSV" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(files).toBeFocused();
+  await expect(importer).toBeFocused();
   await recipientActions.click();
   await page.getByRole("menuitem", { name: "Edit TEST SERVICES", exact: true }).click();
   await expect(editor.getByLabel("Registered name", { exact: true })).toBeVisible();
-  const calculate = editor.getByRole("button", { name: "Calculate withholding" });
-  const reference = editor.getByRole("button", { name: /^Use BIR rate/ });
-  await calculate.scrollIntoViewIfNeeded();
-  expect(await calculate.evaluate((button) => {
-    const panel = button.closest(".calculation")!.getBoundingClientRect();
-    const bounds = button.getBoundingClientRect();
-    return bounds.left >= panel.left && bounds.right <= panel.right;
-  })).toBe(true);
-  await expect(reference).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Calculate withholding", exact: true })).toHaveCount(0);
   const rate = editor.getByLabel("Tax rate (%)", { exact: true });
   await rate.press("Tab");
   const withheld = editor.getByLabel("Actual tax withheld", { exact: true });

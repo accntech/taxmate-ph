@@ -1,5 +1,9 @@
 import type { Field } from "./domain";
 
+export const withholdingScheduleFields = [
+  "atc_code", "income_payment", "tax_rate", "fringe_benefit", "monetary_value", "actual_amt_wthld",
+] as const;
+
 export type EntrySection = {
   id: string;
   title: string;
@@ -12,6 +16,7 @@ type SectionDefinition = {
   id: string;
   title: string;
   keys: string[];
+  labels?: Record<string, string>;
   description?: string;
   collapsed?: boolean;
 };
@@ -56,13 +61,13 @@ const layouts: Record<string, SectionDefinition[]> = {
     {
       id: "estate",
       title: "Estate details",
-      description: "Enter the name of the estate as the registered name.",
+      labels: { registered_name: "Name of estate" },
       keys: ["tin", "branch_code", "registered_name", "date_death"],
     },
     {
       id: "withdrawal",
       title: "Withdrawal & withholding",
-      description: "Income payment is the amount withdrawn from the decedent’s deposit.",
+      labels: { income_payment: "Amount withdrawn" },
       keys: ["date_wtheld", "income_payment", "tax_rate", "actual_amt_wthld"],
     },
   ],
@@ -110,7 +115,8 @@ export function paymentEntrySections(
     for (const key of definition.keys) {
       const field = available.get(key);
       if (!field) continue;
-      selected.push(labels[key] ? { ...field, label: labels[key] } : field);
+      const label = definition.labels?.[key] ?? labels[key];
+      selected.push(label ? { ...field, label } : field);
       available.delete(key);
     }
     if (!selected.length) continue;

@@ -9,7 +9,7 @@
 
 	type FieldOption = { value: string; label: string; code?: string; description?: string };
 
-	let { id, label = 'ATC', value, category, year = NaN, month, formCode = '1601EQ', fieldOptions = [], searchPlaceholder = 'Search code or income', error = '', required = true, allowCustom = true, disabled = false, onchange }: {
+	let { id, label = 'ATC', value, category, year = NaN, month, formCode = '1601EQ', fieldOptions = [], useFieldOptionsOnly = false, searchPlaceholder = 'Search code or income', showSelectedDescription = true, error = '', required = true, allowCustom = true, disabled = false, onchange }: {
 		id: string;
 		label?: string;
 		value: string;
@@ -18,21 +18,24 @@
 		month?: number;
 		formCode?: string;
 		fieldOptions?: FieldOption[];
+		useFieldOptionsOnly?: boolean;
 		searchPlaceholder?: string;
+		showSelectedDescription?: boolean;
 		error?: string;
 		required?: boolean;
 		allowCustom?: boolean;
 		disabled?: boolean;
 		onchange: (code: string) => void;
 	} = $props();
+	const usesCategorized1601EQ = $derived(formCode === '1601EQ' && !useFieldOptionsOnly);
 	const options = $derived.by(() => {
-		if (formCode === '1601EQ') return filterATCOptions(category, '', value).map(option => {
+		if (usesCategorized1601EQ) return filterATCOptions(category, '', value).map(option => {
 			const rate = get1601EQRate(option.value, category, year);
 			return { value: option.value, label: option.value, secondary: option.description, badge: rate === undefined ? undefined : `${Number(rate)}%` };
 		});
-		const records = getWithholdingAtcs(formCode, formCode === '0605' ? undefined : category, { year, month });
+		const records = useFieldOptionsOnly ? [] : getWithholdingAtcs(formCode, formCode === '0605' ? undefined : category, { year, month });
 		const result = records.filter((record, index) => records.findIndex(item => item.code === record.code) === index).map(record => ({ value: record.code, label: record.code, secondary: record.description, badge: record.rate ? `${Number(record.rate)}%` : undefined }));
-		const suppliedOptions: FieldOption[] = [...fieldOptions, ...(formCode === '1602' ? getLegacyInterestATCOptions(category) : [])];
+		const suppliedOptions: FieldOption[] = [...fieldOptions, ...(!useFieldOptionsOnly && formCode === '1602' ? getLegacyInterestATCOptions(category) : [])];
 		for (const option of suppliedOptions) {
 			if (!result.some(item => item.value === option.value)) {
 				result.push({ value: option.value, label: option.code ?? option.value, secondary: option.description ?? option.label, badge: undefined });
@@ -42,7 +45,8 @@
 		return result;
 	});
 	const selectedDescription = $derived.by(() => {
-		if (formCode !== '1601EQ') return options.find(option => option.value === value)?.secondary ?? '';
+		if (!showSelectedDescription) return '';
+		if (!usesCategorized1601EQ) return options.find(option => option.value === value)?.secondary ?? '';
 		const description = value ? get1601EQATCDescription(value, category) : '';
 		return description === value ? '' : description;
 	});

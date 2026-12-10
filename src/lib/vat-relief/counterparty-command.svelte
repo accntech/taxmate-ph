@@ -11,13 +11,14 @@
 
 	let { counterparties, partyLabel, onselect, oncancel }: {
 		counterparties: Counterparty[];
-		partyLabel: 'customer' | 'supplier';
+		partyLabel: 'customer' | 'supplier' | 'employee' | 'withholding agent' | 'payee' | 'estate';
 		onselect: (party: Counterparty) => void;
 		oncancel: () => void;
 	} = $props();
 
 	const uid = $props.id();
 	const searchLabel = $derived(`Search ${partyLabel}s`);
+	const listLabel = $derived(partyLabel[0].toUpperCase() + partyLabel.slice(1) + 's');
 	let query = $state('');
 	let activeId = $state('');
 
@@ -102,11 +103,11 @@
 	</div>
 
 	<div class={stylex.attrs(formCommand.resultHeading).class}>
-		<span class={stylex.attrs(formCommand.heading).class}>{partyLabel === 'customer' ? 'Customers' : 'Suppliers'}</span>
+		<span class={stylex.attrs(formCommand.heading).class}>{listLabel}</span>
 		<span>TIN / branch</span>
 	</div>
 
-	<div id={`${uid}-results`} role="listbox" aria-label={partyLabel === 'customer' ? 'Customers' : 'Suppliers'} class={stylex.attrs(formCommand.results).class}>
+	<div id={`${uid}-results`} role="listbox" aria-label={listLabel} class={stylex.attrs(formCommand.results).class}>
 		{#each results as entry (entry.party.id)}
 			<button
 				id={optionId(entry.party.id)}

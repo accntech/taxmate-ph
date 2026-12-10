@@ -148,6 +148,7 @@ export function compensationCertificate(filing: Filing, entry: Entry) {
   const a = (key: string) => amountFrom(entry.values, key);
   const { exempt, taxable, nonTaxable, present } = presentCompensation(
     entry.values,
+    entry.schedule,
   );
   const previous = a("prev_total_taxable");
   const presentWithheld =
@@ -159,12 +160,17 @@ export function compensationCertificate(filing: Filing, entry: Entry) {
     ["pres_total_comp", present],
     ["pres_nontax_gross_comp_income", nonTaxable + present],
     ["gross_comp_income", present + previous],
-    ["net_taxable_comp_income", present + previous],
   ] as const) {
     if (entry.values[key]?.trim() && a(key) !== total)
       throw new Error(
         "The saved compensation totals disagree with the line items. Review the employee's non-taxable, taxable and combined compensation before generating Form 2316.",
       );
+  }
+  if (entry.values.net_taxable_comp_income?.trim() &&
+      (filing.year >= 2018
+        ? a("net_taxable_comp_income") !== present + previous
+        : a("net_taxable_comp_income") > present + previous)) {
+    throw new Error("Review the employee's net taxable compensation before generating Form 2316.");
   }
   if (presentWithheld < 0)
     throw new Error(

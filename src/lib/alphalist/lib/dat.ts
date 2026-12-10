@@ -156,7 +156,7 @@ function writeValue(key: string, entry: Entry, filing: Filing) {
   return datText(value, field.maxLength, false);
 }
 
-function compensationIssues(entry: Entry) {
+function compensationIssues(entry: Entry, year: number) {
   const amount = (key: string) => cents(entry.values[key] || "0");
   // Compare subtotals in whole pesos.
   const matches = (total: string, components: string[]) =>
@@ -196,10 +196,12 @@ function compensationIssues(entry: Entry) {
       errors.push(
         "Combined taxable compensation must equal the previous and present employers’ taxable totals.",
       );
-    if (!matches("net_taxable_comp_income", ["gross_comp_income"]))
-      errors.push(
-        "Net taxable compensation must equal combined taxable compensation.",
-      );
+    if (year < 2018) {
+      if (amount("net_taxable_comp_income") > amount("gross_comp_income"))
+        errors.push("Net taxable compensation cannot exceed combined taxable compensation.");
+    } else if (!matches("net_taxable_comp_income", ["gross_comp_income"])) {
+      errors.push("Net taxable compensation must equal combined taxable compensation.");
+    }
   }
   return errors;
 }
@@ -217,7 +219,7 @@ export function exportDat(
       throw new Error("A record belongs to a different filing.");
     const problems = issues(entry, filing);
     if (!problems.length && filing.form === "1604C")
-      problems.push(...compensationIssues(entry));
+      problems.push(...compensationIssues(entry, filing.year));
     if (problems.length)
       throw new Error(
         `Fix ${entry.schedule} record checks before exporting. ${problems.join(" ")}`,

@@ -12,6 +12,7 @@
 		decimals = 2,
 		preserveCentavos = false,
 		allowNegative = false,
+		showFormatError = true,
 		onchange,
 		onfocus,
 		oninput,
@@ -26,6 +27,7 @@
 		decimals?: CurrencyDecimals;
 		preserveCentavos?: boolean;
 		allowNegative?: boolean;
+		showFormatError?: boolean;
 		onchange?: (value: string) => void;
 	} & Omit<ComponentProps<typeof Input>, 'value' | 'onchange' | 'type' | 'inputmode' | 'leading' | 'trailing'> = $props();
 
@@ -35,7 +37,7 @@
 		preserveCentavos && !Number.isInteger(Number(normalizeCurrencyInput(value, allowNegative))) ? 2 : decimals
 	);
 	const display = $derived(draft ?? formatCurrencyInput(value, displayDecimals, allowNegative));
-	const formatError = $derived(currencyInputError(value, allowNegative));
+	const formatError = $derived(showFormatError ? currencyInputError(value, allowNegative) : '');
 
 	function update(next: string) {
 		value = commitCurrencyInput(next, inputDecimals, allowNegative);

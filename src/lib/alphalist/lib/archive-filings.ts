@@ -2,6 +2,7 @@ import {
   cents, formFor, issues, type Entry, type Filing, type Workspace,
 } from "./domain";
 import type { ArchiveTab, ArchiveTax, ArchiveTemplate } from "./archived-workbook";
+import { archivedExcelCodes } from "./archived-excel-maps";
 
 export const archiveTemplateNames: Record<ArchiveTemplate, string> = {
   "1600": "1600 · Combined VAT and percentage withholding",
@@ -17,6 +18,10 @@ const sourceForms: Record<ArchiveTemplate, string[]> = {
   "1604cf": ["1604C", "1604F"],
   "1604e": ["1604E"],
 };
+
+export function archivedTemplateFor(filing: Filing) {
+  return archivedExcelCodes.find(template => sourceForms[template].includes(filing.form));
+}
 
 export function archivedSources(template: ArchiveTemplate, filings: Filing[]) {
   return filings.filter((filing) => sourceForms[template].includes(filing.form));

@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { CFB } from "xlsx";
 
-test("an existing SAWT filing accepts a return code and imports and re-exports its DAT", async ({
+test("SAWT keeps return setup in the Import dialog and round-trips its DAT", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -43,18 +44,31 @@ test("an existing SAWT filing accepts a return code and imports and re-exports i
     );
   });
   await page.goto("/alphalist/filings/existing-sawt");
-  const actions = page.getByRole("button", { name: "More filing actions" });
-  await actions.click();
-  const importButton = page.getByRole("menuitem", {
+  await expect(page.getByRole("heading", { name: "Filing totals", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Attached return", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Return form" })).toHaveCount(0);
+  const importer = page.getByRole("button", { name: "Import", exact: true });
+  const generate = page.getByRole("button", { name: "Generate", exact: true });
+  await importer.click();
+  const importButton = page.getByRole("dialog", { name: "Import records", exact: true }).getByRole("button", {
     name: "Import DAT",
     exact: true,
   });
   await expect(importButton).toBeDisabled();
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("combobox", { name: "Return form" })
-    .selectOption("2551Q");
-  await actions.click();
+  await generate.click();
+  await expect(page.getByRole("checkbox", { name: "DAT file", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await importer.click();
+  await page.getByRole("button", { name: "Set return form", exact: true }).click();
+  const setup = page.getByRole("dialog", { name: "Set SAWT return form", exact: true });
+  await setup.getByRole("combobox", { name: "Return form", exact: true }).click();
+  await page.getByRole("option", { name: "2551Q", exact: true }).click();
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(setup).toBeHidden();
+  await page.reload();
+  await expect(page.getByText("2551Q · Mar 2026 · Original", { exact: true })).toBeVisible();
+  await importer.click();
   await expect(importButton).toBeEnabled();
   const fixture = [
     'HSAWT,H2551Q,999001111,0004,"TEST COMPANY","","","",03/2026,039',
@@ -77,9 +91,12 @@ test("an existing SAWT filing accepts a return code and imports and re-exports i
   await expect(
     page.getByRole("link", { name: "TEST SERVICES", exact: true }),
   ).toBeVisible();
+  await generate.click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export DAT", exact: true }).click();
+  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
   const download = await pending;
-  expect(download.suggestedFilename()).toBe("99900111100040320262551Q.dat");
-  expect(await readFile(await download.path(), "utf8")).toBe(fixture);
+  expect(download.suggestedFilename()).toBe("alphalist-2551Q-9990011110004-2026-03.zip");
+  const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
+  const dat = CFB.find(archive, "/99900111100040320262551Q.dat");
+  expect(Buffer.from(dat.content).toString("utf8")).toBe(fixture);
 });
