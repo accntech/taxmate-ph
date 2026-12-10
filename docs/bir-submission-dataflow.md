@@ -45,7 +45,7 @@ The January 2020 Form 2200-A, January 2018 Form 2200-AN, January 2018 Form
 | **Save draft** | Save structured form values in SQLite. |
 | **Prepare locally** | Validate and save a prepared revision in SQLite. A download from that revision uses its frozen values after an edit or restart. |
 | **Download XML** | Generate XML for the requested working or prepared revision. For a filed return, retrieve exact captured bytes when the artifact can be attributed to that filing. |
-| **Send to BIR** | Validate the installer payload, run the native filing guard, and transactionally reserve an attempt and its amendment number. Encrypt the installer payload and send it from memory. |
+| **Send to BIR** | Validate the installer payload, run the native filing guard, and transactionally reserve an attempt and its amendment number. A recorded upload blocks another send of the same payload or another original for that filing identity. Encrypt the installer payload and send it from memory. |
 | **Uploaded** | Commit the filing snapshot, XML evidence, transport outcome, and the matching working revision status together. Keep a newer working revision if the original changed. |
 | **Delivery uncertain** | Preserve the reservation and block another send for the filing until review resolves the outcome. A failure to save the local outcome after transport also leaves the attempt unresolved. |
 | **BIR acknowledgment** | Record evidence separately from an SFTP transfer. The applicable BIR channel determines acknowledgment. [RMC 141-2022](https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%20141-2022%20%281%29.pdf) |

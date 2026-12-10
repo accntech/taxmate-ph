@@ -111,9 +111,11 @@ pub(crate) fn create_filing_tables(db: &rusqlite::Connection) -> Result<(), Stri
          CREATE TABLE IF NOT EXISTS filing_attempts (
            id TEXT NOT NULL, state TEXT NOT NULL, identity TEXT NOT NULL, family TEXT NOT NULL,
            version INTEGER NOT NULL, PRIMARY KEY(id,state,identity,family,version));
+         CREATE INDEX IF NOT EXISTS filing_attempts_identity_state ON filing_attempts(identity,state);
          CREATE TABLE IF NOT EXISTS filing_attempt_inputs (
            attempt_id TEXT NOT NULL, identity TEXT NOT NULL, digest BLOB NOT NULL, body TEXT NOT NULL,
            PRIMARY KEY(attempt_id,digest));
+         CREATE INDEX IF NOT EXISTS filing_attempt_inputs_identity_digest ON filing_attempt_inputs(identity,digest);
          CREATE TABLE IF NOT EXISTS filing_import (id INTEGER PRIMARY KEY CHECK(id=1));",
     ).map_err(|error| error.to_string())
 }

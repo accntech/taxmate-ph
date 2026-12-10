@@ -131,7 +131,14 @@ pub(crate) fn prepare(db: &Connection) -> Result<(), String> {
     ).map_err(|error| error.to_string())
 }
 
-fn known_filing(db: &Connection, filing: &str) -> Result<bool, String> {
+fn known_filing(db: &Connection, filing: &str, include_legacy: bool) -> Result<bool, String> {
+    let recorded: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM filing_attempts WHERE identity=?1 AND state IN ('uploaded','review_filed'))",
+        [filing], |row| row.get(0),
+    ).map_err(|error| error.to_string())?;
+    if recorded || !include_legacy {
+        return Ok(recorded);
+    }
     let mut rows = db
         .prepare(
             "SELECT json_extract(h.body,'$.savePath') FROM filing_history h
@@ -169,10 +176,7 @@ fn known_filing(db: &Connection, filing: &str) -> Result<bool, String> {
             return Ok(true);
         }
     }
-    db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM filing_attempts WHERE identity=?1 AND state IN ('uploaded','review_filed'))",
-        [filing], |row| row.get(0),
-    ).map_err(|error| error.to_string())
+    Ok(false)
 }
 
 fn unresolved_attempt(db: &Connection, filing: &str) -> rusqlite::Result<bool> {
@@ -193,10 +197,6 @@ fn review_state(
 ) -> Result<Option<(String, u32)>, String> {
     let epoch = crate::app_data::restore_epoch(db).map_err(|error| error.to_string())?;
     let unresolved = unresolved_attempt(db, filing).map_err(|error| error.to_string())?;
-    if epoch.is_none() && !unresolved {
-        return Ok(None);
-    }
-    let epoch = epoch.unwrap_or_default();
     let sent: bool = db.query_row(
         "SELECT EXISTS (SELECT 1 FROM filing_attempt_inputs p JOIN filing_attempts a ON a.id=p.attempt_id
                         WHERE p.identity=?1 AND p.digest=?2 AND a.state='uploaded')",
@@ -205,11 +205,18 @@ fn review_state(
     if sent {
         return Err("This filing payload was already uploaded. Review the recorded filing before proceeding.".into());
     }
-    if !is_amended(request) && known_filing(db, filing)? {
+    let needs_review = epoch.is_some() || unresolved;
+    // Older artifacts can identify only a period, even for distinct property
+    // transactions. Outside reconciliation, compare exact native identities.
+    if !is_amended(request) && known_filing(db, filing, needs_review)? {
         return Err(
             "A previous filing exists for this return. An original cannot be sent again.".into(),
         );
     }
+    if !needs_review {
+        return Ok(None);
+    }
+    let epoch = epoch.unwrap_or_default();
     let approval: Option<u32> = db
         .query_row(
             "SELECT highest_amendment FROM filing_reviews
@@ -352,7 +359,7 @@ pub(super) fn approve(
     if epoch.is_empty() && !unresolved_attempt(&tx, &filing).map_err(|error| error.to_string())? {
         return Err("This return does not require a restore reconciliation.".into());
     }
-    if evidence.outcome == EvidenceOutcome::NotFiled && known_filing(&tx, &filing)? {
+    if evidence.outcome == EvidenceOutcome::NotFiled && known_filing(&tx, &filing, true)? {
         return Err("The reviewed outcome conflicts with an existing filing in TaxMate.".into());
     }
     if evidence.outcome == EvidenceOutcome::NotFiled && is_amended(&request) {
@@ -431,4 +438,62 @@ pub(crate) async fn review_restored_filing(
     tauri::async_runtime::spawn_blocking(move || approve(&root, request, evidence))
         .await
         .map_err(|error| error.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn separate_property_titles_can_each_have_an_original_on_the_same_day() {
+        let root = tempfile::tempdir().unwrap();
+        let mut request: SubmissionRequest = serde_json::from_value(serde_json::json!({
+            "xml": "taxpayer XML", "rdoXml": "installer XML",
+            "returnFilename": "12345678900000-1706-2025-07-01.xml",
+            "rdoFilename": "12345678900000-1706-07012025_TITLE1.xml",
+            "formCode": "1706", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false
+        })).unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        reserve(root.path(), &request, "first-title", "family1", false).unwrap();
+        outcome(&db, "first-title", "uploaded").unwrap();
+        request.rdo_filename = Some("12345678900000-1706-07012025_TITLE2.xml".into());
+        reserve(root.path(), &request, "second-title", "family2", false).unwrap();
+    }
+
+    #[test]
+    fn ordinary_installation_blocks_stale_original_and_identical_amendment() {
+        let root = tempfile::tempdir().unwrap();
+        let mut request: SubmissionRequest = serde_json::from_value(serde_json::json!({
+            "xml": "original", "rdoXml": "original", "returnFilename": "12345678900000-1701A-2025.xml",
+            "formCode": "1701A", "tin": "123456789", "email": "payer@example.com",
+            "mode": "legacy_sftp", "fetchDispatcher": false,
+            "history": {"returnPeriod":"2025", "taxpayerName":"Example", "amountDue":"100", "amended":false}
+        })).unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        let family = "12345678900000-1701A-122025";
+        reserve(root.path(), &request, "first", family, false).unwrap();
+        outcome(&db, "first", "uploaded").unwrap();
+        assert!(reserve(root.path(), &request, "stale", family, false)
+            .unwrap_err()
+            .message
+            .contains("already uploaded"));
+
+        request.xml = "corrected".into();
+        assert!(
+            reserve(root.path(), &request, "another-original", family, false)
+                .unwrap_err()
+                .message
+                .contains("original cannot be sent again")
+        );
+        request.history.as_mut().unwrap().amended = true;
+        reserve(root.path(), &request, "amended", family, true).unwrap();
+        outcome(&db, "amended", "uploaded").unwrap();
+        assert!(
+            reserve(root.path(), &request, "same-amendment", family, true)
+                .unwrap_err()
+                .message
+                .contains("already uploaded")
+        );
+    }
 }
