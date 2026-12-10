@@ -1,5 +1,5 @@
 // Regional districts in RAO 6-2025, pages 1–4, in revenue-region order.
-// TaxMate currently accepts three-character identifiers. See docs/bir-source-register.md.
+// This list also serves packaged forms with three-character RDO fields.
 const regionalDistrictCodes = [
 	'001', '002', '003', '004', '005', '006',
 	'007', '008', '009', '010', '011', '012',
@@ -36,4 +36,14 @@ const acceptedCodes: ReadonlySet<string> = new Set(packagedRdoCodes);
 
 export function isPackagedRdoCode(code: string): boolean {
 	return acceptedCodes.has(code);
+}
+
+// RAO 6-2025, page 4, and RMC 117-2026 Annex 2, page 11.
+export function isFourCharacterRdoCode(code: string): boolean {
+	return code === '113A' || code === '113B';
+}
+
+export function isProfileRdoCode(code: string): boolean {
+	const normalized = code.trim().toUpperCase();
+	return isPackagedRdoCode(normalized) || isFourCharacterRdoCode(normalized);
 }

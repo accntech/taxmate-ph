@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isFourCharacterRdoCode } from "$lib/profiles/rdo-codes";
 import catalog from "./catalog.json";
 export type Field = {
   key: string;
@@ -40,7 +41,7 @@ export const profileSchema = z
     name: text,
     tin: z.string().regex(/^\d{9}$/),
     branch: z.string().regex(/^\d{4,5}$/),
-    rdo: z.string().regex(/^\d{2}[\dA-Z]$/),
+    rdo: z.string().refine((code) => /^\d{2}[\dA-Z]$/.test(code) || isFourCharacterRdoCode(code), "Enter a valid RDO code"),
     classification: z.enum(["N", "I"]),
     address: text,
     signatory: text,

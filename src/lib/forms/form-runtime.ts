@@ -11,6 +11,7 @@ import { getWithholdingDefinition, is1602QDecedentWithdrawalInactive, withholdin
 import { calculateWithholding, createWithholdingValues, validateWithholding, withholdingProfileValues, withholdingReturnPeriod } from './withholding/withholding-rules';
 import { getFormDefinition } from './index';
 import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
+import { isFourCharacterRdoCode } from '$lib/profiles/rdo-codes';
 
 export function createInitialFormValues(profile: TaxpayerProfile, code = '1601EQ'): Record<string, string> {
 	const income = getIndividualIncomeForm(code);
@@ -59,6 +60,15 @@ export function getReturnExportValues(code: string, values: Record<string, strin
 export function validateReturnValues(code: string, values: Record<string, string>): Record<string, string> {
  const errors = validateFormValues(code, values);
  const fields = getFormDefinition(code)?.fields;
+ let output: Record<string, string> | undefined;
+ for (const [id, value] of Object.entries(values)) {
+  if (!/rdo/i.test(id)) continue;
+  const district = value.trim().toUpperCase();
+  if (!isFourCharacterRdoCode(district)) continue;
+  if (errors[id] || (output ??= getReturnExportValues(code, values))[id]?.trim().toUpperCase() === district) {
+   errors[id] = `RDO ${district} cannot fit the three-character RDO field for this form revision.`;
+  }
+ }
  const tinFields = ['tin1', 'tin2', 'tin3'].map(key => fields?.find(field => field.profileKey === key)?.id);
  const tin = tinFields.map(id => id ? values[id]?.trim() ?? '' : '');
  if (tinFields[0] && tin.every(part => /^\d{3}$/.test(part)) && !hasValidLegacyTinChecksum(tin.join(''))) {

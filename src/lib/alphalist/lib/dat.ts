@@ -11,6 +11,7 @@ import {
   type Profile,
 } from "./domain";
 import { datLayouts, type DatLayout, type DatSchedule } from "./dat-layouts";
+import { isFourCharacterRdoCode } from "$lib/profiles/rdo-codes";
 
 function formatFor(filing: Filing) {
   const layout = datLayouts[filing.form];
@@ -52,6 +53,8 @@ function headerRow(
   if (!/^\d{4}$/.test(p.branch)) throw new Error('This taxpayer branch cannot be represented in the legacy four-digit Alphalist DAT format.');
   if (layout.header === "annual")
     return [`H${code}`, p.tin, p.branch, returnPeriod];
+  if (isFourCharacterRdoCode(p.rdo))
+    throw new Error(`RDO ${p.rdo} cannot fit the three-character RDO field in this Alphalist DAT format.`);
   const registered = p.classification === "N" ? p.name : "";
   const individual =
     p.classification === "I"

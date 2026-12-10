@@ -84,6 +84,12 @@ describe('taxpayer profile save validation', () => {
 		expect(workspace.profiles[0].rdoCode).toBe(rdoCode);
 	});
 
+	it('saves distinct four-character taxpayer and spouse RDO codes', async () => {
+		Object.assign(workspace.profile, { rdoCode: '113a', spouse: { rdoCode: '113b' } });
+		expect(await workspace.saveTaxpayerProfile()).toBe(true);
+		expect(save).toHaveBeenCalledWith(expect.objectContaining({ rdoCode: '113A', spouse: { rdoCode: '113B' } }));
+	});
+
 	it.each(['123456788000001', '12345678800', '123abc4567890000'])(
 		'rejects raw TIN %s instead of silently truncating it',
 		async (rawTin) => {

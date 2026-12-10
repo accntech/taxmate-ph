@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { isFourCharacterRdoCode } from '$lib/profiles/rdo-codes';
+
 const field = (key, label, type = 'text', max = 50) => ({ key, label, type, max });
 const amount = (key, label) => field(key, label, 'amount', 16);
 const date = (key, label) => field(key, label, 'date');
@@ -14,7 +16,7 @@ const exempt = amount('exempt', 'VAT exempt');
 const zero = amount('zero', 'Zero rated');
 
 export const ownerFields = [
-  field('tin', 'Taxpayer TIN (9 digits)', 'tin', 9), field('rdo', 'RDO code', 'text', 3),
+  field('tin', 'Taxpayer TIN (9 digits)', 'tin', 9), field('rdo', 'RDO code', 'text', 4),
   ...nameFields, field('trade', 'Trade name'), ...addressFields, field('start', 'Fiscal year starts', 'month'),
 ];
 
@@ -170,10 +172,16 @@ export function cleanOwner(values) {
   const owner = cleanFields(ownerFields, values);
   if (!/^\d{9}$/.test(owner.tin) || owner.tin === '000000000') throw new Error('Enter a 9-digit taxpayer TIN.');
   owner.rdo = owner.rdo.toUpperCase();
-  if (!/^\d{2}[\dA-Z]$/.test(owner.rdo)) throw new Error('Enter the 3-character RDO code, including any leading zero.');
+  if (!/^\d{2}[\dA-Z]$/.test(owner.rdo) && !isFourCharacterRdoCode(owner.rdo)) throw new Error('Enter a valid RDO code, including any leading zero.');
   if (!displayName(owner)) throw new Error('Enter a registered name or the taxpayer’s name.');
   if (!owner.address1) throw new Error('Enter the registered address.');
   if (!/^(?:[1-9]|1[0-2])$/.test(owner.start)) throw new Error('Select the first month of the fiscal year.');
+  return owner;
+}
+
+export function cleanDatOwner(values) {
+  const owner = cleanOwner(values);
+  if (isFourCharacterRdoCode(owner.rdo)) throw new Error(`RDO ${owner.rdo} cannot fit the three-character RDO field in the VAT Relief DAT format.`);
   return owner;
 }
 
@@ -236,7 +244,7 @@ function listRows(kind, rows) {
 
 export function exportDat(owner, month, kind, data) {
   if (!isMonth(month)) throw new Error('Select a valid taxable month.');
-  const profile = cleanOwner(owner);
+  const profile = cleanDatOwner(owner);
   const detail = listRows(kind, data.rows.map((row) => cleanRow(kind, row, profile.tin)));
   if (!detail.length) throw new Error('Add at least one entry for this month.');
   const breakdown = amountFields(kind).map(({ key }) => detail.reduce((sum, row) => sum + cents(row[key]), 0n));
@@ -334,7 +342,7 @@ export function validateDat(source, name = '') {
   }
   try {
     const [tin, registered, last, first, middle, trade, address1, address2] = header.slice(2, 10);
-    result.owner = cleanOwner({ tin, registered, last, first, middle, trade, address1, address2, rdo: header.at(-3), start: header.at(-1) });
+    result.owner = cleanDatOwner({ tin, registered, last, first, middle, trade, address1, address2, rdo: header.at(-3), start: header.at(-1) });
   } catch (error) {
     report(1, error.message);
   }

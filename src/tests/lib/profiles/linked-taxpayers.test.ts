@@ -4,7 +4,8 @@ import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, sa
 import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, saveTinEntry } from '$lib/profiles/tin-library';
 import { emptyWorkspace } from '$lib/alphalist/lib/domain';
 import { exportDat } from '$lib/alphalist/lib/dat';
-import { parseBackup } from '$lib/vat-relief/relief.js';
+import { exportDat as exportVatDat, parseBackup } from '$lib/vat-relief/relief.js';
+import { createInitialFormValues, validateReturnValues } from '$lib/forms/form-runtime';
 
 const stores = vi.hoisted(() => ({ profiles: [] as TaxpayerProfile[], library: [] as unknown[] }));
 vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({
@@ -31,6 +32,39 @@ describe('shared taxpayer identity', () => {
 	});
 	it('preserves the branch when editing a historical VAT taxpayer', () => {
 		expect(reliefTaxpayerProfile(reliefOwner(shared)).branchCode).toBe('00008');
+	});
+	it('preserves the full district code in existing Alphalist filings and VAT Relief listings', () => {
+		const taxpayer = { ...shared, rdoCode: '113A' };
+		const profile = alphaProfile(taxpayer);
+		const filing = { id: 'filing', profileId: profile.id, form: '1601EQ', year: 2026, month: 3, amended: false };
+		expect(alphaSnapshot({ ...emptyWorkspace(), profiles: [profile], filings: [filing] }).profiles[0].rdo).toBe('113A');
+		const owner = reliefOwner(taxpayer);
+		const relief = { version: 1, owners: [owner], months: { [`${owner.id}:2026-03:S`]: { rows: [], archived: true, noncreditable: '0.00' } } };
+		expect(parseBackup(JSON.stringify(relief)).owners[0].rdo).toBe('113A');
+	});
+	it('keeps the full code in a draft and explains why the packaged return cannot be validated', () => {
+		const values = createInitialFormValues({ ...shared, rdoCode: '113B' }, '1601EQ');
+		expect(values['frm1601EQ:txtRDOCode']).toBe('113B');
+		expect(validateReturnValues('1601EQ', values)['frm1601EQ:txtRDOCode']).toMatch(/113B.*three-character/i);
+	});
+	it('blocks an active June 2013 Form 1701 spouse RDO that exceeds the packaged field', () => {
+		const values = createInitialFormValues(shared, '1701');
+		const spouseRdo = 'frm1701:ddlPg1Pt4I96RDOCode';
+		values[spouseRdo] = '113B';
+		values['frm1701:rdoPg1Pt1I14Status'] = 'Married';
+		values['frm1701:rdoPg1Pt1I15Income'] = 'WithIncome';
+		values['frm1701:rdoPg1Pt1I16FilingStatus'] = 'Joint';
+		expect(validateReturnValues('1701', values)[spouseRdo]).toMatch(/113B.*three-character/i);
+		values['frm1701:rdoPg1Pt1I16FilingStatus'] = 'Separate';
+		expect(validateReturnValues('1701', values)[spouseRdo]).toBeUndefined();
+	});
+	it('rejects DAT exports that use the three-character RDO field', () => {
+		const taxpayer = { ...shared, rdoCode: '113B' };
+		const profile = alphaProfile(taxpayer);
+		const filing = { id: 'filing', profileId: profile.id, form: '1601EQ', year: 2026, month: 3, amended: false };
+		const rows = [{ id: 'row', filingId: filing.id, schedule: 'D1', values: { tin: '999002222', branch_code: '0000', registered_name: 'PAYEE', atc_code: 'WI010', income_payment: '1000', tax_rate: '2', actual_amt_wthld: '20' } }];
+		expect(() => exportDat(filing, profile, rows)).toThrow(/113B.*three-character/i);
+		expect(() => exportVatDat(reliefOwner(taxpayer), '2026-03', 'S', { rows: [{ tin: '999002222', registered: 'CUSTOMER', taxable: '100' }] })).toThrow(/113B.*three-character/i);
 	});
 	it('rejects identity changes through a module profile editor', async () => {
 		await expect(saveAlphaTaxpayer({ ...alphaProfile(shared), branch: '0009' })).rejects.toThrow('shared Taxpayers');

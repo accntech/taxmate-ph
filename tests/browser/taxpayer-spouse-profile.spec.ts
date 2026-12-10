@@ -147,3 +147,32 @@ test('shows optionally saved spouse information in both taxpayer profile pages',
 	await expect(page.getByRole('combobox', { name: 'Civil status', exact: true })).toHaveText('Married');
 	await expect(page.getByRole('textbox', { name: 'Citizenship', exact: true })).toHaveValue('Filipino');
 });
+
+test('enters and saves both Davao RDO codes in a narrow profile editor', async ({ page }) => {
+	await seedWorkspace(page, 'dark', 'loaded', { taxpayerClassification: 'I', civilStatus: 'Married' });
+	await page.setViewportSize({ width: 390, height: 900 });
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
+	const taxpayerRdo = page.getByRole('textbox', { name: 'RDO code', exact: true });
+	const spouseRdo = page.getByRole('textbox', { name: 'Spouse RDO code', exact: true });
+	await expect(taxpayerRdo).toBeVisible();
+	await taxpayerRdo.fill('');
+	await taxpayerRdo.pressSequentially('113A');
+	await spouseRdo.pressSequentially('113B');
+	await expect(taxpayerRdo).toHaveValue('113A', { timeout: 1000 });
+	await expect(spouseRdo).toHaveValue('113B', { timeout: 1000 });
+	await page.evaluate(() => {
+		const native = (window as any).__TAURI_INTERNALS__;
+		const invoke = native.invoke;
+		native.invoke = (command: string, args: any) => {
+			if (command === 'save_taxpayer_profile') localStorage.setItem('test-davao-profile', JSON.stringify(args.profile));
+			return invoke(command, args);
+		};
+	});
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+	await expect(page).toHaveURL('/ebirforms/taxpayers');
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test-davao-profile') ?? '{}'))).toMatchObject({
+		rdoCode: '113A',
+		spouse: { rdoCode: '113B' }
+	});
+});

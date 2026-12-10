@@ -1,7 +1,7 @@
 import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 import { fiscalQuarterMonths, monthEndDate } from './fiscal-period';
 import { buildLibroWorkbook } from './libro-workbook';
-import { cents, cleanOwner, decimal, displayMonth, filename, lists, monthKey } from './relief.js';
+import { cents, cleanDatOwner, decimal, displayMonth, filename, lists, monthKey } from './relief.js';
 
 const libroKinds = ['S', 'P'] as const;
 type LibroKind = (typeof libroKinds)[number];
@@ -66,7 +66,7 @@ function monthlyDat(owner: ReliefRow, month: string, kind: LibroKind, data: Reli
 }
 
 export async function buildLibroVatZip(workspace: ReliefWorkspace, owner: ReliefOwner, year: string, quarter: string) {
-	const profile = cleanOwner(owner);
+	const profile = cleanDatOwner(owner);
 	const months = fiscalQuarterMonths(year, quarter, Number(profile.start));
 	const files = [];
 	for (const month of months) {

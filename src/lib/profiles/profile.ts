@@ -1,4 +1,4 @@
-import { isPackagedRdoCode } from './rdo-codes';
+import { isProfileRdoCode } from './rdo-codes';
 import { hasValidLegacyTinChecksum } from './legacy-tin-check';
 
 export type TinParts = {
@@ -131,8 +131,8 @@ export function validateTaxpayerProfile(
 			errors.tin = 'This TIN and branch code already belong to another taxpayer.';
 		}
 	}
-	if (!isPackagedRdoCode(profile.rdoCode)) {
-		errors.rdoCode = 'Enter a supported RDO code, such as 040 or 17A.';
+	if (!isProfileRdoCode(profile.rdoCode)) {
+		errors.rdoCode = 'Enter a supported RDO code, such as 040, 17A or 113A.';
 	}
 	if (!['P', 'G'].includes(profile.category)) {
 		errors.category = 'Choose Private or Government.';
@@ -176,8 +176,8 @@ export function validateTaxpayerProfile(
 				errors.spouseTin = 'Spouse TIN cannot be all zeros.';
 			}
 		}
-		if (rdoCode?.trim() && !isPackagedRdoCode(rdoCode.trim().toUpperCase())) {
-			errors.spouseRdoCode = 'Enter a supported spouse RDO code, such as 040 or 17A.';
+		if (rdoCode?.trim() && !isProfileRdoCode(rdoCode)) {
+			errors.spouseRdoCode = 'Enter a supported spouse RDO code, such as 040, 17A or 113A.';
 		}
 		if (birthDate?.trim() && !isValidBirthDate(birthDate.trim())) {
 			errors.spouseBirthDate = 'Enter a valid spouse birth date on or before today.';
@@ -275,6 +275,7 @@ export function upsertTaxpayerProfile(
 	);
 	const profile = {
 		...base,
+		rdoCode: input.rdoCode.trim().toUpperCase(),
 		email: (input.email ?? '').trim(),
 		...(tradeName?.trim() ? { tradeName: tradeName.trim() } : {}),
 		...(birthDate?.trim() ? { birthDate: birthDate.trim() } : {}),

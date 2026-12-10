@@ -281,8 +281,8 @@
 							<Input
 								label="RDO code"
 								class="font-mono"
-								maxlength={3}
-								pattern={'[0-9A-Z]{3}'}
+								maxlength={4}
+								pattern={'[0-9A-Za-z]{3,4}'}
 								required
 								error={validationErrors.rdoCode}
 								bind:value={workspace.profile.rdoCode} />
@@ -460,8 +460,8 @@
 								class={stylex.attrs(profileEditor.tin).class} />
 							<Input
 								label="Spouse RDO code"
-								maxlength={3}
-								pattern="[0-9A-Z]{3}"
+								maxlength={4}
+								pattern={'[0-9A-Za-z]{3,4}'}
 								error={validationErrors.spouseRdoCode}
 								value={spouse?.rdoCode ?? ''}
 								oninput={(event) => updateSpouse({ rdoCode: event.currentTarget.value })} />
