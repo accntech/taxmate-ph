@@ -114,8 +114,10 @@ export function createWithholdingValues(
     values[d.monthField] = code === "1601E" || code === "1601F" ? "01" : twoDigits(month);
   }
   if (code.startsWith("0619")) {
-    values[d.yearField] = String(month === 1 ? year - 1 : year);
-    values[d.monthField!] = twoDigits(month === 1 ? 12 : month - 1);
+    const latestCompleted = month - 1;
+    const reportingMonth = latestCompleted % 3 === 0 ? latestCompleted - 1 : latestCompleted;
+    values[d.yearField] = String(reportingMonth < 1 ? year - 1 : year);
+    values[d.monthField!] = twoDigits(reportingMonth < 1 ? reportingMonth + 12 : reportingMonth);
     values[d.prefix + "dueDate"] = monthlyRemittanceDueDate(values[d.yearField], values[d.monthField!]);
   }
   if (code === "1603Qv2018") values[d.yearField] = "2018";
@@ -650,11 +652,14 @@ export function validateWithholding(
         `Enter a year from ${d.minYear ?? 1900} to ${maximum}.`;
     if (d.period === "month") {
       const month = Number(values[d.monthField!]);
+      const monthlyRemittance = code === "0619E" || code === "0619F";
       if (!Number.isInteger(month) || month < 1 || month > 12)
         errors[d.monthField!] = "Choose a valid month.";
-      if (
+      else if (monthlyRemittance && month % 3 === 0)
+        errors[d.monthField!] = "Choose one of the first two months of the quarter.";
+      else if (
         year === currentYear &&
-        (code.startsWith("0619")
+        (monthlyRemittance
           ? month >= currentMonth
           : month > currentMonth)
       )

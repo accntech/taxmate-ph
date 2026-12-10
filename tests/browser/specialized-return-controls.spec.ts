@@ -27,6 +27,28 @@ test('0605 shows only the payment-dependent controls and resets their choices', 
 });
 
 for (const code of ['0619E', '0619F']) {
+	test(`${code} rejects a completed third month and validates after correction`, async ({ page }, testInfo) => {
+		await page.clock.setFixedTime(new Date('2026-12-10T00:00:00Z'));
+		await seedWorkspace(page);
+		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);
+		const month = page.getByRole('group', { name: 'For the month', exact: true })
+			.getByRole('spinbutton', { name: 'Month', exact: true });
+		const withheld = page.getByRole('radiogroup', { name: 'Any tax withheld?', exact: true })
+			.getByRole('radio', { name: 'Yes', exact: true });
+		await withheld.check();
+		const amount = code === '0619E' ? 'txtTax14' : 'txtTax13';
+		await page.locator(`[id="frm${code}:${amount}"]`).fill('1250');
+		const validate = page.getByRole('button', { name: 'Validate', exact: true });
+		await month.fill('09');
+		await validate.click();
+		await expect(page.getByText('Choose one of the first two months of the quarter.', { exact: true })).toBeVisible();
+		await page.screenshot({ path: testInfo.outputPath(`${code}-invalid-reporting-month.png`) });
+		await month.fill('08');
+		await expect(withheld).toBeChecked();
+		await validate.click();
+		await expect(page.getByText('Return passed validation.', { exact: true }).first()).toBeVisible();
+	});
+
 	test(`${code} preserves the draft prior remittance while toggling amendment`, async ({ page }) => {
 		await seedWorkspace(page);
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);

@@ -26,6 +26,21 @@ const calculate = (code: string, v: Record<string, string>) => {
 const total = (code: string, v: Record<string, string>) =>
   calculate(code, v)[getWithholdingDefinition(code)!.totalField];
 describe("packaged withholding arithmetic", () => {
+  it.each(["0619E", "0619F"])("restricts %s to the first two completed months of each quarter", (code) => {
+    const definition = getWithholdingDefinition(code)!;
+    const monthField = definition.monthField!;
+    const now = new Date("2026-11-15T00:00:00Z");
+    for (const month of ["03", "06", "09", "12"]) {
+      const errors = validateWithholding(code, { [definition.yearField]: "2025", [monthField]: month }, now);
+      expect(errors[monthField], month).toMatch(/first two months/i);
+    }
+    for (const month of ["01", "02", "04", "05", "07", "08", "10", "11"]) {
+      const errors = validateWithholding(code, { [definition.yearField]: "2025", [monthField]: month }, now);
+      expect(errors[monthField], month).toBeUndefined();
+    }
+    expect(validateWithholding(code, { [definition.yearField]: "2026", [monthField]: "11" }, now)[monthField]).toMatch(/completed/i);
+  });
+
   it.each(["1600", "1600PTv2018"])("applies section 116's temporary rate by month on %s", (code) => {
     for (const [year, month, tax] of [
       ["2020", "06", "3000.00"], ["2020", "07", "1000.00"],

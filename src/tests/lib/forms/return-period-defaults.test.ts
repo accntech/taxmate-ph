@@ -30,13 +30,19 @@ describe('return period defaults', () => {
   }
  });
 
- it.each(['0619E', '0619F'])('defaults %s to the completed month and initializes the due date across Manila New Year', (code) => {
-  freeze('2025-12-31T16:00:00Z');
+ it.each(['0619E', '0619F'])('defaults %s to the latest completed eligible month', (code) => {
   const prefix = `frm${code}:`;
-  const values = createWithholdingValues(code);
-  expect(values).toMatchObject({ [prefix + 'txtYear']: '2025', [prefix + 'txtMonth']: '12', [prefix + 'dueDate']: '2026-01-10' });
-  const errors = validateWithholding(code, values);
-  for (const key of ['txtYear', 'txtMonth', 'dueDate']) expect(errors[prefix + key]).toBeUndefined();
+  for (const [now, year, month, dueDate] of [
+   ['2025-12-31T16:00:00Z', '2025', '11', '2025-12-10'],
+   ['2026-04-01T00:00:00Z', '2026', '02', '2026-03-10'],
+   ['2026-12-10T00:00:00Z', '2026', '11', '2026-12-10'],
+  ]) {
+   freeze(now);
+   const values = createWithholdingValues(code);
+   expect(values, now).toMatchObject({ [prefix + 'txtYear']: year, [prefix + 'txtMonth']: month, [prefix + 'dueDate']: dueDate });
+   const errors = validateWithholding(code, values);
+   for (const key of ['txtYear', 'txtMonth', 'dueDate']) expect(errors[prefix + key]).toBeUndefined();
+  }
  });
 
  it('uses WB as the editable initial 0619F tax type', () => {
