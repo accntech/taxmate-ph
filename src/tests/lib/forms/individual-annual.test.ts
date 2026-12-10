@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import * as annual from "../../../lib/forms/individual-income/form-1701/annual";
 import { validateReturnValues } from "../../../lib/forms/form-runtime";
@@ -17,6 +17,23 @@ const revised = (year: string) => ({
 });
 
 describe("individual annual income computations", () => {
+  it.each([
+    ["1700v2018", "frm1700:txtPg1I1Year"],
+    ["1701v2018", "frm1701:txtPg1I1Year"],
+    ["1701A", "frm1701A:txtYear"],
+  ])(
+    "uses the Philippine filing year for %s at New Year",
+    (code, yearField) => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date("2026-12-31T16:30:00Z"));
+        expect(validateReturnValues(code, { [yearField]: "2027" })[yearField]).toBeUndefined();
+        expect(validateReturnValues(code, { [yearField]: "2028" })[yearField]).toBeDefined();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
   it("uses the 2018 and 2023 graduated tables independently", () => {
     expect(
       annual.calculateAnnual("1701v2018", revised("2022"))[

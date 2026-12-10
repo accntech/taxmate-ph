@@ -7,6 +7,7 @@ import { calculateJuneConsolidation, calculateJuneReconciliation, calculateJuneS
 import { juneActivityFilerApplies, validateJuneActivities } from "./annual-june-activities";
 import { validateJuneAuditor } from "./annual-june-auditor";
 import { hasValidLegacyTinChecksum } from "$lib/profiles/legacy-tin-check";
+import { philippineCalendarDate } from "../../shared/filing-calendar";
 
 type Values = Record<string, string>;
 const prefix = "frm1701:";
@@ -788,7 +789,7 @@ export function validateAnnual(code: string, values: Values, sourceValues = valu
   if (
     !(code === "1701" ? /^(\d{2}|\d{4})$/ : /^\d{4}$/).test(rawYear) ||
     year < (code === "1701" ? legacy1701FirstYear : 2018) ||
-    year > new Date().getFullYear()
+    year > philippineCalendarDate().year
   )
     errors[id("txtPg1I1Year")] =
       code === "1701"

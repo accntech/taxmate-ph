@@ -1,6 +1,7 @@
 import { roundWholePeso as whole } from '$lib/components/ui/currency-input/currency';
 import { isValidPsocCode } from '../../../profiles/profile';
 import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
+import { philippineCalendarDate } from '../../shared/filing-calendar';
 
 /** Saved values for Form 1700 calculations. */
 type Values = Record<string, string>;
@@ -280,7 +281,7 @@ export function validateCompensation(code: string, values: Values): Values {
     const enteredYear = get(yearId);
     const normalizedYear = !revised && /^\d{2}$/.test(enteredYear) ? '20' + enteredYear : enteredYear;
     const year = Number(normalizedYear);
-    if (!/^\d{4}$/.test(normalizedYear) || year < (revised ? 2018 : legacy1700FirstYear) || year > (revised ? new Date().getFullYear() : legacy1700LastYear))
+    if (!/^\d{4}$/.test(normalizedYear) || year < (revised ? 2018 : legacy1700FirstYear) || year > (revised ? philippineCalendarDate().year : legacy1700LastYear))
         error(yearId, revised ? 'Enter a filing year from 2018 through the current year.' : `Enter a filing year from ${legacy1700FirstYear} to ${legacy1700LastYear}.`);
     if (revised) {
         for (const [id, label] of [['txtPg1I3ATC', 'Item 3 ATC'], ['txtRDOCode', 'Item 5 RDO code'], ['rdoPg1I6TaxpayerType', 'Item 6 taxpayer type'], ['txtPg1I7TaxpayerName', 'Item 7 taxpayer name'], ['txtPg1I8Address', 'Item 8 registered address'], ['txtPg1I8AZipCode', 'Item 8A ZIP code'], ['txtPg1I11Citizenship', 'Item 11 citizenship'], ['rdoPg1I15CivilStatus', 'Item 15 civil status']])

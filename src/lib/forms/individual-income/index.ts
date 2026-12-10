@@ -499,9 +499,10 @@ export function incomeFilingYearBounds(form: IncomeForm) {
 	if (form.code === '1700') return { minYear: legacy1700FirstYear, maxYear: legacy1700LastYear };
 	if (form.code === '1701') return { minYear: legacy1701FirstYear, maxYear: legacy1700LastYear };
 	if (form.code === '1701Q') return { minYear: 1900, maxYear: legacy1700LastYear };
-	const currentYear = form.code === '1701MS' || form.code === '1701Qv2018'
-		? philippineCalendarDate().year : new Date().getFullYear();
-	return { minYear: form.code === '1701MS' ? first1701MSYear : firstRevisedIncomeYear, maxYear: currentYear };
+	return {
+		minYear: form.code === '1701MS' ? first1701MSYear : firstRevisedIncomeYear,
+		maxYear: philippineCalendarDate().year
+	};
 }
 
 export function incomeFilingYear(form: IncomeForm, value = '') {
