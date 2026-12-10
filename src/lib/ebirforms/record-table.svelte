@@ -49,6 +49,7 @@
     cell,
     actions,
     compactActions = false,
+    pinActions = false,
     toolbarActions,
     searchKeys,
     searchValue,
@@ -67,6 +68,7 @@
     cell?: Snippet<[RecordRow, string]>;
     actions?: Snippet<[RecordRow]>;
     compactActions?: boolean;
+    pinActions?: boolean;
     toolbarActions?: Snippet;
     searchKeys?: string[];
     searchValue?: string;
@@ -296,7 +298,7 @@
     aria-label={`${label} table`}
   >
     <!-- Explicit roles preserve table semantics when summary rows use grid in WebKit. -->
-    <table class:compact class:record-summary={!showFullTable && mobileSummary} role={mobileSummary ? "table" : undefined}>
+    <table class={{ compact, "pinned-actions": pinActions, "record-summary": !showFullTable && mobileSummary }} role={mobileSummary ? "table" : undefined}>
       <caption class={stylex.attrs(recordTable.announcement).class}>{label}</caption>
       <thead
         ><tr>
@@ -483,6 +485,20 @@
   .actions-heading,
   .actions-cell {
     text-align: right;
+  }
+  .pinned-actions :is(.actions-heading, .actions-cell) {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+  }
+  .pinned-actions .actions-heading {
+    background: var(--bg-elev-2);
+  }
+  .pinned-actions .actions-cell {
+    background: var(--bg-elev);
+  }
+  .pinned-actions tr:hover .actions-cell {
+    background: var(--bg-hover);
   }
   .actions-cell.compact-actions {
     padding-inline: 0.375rem;

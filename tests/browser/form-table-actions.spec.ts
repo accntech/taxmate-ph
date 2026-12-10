@@ -1,6 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formPath, seedWorkspace, taxpayerId } from './fixtures';
 const tablePath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
+
+test('return row actions stay reachable in a split-width desktop window', async ({ page }, info) => {
+	await page.setViewportSize({ width: 830, height: 760 });
+	await seedWorkspace(page);
+	await page.goto(tablePath);
+
+	const table = page.getByRole('region', { name: 'Tax returns table' });
+	const trigger = page.getByRole('button', { name: /^More actions for BIR Form 1601EQ,/ });
+	await expect(trigger).toBeVisible({ timeout: 15_000 });
+	await expect.poll(() => table.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+	await expect(trigger).toBeInViewport({ ratio: 1 });
+	await trigger.focus();
+	await trigger.press('Enter');
+	await expect(page.getByRole('menuitem', { name: 'Print PDF', exact: true })).toBeInViewport({ ratio: 1 });
+	expect(await table.evaluate(element => element.scrollLeft)).toBe(0);
+	await page.screenshot({ path: info.outputPath('split-window-return-actions.png'), animations: 'disabled' });
+	await page.keyboard.press('Escape');
+	await table.evaluate(element => { element.scrollLeft = element.scrollWidth; });
+	await expect(trigger).toBeInViewport({ ratio: 1 });
+});
+
 async function menu(page: Page, formCode = '1601EQ') {
 	await page.getByRole('button', { name: new RegExp(`^More actions for BIR Form ${formCode},`) }).click();
 }
@@ -424,3 +445,14 @@ test(`records and corrects ${formCode} payment evidence separately from the fili
 	expect(events[1]).toMatchObject({ supersedesId: events[0].id, payment: { taxPaid: '4500.00', penaltiesPaid: '25.00', paidOn: '2026-11-25' } });
 });
 }
+
+test('Tax Returns offers Create return without a Filing history shortcut in the desktop app', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.goto(tablePath);
+
+	await expect(page.getByRole('heading', { name: 'Tax Returns', exact: true })).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByRole('button', { name: 'Create return', exact: true })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Filing history', exact: true })).toHaveCount(0, { timeout: 1_000 });
+	await page.getByRole('button', { name: 'Create return', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Create a tax return', exact: true })).toBeVisible();
+});

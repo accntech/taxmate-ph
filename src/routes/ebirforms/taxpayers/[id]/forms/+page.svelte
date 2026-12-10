@@ -7,7 +7,6 @@
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { isTauri } from '@tauri-apps/api/core';
 	import type { PageProps } from './$types';
 	import { ebirformsListData } from '$lib/ebirforms/list-data';
 	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
@@ -34,8 +33,7 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import RecordTable from '$lib/ebirforms/record-table.svelte';
-	import { formatTinInput, normalizeTinParts } from '$lib/profiles/profile';
-	import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
+	import { formatTinInput } from '$lib/profiles/profile';
 	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
 	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
 
@@ -74,10 +72,6 @@
 	let actionErrors = $state<Record<string, string>>({});
 	let submissionNotice = $state<{ message: string; error: boolean } | null>(null);
 	let reviewRestoreOpen = $state(false);
-	let historyOpen = $state(false);
-	let historyLoading = $state(false);
-	let historyError = $state('');
-	let filingHistory = $state.raw<SubmittedReturn[]>([]);
 	let archivedNotice = $state<string | null>(null);
 	let recordNotice = $state<{ message: string; error?: boolean } | null>(null);
 	const archiveNoticeId = $props.id();
@@ -350,23 +344,6 @@
 		else void xmlExport.generate(workspace.workingReturnXml(record.id));
 	}
 
-	async function openFilingHistory() {
-		if (!profile || historyLoading) return;
-		const profileId = profile.id;
-		const tin = normalizeTinParts(profile);
-		historyOpen = true;
-		historyLoading = true;
-		historyError = '';
-		try {
-			const records = await createReturnHistoryClient().load(tin);
-			if (profile?.id !== profileId) return;
-			filingHistory = records;
-		} catch (error) {
-			historyError = `Could not load filing history. ${error instanceof Error ? error.message : String(error)}`;
-		} finally {
-			historyLoading = false;
-		}
-	}
 	async function print(id: string) {
 		const record = recordForAction(id);
 		const definition = record && getFormDefinition(record.formCode);
@@ -439,7 +416,6 @@
 		}
 		draftDeletion = null;
 		externalRecord = undefined;
-		historyOpen = false;
 		reviewRestoreOpen = false;
 		workspace.restoredFilingReview = undefined;
 	});
@@ -457,12 +433,7 @@
 		<ButtonLink href="/ebirforms/taxpayers" variant="ghost" size="sm" class={`return-list-back ${stylex.attrs(styles.backLink).class}`}>← Back to taxpayers</ButtonLink>
 		<header class={["returns-header", stylex.attrs(styles.header).class]}>
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
-			<div class="return-header-actions">
-				{#if isTauri()}
-					<Button variant="secondary" disabled={busy} onclick={() => void openFilingHistory()}>Filing history</Button>
-				{/if}
-				<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
-			</div>
+			<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
 		</header>
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
 		{#if archivedNoticeRecord}
@@ -516,7 +487,7 @@
 			{/if}
 		{/if}
 		{#if !storageReady}<ErrorState variant="inline" description={data.list.storageError} />{/if}
-		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions
+		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions pinActions
 			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
 			emptyMessage="No returns created yet. Choose Create return to get started.">
 			{#snippet cell(row, key)}
@@ -529,10 +500,14 @@
 						BIR Form {row.form}
 					</a>
 				{:else if key === 'status'}
-					<Badge size="sm" tone={row.status === 'Submitted' ? 'success' : row.status === 'Final' ? 'info' : row.status === 'For resubmission' ? 'warn' : 'neutral'}>
-						{row.status}{row.access === 'uploaded' && row.status !== 'Submitted' && typeof row.submittedAt === 'number' ? ' · prior upload' : ''}
-					</Badge>
-					{#if row.submissionChannel}<small class="external-submission-channel">{row.submissionChannel}</small>{/if}
+					<div class="return-status">
+						<Badge size="sm" tone={row.status === 'Submitted' ? 'success' : row.status === 'Final' ? 'info' : row.status === 'For resubmission' ? 'warn' : 'neutral'}>
+							{row.status}{row.access === 'uploaded' && row.status !== 'Submitted' && typeof row.submittedAt === 'number' ? ' · prior upload' : ''}
+						</Badge>
+						{#if row.submissionChannel}
+							<span class="external-submission-channel">via <span>{row.submissionChannel}</span></span>
+						{/if}
+					</div>
 				{:else if key === 'submittedAt'}
 					<span class={stylex.attrs(styles.updatedAt).class}>{typeof row.submittedAt === 'number' ? date(row.submittedAt) : '—'}</span>
 				{:else if key === 'updatedAt'}<span class={[stylex.attrs(styles.updatedAt).class, "font-mono"]}>{date(Number(row.updatedAt))}</span>
@@ -718,31 +693,6 @@
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 <ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
-<Dialog bind:open={historyOpen} title="Filing history" description={profile?.taxpayerName}>
-	{#if historyLoading}
-		<p role="status">Loading filing history…</p>
-	{:else if historyError}
-		<ErrorState variant="inline" description={historyError} onRetry={openFilingHistory} />
-	{:else if filingHistory.length}
-		<ul class="filing-history-list">
-			{#each filingHistory as record (record.id)}
-				<li>
-					<div>
-						<p>BIR Form {record.formCode} · {record.returnPeriod}</p>
-						<p>{date(record.submittedAt)}{record.amended ? ' · Amendment' : ''}</p>
-					</div>
-					<Button variant="secondary" size="sm" disabled={isDownloadingXml}
-						onclick={() => void xmlExport.generateFiled(record.id)}>Download XML</Button>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p>No TaxMate filings were recorded for this taxpayer and branch.</p>
-	{/if}
-	{#snippet footer()}
-		<Button variant="secondary" onclick={() => { historyOpen = false; }}>Close</Button>
-	{/snippet}
-</Dialog>
 {#if reviewRestoreOpen && workspace.restoredFilingReview}
 	<RestoredFilingReview request={workspace.restoredFilingReview}
 		onclose={() => { reviewRestoreOpen = false; }}
@@ -754,19 +704,18 @@
 {/if}
 
 <style>
-	.return-header-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-	.filing-history-list { display: grid; padding: 0; margin: 0; list-style: none; }
-	.filing-history-list li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: .5rem;
-		padding-block: .5rem;
-		border-block-end: 1px solid var(--border-soft);
+	.return-status {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.25rem;
 	}
-	.filing-history-list p { margin: 0; }
-	.filing-history-list p + p { color: var(--fg-muted); font-size: .8125rem; }
-	.external-submission-channel { display: block; margin-top: .25rem; color: var(--fg-muted); }
+	.external-submission-channel {
+		color: var(--fg-muted);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		white-space: nowrap;
+	}
 	.external-submission-form { display: grid; gap: .75rem; }
 	.external-filing-warning { display: grid; gap: .5rem; }
 	.external-filing-warning p { margin: 0; font-size: .9rem; line-height: 1.45; }
@@ -817,6 +766,10 @@
 
 		:global(html:not([data-tauri-platform])) .returns-header :global(.create-return-action) {
 			inline-size: 100%;
+		}
+
+		:global(html:not([data-tauri-platform]) .record-summary) .return-status {
+			align-items: flex-end;
 		}
 
 		:global(html:not([data-tauri-platform]) .record-summary) .return-link:focus-visible {

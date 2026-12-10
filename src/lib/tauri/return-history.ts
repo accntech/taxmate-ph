@@ -18,13 +18,11 @@ export type SubmittedReturn = {
 };
 
 export type ReturnHistoryClient = {
-	load: (tin?: string) => Promise<SubmittedReturn[]>;
 	loadStored: () => Promise<SubmittedReturn[]>;
 };
 
 export function createReturnHistoryClient(call: typeof invoke = invoke): ReturnHistoryClient {
 	return {
-		load: (tin) => call<SubmittedReturn[]>('list_submitted_returns', tin === undefined ? undefined : { tin }),
 		loadStored: () => call<SubmittedReturn[]>('list_submitted_returns', { sqliteOnly: true })
 	};
 }
