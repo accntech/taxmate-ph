@@ -863,7 +863,7 @@
 					{:else if submissionLog}
 						<p class={stylex.attrs(styles.logPath).class}>{submissionLog.path}</p>
 						{#if submissionLog.truncated}
-							<p class={stylex.attrs(styles.logTruncatedNote).class}>Showing the latest 128 KiB. Earlier entries remain in the log file.</p>
+							<p class={stylex.attrs(styles.logTruncatedNote).class}>Showing the latest 128 KiB. Earlier entries have been discarded from this log.</p>
 						{/if}
 						{#if submissionLog.content}
 							<textarea

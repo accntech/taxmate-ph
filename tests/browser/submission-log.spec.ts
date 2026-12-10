@@ -52,6 +52,7 @@ for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
 		await log.getByRole('button', { name: 'Refresh log', exact: true }).click();
 		await expect(log.getByRole('textbox', { name: 'Log entries' })).toHaveValue(/refreshed_entry/);
 		await expect(log).toContainText('Showing the latest 128 KiB');
+		await expect(log).toContainText('Earlier entries have been discarded from this log.');
 		// WebKit allows clipboard writes from the button click without a permission grant.
 		await page.context().grantPermissions(browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']);
 		await log.getByRole('button', { name: 'Copy log', exact: true }).click();

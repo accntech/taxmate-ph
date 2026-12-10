@@ -164,6 +164,8 @@ fn direct_sender_with_blank_backup_reports_primary_connection_failure() {
     let log = read_submission_log_at(root.path()).unwrap().content;
     assert_eq!(log.matches("dispatcher_fetch url=").count(), 1);
     assert!(log.contains("dispatcher_fetch url=http://127.0.0.1:0/"));
+    assert!(!log.contains("123456789"));
+    assert!(!error.message.contains("123456789"));
 }
 
 #[test]

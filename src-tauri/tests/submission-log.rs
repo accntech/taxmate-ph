@@ -82,13 +82,54 @@ fn large_log_returns_only_a_bounded_utf8_tail() {
     fs::create_dir(root.path().join("logfile")).unwrap();
     let path = root.path().join("logfile/submission.log");
     // Cut in the middle of a multibyte character when reading the last 128 KiB.
-    let content = format!("{}é{}", "x".repeat(128 * 1024), "y".repeat(128 * 1024 - 1));
+    let content = format!("{}é\n{}", "x".repeat(128 * 1024), "y".repeat(128 * 1024 - 2));
     fs::write(path, content).unwrap();
     let log = read_submission_log_at(root.path()).unwrap();
     assert!(log.truncated);
     assert!(log.content.len() <= 128 * 1024);
     assert!(!log.content.contains('\u{fffd}'));
-    assert_eq!(log.content, "y".repeat(128 * 1024 - 1));
+    assert_eq!(log.content, "y".repeat(128 * 1024 - 2));
+    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
+    let stored_bytes: usize = db.query_row("SELECT length(content) FROM submission_log", [], |row| row.get(0)).unwrap();
+    assert!(stored_bytes <= 128 * 1024);
+}
+
+#[test]
+fn truncated_legacy_log_discards_the_partial_first_record() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("logfile")).unwrap();
+    let filename = "/filings/123456789#payer@example.test#.xml\n";
+    let content = format!("[time] native_sftp_start remote_path={filename}{}", "y".repeat(128 * 1024 - filename.len()));
+    fs::write(root.path().join("logfile/submission.log"), content).unwrap();
+
+    let log = read_submission_log_at(root.path()).unwrap();
+
+    assert!(log.truncated);
+    assert!(log.content.starts_with("yy"));
+    assert!(!log.content.contains("payer@example.test"));
+}
+
+#[test]
+fn existing_sqlite_log_discards_old_bytes_and_redacts_filing_identifiers() {
+    let root = tempfile::tempdir().unwrap();
+    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
+    db.execute_batch("CREATE TABLE submission_log (id INTEGER PRIMARY KEY, content BLOB NOT NULL);").unwrap();
+    let content = format!(
+        "{}\n[time] dispatcher_fetch url=http://fixture.test/tinDispatcherSFTP.php?t=123456789&f=1601EQ\n[time] dispatcher_fetch_error dispatcher text with 123456789\n[time] native_sftp_start host=fixture.test port=22 remote_path=/filings/123456789#payer@example.test#.xml\n[time] native_sftp_complete\n",
+        "x".repeat(128 * 1024),
+    );
+    db.execute("INSERT INTO submission_log VALUES (1, ?1)", [content.as_bytes()]).unwrap();
+
+    let log = read_submission_log_at(root.path()).unwrap();
+
+    let stored: Vec<u8> = db.query_row("SELECT content FROM submission_log", [], |row| row.get(0)).unwrap();
+    assert!(stored.len() <= 128 * 1024);
+    let stored = std::str::from_utf8(&stored).unwrap();
+    assert!(log.truncated);
+    assert!(stored.contains("dispatcher_fetch url=http://fixture.test/tinDispatcherSFTP.php"));
+    assert!(stored.contains("native_sftp_complete"));
+    assert!(!stored.contains("123456789"));
+    assert!(!stored.contains("payer@example.test"));
 }
 
 #[test]

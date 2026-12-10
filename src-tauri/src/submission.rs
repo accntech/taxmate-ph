@@ -1,7 +1,7 @@
 use std::{
     fs,
     io,
-    io::{Read, Write},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
@@ -67,24 +67,109 @@ fn submission_log_path(root: &Path) -> PathBuf {
 
 pub(crate) fn migrate_log(root: &Path) -> io::Result<()> {
     let mut db = crate::app_data::connect(root).map_err(io::Error::other)?;
-    db.execute_batch("CREATE TABLE IF NOT EXISTS submission_log (id INTEGER PRIMARY KEY CHECK(id=1), content BLOB NOT NULL);").map_err(io::Error::other)?;
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(io::Error::other)?;
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS submission_log (
+            id INTEGER PRIMARY KEY CHECK(id=1), content BLOB NOT NULL, truncated INTEGER NOT NULL DEFAULT 0
+        );",
+    ).map_err(io::Error::other)?;
+    let has_retention: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('submission_log') WHERE name='truncated')",
+        [], |row| row.get(0),
+    ).map_err(io::Error::other)?;
+    if !has_retention {
+        tx.execute("ALTER TABLE submission_log ADD COLUMN truncated INTEGER NOT NULL DEFAULT 0", [])
+            .map_err(io::Error::other)?;
+    }
     let exists: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM submission_log)", [], |row| row.get(0)).map_err(io::Error::other)?;
-    if !exists {
-        let bytes = match fs::read(submission_log_path(root)) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
-            Err(error) => return Err(error),
+    if !has_retention || !exists {
+        let (truncated, bytes) = if exists {
+            tx.query_row(
+                "SELECT length(content) > ?1, COALESCE(substr(content, -(?1 + 1)), x'') FROM submission_log WHERE id=1",
+                [SUBMISSION_LOG_TAIL_BYTES], |row| Ok((row.get(0)?, row.get(1)?)),
+            ).map_err(io::Error::other)?
+        } else {
+            read_legacy_submission_log(root)?
         };
-        tx.execute("INSERT INTO submission_log VALUES (1, ?1)", [bytes]).map_err(io::Error::other)?;
+        tx.execute(
+            "INSERT INTO submission_log (id, content, truncated) VALUES (1, ?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET content=excluded.content, truncated=excluded.truncated",
+            rusqlite::params![redact_legacy_diagnostics(&bytes, truncated), truncated],
+        ).map_err(io::Error::other)?;
     }
     tx.commit().map_err(io::Error::other)
+}
+
+fn read_legacy_submission_log(root: &Path) -> io::Result<(bool, Vec<u8>)> {
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    let mut file = match options.open(submission_log_path(root)) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok((false, Vec::new())),
+        Err(error) => return Err(error),
+    };
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "Expected a regular submission log file."));
+    }
+    let read_limit = SUBMISSION_LOG_TAIL_BYTES + 1;
+    let offset = metadata.len().saturating_sub(read_limit);
+    file.seek(SeekFrom::Start(offset))?;
+    let mut bytes = Vec::new();
+    file.take(read_limit).read_to_end(&mut bytes)?;
+    Ok((metadata.len() > SUBMISSION_LOG_TAIL_BYTES || bytes.len() as u64 == read_limit, bytes))
+}
+
+fn redact_legacy_diagnostics(bytes: &[u8], truncated: bool) -> Vec<u8> {
+    // Include one byte before the retained tail so a partial record cannot hide
+    // the event name while leaving its sensitive data behind.
+    let bytes = if truncated {
+        bytes.iter().position(|byte| *byte == b'\n')
+            .map_or(&[][..], |newline| &bytes[newline + 1..])
+    } else {
+        bytes
+    };
+    let mut sanitized = Vec::with_capacity(bytes.len());
+    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+        let event = std::str::from_utf8(line)
+            .ok().and_then(|line| line.split_once(' '));
+        if let Some((timestamp, event)) = event {
+            let event = event.trim_end_matches(['\r', '\n']);
+            if let Some(url) = event.strip_prefix("dispatcher_fetch url=") {
+                sanitized.extend_from_slice(timestamp.as_bytes());
+                sanitized.extend_from_slice(b" dispatcher_fetch url=");
+                sanitized.extend_from_slice(dispatcher_url_without_query(url).as_bytes());
+                if line.ends_with(b"\n") {
+                    sanitized.push(b'\n');
+                }
+                continue;
+            }
+            if let Some(stage) = ["dispatcher_fetch_error", "native_sftp_start", "native_sftp_error"]
+                .into_iter().find(|stage| event.strip_prefix(stage).is_some_and(|rest| rest.starts_with(' ')))
+            {
+                sanitized.extend_from_slice(timestamp.as_bytes());
+                sanitized.push(b' ');
+                sanitized.extend_from_slice(stage.as_bytes());
+                if line.ends_with(b"\n") {
+                    sanitized.push(b'\n');
+                }
+                continue;
+            }
+        }
+        sanitized.extend_from_slice(line);
+    }
+    sanitized
 }
 
 pub fn clear_submission_log_at(root: &Path) -> io::Result<()> {
     migrate_log(root)?;
     let db = crate::app_data::connect(root).map_err(io::Error::other)?;
-    db.execute("UPDATE submission_log SET content=x'' WHERE id=1", [])
+    db.execute("UPDATE submission_log SET content=x'', truncated=0 WHERE id=1", [])
         .map_err(io::Error::other)?;
     Ok(())
 }
@@ -92,11 +177,10 @@ pub fn clear_submission_log_at(root: &Path) -> io::Result<()> {
 pub fn read_submission_log_at(root: &Path) -> io::Result<SubmissionLog> {
     migrate_log(root)?;
     let db = crate::app_data::connect(root).map_err(io::Error::other)?;
-    let (length, bytes): (u64, Vec<u8>) = db.query_row(
-        "SELECT length(content), COALESCE(substr(content, -?1), x'') FROM submission_log WHERE id=1",
+    let (truncated, bytes): (bool, Vec<u8>) = db.query_row(
+        "SELECT truncated OR length(content) > ?1, COALESCE(substr(content, -?1), x'') FROM submission_log WHERE id=1",
         [SUBMISSION_LOG_TAIL_BYTES], |row| Ok((row.get(0)?, row.get(1)?)),
     ).map_err(io::Error::other)?;
-    let truncated = length > SUBMISSION_LOG_TAIL_BYTES;
     let start = if truncated {
         bytes.iter().position(|byte| byte & 0xc0 != 0x80).unwrap_or(bytes.len())
     } else { 0 };
@@ -426,7 +510,7 @@ fn run_submission_with(
         status: if submitted { SubmissionStatus::Submitted } else { SubmissionStatus::Failed },
         submitted_at, history_id, working_copy_committed: Some(working_copy_committed),
         final_flag: final_flag.into(), save_path: save_name.clone(), send_path: send_name,
-        dispatcher_url: Some(dispatcher_url), exit_code: Some(if submitted { 0 } else { 1 }),
+        dispatcher_url: Some(dispatcher_url_without_query(&dispatcher_url).to_owned()), exit_code: Some(if submitted { 0 } else { 1 }),
         log_path: Some(logger.path_string()), message: match upload {
             Ok(_) => format!("Return uploaded by SFTP. BIR acknowledgment is still required.{warning}"),
             Err(error) => format!("Delivery uncertain: {}. Review filing history before sending again.", error.message),
@@ -705,12 +789,7 @@ fn resolve_dispatcher(
 ) -> Result<(DispatcherSettings, String), SubmissionError> {
     if !request.fetch_dispatcher {
         if let Some(dispatcher) = &request.dispatcher {
-            logger.log(format!(
-                "dispatcher_source=manual mode={} server_present={} port={}",
-                dispatcher.mode,
-                !dispatcher.server.is_empty(),
-                dispatcher.port
-            ));
+            logger.log("dispatcher_source=manual");
             return Ok((dispatcher.clone(), primary_url.to_string()));
         }
         let message = "Dispatcher settings are required unless dispatcher fetching is enabled.";
@@ -718,15 +797,19 @@ fn resolve_dispatcher(
         return Err(SubmissionError::with_log_path(message, logger));
     }
     dispatcher::resolve_with(primary_url, backup_url, |url| {
-        logger.log(format!("dispatcher_fetch url={url}"));
+        logger.log(format!("dispatcher_fetch url={}", dispatcher_url_without_query(url)));
         let result = fetch_dispatcher(url);
         match &result {
-            Ok(settings) => logger.log(format!("dispatcher_result mode={}", settings.mode)),
+            Ok(_) => logger.log("dispatcher_result"),
             Err(error) => logger.log(format!("dispatcher_fetch_error {}", error.message)),
         }
         result
     })
     .map_err(|error| SubmissionError::with_log_path(error.message, logger))
+}
+
+fn dispatcher_url_without_query(url: &str) -> &str {
+    url.split_once('?').map_or(url, |(endpoint, _)| endpoint)
 }
 
 fn fetch_dispatcher(url: &str) -> Result<DispatcherSettings, SubmissionError> {
@@ -735,7 +818,13 @@ fn fetch_dispatcher(url: &str) -> Result<DispatcherSettings, SubmissionError> {
         .build()
         .get(url)
         .call()
-        .map_err(|error| SubmissionError::new(format!("Dispatcher request failed: {error}")))?;
+        .map_err(|error| {
+            let reason = match error {
+                ureq::Error::Status(status, _) => format!("HTTP {status}"),
+                ureq::Error::Transport(error) => error.kind().to_string(),
+            };
+            SubmissionError::new(format!("Dispatcher request failed: {reason}"))
+        })?;
     read_dispatcher_response(response.into_reader())
 }
 
@@ -855,10 +944,7 @@ fn run_native_sftp(
     logger: &SubmissionLogger,
     upload: impl FnOnce(&SftpUploadPlan) -> Result<(), SubmissionError>,
 ) -> Result<u64, SubmissionError> {
-    logger.log(format!(
-        "native_sftp_start host={} port={} remote_path={}",
-        plan.host, plan.port, plan.remote_path
-    ));
+    logger.log("native_sftp_start");
 
     match upload(plan) {
         Ok(()) => {
@@ -867,7 +953,7 @@ fn run_native_sftp(
             Ok(submitted_at)
         }
         Err(error) => {
-            logger.log(format!("native_sftp_error {}", error.message));
+            logger.log("native_sftp_error");
             Err(error)
         }
     }
@@ -1045,8 +1131,11 @@ impl SubmissionLogger {
         let line = format!("{} {}\n", log_timestamp(), message.as_ref());
         if let Ok(db) = crate::app_data::connect(&self.root) {
             let _ = db.execute(
-                "UPDATE submission_log SET content=CAST(content || ?1 AS BLOB) WHERE id=1",
-                [line.as_bytes()],
+                "UPDATE submission_log SET
+                    truncated=truncated OR length(content) + length(?1) > ?2,
+                    content=substr(CAST(COALESCE(substr(content, -?2), x'') || substr(?1, -?2) AS BLOB), -?2)
+                 WHERE id=1",
+                rusqlite::params![line.as_bytes(), SUBMISSION_LOG_TAIL_BYTES],
             );
         }
     }
