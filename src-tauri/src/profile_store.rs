@@ -141,12 +141,10 @@ pub async fn delete_taxpayer_profile(
 
 /// Delete only the taxpayer profile. Saved returns and submission history are retained.
 pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), ProfileStoreError> {
-    // Existing SQLite profiles can have different branch code lengths. Use the
-    // stored identifier without padding or truncating it.
-    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(ProfileStoreError::new(
-            "Taxpayer profile id must contain only digits.",
-        ));
+    // Imported profiles can have legacy identifiers. The ID is a bound SQLite
+    // key and must never be interpreted as a filesystem path.
+    if id.is_empty() {
+        return Err(ProfileStoreError::new("Taxpayer profile id is required."));
     }
 
     store::transact(root, |tx| {
