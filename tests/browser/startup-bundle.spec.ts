@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test';
+import { seedWorkspace } from './fixtures';
+
+test('Home loads the return workspace only when entering eBIRForms', async ({ page }) => {
+	await seedWorkspace(page);
+	const workspaceRequests: string[] = [];
+	page.on('request', request => {
+		const { pathname } = new URL(request.url());
+		if (pathname.endsWith('/ebirforms-workspace.svelte.ts')) workspaceRequests.push(pathname);
+	});
+
+	await page.goto('/');
+	const entry = page.getByRole('link', { name: 'Open eBIRForms', exact: true });
+	await expect(entry).toBeVisible();
+	expect(workspaceRequests).toEqual([]);
+
+	await entry.click();
+	await expect(page.getByRole('heading', { name: 'eBIRForms', exact: true })).toBeVisible();
+	await expect(page.getByText('Example Services Corporation', { exact: true }).first()).toBeVisible();
+});

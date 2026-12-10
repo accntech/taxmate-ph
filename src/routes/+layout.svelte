@@ -10,9 +10,7 @@
 		type SuiteNavItem
 	} from '$lib/apps/app-shell';
 	import { setRegisterTaxpayerBreadcrumb, type ReadTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-tax';
-	import { formatTinInput } from '$lib/profiles/profile';
+	import { getEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
 	import { alphaFilingHref, alphaFilingsHref } from '$lib/alphalist/routes';
 	import { vatListingHref, vatListingKind, vatListingsHref } from '$lib/vat-relief/routes';
 	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief.js';
@@ -51,8 +49,7 @@
 		document.documentElement.hasAttribute('data-android-system-bars') || navigator.userAgent.includes('Android')
 	);
 	const restartBlocked = $derived(
-		workspace.isSubmitting || workspace.isPersisting ||
-		(Boolean(page.params.formCode) && workspace.hasUnsavedChanges)
+		getEbirformsShellState()?.restartBlocked(Boolean(page.params.formCode)) ?? false
 	);
 	let stylesReady = $state(!waitForStyleX);
 	let stopStyleXRefresh: (() => void) | undefined;
@@ -186,21 +183,18 @@
 			const id = page.params.id;
 			if (!id) return [directory];
 			const taxpayerPath = buildTaxpayerRoute(id);
-			const profile = workspace.profiles.find(profile => profile.id === id);
+			const taxpayerLabel = getEbirformsShellState()?.taxpayerLabel(id);
 			const taxpayer = {
-				label: profile ? formatTinInput(profile) : 'Taxpayer',
+				label: taxpayerLabel ?? 'Taxpayer',
 				href: taxpayerPath,
-				monospace: !!profile
+				monospace: taxpayerLabel !== undefined
 			};
 			if (pathname === `${taxpayerPath}/edit`) return [directory, taxpayer, { label: 'Edit taxpayer' }];
 			if (pathname === `${taxpayerPath}/forms`) return [directory, taxpayer, { label: 'Tax Returns' }];
 			if (page.params.formCode) {
-				const businessTax = getBusinessTaxForm(page.params.formCode);
-				const formLabel = businessTax
-					? `${businessTaxFormNumber(businessTax.code)} · ${businessTax.revision}`
-					: page.params.formCode;
+				const formLabel = getEbirformsShellState()?.formLabel(page.params.formCode);
 				return [directory, taxpayer, { label: 'Tax Returns', href: `${taxpayerPath}/forms` },
-					{ label: `BIR Form ${formLabel}`, monospace: !businessTax }];
+					{ label: `BIR Form ${formLabel ?? page.params.formCode}`, monospace: formLabel === undefined }];
 			}
 			return [directory, { label: taxpayer.label, monospace: taxpayer.monospace }];
 		}

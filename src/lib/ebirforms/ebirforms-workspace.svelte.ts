@@ -15,9 +15,10 @@ import {
 	type ExternalPaymentEvidence, type ExternalSubmissionChannel, type NativePaymentReceipt, type PreparedReturnXml
 } from './created-returns';
 import type { ReturnXmlSource } from './return-xml-export';
+import { registerEbirformsShellState } from './shell-state.svelte';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
-import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
+import { businessTaxFormNumber, getBusinessTaxForm, getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
 import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/return-history';
@@ -38,6 +39,7 @@ import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy
 import {
 	buildProfileFilename,
 	buildReturnFilename,
+	formatTinInput,
 	mapRegisteredLines,
 	normalizeTinNumber,
 	normalizeTinParts,
@@ -1360,3 +1362,16 @@ class EbirformsWorkspace {
 }
 
 export const ebirformsWorkspace = new EbirformsWorkspace();
+
+registerEbirformsShellState({
+	restartBlocked: returnEditor => ebirformsWorkspace.isSubmitting || ebirformsWorkspace.isPersisting ||
+		(returnEditor && ebirformsWorkspace.hasUnsavedChanges),
+	taxpayerLabel: id => {
+		const profile = ebirformsWorkspace.profiles.find(item => item.id === id);
+		return profile ? formatTinInput(profile) : undefined;
+	},
+	formLabel: code => {
+		const form = getBusinessTaxForm(code);
+		return form ? `${businessTaxFormNumber(code)} · ${form.revision}` : undefined;
+	}
+});
