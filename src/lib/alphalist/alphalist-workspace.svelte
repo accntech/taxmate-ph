@@ -1309,7 +1309,7 @@
         <div class="form-fields">
           <p class="span-two"><span data-record-text>{agent(filing)?.name}</span> · {officialPeriod.label} · {filing.amended ? "Amended" : "Original"}</p>
           {#if officialPeriod.frequency === "year"}
-            <p class="span-two">The PDF includes the agent and return year. Enter the remittances, payment references and adjustments from your filed returns and receipts.</p>
+            <p class="span-two">The PDF includes the agent and return year. Replace the default zero amounts and enter payment references using your filed returns and receipts.</p>
           {:else}
             {#if officialPeriod.frequency === "quarter"}
               <ul class="span-two">
@@ -1337,7 +1337,7 @@
                 </label>
               {/if}
             {/if}
-            <p class="span-two">Review the computation, complete remittances and penalties, and sign the return. The DAT attachment is exported separately.</p>
+            <p class="span-two">Review the computation and replace default zeros with the actual amounts where applicable. Complete the payment details and sign the return. The DAT attachment is exported separately.</p>
           {/if}
         </div>
       {:else if modal === 'archive-filing' && filingToArchive}

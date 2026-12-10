@@ -117,9 +117,9 @@ export async function buildReturnPdf(
   const period = returnPeriod(filing, workspace.filings);
   const calculate = options.prefill && period.frequency !== "year";
   if (calculate && period.missing.length && !options.missingMonthsInactive)
-    throw new Error("Confirm the months without a filing had no activity, or prepare a return with blank amounts.");
+    throw new Error("Confirm the months without a filing had no activity, or turn off filling the computation from saved records.");
   if (calculate && code === "1601FQ" && !options.noTreaty)
-    throw new Error("Confirm that no payees qualified for treaty or special-law relief, or prepare a return with blank amounts.");
+    throw new Error("Confirm that no payees qualified for treaty or special-law relief, or turn off filling the computation from saved records.");
   const amounts = calculate ? returnAmounts(filing, workspace) : undefined;
   const pdf = await PDFDocument.load(template);
   const form = pdf.getForm();
@@ -141,7 +141,7 @@ export async function buildReturnPdf(
     const text = clean(value);
     const width = right - left;
     if (count && text.length > count)
-      throw new Error(`${label} exceeds the printed BIR boxes. Review the filing and prepare a blank-amount PDF if needed.`);
+      throw new Error(`${label} exceeds the printed BIR boxes. Review the filing and turn off filling the computation from saved records if needed.`);
     let measured: number;
     try {
       measured = text ? font.widthOfTextAtSize(text, 9) : 0;
@@ -199,9 +199,9 @@ export async function buildReturnPdf(
 
   function decimalField(
     page: PDFPage, label: string, left: number, dot: number, right: number, line: Line,
-    value?: number, decimalWidth = 14,
+    value: number | undefined, { defaultAmount = true, decimalWidth = 14 } = {},
   ) {
-    const [whole, fraction] = value === undefined ? ["", ""] : decimal(value).split(".");
+    const [whole, fraction] = value === undefined && !defaultAmount ? ["", ""] : decimal(value ?? 0).split(".");
     field(page, `${label} - pesos`, [left, dot], line, whole, undefined, true, true);
     field(page, `${label} - centavos`, [dot + decimalWidth, right], line, fraction, 2);
   }
@@ -275,9 +275,10 @@ export async function buildReturnPdf(
       const total = totalsFrom !== undefined && row === cuts.length - 2;
       columns.forEach((column, i) => {
         if (total && i < totalsFrom) return;
+        const monetary = ["tax withheld", "amount", "penalties", "adjustment", "total amount remitted"].includes(column);
         field(page, `${label} ${total ? "total" : row + 1} ${column}`,
-          [edges[i], edges[i + 1]], [cuts[row], cuts[row + 1]], "",
-          undefined, /tax|amount|penalties|adjustment/i.test(column));
+          [edges[i], edges[i + 1]], [cuts[row], cuts[row + 1]], monetary ? decimal(0) : "",
+          undefined, monetary);
       });
     }
   }
@@ -290,7 +291,7 @@ export async function buildReturnPdf(
     if (code === "1604C") {
       choices("Employee refunds released", ["Yes", "No"], [[217, 318, 8], [264, 318, 8]]);
       field(first, "Date of employee refunds", [470, 591], [308, 327]);
-      decimalField(first, "Overremittance on compensation tax", 182, 350, 394, [327, 348]);
+      decimalField(first, "Overremittance on compensation tax", 182, 350, 394, [327, 348], undefined);
       field(first, "First crediting month", [561, 591], [327, 348], "", 2);
       table(first, "1601-C month", [...dates, "tax withheld"], [98, 225, 351, 475, 591],
         [388, 401, 415, 428, 442, 455, 468, 482, 495, 509, 522, 536, 549, 563], 3);
@@ -327,7 +328,7 @@ export async function buildReturnPdf(
       const line: Line = [detailCuts[i], detailCuts[i + 1]];
       if (code !== "1621") {
         field(first, `Item ${item} ATC`, isMonthly ? [43, 116] : [32, 104], line, row?.atc, 5);
-        if (code === "1601FQ") decimalField(first, `Item ${item} tax rate`, 319, 348, 377, line, row?.rate);
+        if (code === "1601FQ") decimalField(first, `Item ${item} tax rate`, 319, 348, 377, line, row?.rate, { defaultAmount: false });
         else field(first, `Item ${item} tax rate`, isMonthly ? [334, 363] : [319, 391], line, row ? decimal(row.rate) : "");
       }
       decimalField(first, `Item ${item} tax base`, baseSpan[0], baseSpan[1], baseSpan[2], line, row?.base);
@@ -359,7 +360,7 @@ export async function buildReturnPdf(
         field(first, `Payment ${i + 1} bank or agency`, [121, isMonthly ? 184 : 190], line);
       field(first, `Payment ${i + 1} reference number`, [isMonthly ? 185 : 191, isMonthly ? 285 : 276], line);
       field(first, `Payment ${i + 1} date MMDDYYYY`, [isMonthly ? 285 : 276, withheldSpan[0]], line, "", 8);
-      decimalField(first, `Payment ${i + 1} amount`, withheldSpan[0], withheldSpan[1], withheldSpan[2], line);
+      decimalField(first, `Payment ${i + 1} amount`, withheldSpan[0], withheldSpan[1], withheldSpan[2], line, undefined);
     }
     if (second && code === "1601FQ") {
       const columns = ["treaty code or country", "ATC", "nature of payment", "amount", "rate", "tax withheld"];
@@ -380,10 +381,10 @@ export async function buildReturnPdf(
       for (let row = 0; row < 5; row++)
         columns.forEach((column, i) => {
           if (i > 0) field(second, `Estate ${row + 1} ${column}`,
-            [edges[i], edges[i + 1]], [186 + row * 13.35, 199.35 + row * 13.35], detail[row]?.[i], undefined, i === 4 || i === 5);
+            [edges[i], edges[i + 1]], [186 + row * 13.35, 199.35 + row * 13.35], detail[row]?.[i] ?? (i === 4 || i === 5 ? decimal(0) : ""), undefined, i === 4 || i === 5);
         });
-      field(second, "Schedule 1 total withdrawals", [335, 420], [253, 266], amounts && decimal(amounts.base), undefined, true);
-      field(second, "Schedule 1 total tax withheld", [421, 521], [253, 266], amounts && decimal(amounts.tax), undefined, true);
+      field(second, "Schedule 1 total withdrawals", [335, 420], [253, 266], decimal(amounts?.base ?? 0), undefined, true);
+      field(second, "Schedule 1 total tax withheld", [421, 521], [253, 266], decimal(amounts?.tax ?? 0), undefined, true);
       overflowColumns = columns;
       overflow.push(...detail.slice(5));
     }

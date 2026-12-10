@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { datFilename, exportDat } from "./dat";
@@ -47,15 +47,31 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
       expect(form.getTextField("Schedule 1 total tax withheld").getText()).toBe("190.72");
       expect(form.getTextField("Estate 1 Estate name").getText()).toBe("TEST PAYEE");
     } else if (code === "1604C") {
-      expect(form.getTextField("1601-C month 1 tax withheld").getText()).toBeUndefined();
+      expect(form.getTextField("1601-C month 1 tax withheld").getText()).toBe("0.00");
     } else if (code === "1604E") {
-      expect(form.getTextField("1601-EQ quarter 1 tax withheld").getText()).toBeUndefined();
+      expect(form.getTextField("1601-EQ quarter 1 tax withheld").getText()).toBe("0.00");
     } else if (code === "1604F") {
-      expect(form.getTextField("1601-FQ quarter 1 tax withheld").getText()).toBeUndefined();
+      expect(form.getTextField("1601-FQ quarter 1 tax withheld").getText()).toBe("0.00");
     } else {
       const total = code === "1601EQ" ? 19 : code === "1601FQ" ? 22 : 18;
       expect(form.getTextField(`Item ${total} withheld or remitted - centavos`).getText()).toBe("72");
     }
+  });
+
+  it.each(Object.keys(returnNames) as ReturnCode[])("writes editable default amounts for %s", async (code) => {
+    const filing = filingFor(code, code.startsWith("1604") ? 12 : 3);
+    const bytes = await buildReturnPdf(await template(code), code, filing, profile,
+      { filings: [filing], entries: [payee(filing)] }, { prefill: false });
+    const form = (await PDFDocument.load(bytes)).getForm();
+    const amounts = form.getFields().map(field => field.getName()).filter(name =>
+      !name.includes("tax rate") && / - (pesos|centavos)$| (tax withheld|penalties|total amount remitted|adjustment|Withdrawal|Tax withheld|withdrawals|amount)$/.test(name));
+    expect(amounts.length).toBeGreaterThan(0);
+    for (const name of amounts) {
+      expect(form.getTextField(name).getText(), name).toBe(
+        name.endsWith(" - pesos") ? "0" : name.endsWith(" - centavos") ? "00" : "0.00");
+    }
+    if (code === "1601FQ") expect(form.getTextField("Item 14 tax rate - pesos").getText()).toBeUndefined();
+    if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/alphalist-${code}.pdf`, bytes);
   });
 
   it("uses the selected revision and the amended sibling, and accounts for every ATC on continuation sheets", async () => {
@@ -90,7 +106,7 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
     await expect(buildReturnPdf(source, "1601FQ", filing, profile, workspace,
       { prefill: true, missingMonthsInactive: true })).rejects.toThrow(/treaty/);
     const pdf = await PDFDocument.load(await buildReturnPdf(source, "1601FQ", filing, profile, workspace, { prefill: false }));
-    expect(pdf.getForm().getTextField("Item 20 withheld or remitted - pesos").getText()).toBeUndefined();
+    expect(pdf.getForm().getTextField("Item 20 withheld or remitted - pesos").getText()).toBe("0");
     expect(pdf.getForm().getRadioGroup("Availing of tax relief").getSelected()).toBeUndefined();
   });
 });

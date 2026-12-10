@@ -1,5 +1,6 @@
 /// <reference types="node" />
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { Document } from "mupdf";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { buildCertificate, compensationCertificate } from "./certificate-pdf";
@@ -95,6 +96,25 @@ function dbf(
 }
 
 describe("Certificates and payroll", () => {
+  it.each([["2304", 15], ["2306", 18], ["2307", 104], ["2316", 40]] as const)(
+    "renders default amount cells on Form %s", async (kind, expectedZeros) => {
+      const filing = kind === "2316" ? compensation : kind === "2306"
+        ? { ...withholding, form: "1601FQ" } : withholding;
+      const schedule = kind === "2304" ? "D2" : "D1";
+      const entry = mockEntry(filing, schedule, kind === "2316" ? {} : {
+        atc_code: kind === "2304" ? "II110" : "WI010",
+        income_payment: "1234.56", actual_amt_wthld: "10.25",
+      });
+      const source = await readFile(new URL(`./certificate-templates/${kind}.pdf`, import.meta.url));
+      const bytes = await buildCertificate(source, kind, filing, employer, entry);
+      const text = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("").asText();
+      if (kind !== "2304" && kind !== "2316") expect(text).toContain("1,234.56");
+      const zeros = kind === "2304" ? text.match(/^0\n00$/gm) : text.match(/(?<![\d,])0\.00\b/g);
+      if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/certificate-${kind}.pdf`, bytes);
+      expect(zeros?.length ?? 0).toBe(expectedZeros);
+    }
+  );
+
   it("calculates both 2316 schedules and applies the December adjustment once", async () => {
     for (const schedule of ["D1", "D2"]) {
       const entry = mockEntry(compensation, schedule, {
@@ -157,6 +177,13 @@ describe("Certificates and payroll", () => {
     expect(() => compensationCertificate(compensation, entry)).toThrow(
       /saved compensation totals disagree/i,
     );
+  });
+
+  it("prints zero amounts in an empty filing report", async () => {
+    const bytes = await buildFilingReport(withholding, employer, []);
+    const text = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("").asText();
+    expect(text.match(/^0\.00$/gm)).toHaveLength(2);
+    if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/alphalist-filing-report.pdf`, bytes);
   });
 
   it("paginates filing reports and retains their filing title", async () => {

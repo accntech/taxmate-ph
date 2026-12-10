@@ -235,11 +235,10 @@ function write2316(
     value: birth ? birth[2] + birth[3] + birth[1] : undefined,
   });
   w.field("Employee Contact Number", 168, 255, 138, 13, { count: 11 });
-  if (e.schedule === "D2") {
-    w.amount(amountFrom(v, "pres_nontax_basic_smw_day"), 212, 284, 94);
-    w.amount(amountFrom(v, "pres_nontax_basic_smw_month"), 212, 303, 94);
-    w.text("X", 49, 320, 12, "center", 10);
-  }
+  const minimumWage = e.schedule === "D2";
+  w.amount(minimumWage ? amountFrom(v, "pres_nontax_basic_smw_day") : 0, 212, 284, 94);
+  w.amount(minimumWage ? amountFrom(v, "pres_nontax_basic_smw_month") : 0, 212, 303, 94);
+  if (minimumWage) w.text("X", 49, 320, 12, "center", 10);
   w.digits(p.tin + p.branch.padStart(5, "0"), tin2316, 346);
   w.text(p.name, 45, 372, 258, "left", 9);
   w.field("Present Employer Registered Address", 43, 389, 210, 13, {
@@ -283,13 +282,15 @@ function write2316(
     w.amount(value, 486, [153, 173, 193, 212, 232, 251, 270, 290, 309][n], 96),
   );
   w.amount(comp.nonTaxable, 486, 329, 96);
-  w.amount(comp.taxable[0], 486, 366, 96);
-  w.amount(comp.taxable[1], 486, 573, 96);
-  if (comp.taxable[2]) {
-    w.text("Other taxable compensation", 344, 641, 128);
-    w.amount(comp.taxable[2], 486, 641, 96);
-  }
-  w.amount(comp.present, 486, 679, 96);
+  // The September 2021 template prints fixed amount boxes even for components
+  // outside the three compensation buckets captured by the Alphalist.
+  for (const [baseline, value] of [
+    [366, comp.taxable[0]], [385, 0], [405, 0], [424, 0], [444, 0],
+    [471, 0], [489, 0], [514, 0], [534, 0], [554, 0], [573, comp.taxable[1]],
+    [592, 0], [612, 0], [641, comp.taxable[2]], [660, 0], [679, comp.present],
+  ]) w.amount(value, 486, baseline, 96);
+  if (comp.taxable[2]) w.text("Other taxable compensation", 344, 641, 128);
+  w.amount(0, 541, 823, 37);
   w.text(p.signatory, 64, 768, 230, "center");
   w.text(displayName(v), 64, 799, 230, "center");
   if (/^Y(?:ES)?$/i.test(v.subs_filing || "")) {
@@ -373,11 +374,16 @@ function writeTaxCertificate(
       value: description,
     });
     w.text(atc, 177, y, 43, "center");
-    const monthColumn = 222 + ((f.month - 1) % 3) * 73;
-    for (const baseline of [y, total]) {
-      w.amount(payment, monthColumn, baseline, 67);
-      w.amount(payment, 441, baseline, 66);
-      w.amount(tax, 513, baseline, 80);
+    const month = (f.month - 1) % 3;
+    const expandedRows = [376, 390, 403, 417, 430, 444, 458, 471, 485, 499, 512];
+    const businessRows = [545, 559, 572, 586, 599, 613, 627, 640, 654, 668, 681];
+    for (const baseline of [...expandedRows, ...businessRows]) {
+      const populated = baseline === y || baseline === total;
+      for (let column = 0; column < 3; column++) {
+        w.amount(populated && column === month ? payment : 0, 222 + column * 73, baseline, 67);
+      }
+      w.amount(populated ? payment : 0, 441, baseline, 66);
+      w.amount(populated ? tax : 0, 513, baseline, 80);
     }
     w.text(p.signatory, 22, 746, 572, "center");
   } else {
@@ -385,9 +391,11 @@ function writeTaxCertificate(
       value: description,
     });
     w.text(atc, 265, 358, 70, "center");
-    for (const baseline of [358, 488]) {
-      w.amount(payment, 340, baseline, 125);
-      w.amount(tax, 470, baseline, 123);
+    for (let row = 0; row <= 10; row++) {
+      const baseline = 358 + row * 13;
+      const populated = row === 0 || row === 10;
+      w.amount(populated ? payment : 0, 340, baseline, 125);
+      w.amount(populated ? tax : 0, 470, baseline, 123);
     }
     w.text(p.signatory, 22, 551, 458, "center");
   }
@@ -459,8 +467,9 @@ function write2304(
       { value: v.nature_income || "Other non-withheld income" },
     );
   const income = amountFrom(v, "income_payment");
-  const [whole, fraction] = amountFormat.format(income / 100).split(".");
-  for (const y of [baseline, 637]) {
+  for (const y of [...Object.values(rows), 359, 380, 588, 612, 637]) {
+    const amount = y === baseline || y === 637 ? income : 0;
+    const [whole, fraction] = amountFormat.format(amount / 100).split(".");
     w.text(whole, 475, y, 73, "right");
     w.text(fraction, 557, y, 15);
   }
