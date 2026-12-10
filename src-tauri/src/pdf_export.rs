@@ -174,14 +174,7 @@ pub fn build_chromium_args(input_url: &str, output_pdf: &str, profile_path: &str
     ]
 }
 
-pub fn find_chromium_renderer(
-    explicit_renderer: Option<&str>,
-    candidates: &[String],
-) -> Option<String> {
-    if let Some(renderer) = explicit_renderer.filter(|value| !value.trim().is_empty()) {
-        return Some(renderer.into());
-    }
-
+pub fn find_chromium_renderer(candidates: &[String]) -> Option<String> {
     candidates
         .iter()
         .find(|candidate| Path::new(candidate.as_str()).exists())
@@ -543,7 +536,7 @@ fn render_with_default_engine(
 
     #[cfg(not(windows))]
     {
-        let renderer = find_chromium_renderer(None, &chromium_candidates()).ok_or_else(|| {
+        let renderer = find_chromium_renderer(&chromium_candidates()).ok_or_else(|| {
             PdfExportError::new("PDF renderer was not found. Install Chrome, Chromium, or Edge, or set EBIRFORMS_PDF_RENDERER to the browser binary.")
         })?;
         render_pdf_export_with_progress(request, &renderer, job, on_progress)

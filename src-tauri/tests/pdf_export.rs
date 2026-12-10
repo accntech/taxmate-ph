@@ -175,26 +175,16 @@ fn build_chromium_args_uses_headless_pdf_export() {
 }
 
 #[test]
-fn find_chromium_renderer_prefers_explicit_env_path() {
-    let renderer = find_chromium_renderer(Some("/custom/chrome"), &[]);
-
-    assert_eq!(renderer, Some("/custom/chrome".into()));
-}
-
-#[test]
 fn find_chromium_renderer_uses_first_existing_candidate() {
     let root = tempfile::tempdir().expect("temp dir");
     let missing = root.path().join("missing-chrome");
     let existing = root.path().join("chrome");
     std::fs::write(&existing, "").expect("chrome placeholder");
 
-    let renderer = find_chromium_renderer(
-        None,
-        &[
-            missing.to_string_lossy().into_owned(),
-            existing.to_string_lossy().into_owned(),
-        ],
-    );
+    let renderer = find_chromium_renderer(&[
+        missing.to_string_lossy().into_owned(),
+        existing.to_string_lossy().into_owned(),
+    ]);
 
     assert_eq!(renderer, Some(existing.to_string_lossy().into_owned()));
 }

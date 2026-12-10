@@ -1,11 +1,15 @@
 # TaxMate PH PDF Renderer
 
-The PDF export command renders with a Chromium-compatible browser. It first checks
-`EBIRFORMS_PDF_RENDERER`, then common Chrome, Chromium, and Edge install paths.
+Windows PDF export uses WebView2 by default. On macOS and Linux, TaxMate looks
+for a browser in common Chrome, Chromium, and Edge install locations. To
+override the default on any desktop platform, set `EBIRFORMS_PDF_RENDERER` to a
+Chromium-compatible browser executable before starting TaxMate.
 
-The command passes Chromium headless PDF arguments:
+When running a browser executable, TaxMate passes the following arguments.
 
 - `--headless=new`
+- `--user-data-dir=/absolute/path/to/temporary-profile`
+- `--no-first-run`
 - `--disable-gpu`
 - `--no-pdf-header-footer`
 - `--print-to-pdf=/absolute/path/to/export.pdf`
