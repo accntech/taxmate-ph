@@ -5,7 +5,14 @@ SQLite. **Download XML** creates a file at the chosen destination. **Send to BIR
 uses the legacy SFTP path with a revision-specific installer payload and filename.
 Live BIR acceptance and Windows ANSI byte parity remain unverified.
 [Serializer coverage tests](../src/tests/lib/legacy/submission-payload.test.ts),
-[installer reference and verification limits](../README.md#pdfs-and-filing).
+[installer references](bir-source-register.md).
+
+The dispatcher client version defaults to `7.9.6.0`. Users can select another
+version under **Settings → Dispatcher settings**. BIR RMC 104-2026 allows
+continued use of `7.9.6.0` for returns outside the enhancements and corrections
+listed for `7.9.6.2`. Acceptance of TaxMate uploads with either dispatcher
+version remains unverified for those affected returns.
+[BIR RMC 104-2026](https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.%20104-2026%20Digest.pdf)
 
 | Revisions | Submission scope |
 | --- | --- |
