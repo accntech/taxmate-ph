@@ -13,7 +13,7 @@
   import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
-  import { loadAlphalistWorkspace, type AlphalistWorkspaceData } from './workspace-data';
+  import { loadAlphalistWorkspace, loadAnnualRemittanceReview, type AlphalistWorkspaceData } from './workspace-data';
   import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { useMobileBack } from '$lib/apps/mobile-back';
   import { onMount, tick, untrack } from "svelte";
@@ -103,6 +103,8 @@
     deleteId = $state("");
   let sawtReturnDraft = $state("");
   let importDialogOpen = $state(false);
+  let remittanceReview = $state.raw<Awaited<ReturnType<typeof loadAnnualRemittanceReview>> | null>();
+  let remittanceRequest = 0;
   let generating = $state(false);
   let archiveFilingId = $state('');
   let access = $state(initial.access);
@@ -221,8 +223,17 @@
   const annualSubmitLabel = $derived(annualPreview?.updates.length
     ? `Apply ${annualChangeCount} ${annualChangeCount === 1 ? 'change' : 'changes'}`
     : `Add ${annualChangeCount} ${annualChangeCount === 1 ? 'record' : 'records'}`);
+  const canReviewAnnualRemittances = $derived(
+    (filing?.form === '1604E' || filing?.form === '1604C') && filing.year >= 2018 && filing.month === 12
+  );
+  const remittanceFormName = $derived(filing?.form === '1604C' ? '1604-C' : '1604-E');
+  const compensationReviewOpen = $derived(modal === 'annual-remittances' && filing?.form === '1604C');
+  const reconciledRemittanceCount = $derived(remittanceReview?.rows.filter(row => row.status === 'reconciled').length ?? 0);
+  const hasReconciledRemittances = $derived(reconciledRemittanceCount > 0);
   const shortMonth = new Intl.DateTimeFormat('en-PH', { month: 'short', timeZone: 'UTC' });
+  const fullMonth = new Intl.DateTimeFormat('en-PH', { month: 'long', timeZone: 'UTC' });
   const listMonths = (months: number[]) => months.map(month => shortMonth.format(Date.UTC(2020, month - 1, 1))).join(', ');
+  const formatRemittance = (amount: number) => currency(Math.round(amount * 100));
   const fields = $derived(
     filing
       ? formFor(filing).schedules.find((s) => s.id === entryDraft.schedule)
@@ -375,7 +386,7 @@
     modalError = "";
     await tick();
     dialog?.showModal();
-    if (kind === 'delete' || kind === 'annual-payees')
+    if (kind === 'delete' || kind === 'annual-payees' || kind === 'annual-remittances')
       dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
   async function commit(next: Workspace, message: string) {
@@ -489,6 +500,29 @@
         if (!filing || filing.archived || !annualChangeCount) return;
         await commit(applyAnnualPayeeImport($state.snapshot(filing), $state.snapshot(data)), 'Related filing records saved');
         closeModal();
+        return;
+      }
+      if (operation === 'annual-remittances') {
+        if (filing?.form !== '1604E' || remittanceReview?.form !== '1604E' || !hasReconciledRemittances) return;
+        const profile = agent(filing);
+        if (!profile) return;
+        busy = true;
+        let saved: boolean;
+        try {
+          const { buildAnnualRemittancePdf } = await import('./lib/return-pdf');
+          const target = $state.snapshot(filing);
+          const agentProfile = $state.snapshot(profile);
+          const workspace = $state.snapshot(data);
+          const pdf = await buildAnnualRemittancePdf(target, agentProfile, workspace, remittanceReview.rows);
+          saved = await download(pdf.name, pdf.bytes);
+        } finally {
+          busy = false;
+        }
+        if (saved) {
+          await tick();
+          closeModal();
+          inform('1604-E PDF saved');
+        }
         return;
       }
       let destination: string | undefined;
@@ -612,6 +646,27 @@
   async function downloadCertificateTemplate(target: Filing, kind: '2307' | '2316') {
     const { exportCertificateWorksheet } = await import('./lib/certificate-import');
     await download(`form-${kind}-import-template.xlsx`, exportCertificateWorksheet(target));
+  }
+  async function reviewAnnualRemittances(target: Filing) {
+    const profile = agent(target);
+    if (!profile) return;
+    const request = ++remittanceRequest;
+    remittanceReview = undefined;
+    if (modal === 'annual-payees') {
+      modal = 'annual-remittances';
+      modalError = '';
+      await tick();
+      dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
+    } else await openModal('annual-remittances');
+    try {
+      const review = await loadAnnualRemittanceReview(target, profile);
+      if (modal === 'annual-remittances' && request === remittanceRequest) remittanceReview = review;
+    } catch (cause) {
+      if (modal === 'annual-remittances' && request === remittanceRequest) {
+        remittanceReview = null;
+        modalError = cause instanceof Error ? cause.message : String(cause);
+      }
+    }
   }
   async function previewExcelImport(target: Filing, { buffer }: ImportDialogFileInput) {
     try {
@@ -1043,6 +1098,11 @@
                   mobileSummary={{ primary: 'name', secondary: 'tin', status: 'income' }}
                   compactActions>
                   {#snippet toolbarActions()}
+                    {#if filing.form === '1604C' && canReviewAnnualRemittances}
+                      <Button variant="secondary" size="sm" disabled={busy} onclick={() => reviewAnnualRemittances(filing)}>
+                        <FileCheck size={16} aria-hidden="true" />Review
+                      </Button>
+                    {/if}
                     {#if !filing.archived}
                       {#if canUseRelatedFilings}
                         <Button variant="secondary" size="sm" disabled={busy} onclick={() => openModal('annual-payees')}>
@@ -1155,10 +1215,11 @@
   </div>{/if}
 
 <dialog
-  class="taxmate-native-modal taxmate-modal-panel alphalist-dialog"
+  class={['taxmate-native-modal taxmate-modal-panel alphalist-dialog', { 'alpha-remittance-dialog': modal === 'annual-remittances' }]}
   aria-labelledby="alphalist-dialog-title"
   aria-describedby={modal === 'delete' ? 'alpha-delete-impact'
-    : modal === 'archive-filing' ? 'alpha-archive-impact' : undefined}
+    : modal === 'archive-filing' ? 'alpha-archive-impact'
+    : modal === 'annual-remittances' ? 'alpha-remittance-description' : undefined}
   bind:this={dialog}
   oncancel={(event) => {
     if (busy) { event.preventDefault(); return; }
@@ -1173,8 +1234,15 @@
           : modal === "sawt-return" ? "Set SAWT return form"
           : modal === "delete" ? deleteType === "filing" ? "Delete filing?" : "Delete record?"
           : modal === "annual-payees" ? "Review related filing records"
-          : ""}
+          : modal === "annual-remittances" ? `Review ${remittanceFormName} remittances` : ""}
       </h2>
+      {#if modal === 'annual-remittances'}
+        <p id="alpha-remittance-description" class="taxmate-modal-description">
+          {compensationReviewOpen
+            ? 'Review monthly payments against filed Forms 1601-C.'
+            : 'The editable PDF fills in verified quarters.'}
+        </p>
+      {/if}
       <button
         class="taxmate-modal-close"
         type="button"
@@ -1260,6 +1328,84 @@
         {:else}
           <p>No new records to add.</p>
         {/if}
+        {#if canReviewAnnualRemittances}
+          <Button variant="secondary" size="sm" type="button" onclick={() => reviewAnnualRemittances(filing)}>
+            <FileCheck size={16} aria-hidden="true" />Review
+          </Button>
+        {/if}
+      {:else if modal === 'annual-remittances'}
+        {#if remittanceReview === undefined}
+          <p role="status">Checking filing history…</p>
+        {:else if remittanceReview}
+          <p class="alpha-remittance-count" role="status">
+            {reconciledRemittanceCount} of {remittanceReview.rows.length}
+            {remittanceReview.form === '1604C' ? 'months' : 'quarters'} verified
+          </p>
+          <table class="alpha-remittance-table" aria-label="Remittance periods">
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each remittanceReview.rows as row ('month' in row ? row.month : row.quarter)}
+                <tr>
+                  <th scope="row">
+                    {'month' in row ? fullMonth.format(Date.UTC(2020, row.month - 1, 1)) : `Quarter ${row.quarter}`}
+                  </th>
+                  <td>
+                    {#if row.status === 'reconciled'}
+                      <div class="alpha-remittance-verified">
+                        <CheckCircle size={16} aria-hidden="true" />Verified
+                      </div>
+                      <dl class="alpha-remittance-amounts">
+                        <div>
+                          <dt>{'month' in row ? 'Tax paid' : 'Tax'}</dt>
+                          <dd>{formatRemittance(row.recordedPrincipal ?? 0)}</dd>
+                        </div>
+                        <div>
+                          <dt>Penalties</dt>
+                          <dd>{formatRemittance(row.recordedPenalties ?? 0)}</dd>
+                        </div>
+                        {#if 'month' in row}
+                          <div>
+                            <dt>Withheld</dt>
+                            <dd>{formatRemittance(row.declaredWithholding ?? 0)}</dd>
+                          </div>
+                          <div>
+                            <dt>Adjustment</dt>
+                            <dd>{formatRemittance(row.adjustment ?? 0)}</dd>
+                          </div>
+                        {/if}
+                      </dl>
+                      {#if 'month' in row && row.receipts.length === 1}
+                        {@const receipt = row.receipts[0]}
+                        <p class="alpha-remittance-receipt">
+                          {[receipt.paidOn, receipt.bank, receipt.reference].filter(Boolean).join(' · ')}
+                        </p>
+                      {/if}
+                    {:else if row.status === 'review'}
+                      <details class="alpha-remittance-issues">
+                        <summary>
+                          <DisclosureChevron />
+                          <span>Needs review</span>
+                        </summary>
+                        <ul>
+                          {#each row.issues as issue, index (index)}
+                            <li>{issue}</li>
+                          {/each}
+                        </ul>
+                      </details>
+                    {:else}
+                      <span class="alpha-remittance-unavailable">{row.issues.join(' ')}</span>
+                    {/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
       {/if}
     </div>
     <div class="taxmate-modal-footer">
@@ -1270,21 +1416,28 @@
         disabled={busy}
         onclick={closeModal}
       >
-        Cancel
+        {compensationReviewOpen ? 'Done' : 'Cancel'}
       </Button>
-      <Button
-        variant={modal === "delete" ? "danger" : "primary"}
-        class="taxmate-modal-action"
-        type="submit"
-        disabled={busy || (modal === "sawt-return" && !sawtReturnDraft) ||
-          (modal === 'annual-payees' && !annualChangeCount)}
-      >
-        {busy
-          ? "Saving…"
-          : modal === 'archive-filing' ? 'Archive filing'
-          : modal === 'annual-payees' ? annualSubmitLabel
-          : modal === "delete" ? "Delete permanently" : "Save"}
-      </Button>
+      {#if !compensationReviewOpen}
+        <Button
+          variant={modal === "delete" ? "danger" : "primary"}
+          class="taxmate-modal-action"
+          type="submit"
+          disabled={busy || (modal === "sawt-return" && !sawtReturnDraft) ||
+            (modal === 'annual-payees' && !annualChangeCount) ||
+            (modal === 'annual-remittances' && !hasReconciledRemittances)}
+        >
+          {#if modal === 'annual-remittances' && !busy}
+            <Download size={16} aria-hidden="true" />
+          {/if}
+          {busy
+            ? "Saving…"
+            : modal === 'archive-filing' ? 'Archive filing'
+            : modal === 'annual-payees' ? annualSubmitLabel
+            : modal === 'annual-remittances' ? 'Download 1604-E PDF'
+            : modal === "delete" ? "Delete permanently" : "Save"}
+        </Button>
+      {/if}
     </div>
   </form>
 </dialog>

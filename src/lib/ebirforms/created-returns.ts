@@ -41,6 +41,14 @@ export type ExternalPaymentEvidence = {
  bank?: string;
  reference?: string;
 };
+export type NativePaymentReceipt = {
+ id: string;
+ historyId: string;
+ workingCopyId: string;
+ formCode: '1601C' | '1601Cv2018';
+ supersedesId?: string;
+ payment: ExternalPaymentEvidence | null;
+};
 export type ExternalFilingEvent = Omit<FilingHistoryEvent, 'source'> & {
  source: 'external';
  channel: ExternalSubmissionChannel;
@@ -54,6 +62,7 @@ export type CreatedReturnsData = {
  returns: CreatedReturn[];
  archivedTaxpayerIds: string[];
  externalFilings?: ExternalFilingEvent[];
+ nativePaymentReceipts?: NativePaymentReceipt[];
 };
 export type DraftDeletion = { data: CreatedReturnsData; deletedIds: string[] };
 
@@ -85,8 +94,20 @@ export function parseExternalSubmissionTime(value: string): number | undefined {
  return timestamp;
 }
 
+function isCompensationPaymentForm(formCode: unknown): formCode is NativePaymentReceipt['formCode'] {
+ return formCode === '1601C' || formCode === '1601Cv2018';
+}
+
 export function supportsExternalPaymentEvidence(formCode: string): boolean {
- return formCode === '0619E' || formCode === '1601EQ';
+ return formCode === '0619E' || formCode === '1601EQ' || isCompensationPaymentForm(formCode);
+}
+
+export function canRecordNativePayment(record: CreatedReturn): record is CreatedReturn & {
+ formCode: NativePaymentReceipt['formCode'];
+ submissionHistoryId: string;
+} {
+ return isCompensationPaymentForm(record.formCode) && !record.archived && !record.submissionChannel
+  && record.status === 'Submitted' && record.submittedAt !== undefined && !!record.submissionHistoryId;
 }
 
 export function normalizeExternalPaymentEvidence(input: unknown, now = Date.now()): ExternalPaymentEvidence | undefined {
@@ -147,6 +168,13 @@ function isCreatedReturn(value: unknown): value is CreatedReturn {
   && (!('submissionChannel' in value) || (typeof value.submissionChannel === 'string' && Object.hasOwn(externalSubmissionChannels, value.submissionChannel)))
   && isObject(value.values) && Object.values(value.values).every(item => typeof item === 'string');
 }
+
+function isNativePaymentReceipt(value: unknown): value is NativePaymentReceipt {
+ const id = (part: unknown) => typeof part === 'string' && part.length > 0 && part.length <= 120;
+ return isObject(value) && id(value.id) && id(value.historyId) && id(value.workingCopyId)
+  && isCompensationPaymentForm(value.formCode) && (value.supersedesId === undefined || id(value.supersedesId))
+  && (value.payment === null || normalizeExternalPaymentEvidence(value.payment) !== undefined);
+}
 export function loadCreatedReturnsData(): CreatedReturnsData {
  const text = localStorage.getItem(storageKey);
  if (text === null) return { version: 1, returns: [], archivedTaxpayerIds: [] };
@@ -154,13 +182,39 @@ export function loadCreatedReturnsData(): CreatedReturnsData {
  if (!isObject(parsed) || parsed.version !== 1 || !Array.isArray(parsed.returns)
   || !parsed.returns.every(isCreatedReturn) || !Array.isArray(parsed.archivedTaxpayerIds)
   || !parsed.archivedTaxpayerIds.every(id => typeof id === 'string')
-  || new Set(parsed.returns.map(record => record.id)).size !== parsed.returns.length) {
+  || new Set(parsed.returns.map(record => record.id)).size !== parsed.returns.length
+  || ('nativePaymentReceipts' in parsed && (!Array.isArray(parsed.nativePaymentReceipts)
+   || !parsed.nativePaymentReceipts.every(isNativePaymentReceipt)))) {
   throw new Error('Saved form data is invalid. Existing data was left unchanged.');
  }
  return parsed as CreatedReturnsData;
 }
 export function saveCreatedReturnsData(data: CreatedReturnsData): void {
  localStorage.setItem(storageKey, JSON.stringify(data));
+}
+
+function mergeNativePaymentReceipts(current: CreatedReturnsData, incoming: CreatedReturnsData) {
+ const persisted = current.nativePaymentReceipts ?? [];
+ const merged = new Map(persisted.map(receipt => [receipt.id, receipt]));
+ const latest = new Map(persisted.map(receipt => [receipt.historyId, receipt]));
+ for (const receipt of incoming.nativePaymentReceipts ?? []) {
+  const existing = merged.get(receipt.id);
+  if (existing) {
+   if (JSON.stringify(existing) !== JSON.stringify(receipt)) throw new Error('Conflicting receipt record. Reload saved forms.');
+   continue;
+  }
+  const record = current.returns.find(item => item.id === receipt.workingCopyId);
+  if (!isNativePaymentReceipt(receipt) || !record || !canRecordNativePayment(record)
+   || record.formCode !== receipt.formCode || record.submissionHistoryId !== receipt.historyId) {
+   throw new Error('The filed return changed. Reload before recording the receipt.');
+  }
+  if (latest.get(receipt.historyId)?.id !== receipt.supersedesId) {
+   throw new Error('The receipt changed. Reload before recording the receipt.');
+  }
+  merged.set(receipt.id, receipt);
+  latest.set(receipt.historyId, receipt);
+ }
+ return { receipts: [...merged.values()], recorded: merged.size > persisted.length };
 }
 
 export async function saveBrowserWorkingReturns(data: CreatedReturnsData): Promise<void> {
@@ -190,7 +244,12 @@ export async function saveBrowserWorkingReturns(data: CreatedReturnsData): Promi
     throw new Error('A filing was recorded in another window. Reload saved forms before saving changes.');
    }
   }
-  saveCreatedReturnsData(merged.size ? { ...data, externalFilings: [...merged.values()] } : data);
+  const { receipts, recorded } = mergeNativePaymentReceipts(current, data);
+  saveCreatedReturnsData({
+   ...(recorded ? { ...data, returns: current.returns, archivedTaxpayerIds: current.archivedTaxpayerIds } : data),
+   ...(merged.size && { externalFilings: [...merged.values()] }),
+   ...(receipts.length && { nativePaymentReceipts: receipts })
+  });
  };
  if (locks) await locks.request(storageKey, write);
  else write();

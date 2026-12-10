@@ -23,8 +23,8 @@ export function cents(value?: string): number | undefined {
 type Payment = NonNullable<FilingEvent['payment']>;
 type ReceiptTotal = { principal: number; sourceIds: string[] };
 
-export function recordedPayment(event: FilingEvent) {
- const payment = event.source === 'external' ? event.payment : undefined;
+export function recordedPayment(event: FilingEvent, includeNativeUpload = false) {
+ const payment = event.source === 'external' || (includeNativeUpload && event.source === 'upload') ? event.payment : undefined;
  if (!payment || !parseIso(payment.paidOn)) return;
  const principal = cents(payment.taxPaid);
  const penalties = cents(payment.penaltiesPaid);

@@ -1,9 +1,51 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formPath, seedWorkspace, taxpayerId } from './fixtures';
 const tablePath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
-async function menu(page: Page) {
-	await page.getByRole('button', { name: /^More actions for BIR Form 1601EQ,/ }).click();
+async function menu(page: Page, formCode = '1601EQ') {
+	await page.getByRole('button', { name: new RegExp(`^More actions for BIR Form ${formCode},`) }).click();
 }
+
+test('records and corrects a receipt on a TaxMate-filed 1601-C without changing submission history', async ({ page }) => {
+	const submittedAt = Date.parse('2026-11-24T09:15:00+08:00');
+	await seedWorkspace(page, 'dark', 'loaded', {}, [{
+		id: 'uploaded-compensation', taxpayerId, formCode: '1601Cv2018', returnPeriod: '202610',
+		status: 'Submitted', updatedAt: submittedAt, submittedAt, submissionHistoryId: 'compensation-filing-1',
+		finalFlag: '1', values: {}
+	}], { persistReturns: true });
+	await page.clock.setFixedTime(new Date('2026-11-28T17:30:42Z'));
+	await page.setViewportSize({ width: 390, height: 840 });
+	await page.goto(tablePath);
+	const dialog = page.getByRole('dialog', { name: 'Payment details', exact: true });
+	await menu(page, '1601Cv2018');
+	await expect(page.getByRole('menuitem', { name: 'Set manual submission date', exact: true })).toHaveCount(0);
+	await page.getByRole('menuitem', { name: 'Record payment details', exact: true }).click();
+	const amount = dialog.getByRole('textbox', { name: 'Tax paid', exact: true });
+	await expect(amount).toBeFocused();
+	await amount.fill('1000.05');
+	const payDate = dialog.getByRole('group', { name: 'Date paid', exact: true });
+	for (const [label, value] of [['Month', '11'], ['Day', '25'], ['Year', '2026']])
+		await payDate.getByLabel(label, { exact: true }).fill(value);
+	await dialog.getByRole('textbox', { name: 'Payment reference', exact: true }).fill('PAY-1');
+	await dialog.getByRole('button', { name: 'Save payment details', exact: true }).click();
+	await expect(dialog).toBeHidden();
+	await page.reload();
+	await menu(page, '1601Cv2018');
+	await page.getByRole('menuitem', { name: 'Edit payment details', exact: true }).click();
+	await expect(amount).toHaveValue('1000.05');
+	await amount.fill('1005.50');
+	await dialog.getByRole('button', { name: 'Save payment details', exact: true }).click();
+	await expect(dialog).toBeHidden();
+
+	const data = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!));
+	expect(data.returns[0]).toMatchObject({ status: 'Submitted', submittedAt, submissionHistoryId: 'compensation-filing-1' });
+	expect(data.returns[0].submissionChannel).toBeUndefined();
+	expect(data.externalFilings ?? []).toHaveLength(0);
+	expect(data.nativePaymentReceipts).toHaveLength(2);
+	expect(data.nativePaymentReceipts[1]).toMatchObject({
+		historyId: 'compensation-filing-1', supersedesId: data.nativePaymentReceipts[0].id,
+		payment: { taxPaid: '1005.50', penaltiesPaid: '0.00', paidOn: '2026-11-25', reference: 'PAY-1' }
+	});
+});
 async function editReturn(page: Page) {
 	await menu(page);
 	await page.getByRole('menuitem', { name: /^Edit BIR Form 1601EQ,/ }).click();
@@ -285,11 +327,15 @@ for (const [channel, theme, width] of [['eFPS', 'light', 1440], ['Legacy eBIRFor
 	});
 }
 
-test('records and corrects payment evidence separately from the filing timestamp', async ({ page }) => {
-	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { persistReturns: true });
+for (const formCode of ['1601EQ', '1601C', '1601Cv2018']) {
+test(`records and corrects ${formCode} payment evidence separately from the filing timestamp`, async ({ page }, info) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, formCode === '1601EQ' ? undefined : [{
+		id: 'compensation-return', taxpayerId, formCode, returnPeriod: '202610',
+		status: 'Draft', updatedAt: 1794441600000, finalFlag: '0', values: {}
+	}], { persistReturns: true });
 	await page.clock.setFixedTime(new Date('2026-11-28T17:30:42Z'));
 	await page.goto(tablePath);
-	await menu(page);
+	await menu(page, formCode);
 	await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Set manual submission date', exact: true });
 	const paymentDialog = page.getByRole('dialog', { name: 'Payment details', exact: true });
@@ -297,7 +343,9 @@ test('records and corrects payment evidence separately from the filing timestamp
 	const paid = dialog.getByRole('checkbox', { name: 'Record payment details' });
 	await expect(paid).not.toBeChecked();
 	await dialog.getByRole('combobox', { name: 'Filing method' }).click();
-	await page.getByRole('option', { name: 'eFPS', exact: true }).click();
+	const efps = page.getByRole('option', { name: 'eFPS', exact: true });
+	await expect(efps).toBeVisible();
+	await efps.dispatchEvent('click');
 	for (const [group, fields] of [
 		['Date submitted', [['Month', '11'], ['Day', '24'], ['Year', '2026']]],
 		['Time submitted', [['Hour', '09'], ['Minute', '15'], ['Second', '00']]],
@@ -352,12 +400,16 @@ test('records and corrects payment evidence separately from the filing timestamp
 	expect(narrowReference.x + narrowReference.width).toBeCloseTo(narrowPenalties.x + narrowPenalties.width);
 	await expect(tax).toBeInViewport({ ratio: 1 });
 	await expect(paymentDialog.getByRole('button', { name: 'Save submission' })).toBeInViewport({ ratio: 1 });
+	if (formCode === '1601Cv2018')
+		await page.screenshot({ path: info.outputPath('1601-c-payment-details-narrow.png'), animations: 'disabled' });
 	await page.setViewportSize(desktopViewport);
+	if (formCode === '1601Cv2018')
+		await page.screenshot({ path: info.outputPath('1601-c-payment-details-desktop.png'), animations: 'disabled' });
 	await paymentDialog.getByRole('button', { name: 'Save submission' }).click();
 	await expect(paymentDialog).toBeHidden();
 	await expect(page.getByText(/^Nov 24, 2026(?:,| at) 9:15:00 AM$/)).toBeVisible();
 	await page.reload();
-	await menu(page);
+	await menu(page, formCode);
 	await page.getByRole('menuitem', { name: 'Set manual submission date', exact: true }).click();
 	await expect(paid).toBeChecked();
 	await continueToPayment.click();
@@ -371,3 +423,4 @@ test('records and corrects payment evidence separately from the filing timestamp
 	expect(events).toHaveLength(2);
 	expect(events[1]).toMatchObject({ supersedesId: events[0].id, payment: { taxPaid: '4500.00', penaltiesPaid: '25.00', paidOn: '2026-11-25' } });
 });
+}

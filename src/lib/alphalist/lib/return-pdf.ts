@@ -1,6 +1,7 @@
 import {
   PDFDocument, StandardFonts, TextAlignment, drawLine, rgb, type PDFPage,
 } from "pdf-lib";
+import type { AnnualWithholdingQuarterReview } from "$lib/forms/carry-forward/annual-withholding-receipts";
 import { cents, decimal, type Filing, type Profile, type Workspace } from "./domain";
 import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
 
@@ -107,10 +108,64 @@ function wrap(value: string, max: number) {
   return [value.slice(0, cut), value.slice(cut).trimStart()];
 }
 
+function remittanceAmounts(principal: number, penalties: number) {
+  return {
+    "tax withheld": decimal(principal),
+    penalties: decimal(penalties),
+    "total amount remitted": Number.isSafeInteger(principal + penalties) ? decimal(principal + penalties) : "",
+  };
+}
+
+function expandedRemittances(review: readonly AnnualWithholdingQuarterReview[]) {
+  const rows = [1, 2, 3, 4].map(quarter => {
+    const match = review.find(row => row.quarter === quarter);
+    if (match?.status !== "reconciled" || match.recordedPrincipal === undefined || match.recordedPenalties === undefined) return;
+    return {
+      principal: Math.round(match.recordedPrincipal * 100),
+      penalties: Math.round(match.recordedPenalties * 100),
+      receipt: match.receipts.length === 1 ? match.receipts[0] : undefined,
+    };
+  });
+  return (row: number, total: boolean): Record<string, string> => {
+    if (total) {
+      if (!rows.every(item => item !== undefined)) return {};
+      const principal = rows.reduce((sum, item) => sum + item.principal, 0);
+      const penalties = rows.reduce((sum, item) => sum + item.penalties, 0);
+      return Number.isSafeInteger(principal) && Number.isSafeInteger(penalties) ? remittanceAmounts(principal, penalties) : {};
+    }
+    const entry = rows[row];
+    if (!entry) return {};
+    const { receipt } = entry;
+    return {
+      ...remittanceAmounts(entry.principal, entry.penalties),
+      "date of remittance": receipt ? receipt.paidOn.slice(5).replace("-", "/") + "/" + receipt.paidOn.slice(0, 4) : "",
+      "bank or agency": receipt?.bank ?? "",
+      "payment reference": receipt?.reference ?? "",
+    };
+  };
+}
+
+export async function buildAnnualRemittancePdf(
+  filing: Filing, profile: Profile, workspace: Pick<Workspace, "entries" | "filings">,
+  review: readonly AnnualWithholdingQuarterReview[],
+) {
+  const { returnTemplate } = await import("./return-templates");
+  const bytes = await buildReturnPdf(await returnTemplate("1604E"), "1604E", filing, profile, workspace, {
+    prefill: false, annualRemittances: review,
+  });
+  const amendment = filing.amended ? "-amended" : "";
+  return { name: `BIR-1604-E-${filing.year}-${profile.tin}${profile.branch}${amendment}.pdf`, bytes };
+}
+
 export async function buildReturnPdf(
   template: ArrayBuffer | Uint8Array, code: ReturnCode, filing: Filing, profile: Profile,
   workspace: Pick<Workspace, "entries" | "filings">,
-  options: { prefill: boolean; missingMonthsInactive?: boolean; noTreaty?: boolean },
+  options: {
+    prefill: boolean;
+    missingMonthsInactive?: boolean;
+    noTreaty?: boolean;
+    annualRemittances?: readonly AnnualWithholdingQuarterReview[];
+  },
 ) {
   if (filing.form !== code || filing.profileId !== profile.id)
     throw new Error("The official return template does not match the selected filing.");
@@ -270,14 +325,18 @@ export async function buildReturnPdf(
     }
   }
 
-  function table(page: PDFPage, label: string, columns: string[], edges: number[], cuts: number[], totalsFrom?: number) {
+  function table(
+    page: PDFPage, label: string, columns: string[], edges: number[], cuts: number[], totalsFrom?: number,
+    rowValues?: (row: number, total: boolean) => Record<string, string>,
+  ) {
     for (let row = 0; row < cuts.length - 1; row++) {
       const total = totalsFrom !== undefined && row === cuts.length - 2;
+      const values = rowValues?.(row, total);
       columns.forEach((column, i) => {
         if (total && i < totalsFrom) return;
         const monetary = ["tax withheld", "amount", "penalties", "adjustment", "total amount remitted"].includes(column);
         field(page, `${label} ${total ? "total" : row + 1} ${column}`,
-          [edges[i], edges[i + 1]], [cuts[row], cuts[row + 1]], monetary ? decimal(0) : "",
+          [edges[i], edges[i + 1]], [cuts[row], cuts[row + 1]], values ? values[column] ?? "" : monetary ? decimal(0) : "",
           undefined, monetary);
       });
     }
@@ -299,9 +358,10 @@ export async function buildReturnPdf(
         [98, 262, 427, 591], [592, 605, 619, 632, 646, 659, 672, 686, 699, 713, 726, 740, 753, 767], 0);
     } else if (code === "1604E") {
       const edges = [85, 162, 243, 333, 414, 504, 591];
-      table(first, "1601-EQ quarter", [...dates, ...cash], edges, [384, 399, 414, 428, 443, 458], 3);
+      const remittances = options.annualRemittances && expandedRemittances(options.annualRemittances);
+      table(first, "1601-EQ quarter", [...dates, ...cash], edges, [384, 399, 414, 428, 443, 458], 3, remittances);
       table(first, "1606 month", [...dates, ...cash], edges,
-        [515, 530, 545, 560, 575, 590, 605, 620, 635, 650, 665, 680, 695, 709], 3);
+        [515, 530, 545, 560, 575, 590, 605, 620, 635, 650, 665, 680, 695, 709], 3, remittances && (() => ({})));
     } else {
       const edges = [86, 187, 287, 388, 489, 591];
       const columns = [dates[0], dates[2], ...cash];

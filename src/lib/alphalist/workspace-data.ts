@@ -2,12 +2,13 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
 import { filingPeriodBounds } from '$lib/forms/carry-forward/resolve';
+import { annualYear } from '$lib/forms/carry-forward/withholding-payments';
 import { hasSawtReturnRows } from '$lib/forms/sawt-return-rows';
 import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
 import { parseLegacyXml } from '$lib/legacy/xml';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { createReturnHistoryClient, readFiledReturnXml, type SubmittedReturn } from '$lib/tauri/return-history';
-import type { Workspace } from './lib/domain';
+import type { Filing, Profile, Workspace } from './lib/domain';
 import { externalFiledReturns, syncFiledReturns, unresolvedFiscalQuarter } from './lib/filed-returns';
 import { load, persist } from './lib/storage';
 import type { LocalAccess } from './local-accounts.svelte';
@@ -46,6 +47,25 @@ let loading: Promise<AlphalistWorkspaceData> | undefined;
 
 export function loadAlphalistWorkspace(): Promise<AlphalistWorkspaceData> {
   return loading ??= readWorkspace().finally(() => { loading = undefined; });
+}
+
+export async function loadAnnualRemittanceReview(filing: Filing, profile: Profile) {
+  if ((filing.form !== '1604E' && filing.form !== '1604C') ||
+    filing.profileId !== profile.id || filing.month !== 12 || filing.year < 2018) {
+    throw new Error('Select an annual 1604-C or 1604-E filing from 2018 or later.');
+  }
+  const returnPeriod = String(filing.year);
+  const profiles = await createProfileStoreClient().load();
+  const context = {
+    returnPeriod, tin: profile.tin, branch: profile.branch.padStart(5, '0'),
+    values: { [annualYear]: returnPeriod }
+  };
+  if (filing.form === '1604C') {
+    const rows = await ebirformsWorkspace.annualCompensationRemittanceReview({ ...context, formCode: '1604C' }, profiles);
+    return { form: '1604C', rows } as const;
+  }
+  const rows = await ebirformsWorkspace.annualExpandedRemittanceReview({ ...context, formCode: '1604Ev2018' }, profiles);
+  return { form: '1604E', rows } as const;
 }
 
 async function readWorkspace(): Promise<AlphalistWorkspaceData> {

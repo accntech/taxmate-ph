@@ -6,6 +6,9 @@ import type { Entry, Filing, Profile } from "./domain";
 import { referenceRate, sawtReferenceRate } from "./reference-rate";
 import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
 import { buildReturnPdf } from "./return-pdf";
+import { reviewAnnualWithholdingReceipts } from "$lib/forms/carry-forward/annual-withholding-receipts";
+import { annualYear, firstMonth, quarterWithheld, secondMonth } from "$lib/forms/carry-forward/withholding-payments";
+import type { FilingEvent } from "$lib/forms/carry-forward/types";
 
 const profile: Profile = {
   id: "agent", name: "TEST COMPANY", tin: "012345678", branch: "0001",
@@ -106,6 +109,43 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
     const pdf = await PDFDocument.load(await buildReturnPdf(source, "1601FQ", filing, profile, workspace, { prefill: false }));
     expect(pdf.getForm().getTextField("Item 20 withheld or remitted - pesos").getText()).toBe("0");
     expect(pdf.getForm().getRadioGroup("Availing of tax relief").getSelected()).toBeUndefined();
+  });
+
+  it("fills only reconciled 1604-E Schedule 1 quarters from reviewed payment evidence", async () => {
+    const filing = filingFor("1604E", 12);
+    const context = {
+      formCode: "1604Ev2018", returnPeriod: "2026", tin: profile.tin, branch: "00001",
+      values: { [annualYear]: "2026" },
+    };
+    function quarterPayment(quarter: number, paid: string): FilingEvent {
+      return {
+        id: `quarter-${quarter}`, formCode: "1601EQ", returnPeriod: `2026Q${quarter}`,
+        source: "external", amended: false, tin: context.tin, branch: context.branch,
+        submittedAt: quarter,
+        snapshot: { version: 1, identity: {}, fields: {
+          [quarterWithheld]: "100.00", [firstMonth]: "0.00", [secondMonth]: "0.00",
+        } },
+        payment: { taxPaid: paid, penaltiesPaid: "5.50", paidOn: "2026-04-17", bank: "BANK", reference: "PAY-1" },
+      };
+    }
+    const annualRemittances = reviewAnnualWithholdingReceipts(context, [quarterPayment(1, "100.00"), quarterPayment(2, "80.00")]);
+    expect(annualRemittances.map(({ status }) => status)).toEqual(["reconciled", "review", "unavailable", "unavailable"]);
+    const options = { prefill: false, annualRemittances };
+    const bytes = await buildReturnPdf(
+      await template("1604E"), "1604E", filing, profile, { filings: [filing], entries: [] }, options,
+    );
+    const pdf = await PDFDocument.load(bytes);
+    const form = pdf.getForm();
+    expect(form.getTextField("1601-EQ quarter 1 tax withheld").getText()).toBe("100.00");
+    expect(form.getTextField("1601-EQ quarter 1 penalties").getText()).toBe("5.50");
+    expect(form.getTextField("1601-EQ quarter 1 total amount remitted").getText()).toBe("105.50");
+    expect(form.getTextField("1601-EQ quarter 1 date of remittance").getText()).toBe("04/17/2026");
+    expect(form.getTextField("1601-EQ quarter 1 bank or agency").getText()).toBe("BANK");
+    expect(form.getTextField("1601-EQ quarter 1 payment reference").getText()).toBe("PAY-1");
+    expect(form.getTextField("1601-EQ quarter 2 tax withheld").getText()).toBeUndefined();
+    expect(form.getTextField("1601-EQ quarter total tax withheld").getText()).toBeUndefined();
+    expect(form.getTextField("1606 month 1 tax withheld").getText()).toBeUndefined();
+    if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/alphalist-1604E-remittance.pdf`, bytes);
   });
 });
 

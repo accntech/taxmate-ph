@@ -1,4 +1,5 @@
 import { annualExpandedWithholding, monthlyFiledPrincipal } from './expanded-withholding';
+import { compensationProjectionFields } from './annual-compensation-remittances';
 import { getCorporateIncomeForm } from '../corporate-income';
 import { annualIndividualWithholding } from './annual-individual';
 import { expandedWithholdingCarryForward, revisedVatCarryForward } from './periodic-balances';
@@ -111,6 +112,7 @@ export const carryForwardCoverage: Readonly<Record<string, CarryForwardRule>> = 
   {
    ...(amounts[code] ?? noAmounts),
    ...(code === '0619E' ? { projectionFields: [monthlyFiledPrincipal] } : {}),
+   ...(code === '1601C' || code === '1601Cv2018' ? { projectionFields: compensationProjectionFields(code) } : {}),
    amendment: amendmentRule(code, field),
    ...(amounts[code] ? {} : { manualReason: code === '1604E' ? 'This revision requires monthly remittances. Filed quarterly 1601EQ totals do not identify each month.' : 'Amount proposals require a verified revision-specific mapping and attributable filing or payment evidence.' })
   }

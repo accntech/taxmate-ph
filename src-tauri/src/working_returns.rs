@@ -78,12 +78,29 @@ fn validate(data: &Value) -> Result<(), String> {
             validate_payment(event, payment)?;
         }
     }
+    if let Some(receipts) = data.get("nativePaymentReceipts") {
+        let receipts = receipts.as_array().ok_or("Invalid native payment receipt history.")?;
+        for receipt in receipts {
+            let valid_id = |id: &Value| id.as_str().is_some_and(|id| !id.is_empty() && id.chars().count() <= 120);
+            if !["id", "historyId", "workingCopyId"].iter().all(|key| valid_id(&receipt[*key]))
+                || !receipt.get("supersedesId").is_none_or(valid_id)
+                || !matches!(receipt["formCode"].as_str(), Some("1601C" | "1601Cv2018"))
+            {
+                return Err("Invalid native payment receipt.".into());
+            }
+            if let Some(payment) = receipt.get("payment").filter(|value| !value.is_null()) {
+                validate_payment(receipt, payment)?;
+            } else if receipt.get("payment").is_none() {
+                return Err("Missing native payment receipt details.".into());
+            }
+        }
+    }
     Ok(())
 }
 
 fn validate_payment(event: &Value, payment: &Value) -> Result<(), String> {
-    if !matches!(event["formCode"].as_str(), Some("0619E" | "1601EQ")) {
-        return Err("Payment details are only supported for 0619-E and 1601-EQ.".into());
+    if !matches!(event["formCode"].as_str(), Some("0619E" | "1601EQ" | "1601C" | "1601Cv2018")) {
+        return Err("Payment details are only supported for 0619-E, 1601-EQ, and 1601-C.".into());
     }
     let valid_amount = |key| {
         payment[key].as_str().is_some_and(|amount| {
@@ -419,12 +436,54 @@ fn merge_external_filings(current: &Value, incoming: &mut Value) -> Result<(), S
     Ok(())
 }
 
+fn merge_native_payment_receipts(current: &Value, incoming: &mut Value) -> Result<(), String> {
+    let mut merged = current["nativePaymentReceipts"].as_array().cloned().unwrap_or_default();
+    let previous_count = merged.len();
+    for receipt in incoming["nativePaymentReceipts"].as_array().into_iter().flatten() {
+        if let Some(existing) = merged.iter().find(|item| item["id"] == receipt["id"]) {
+            if existing != receipt {
+                return Err("Conflicting receipt record. Reload saved forms.".into());
+            }
+            continue;
+        }
+        let record = current["returns"].as_array().into_iter().flatten()
+            .find(|item| item["id"] == receipt["workingCopyId"]);
+        if !record.is_some_and(|item| {
+            item["submissionHistoryId"] == receipt["historyId"]
+                && item["formCode"] == receipt["formCode"]
+                && item["status"] == "Submitted"
+                && item["submittedAt"].as_u64().is_some()
+                && item["submissionChannel"].is_null()
+                && item["archived"] != true
+        }) {
+            return Err("The filed return changed. Reload before recording the receipt.".into());
+        }
+        let prior = merged.iter().rfind(|item| item["historyId"] == receipt["historyId"]);
+        if prior.and_then(|item| item["id"].as_str()) != receipt["supersedesId"].as_str() {
+            return Err("The receipt changed. Reload before recording the receipt.".into());
+        }
+        merged.push(receipt.clone());
+    }
+    if merged.len() > previous_count {
+        // Recording a receipt never writes stale copies of working returns.
+        incoming["returns"] = current["returns"].clone();
+        incoming["archivedTaxpayerIds"] = current["archivedTaxpayerIds"].clone();
+    }
+    if !merged.is_empty() {
+        incoming["nativePaymentReceipts"] = Value::Array(merged);
+    }
+    Ok(())
+}
+
 pub fn save_to_root(root: &Path, mut data: Value) -> Result<(), String> {
     validate(&data)?;
     let mut connection = connect(root)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
     if let Some(current) = load_snapshot(&transaction)? {
+        merge_native_payment_receipts(&current, &mut data)?;
         merge_external_filings(&current, &mut data)?;
+    } else if data["nativePaymentReceipts"].as_array().is_some_and(|rows| !rows.is_empty()) {
+        return Err("The filed return could not be found.".into());
     }
     transaction.execute("INSERT INTO working_return_snapshot(id, data) VALUES(1, ?1) ON CONFLICT(id) DO UPDATE SET data = excluded.data", [data.to_string()]).map_err(|e| e.to_string())?;
     transaction.commit().map_err(|e| e.to_string())
@@ -552,6 +611,70 @@ mod webview_migration_tests {
         import_webview_snapshot(data.path(), Some(raw)).unwrap();
         assert!(load_from_root(data.path()).unwrap_err().contains("need recovery"));
         assert_preserved(data.path(), raw.as_bytes());
+    }
+
+    #[test]
+    fn records_1601c_payments_in_the_working_snapshot() {
+        for form_code in ["1601C", "1601Cv2018"] {
+            let root = tempfile::tempdir().unwrap();
+            let mut data = fixture();
+            data["returns"][0]["formCode"] = json!(form_code);
+            data["returns"][0]["returnPeriod"] = json!("202510");
+            save_to_root(root.path(), data.clone()).unwrap();
+            data["externalFilings"] = json!([{
+                "id": "filing-1", "workingCopyId": "working-1", "previousUpdatedAt": 100,
+                "formCode": form_code, "returnPeriod": "202510", "source": "external",
+                "channel": "efps", "tin": "001234567", "branch": "00000",
+                "submittedAt": 1762743600000_u64, "amended": false,
+                "payment": { "taxPaid": "1000.05", "penaltiesPaid": "1.00",
+                             "paidOn": "2025-11-10", "reference": "PAY-1" }
+            }]);
+            data["returns"][0]["status"] = json!("Submitted");
+            data["returns"][0]["submittedAt"] = json!(1762743600000_u64);
+            data["returns"][0]["updatedAt"] = json!(1762743700000_u64);
+            data["returns"][0]["submissionChannel"] = json!("efps");
+            data["returns"][0]["finalFlag"] = json!("1");
+
+            save_to_root(root.path(), data.clone()).unwrap();
+            assert_eq!(load_from_root(root.path()).unwrap(), Some(data));
+        }
+    }
+
+    #[test]
+    fn preserves_native_receipts_and_rejects_a_competing_correction() {
+        let root = tempfile::tempdir().unwrap();
+        let mut filed = fixture();
+        filed["returns"][0]["formCode"] = json!("1601Cv2018");
+        filed["returns"][0]["status"] = json!("Submitted");
+        filed["returns"][0]["submittedAt"] = json!(1762743600000_u64);
+        filed["returns"][0]["submissionHistoryId"] = json!("native-1");
+        save_to_root(root.path(), filed.clone()).unwrap();
+        let receipt = json!({
+            "id": "receipt-1", "historyId": "native-1", "workingCopyId": "working-1",
+            "formCode": "1601Cv2018", "payment": { "taxPaid": "100.00", "penaltiesPaid": "0.00", "paidOn": "2025-11-10" }
+        });
+        let mut first = filed.clone();
+        first["nativePaymentReceipts"] = json!([receipt.clone()]);
+        first["returns"][0]["updatedAt"] = json!(200);
+        save_to_root(root.path(), first).unwrap();
+        let mut corrected = load_from_root(root.path()).unwrap().unwrap();
+        assert_eq!(corrected["returns"][0]["updatedAt"], 100);
+        corrected["nativePaymentReceipts"].as_array_mut().unwrap().push(json!({
+            "id": "receipt-2", "historyId": "native-1", "workingCopyId": "working-1",
+            "formCode": "1601Cv2018", "supersedesId": "receipt-1",
+            "payment": { "taxPaid": "101.00", "penaltiesPaid": "0.00", "paidOn": "2025-11-10" }
+        }));
+        save_to_root(root.path(), corrected.clone()).unwrap();
+        let mut conflict = corrected.clone();
+        conflict["nativePaymentReceipts"][1]["id"] = json!("competing-receipt");
+        assert!(save_to_root(root.path(), conflict).unwrap_err().contains("receipt changed"));
+        save_to_root(root.path(), filed.clone()).unwrap();
+        assert_eq!(load_from_root(root.path()).unwrap(), Some(corrected));
+        filed["returns"] = json!([]);
+        save_to_root(root.path(), filed).unwrap();
+        let remaining = load_from_root(root.path()).unwrap().unwrap();
+        assert_eq!(remaining["returns"], json!([]));
+        assert_eq!(remaining["nativePaymentReceipts"].as_array().unwrap().len(), 2);
     }
 
     fn assert_preserved(root: &Path, raw: &[u8]) {

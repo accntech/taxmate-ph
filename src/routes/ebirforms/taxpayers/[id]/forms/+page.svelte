@@ -13,7 +13,7 @@
 	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 	import { settings } from '$lib/settings.svelte';
 	import {
-		canRecordExternalSubmission, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
+		canRecordExternalSubmission, canRecordNativePayment, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
 		hasReturnUpload, isTaxpayerDraft, normalizeExternalPaymentEvidence, parseExternalSubmissionTime,
 		supportsExternalPaymentEvidence,
 		type CreatedReturn, type ExternalPaymentEvidence, type ExternalSubmissionChannel
@@ -49,6 +49,7 @@
 	let reopening = $state(false);
 	let reopenError = $state('');
 	let externalRecord = $state.raw<CreatedReturn>();
+	const nativePaymentOnly = $derived(!!externalRecord && canRecordNativePayment(externalRecord));
 	let externalChannel = $state<ExternalSubmissionChannel | ''>('');
 	let externalDate = $state('');
 	let externalTime = $state('');
@@ -101,6 +102,7 @@
 		id: record.id, form: record.formCode, period: record.returnPeriod,
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
 		access: getReturnAccess(record), canRecordExternal: Number(canRecordExternalSubmission(record)),
+		canRecordNativePayment: Number(canRecordNativePayment(record)),
 		hasPreparedXml: Number(!!record.preparedXml?.length), hasWorkingXml: Number(!hasReturnUpload(record)),
 		submissionHistoryId: record.submissionHistoryId ?? '',
 		submissionChannel: record.submissionChannel ? externalSubmissionChannels[record.submissionChannel] : '',
@@ -129,13 +131,15 @@
 	}
 	function openExternalSubmission(id: string) {
 		const record = recordForAction(id);
-		if (!record || !canRecordExternalSubmission(record)) return;
+		if (!record) return;
+		const receiptOnly = canRecordNativePayment(record);
+		if (!receiptOnly && !canRecordExternalSubmission(record)) return;
 		externalChannel = record.submissionChannel ?? '';
 		const dateTime = record.submittedAt === undefined ? '' : formatExternalSubmissionTime(record.submittedAt);
 		externalDate = dateTime.slice(0, 10);
 		externalTime = dateTime.slice(11);
 		const payment = workspace.recordedPayment(id);
-		recordExternalPayment = !!payment;
+		recordExternalPayment = receiptOnly || !!payment;
 		externalPaymentStep = false;
 		externalPayment = payment
 			? { ...payment, bank: payment.bank ?? '', reference: payment.reference ?? '' }
@@ -143,6 +147,7 @@
 		externalError = '';
 		annualPaymentWarning = undefined;
 		externalRecord = record;
+		if (receiptOnly) void showExternalPaymentStep(true);
 	}
 	async function showExternalPaymentStep(showPayment: boolean) {
 		externalPaymentStep = showPayment;
@@ -153,16 +158,20 @@
 	async function saveExternalSubmission(acknowledgeWarning = false) {
 		const record = externalRecord && recordForAction(externalRecord.id);
 		if (!record || savingExternal) return;
-		if (!externalChannel) {
+		const receiptOnly = canRecordNativePayment(record);
+		const channel = externalChannel;
+		if (!receiptOnly && !channel) {
 			externalError = 'Choose the filing method.';
 			return;
 		}
 		const supportsPayment = supportsExternalPaymentEvidence(record.formCode);
 		const dateTime = `${externalDate}T${externalTime}`;
-		const submittedAt = parseExternalSubmissionTime(dateTime);
-		if (submittedAt === undefined || submittedAt > Date.now()) {
-			externalError = submittedAt === undefined ? 'Enter a valid submission date and time.' : 'The submission date and time cannot be in the future.';
-			return;
+		if (!receiptOnly) {
+			const submittedAt = parseExternalSubmissionTime(dateTime);
+			if (submittedAt === undefined || submittedAt > Date.now()) {
+				externalError = submittedAt === undefined ? 'Enter a valid submission date and time.' : 'The submission date and time cannot be in the future.';
+				return;
+			}
 		}
 		if (supportsPayment && recordExternalPayment && !externalPaymentStep) {
 			await showExternalPaymentStep(true);
@@ -187,12 +196,17 @@
 					return;
 				}
 			}
-			if (!await workspace.recordExternalSubmission(record.id, externalChannel, dateTime, supportsPayment ? payment ?? null : undefined)) {
+			const saved = receiptOnly
+				? !!payment && await workspace.recordNativePayment(record.id, payment)
+				: !!channel && await workspace.recordExternalSubmission(record.id, channel, dateTime, supportsPayment ? payment ?? null : undefined);
+			if (!saved) {
 				externalError = workspace.statusMessage;
 				return;
 			}
 			clearErrors();
-			recordNotice = { message: `External submission saved for ${returnDescription(record)}.` };
+			recordNotice = { message: receiptOnly
+				? `Payment details saved for ${returnDescription(record)}.`
+				: `External submission saved for ${returnDescription(record)}.` };
 			externalRecord = undefined;
 		} finally {
 			savingExternal = false;
@@ -571,6 +585,12 @@
 								Set manual submission date
 							</MenuItem>
 						{/if}
+						{#if row.canRecordNativePayment}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); openExternalSubmission(row.id); }}>
+								<span class="action-icon"><Icon icon={glyphs.checkCircle} /></span>
+								{workspace.recordedPayment(row.id) ? 'Edit payment details' : 'Record payment details'}
+							</MenuItem>
+						{/if}
 						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>
@@ -667,7 +687,7 @@
 				{/if}
 			</div>
 		{:else}
-			{#if externalPaymentStep}
+			{#if externalPaymentStep && !nativePaymentOnly}
 				<Button variant="secondary" disabled={savingExternal} onclick={() => showExternalPaymentStep(false)}>Back</Button>
 			{:else}
 				<Button variant="secondary" disabled={savingExternal} onclick={() => externalRecord = undefined}>Cancel</Button>
@@ -676,7 +696,7 @@
 				<Button id="external-submission-continue" type="submit" form="external-submission" disabled={busy || !storageReady}>Continue to payment</Button>
 			{:else}
 				<Button id="external-submission-save" type="submit" form="external-submission" disabled={savingExternal || busy || !storageReady}>
-					{savingExternal ? 'Saving…' : 'Save submission'}
+					{savingExternal ? 'Saving…' : nativePaymentOnly ? 'Save payment details' : 'Save submission'}
 				</Button>
 			{/if}
 		{/if}

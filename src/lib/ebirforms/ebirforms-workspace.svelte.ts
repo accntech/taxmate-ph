@@ -9,10 +9,10 @@ import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/shor
 import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
 import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import {
-	canRecordExternalSubmission, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
+	canRecordExternalSubmission, canRecordNativePayment, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
 	loadCreatedReturnsData, normalizeExternalPaymentEvidence, parseExternalSubmissionTime, saveBrowserWorkingReturns, supportsExternalPaymentEvidence,
 	type CreatedReturn, type CreatedReturnsData, type CreatedReturnStatus, type ExternalFilingEvent,
-	type ExternalPaymentEvidence, type ExternalSubmissionChannel, type PreparedReturnXml
+	type ExternalPaymentEvidence, type ExternalSubmissionChannel, type NativePaymentReceipt, type PreparedReturnXml
 } from './created-returns';
 import type { ReturnXmlSource } from './return-xml-export';
 import { getFormDefinition, listForms } from '$lib/forms';
@@ -20,8 +20,12 @@ import { createInitialFormValues, calculateReturn, validateReturnValues, getRetu
 import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
-import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/return-history';
+import { createFilingHistoryClient, readFiledReturnXml, type FilingHistoryEvent } from '$lib/tauri/return-history';
 import { reviewAnnualWithholdingReceipts } from '$lib/forms/carry-forward/annual-withholding-receipts';
+import {
+	compensationProjectionFields, compensationRemittanceSources, reviewAnnualCompensationRemittances,
+	withArchivedCompensationDeclaration, withSubmittedCompensationDeclaration
+} from '$lib/forms/carry-forward/annual-compensation-remittances';
 import { annualYear, cents } from '$lib/forms/carry-forward/withholding-payments';
 import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '$lib/forms/carry-forward/coverage';
 import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
@@ -122,6 +126,7 @@ class EbirformsWorkspace {
 	#workingCopiesLoadFailed = false;
 	#workingCopiesLoad: Promise<boolean> | null = null;
 	#externalFilings: ExternalFilingEvent[] = [];
+	#nativePaymentReceipts: NativePaymentReceipt[] = [];
 
 	get recordedExternalFilings(): readonly ExternalFilingEvent[] {
 		return this.#externalFilings;
@@ -254,40 +259,64 @@ class EbirformsWorkspace {
 		return isTauri() ? await createWorkingReturnsClient().load() : loadCreatedReturnsData();
 	}
 
-	#historicalExternalMarks(data: Pick<CreatedReturnsData, 'externalFilings' | 'returns'>, context: RelatedReturnContext, formCodes: string[]): FilingHistoryEvent[] {
+	#historicalExternalMarks(data: Pick<CreatedReturnsData, 'externalFilings' | 'returns'>, context: RelatedReturnContext, formCodes: string[], activeId: string | null, profiles: readonly TaxpayerProfile[]): (FilingHistoryEvent | ExternalFilingEvent)[] {
 		const recorded = new Set(data.externalFilings?.map(event => event.workingCopyId));
-		return data.returns.flatMap(record => {
+		return data.returns.flatMap<FilingHistoryEvent | ExternalFilingEvent>(record => {
 			if (!record.submittedAt || !record.submissionChannel || record.status !== 'Submitted' ||
-				recorded.has(record.id) || record.id === this.activeReturnId || !formCodes.includes(record.formCode)) return [];
-			const profile = this.profiles.find(item => item.id === record.taxpayerId);
+				recorded.has(record.id) || record.id === activeId || !formCodes.includes(record.formCode)) return [];
+			const profile = profiles.find(item => item.id === record.taxpayerId);
 			if (!profile) return [];
 			const parts = getReturnTin(record.formCode, record.values, profile);
 			const tin = normalizeTinNumber(parts);
 			const branch = formatFiveDigitBranchCode(parts.branchCode);
 			if (tin !== context.tin || branch !== context.branch) return [];
-			// Older marks identify a candidate only. Their working-copy values are mutable.
-			return [{
+			const mark: FilingHistoryEvent = {
 				id: `external-mark:${record.id}`, source: 'legacy', tin, branch,
 				submittedAt: record.submittedAt, formCode: record.formCode, returnPeriod: record.returnPeriod,
 				amended: getReturnAmended(record.formCode, record.values)
-			}];
+			};
+			if (context.formCode === '1604C') {
+				const recovered = withSubmittedCompensationDeclaration({
+					...mark, source: 'external', channel: record.submissionChannel, workingCopyId: record.id,
+					previousUpdatedAt: record.updatedAt
+				}, record);
+				if (recovered.snapshot) return [recovered];
+			}
+			return [mark];
 		});
 	}
 
-	async #loadRelatedFilingHistory(context: RelatedReturnContext, bounds: NonNullable<ReturnType<typeof filingPeriodBounds>>, formCodes: string[], fresh: boolean) {
-		const activeId = this.activeReturnId;
+	async #loadRelatedFilingHistory(context: RelatedReturnContext, bounds: NonNullable<ReturnType<typeof filingPeriodBounds>>, formCodes: string[], fresh: boolean, activeId = this.activeReturnId, profiles: readonly TaxpayerProfile[] = this.profiles) {
 		const query = {
 			tin: context.tin, branch: context.branch, formCodes, from: bounds.periodStart, to: bounds.periodEnd,
 			fieldIds: [...new Set(formCodes.flatMap(code => getCarryForwardRule(code)?.projectionFields ?? []))]
 		};
 		const [native, data] = await Promise.all([
 			isTauri() ? createFilingHistoryClient().load(query) : [],
-			fresh ? this.#readWorkingReturns() : { returns: this.createdReturns, externalFilings: this.#externalFilings }
+			fresh ? this.#readWorkingReturns() : {
+				returns: this.createdReturns, externalFilings: this.#externalFilings, nativePaymentReceipts: this.#nativePaymentReceipts
+			}
 		]);
-		return [...native, ...(data?.externalFilings ?? []).filter(event =>
+		const payments = new Map(data?.nativePaymentReceipts?.map(receipt => [receipt.historyId, receipt]));
+		const uploads = native.map(event => {
+			const receipt = payments.get(event.id);
+			return event.source === 'upload' && receipt?.formCode === event.formCode && receipt.payment
+				? { ...event, payment: receipt.payment } : event;
+		});
+		const events = data?.externalFilings ?? [];
+		const external = events.filter(event =>
 			event.tin === context.tin && event.branch === context.branch && formCodes.includes(event.formCode) &&
-			event.workingCopyId !== activeId),
-			...(data ? this.#historicalExternalMarks(data, context, formCodes) : [])];
+			event.workingCopyId !== activeId);
+		if (context.formCode === '1604C') {
+			const copies = new Map(data?.returns.map(record => [record.id, record]));
+			const latest = new Map(events.map(event => [event.workingCopyId, event.id]));
+			for (const [index, event] of external.entries()) {
+				if (latest.get(event.workingCopyId) === event.id)
+					external[index] = withSubmittedCompensationDeclaration(event, copies.get(event.workingCopyId));
+			}
+		}
+		return [...uploads, ...external,
+			...(data ? this.#historicalExternalMarks(data, context, formCodes, activeId, profiles) : [])];
 	}
 
 	async loadQuarterReceipts(quarter: number) {
@@ -552,6 +581,7 @@ class EbirformsWorkspace {
 			this.createdReturns = data.returns;
 			this.archivedTaxpayerIds = data.archivedTaxpayerIds;
 			this.#externalFilings = data.externalFilings ?? [];
+			this.#nativePaymentReceipts = data.nativePaymentReceipts ?? [];
 			this.#workingCopiesLoaded = true;
 			this.#workingCopiesLoadFailed = false;
 			return true;
@@ -562,17 +592,19 @@ class EbirformsWorkspace {
 		}
 	}
 
-	async #persistWorkingCopies(returns: CreatedReturn[], archivedTaxpayerIds = this.archivedTaxpayerIds, externalFiling?: ExternalFilingEvent): Promise<boolean> {
+	async #persistWorkingCopies(returns: CreatedReturn[], archivedTaxpayerIds = this.archivedTaxpayerIds, externalFiling?: ExternalFilingEvent, nativeReceipt?: NativePaymentReceipt): Promise<boolean> {
 		if (this.isPersisting || this.#workingCopiesLoad || this.#workingCopiesLoadFailed || (!this.#workingCopiesLoaded && !await this.loadCreatedReturns())) return false;
 		this.isPersisting = true;
 		try {
 			const data = { version: 1 as const, returns: JSON.parse(JSON.stringify(returns)) as CreatedReturn[], archivedTaxpayerIds: [...archivedTaxpayerIds],
-				...(externalFiling ? { externalFilings: [externalFiling] } : {}) };
+				...(externalFiling ? { externalFilings: [externalFiling] } : {}),
+				...(nativeReceipt ? { nativePaymentReceipts: [nativeReceipt] } : {}) };
 			if (isTauri()) await createWorkingReturnsClient().save(data);
 			else await saveBrowserWorkingReturns(data);
 			this.createdReturns = returns;
 			this.archivedTaxpayerIds = archivedTaxpayerIds;
 			if (externalFiling) this.#externalFilings = [...this.#externalFilings, externalFiling];
+			if (nativeReceipt) this.#nativePaymentReceipts = [...this.#nativePaymentReceipts, nativeReceipt];
 			return true;
 		} catch (error) {
 			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
@@ -720,22 +752,80 @@ class EbirformsWorkspace {
 	}
 
 	recordedPayment(id: string): ExternalPaymentEvidence | undefined {
+		const record = this.createdReturns.find(item => item.id === id);
+		if (record && canRecordNativePayment(record)) {
+			return this.#nativePaymentReceipts.findLast(receipt => receipt.historyId === record.submissionHistoryId)?.payment ?? undefined;
+		}
 		return this.#externalFilings.findLast(event => event.workingCopyId === id)?.payment;
+	}
+
+	async recordNativePayment(id: string, payment: ExternalPaymentEvidence | null): Promise<boolean> {
+		const record = this.#returnForLifecycleChange(id);
+		if (!record || !canRecordNativePayment(record)) {
+			this.statusMessage = 'A filed 1601-C return is required to record a payment.';
+			return false;
+		}
+		const evidence = payment === null ? null : normalizeExternalPaymentEvidence(payment);
+		if (evidence === undefined) {
+			this.statusMessage = 'Enter valid payment details for this return.';
+			return false;
+		}
+		const previous = this.#nativePaymentReceipts.findLast(item => item.historyId === record.submissionHistoryId);
+		if (JSON.stringify(previous?.payment ?? null) !== JSON.stringify(evidence)) {
+			const receipt: NativePaymentReceipt = {
+				id: crypto.randomUUID(), historyId: record.submissionHistoryId, workingCopyId: record.id,
+				formCode: record.formCode, payment: evidence,
+				...(previous ? { supersedesId: previous.id } : {})
+			};
+			if (!await this.#persistWorkingCopies(this.createdReturns, this.archivedTaxpayerIds, undefined, receipt)) return false;
+			if (!await this.loadCreatedReturns()) {
+				this.statusMessage = 'Payment details saved. Saved forms could not be refreshed.';
+				return true;
+			}
+		}
+		this.statusMessage = evidence ? 'Payment details saved.' : 'Payment details removed.';
+		return true;
+	}
+
+	async annualExpandedRemittanceReview(context: RelatedReturnContext, profiles: readonly TaxpayerProfile[] = this.profiles) {
+		const { formCode, returnPeriod, values } = context;
+		const bounds = filingPeriodBounds(formCode, returnPeriod);
+		if (formCode !== '1604Ev2018' || !bounds || values[annualYear] !== returnPeriod) {
+			throw new Error('Missing annual filing context.');
+		}
+		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true, null, profiles);
+		return reviewAnnualWithholdingReceipts(context, history);
+	}
+
+	async annualCompensationRemittanceReview(context: RelatedReturnContext, profiles: readonly TaxpayerProfile[]) {
+		const { formCode, returnPeriod } = context;
+		const bounds = filingPeriodBounds(formCode, returnPeriod);
+		if (formCode !== '1604C' || !/^\d{4}$/.test(returnPeriod) || !bounds) throw new Error('Missing annual filing context.');
+		const history = await this.#loadRelatedFilingHistory(context, bounds, [...compensationRemittanceSources], true, null, profiles);
+		const filed = await Promise.all(history.map(async event => {
+			if (event.source !== 'upload' || compensationProjectionFields(event.formCode).every(key =>
+				event.snapshot && Object.hasOwn(event.snapshot.fields, key))) return event;
+			try {
+				const { xml } = await readFiledReturnXml(event.id);
+				return withArchivedCompensationDeclaration(event, parseLegacyXml(xml));
+			} catch {
+				return event;
+			}
+		}));
+		return reviewAnnualCompensationRemittances(context, filed);
 	}
 
 	async missingAnnualPaymentQuarters(record: CreatedReturn): Promise<number[]> {
 		if (record.formCode !== '1604Ev2018' || record.status === 'Submitted') return [];
 		const { formCode, returnPeriod, values } = record;
-		const bounds = filingPeriodBounds(formCode, returnPeriod);
 		const profile = this.profiles.find(item => item.id === record.taxpayerId);
-		if (!profile || !bounds || values[annualYear] !== returnPeriod) throw new Error('Missing annual filing context.');
+		if (!profile) throw new Error('Missing annual filing context.');
 		const parts = getReturnTin(formCode, values, profile);
 		const context = {
 			formCode, returnPeriod, values,
 			tin: normalizeTinNumber(parts), branch: formatFiveDigitBranchCode(parts.branchCode)
 		};
-		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true);
-		return reviewAnnualWithholdingReceipts(context, history)
+		return (await this.annualExpandedRemittanceReview(context))
 			.filter(({ quarter, receipts }) => receipts.length && !cents(values[`frm1604e:txtSched1TaxWithheld${quarter}`]) &&
 				!cents(values[`frm1604e:txtSched1Penalties${quarter}`]))
 			.map(({ quarter }) => quarter);
@@ -786,6 +876,13 @@ class EbirformsWorkspace {
 						snapshot: previous?.snapshot ?? filingSnapshot(record.formCode, record.returnPeriod, record.values),
 						...(nextPayment && { payment: nextPayment })
 					};
+					if (compensationProjectionFields(record.formCode).length && record.status === 'Submitted' &&
+						record.submissionChannel && record.submittedAt) {
+						const source = previous ?? {
+							...event, channel: record.submissionChannel, submittedAt: record.submittedAt, snapshot: undefined
+						};
+						event.snapshot = withSubmittedCompensationDeclaration(source, record).snapshot;
+					}
 				}
 			} catch (error) {
 				this.statusMessage = `Could not read filing history: ${formatSubmissionError(error)}`;
