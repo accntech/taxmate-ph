@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::Manager;
 use tauri_plugin_fs::FsExt;
 use tauri_plugin_opener::OpenerExt;
@@ -10,6 +12,9 @@ use tauri_plugin_opener::OpenerExt;
 #[cfg(windows)]
 #[path = "pdf_export_windows.rs"]
 mod windows;
+
+const RENDER_TIMEOUT: Duration = Duration::from_secs(60);
+const PDF_NETWORK_POLICY: &[u8] = br#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -184,13 +189,12 @@ pub fn find_chromium_renderer(candidates: &[String]) -> Option<String> {
         .cloned()
 }
 
-pub fn resolve_output_path(request: &PdfExportRequest) -> std::path::PathBuf {
+pub fn resolve_output_path(request: &PdfExportRequest) -> Option<PathBuf> {
     let mut output_path = request
         .output_path
         .as_ref()
         .filter(|path| !path.trim().is_empty())
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join(&request.suggested_filename));
+        .map(PathBuf::from)?;
 
     if output_path
         .extension()
@@ -201,7 +205,53 @@ pub fn resolve_output_path(request: &PdfExportRequest) -> std::path::PathBuf {
         output_path.set_extension("pdf");
     }
 
-    output_path
+    Some(output_path)
+}
+
+fn authorize_output_path(
+    output_path: Option<PathBuf>,
+    is_allowed: impl FnOnce(&Path) -> bool,
+) -> Result<Option<PathBuf>, PdfExportError> {
+    let Some(path) = output_path else {
+        return Ok(None);
+    };
+    let Some((parent, filename)) = path
+        .parent()
+        .zip(path.file_name())
+        .filter(|_| path.is_absolute())
+    else {
+        return Err(PdfExportError::new(
+            "Choose an absolute PDF destination in the save dialog.",
+        ));
+    };
+    let parent = parent.canonicalize().map_err(|error| {
+        PdfExportError::new(format!("Could not locate the PDF destination: {error}"))
+    })?;
+    let destination = parent.join(filename);
+    if !is_allowed(&destination) {
+        return Err(PdfExportError::new(
+            "Choose the PDF destination in the save dialog.",
+        ));
+    }
+    if destination.to_str().is_none() {
+        return Err(PdfExportError::new(
+            "The selected PDF destination is not valid Unicode.",
+        ));
+    }
+    Ok(Some(destination))
+}
+
+#[cfg(test)]
+#[test]
+fn export_grant_must_match_the_normalized_pdf_path() {
+    let directory = tempfile::tempdir().unwrap();
+    let picked = directory.path().canonicalize().unwrap().join("return");
+    let normalized = picked.with_extension("pdf");
+    assert!(authorize_output_path(Some(normalized.clone()), |path| path == picked).is_err());
+    assert_eq!(
+        authorize_output_path(Some(normalized.clone()), |path| path == normalized).unwrap(),
+        Some(normalized)
+    );
 }
 
 #[cfg(not(windows))]
@@ -253,6 +303,29 @@ impl PdfExportJob {
 fn jobs() -> &'static Mutex<HashMap<String, Arc<PdfExportJob>>> {
     static JOBS: OnceLock<Mutex<HashMap<String, Arc<PdfExportJob>>>> = OnceLock::new();
     JOBS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+static ACTIVE_RENDERS: AtomicUsize = AtomicUsize::new(0);
+
+struct RenderPermit;
+
+impl RenderPermit {
+    fn acquire() -> Result<Self, PdfExportError> {
+        ACTIVE_RENDERS
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |active| {
+                (active < 2).then_some(active + 1)
+            })
+            .map(|_| Self)
+            .map_err(|_| {
+                PdfExportError::new("Other PDF exports are still running. Please try again.")
+            })
+    }
+}
+
+impl Drop for RenderPermit {
+    fn drop(&mut self) {
+        ACTIVE_RENDERS.fetch_sub(1, Ordering::Relaxed);
+    }
 }
 
 struct GeneratedPdf {
@@ -422,7 +495,7 @@ fn render_pdf_export_with(
     let staged_pdf = directory.path().join("return.pdf");
     let input_url = tauri::Url::from_file_path(&input_path)
         .map_err(|_| PdfExportError::new("Could not convert export HTML path to a file URL."))?;
-    std::fs::write(&input_path, request.html)
+    write_render_input(&input_path, &request.html)
         .map_err(|error| PdfExportError::new(format!("Could not write export HTML: {error}")))?;
     {
         let state = job.0.lock().unwrap_or_else(|error| error.into_inner());
@@ -442,18 +515,26 @@ fn render_pdf_export_with(
             "PDF renderer finished but did not create the output file.",
         ));
     }
-    // Cancellation and publication share this lock: an accepted cancellation
-    // cannot race with replacing an existing destination.
+    {
+        let state = job.0.lock().unwrap_or_else(|error| error.into_inner());
+        if state.canceled {
+            return Err(PdfExportError::new("PDF export canceled."));
+        }
+        on_progress(PdfExportProgress {
+            completed_steps: 6,
+            total_steps: 7,
+            stage: "Saving PDF".into(),
+        });
+    }
+    let temporary = prepare_pdf_publication(&staged_pdf, output_path.as_deref())
+        .map_err(|error| PdfExportError::new(format!("Could not save PDF: {error}")))?;
+
+    // An accepted cancellation cannot race with the final atomic replacement.
     let mut state = job.0.lock().unwrap_or_else(|error| error.into_inner());
     if state.canceled {
         return Err(PdfExportError::new("PDF export canceled."));
     }
-    on_progress(PdfExportProgress {
-        completed_steps: 6,
-        total_steps: 7,
-        stage: "Saving PDF".into(),
-    });
-    std::fs::copy(&staged_pdf, &output_path)
+    let output_path = publish_pdf(temporary, output_path)
         .map_err(|error| PdfExportError::new(format!("Could not save PDF: {error}")))?;
     state.finished = true;
     drop(state);
@@ -468,6 +549,51 @@ fn render_pdf_export_with(
         path: output_path.to_string_lossy().into_owned(),
         message: "PDF exported.".into(),
     })
+}
+
+fn write_render_input(path: &Path, html: &str) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let (doctype, content) = html.trim_start().split_at("<!doctype html>".len());
+    let mut file = std::fs::File::create(path)?;
+    file.write_all(doctype.as_bytes())?;
+    file.write_all(PDF_NETWORK_POLICY)?;
+    file.write_all(content.as_bytes())
+}
+
+fn prepare_pdf_publication(
+    staged_pdf: &Path,
+    output_path: Option<&Path>,
+) -> std::io::Result<tempfile::NamedTempFile> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("taxmate-workpaper-").suffix(".pdf");
+    let mut temporary = match output_path.and_then(Path::parent) {
+        Some(parent) => builder.tempfile_in(if parent.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            parent
+        })?,
+        None => builder.tempfile()?,
+    };
+    std::io::copy(
+        &mut std::fs::File::open(staged_pdf)?,
+        temporary.as_file_mut(),
+    )?;
+    temporary.as_file().sync_all()?;
+    Ok(temporary)
+}
+
+fn publish_pdf(
+    temporary: tempfile::NamedTempFile,
+    output_path: Option<PathBuf>,
+) -> std::io::Result<PathBuf> {
+    match output_path {
+        Some(destination) => {
+            temporary.persist(&destination)?;
+            Ok(destination)
+        }
+        None => temporary.keep().map(|(_, path)| path).map_err(Into::into),
+    }
 }
 
 fn render_with_chromium(
@@ -488,57 +614,92 @@ fn render_with_chromium(
         &staged_pdf.to_string_lossy(),
         &profile_path.to_string_lossy(),
     );
-    let mut child = std::process::Command::new(renderer)
+    let child = std::process::Command::new(renderer)
         .args(args)
         .stdout(std::process::Stdio::null())
         .stderr(log_file)
         .spawn()
         .map_err(|error| PdfExportError::new(format!("Could not start PDF renderer: {error}")))?;
-    let status = loop {
-        if let Err(error) = job.check_canceled() {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(error);
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-            Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(PdfExportError::new(format!(
-                    "Could not wait for PDF renderer: {error}"
-                )));
-            }
-        }
-    };
+    let status = wait_for_renderer(child, job, Instant::now() + RENDER_TIMEOUT)?;
     job.check_canceled()?;
     if !status.success() {
-        let stderr = std::fs::read_to_string(log_path).unwrap_or_default();
+        let mut stderr = Vec::new();
+        if let Ok(log) = std::fs::File::open(log_path) {
+            let _ = log.take(16 * 1024).read_to_end(&mut stderr);
+        }
         return Err(PdfExportError::new(format!(
             "PDF renderer exited with {}. {}",
             status,
-            stderr.trim()
+            String::from_utf8_lossy(&stderr).trim()
         )));
     }
     Ok(())
 }
 
+fn wait_for_renderer(
+    mut child: std::process::Child,
+    job: &PdfExportJob,
+    deadline: Instant,
+) -> Result<std::process::ExitStatus, PdfExportError> {
+    let result = (|| loop {
+        job.check_canceled()?;
+        if let Some(status) = child.try_wait().map_err(|error| {
+            PdfExportError::new(format!("Could not wait for PDF renderer: {error}"))
+        })? {
+            return Ok(status);
+        }
+        if Instant::now() >= deadline {
+            return Err(PdfExportError::new("PDF rendering timed out."));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    })();
+    if result.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    result
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn stalled_renderer_is_terminated_at_the_deadline() {
+    let child = std::process::Command::new("/bin/sleep")
+        .arg("5")
+        .spawn()
+        .unwrap();
+    let started = Instant::now();
+    let result = wait_for_renderer(
+        child,
+        &PdfExportJob::default(),
+        started + Duration::from_millis(20),
+    );
+    assert_eq!(result.unwrap_err().message, "PDF rendering timed out.");
+    assert!(started.elapsed() < Duration::from_secs(2));
+}
+
 #[tauri::command]
 pub async fn export_form_pdf(
     window: tauri::WebviewWindow,
-    request: PdfExportRequest,
+    mut request: PdfExportRequest,
     on_progress: OptionalPdfProgress,
 ) -> Result<PdfExportReceipt, PdfExportError> {
+    if cfg!(mobile) {
+        return Err(PdfExportError::new("PDF export requires the desktop app."));
+    }
     validate_export_request(&request)?;
-    let job = Arc::new(PdfExportJob::default());
-    let job_id = request.job_id.clone();
-    let app = window.app_handle().clone();
-    let chosen_in_dialog = request.output_path.as_ref().is_some_and(|path| {
+    let selected_path = resolve_output_path(&request);
+    let output_path = authorize_output_path(selected_path.clone(), |path| {
         window
             .try_fs_scope()
             .is_some_and(|scope| scope.is_allowed(path))
-    });
+    })?;
+    request.output_path = output_path
+        .as_ref()
+        .map(|path| path.to_string_lossy().into_owned());
+    let permit = RenderPermit::acquire()?;
+    let job = Arc::new(PdfExportJob::default());
+    let job_id = request.job_id.clone();
+    let app = window.app_handle().clone();
     if let Some(id) = &job_id {
         let mut registered = jobs().lock().unwrap_or_else(|error| error.into_inner());
         if registered.contains_key(id) {
@@ -549,6 +710,7 @@ pub async fn export_form_pdf(
         registered.insert(id.clone(), job.clone());
     }
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _permit = permit;
         let progress = |progress| {
             if let Some(channel) = &on_progress.0 {
                 let _ = channel.send(progress);
@@ -568,15 +730,18 @@ pub async fn export_form_pdf(
             .unwrap_or_else(|error| error.into_inner())
             .remove(id);
     }
-    let receipt = result??;
-    if chosen_in_dialog {
+    let mut receipt = result??;
+    if let Some(output_path) = output_path {
         if let Some(id) = job_id {
             window.state::<PendingGeneratedPdf>().remember(
                 window.label().to_owned(),
                 id,
-                PathBuf::from(&receipt.path),
+                output_path,
             );
         }
+    }
+    if let Some(selected_path) = selected_path {
+        receipt.path = selected_path.to_string_lossy().into_owned();
     }
     Ok(receipt)
 }

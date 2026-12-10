@@ -1,12 +1,13 @@
-use super::{PdfExportError, PdfExportJob};
+use super::{PdfExportError, PdfExportJob, RENDER_TIMEOUT};
 use base64::prelude::*;
 use std::cell::Cell;
+use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use webview2_com::{
     take_pwstr, CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler,
     NavigationStartingEventHandler,
@@ -17,7 +18,16 @@ type PrintResult = Result<String, PdfExportError>;
 
 #[derive(serde::Deserialize)]
 struct PrintedPdf {
+    stream: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PdfChunk {
     data: String,
+    #[serde(default)]
+    base64_encoded: bool,
+    eof: bool,
 }
 
 pub(super) fn render_with_webview(
@@ -38,6 +48,7 @@ pub(super) fn render_with_webview(
         .build()
         .map_err(webview_error)?;
 
+    let deadline = Instant::now() + RENDER_TIMEOUT;
     let result = (|| {
         let (send, receive) = mpsc::channel();
         let input_url = input_url.to_string();
@@ -49,32 +60,94 @@ pub(super) fn render_with_webview(
             })
             .map_err(webview_error)?;
 
-        let deadline = Instant::now() + Duration::from_secs(60);
-        loop {
-            job.check_canceled()?;
-            match receive.recv_timeout(Duration::from_millis(50)) {
-                Ok(result) => return result,
-                Err(RecvTimeoutError::Timeout) if Instant::now() < deadline => continue,
-                Err(RecvTimeoutError::Timeout) => {
-                    return Err(PdfExportError::new("Windows PDF rendering timed out."));
-                }
-                Err(RecvTimeoutError::Disconnected) => {
-                    return Err(PdfExportError::new("The Windows PDF renderer closed."));
-                }
-            }
-        }
+        let response = wait_for_response(receive, job, deadline)?;
+        let printed: PrintedPdf = serde_json::from_str(&response).map_err(webview_error)?;
+        save_print_stream(&window, &printed.stream, staged_pdf, job, deadline)
     })();
     let _ = window.destroy();
-    let response: PrintedPdf = serde_json::from_str(&result?).map_err(webview_error)?;
-    let pdf = BASE64_STANDARD
-        .decode(response.data)
-        .map_err(webview_error)?;
-    if !pdf.starts_with(b"%PDF-") {
+    result
+}
+
+fn wait_for_response(
+    receive: Receiver<PrintResult>,
+    job: &PdfExportJob,
+    deadline: Instant,
+) -> PrintResult {
+    loop {
+        job.check_canceled()?;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(PdfExportError::new("Windows PDF rendering timed out."));
+        }
+        match receive.recv_timeout(remaining.min(Duration::from_millis(50))) {
+            Ok(result) => return result,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(PdfExportError::new("The Windows PDF renderer closed."));
+            }
+        }
+    }
+}
+
+fn save_print_stream(
+    window: &WebviewWindow,
+    stream: &str,
+    staged_pdf: &Path,
+    job: &PdfExportJob,
+    deadline: Instant,
+) -> Result<(), PdfExportError> {
+    let request = serde_json::json!({ "handle": stream, "size": 64 * 1024 }).to_string();
+    let mut file = BufWriter::new(std::fs::File::create(staged_pdf).map_err(webview_error)?);
+    let mut header = Vec::with_capacity(5);
+    loop {
+        let (send, receive) = mpsc::channel();
+        let request = request.clone();
+        window
+            .with_webview(move |webview| {
+                let callback_send = send.clone();
+                let callback = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                    move |status, response| {
+                        let _ =
+                            callback_send.send(status.map(|()| response).map_err(webview_error));
+                        Ok(())
+                    },
+                ));
+                // Each WebView2 call stays on the UI thread. File I/O runs on the export worker.
+                let result = unsafe {
+                    webview.controller().CoreWebView2().and_then(|core| {
+                        core.CallDevToolsProtocolMethod(
+                            w!("IO.read"),
+                            &HSTRING::from(request),
+                            &callback,
+                        )
+                    })
+                };
+                if let Err(error) = result {
+                    let _ = send.send(Err(webview_error(error)));
+                }
+            })
+            .map_err(webview_error)?;
+        let response = wait_for_response(receive, job, deadline)?;
+        let chunk: PdfChunk = serde_json::from_str(&response).map_err(webview_error)?;
+        let bytes = if chunk.base64_encoded {
+            BASE64_STANDARD.decode(chunk.data).map_err(webview_error)?
+        } else {
+            chunk.data.into_bytes()
+        };
+        if header.len() < 5 {
+            header.extend_from_slice(&bytes[..bytes.len().min(5 - header.len())]);
+        }
+        file.write_all(&bytes).map_err(webview_error)?;
+        if chunk.eof {
+            break;
+        }
+    }
+    if header != b"%PDF-" {
         return Err(PdfExportError::new(
             "Windows PDF renderer returned invalid PDF data.",
         ));
     }
-    std::fs::write(staged_pdf, pdf).map_err(webview_error)
+    file.flush().map_err(webview_error)
 }
 
 fn start_print(
@@ -133,7 +206,7 @@ fn start_print(
                 // Preserve the workpaper's CSS paper size and margins.
                 if let Err(error) = webview.CallDevToolsProtocolMethod(
                     w!("Page.printToPDF"),
-                    w!(r#"{"preferCSSPageSize":true,"printBackground":true}"#),
+                    w!(r#"{"preferCSSPageSize":true,"printBackground":true,"transferMode":"ReturnAsStream"}"#),
                     &callback,
                 ) {
                     let _ = send.send(Err(webview_error(error)));

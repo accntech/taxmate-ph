@@ -24,6 +24,7 @@
 	import { registerAgentControls } from '$lib/ui-agent';
 	import FormCommand from '$lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
+	import { supportsPdfExport } from '$lib/tauri/pdf-export';
 	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
 	import RestoredFilingReview from '$lib/ebirforms/restored-filing-review.svelte';
 	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
@@ -66,6 +67,7 @@
 	let draftDeletion: { taxpayerId: string; confirmationId: string; ids: string[] } | null = null;
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
+	const pdfExportAvailable = supportsPdfExport();
 	let isDownloadingXml = $state(false);
 	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let errorRecordId = $state('');
@@ -579,7 +581,9 @@
 								{workspace.recordedPayment(row.id) ? 'Edit payment details' : 'Record payment details'}
 							</MenuItem>
 						{/if}
-						<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
+						{#if pdfExportAvailable}
+							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
+						{/if}
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>
 							<MenuItem variant="destructive-soft" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>

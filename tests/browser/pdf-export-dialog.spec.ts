@@ -1,5 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { openSavedReturn, seedWorkspace, taxpayerId } from './fixtures';
+
+test('Android hides unsupported PDF exports on the list and editor', async ({ page }) => {
+	await seedWorkspace(page);
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'userAgent', { value: 'Android' });
+	});
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+	const actions = page.getByRole('button', { name: /^More actions for BIR Form/ });
+	await expect(actions).toBeVisible({ timeout: 15_000 });
+	await actions.click();
+	await expect(page.getByRole('menuitem', { name: 'Print PDF' })).toHaveCount(0);
+
+	await openSavedReturn(page);
+	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByRole('button', { name: 'Print PDF', exact: true, includeHidden: true })).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('button', { name: 'More return actions' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Print PDF' })).toHaveCount(0);
+});
 
 test('Sending settings omit the workpaper email form', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });

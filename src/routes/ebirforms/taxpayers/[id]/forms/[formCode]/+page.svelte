@@ -25,6 +25,7 @@
 		type RegisterMobileReturnPagination
 	} from '$lib/forms/shared/editor/return-page-navigation';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
+	import { supportsPdfExport } from '$lib/tauri/pdf-export';
 	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
 	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
 	import { hasReturnUpload } from '$lib/ebirforms/created-returns';
@@ -45,6 +46,7 @@
 	let ready = $state(false);
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
+	const pdfExportAvailable = supportsPdfExport();
 	let isDownloadingXml = $state(false);
 	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let recordError = $state('');
@@ -77,7 +79,7 @@
 		};
 	});
 	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
-	const unsavedPdfNoticeId = $derived(workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
+	const unsavedPdfNoticeId = $derived(pdfExportAvailable && workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
 	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
@@ -620,11 +622,13 @@
 											Validate
 										</MenuItem>
 									{/if}
-									<MenuItem variant="ghost" size="compact" aria-describedby={unsavedPdfNoticeId}
-										onSelect={() => { close(); void print(); }}>
-										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
-										Print PDF
-									</MenuItem>
+									{#if pdfExportAvailable}
+										<MenuItem variant="ghost" size="compact" aria-describedby={unsavedPdfNoticeId}
+											onSelect={() => { close(); void print(); }}>
+											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
+											Print PDF
+										</MenuItem>
+									{/if}
 									{#if savedReturn && !hasReturnUpload(savedReturn)}
 										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); downloadXml(); }}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
@@ -660,11 +664,13 @@
 									Validate
 								</Button>
 							{/if}
-							<Button variant="secondary" disabled={busy} aria-describedby={unsavedPdfNoticeId}
-								onclick={event => void print(event.currentTarget)}>
-								<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
-								Print PDF
-							</Button>
+								{#if pdfExportAvailable}
+									<Button variant="secondary" disabled={busy} aria-describedby={unsavedPdfNoticeId}
+										onclick={event => void print(event.currentTarget)}>
+										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
+										Print PDF
+									</Button>
+								{/if}
 							{#if !readOnly}
 								<Button variant="secondary" disabled={busy} onclick={cancel}>
 									<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>

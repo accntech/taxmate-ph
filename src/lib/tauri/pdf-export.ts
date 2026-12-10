@@ -5,6 +5,14 @@ import type { PrintPaperSize } from '$lib/printing/profiles'
 
 export { formatNativeError as formatPdfExportError } from './format-native-error'
 
+export function supportsPdfExport(): boolean {
+	return typeof document === 'undefined' || (
+		!/Android|iPhone|iPod|iPad/i.test(navigator.userAgent) &&
+		!(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) &&
+		!document.documentElement.hasAttribute('data-android-system-bars')
+	)
+}
+
 export type PdfExportRequest = {
 	jobId?: string
 	formCode: string

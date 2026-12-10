@@ -1,6 +1,6 @@
 use taxmate_ph_lib::pdf_export::{
-    build_chromium_args, find_chromium_renderer,
-    render_pdf_export, resolve_output_path, validate_export_request, PdfExportRequest,
+    build_chromium_args, find_chromium_renderer, render_pdf_export, resolve_output_path,
+    validate_export_request, PdfExportRequest,
 };
 
 #[test]
@@ -128,7 +128,7 @@ fn resolve_output_path_uses_save_dialog_path_when_present() {
 
     assert_eq!(
         resolve_output_path(&request),
-        std::path::PathBuf::from("/tmp/chosen/1601EQ-2026-Q1.pdf")
+        Some(std::path::PathBuf::from("/tmp/chosen/1601EQ-2026-Q1.pdf"))
     );
 }
 
@@ -145,7 +145,7 @@ fn resolve_output_path_adds_pdf_extension_to_save_dialog_path() {
 
     assert_eq!(
         resolve_output_path(&request),
-        std::path::PathBuf::from("/tmp/chosen/1601EQ-2026-Q1.pdf")
+        Some(std::path::PathBuf::from("/tmp/chosen/1601EQ-2026-Q1.pdf"))
     );
 }
 
@@ -282,12 +282,12 @@ fn failed_render_preserves_existing_destination() {
 #[cfg(unix)]
 #[test]
 fn cancel_stops_running_renderer_and_preserves_destination() {
-    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{
         os::unix::fs::PermissionsExt,
         sync::{Arc, Mutex},
         time::{Duration, Instant},
     };
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     let root = tempfile::Builder::new()
         .prefix("taxmate-renderer's-")
         .tempdir()
@@ -363,13 +363,13 @@ fn cancellation_before_render_does_not_start_renderer() {
 
 #[test]
 #[ignore = "requires EBIRFORMS_PDF_RENDERER and pdftotext"]
-fn chromium_renders_the_source_url_only_in_requested_footers() {
+fn chromium_renders_taxmate_branding_only_in_requested_footers() {
     let root = tempfile::tempdir().unwrap();
     let renderer = std::env::var("EBIRFORMS_PDF_RENDERER").unwrap();
     let marker = "__EBIRFORMS_PRINT_SOURCE_URL__";
     for show_footer in [true, false] {
         let footer = if show_footer {
-            r#"<footer><span class="pdf-report-source">__EBIRFORMS_PRINT_SOURCE_URL__</span></footer>"#
+            r#"<footer><span class="pdf-report-source">TaxMate PH</span></footer>"#
         } else {
             ""
         };
@@ -388,8 +388,9 @@ fn chromium_renders_the_source_url_only_in_requested_footers() {
             .unwrap();
         assert!(output.status.success());
         let text = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(text.contains("file:///"), show_footer, "{text}");
-        assert_eq!(text.contains("return.html"), show_footer, "{text}");
+        assert_eq!(text.contains("TaxMate PH"), show_footer, "{text}");
+        assert!(!text.contains("file:///"), "{text}");
+        assert!(!text.contains("return.html"), "{text}");
         assert_eq!(text.matches(marker).count(), 1, "{text}");
     }
 }
@@ -420,6 +421,7 @@ printf complete > "$output"
     std::fs::set_permissions(&renderer, std::fs::Permissions::from_mode(0o755)).unwrap();
     let destination = root.path().join("existing.pdf");
     std::fs::write(&destination, "existing document").unwrap();
+    let previous = std::fs::File::open(&destination).unwrap();
     let request: PdfExportRequest = serde_json::from_value(serde_json::json!({
         "formCode": "0605", "paperSize": "long", "html": "<!doctype html><html></html>",
         "suggestedFilename": "success-test.pdf", "outputPath": destination
@@ -429,14 +431,50 @@ printf complete > "$output"
     let receipt = render_pdf_export(request, renderer.to_str().unwrap(), &job).unwrap();
     assert_eq!(receipt.path, destination.to_string_lossy());
     assert_eq!(std::fs::read_to_string(destination).unwrap(), "complete");
+    assert_eq!(
+        std::io::read_to_string(previous).unwrap(),
+        "existing document"
+    );
     assert!(!job.cancel());
 }
 
 #[cfg(unix)]
 #[test]
+fn exports_without_a_destination_get_private_unique_paths() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let renderer = root.path().join("renderer");
+    std::fs::write(&renderer, "#!/bin/sh\nfor arg in \"$@\"; do\n case \"$arg\" in --print-to-pdf=*) printf complete > \"${arg#--print-to-pdf=}\";; esac\ndone\n").unwrap();
+    std::fs::set_permissions(&renderer, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let filename = format!(
+        "{}-return.pdf",
+        root.path().file_name().unwrap().to_string_lossy()
+    );
+    let export = || {
+        let request: PdfExportRequest = serde_json::from_value(serde_json::json!({
+            "formCode": "0605", "paperSize": "long", "html": "<!doctype html><html></html>",
+            "suggestedFilename": filename
+        }))
+        .unwrap();
+        render_pdf_export(request, renderer.to_str().unwrap(), &Default::default()).unwrap()
+    };
+    let first = export();
+    let second = export();
+    let permissions = std::fs::metadata(&first.path).unwrap().permissions().mode();
+    std::fs::remove_file(&first.path).unwrap();
+    if second.path != first.path {
+        std::fs::remove_file(&second.path).unwrap();
+    }
+    assert_ne!(first.path, second.path);
+    assert_eq!(permissions & 0o077, 0);
+}
+
+#[cfg(unix)]
+#[test]
 fn progress_reports_completed_native_milestones_and_save_completion() {
-    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{os::unix::fs::PermissionsExt, sync::Mutex};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");
     std::fs::write(&renderer, "#!/bin/sh\nfor arg in \"$@\"; do\n case \"$arg\" in --print-to-pdf=*) printf complete > \"${arg#--print-to-pdf=}\";; esac\ndone\n").unwrap();
@@ -483,8 +521,8 @@ fn progress_reports_completed_native_milestones_and_save_completion() {
 #[cfg(unix)]
 #[test]
 fn progress_never_reports_saved_when_destination_copy_fails() {
-    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     use std::{os::unix::fs::PermissionsExt, sync::Mutex};
+    use taxmate_ph_lib::pdf_export::{render_pdf_export_with_progress, PdfExportJob};
     let root = tempfile::tempdir().unwrap();
     let renderer = root.path().join("renderer");
     std::fs::write(&renderer, "#!/bin/sh\nfor arg in \"$@\"; do\n case \"$arg\" in --print-to-pdf=*) printf complete > \"${arg#--print-to-pdf=}\";; esac\ndone\n").unwrap();
