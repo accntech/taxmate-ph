@@ -12,6 +12,7 @@ import type { LocalAccess } from './local-accounts.svelte';
 export type AlphalistWorkspaceData = {
   access: LocalAccess;
   workspace: Workspace | null;
+  revision?: string;
   profiles: TaxpayerProfile[];
   loadFailed: boolean;
   filingSyncFailed?: boolean;
@@ -52,7 +53,7 @@ async function readWorkspace(): Promise<AlphalistWorkspaceData> {
     if (access.enabled && !access.username) {
       return { access, workspace: null, profiles: [], loadFailed: false };
     }
-    const [workspace, profiles, workingReturnsLoaded] = await Promise.all([
+    const [{ workspace, revision }, profiles, workingReturnsLoaded] = await Promise.all([
       load(),
       createProfileStoreClient().load(),
       ebirformsWorkspace.loadCreatedReturns()
@@ -75,13 +76,13 @@ async function readWorkspace(): Promise<AlphalistWorkspaceData> {
         const { workspace: next, hiddenSawtFilingIds } = syncFiledReturns(
           workspace, [...native, ...external], matchProfile
         );
-        if (next !== workspace) await persist(next);
-        return { access, workspace: next, profiles, hiddenSawtFilingIds, loadFailed: false, filingSyncFailed: history === null || !workingReturnsLoaded };
+        const savedRevision = next === workspace ? revision : await persist(next, revision);
+        return { access, workspace: next, revision: savedRevision, profiles, hiddenSawtFilingIds, loadFailed: false, filingSyncFailed: history === null || !workingReturnsLoaded };
       } catch {
-        return { access, workspace, profiles, loadFailed: false, filingSyncFailed: true };
+        return { access, workspace, revision, profiles, loadFailed: false, filingSyncFailed: true };
       }
     }
-    return { access, workspace, profiles, loadFailed: false };
+    return { access, workspace, revision, profiles, loadFailed: false };
   } catch {
     return { access, workspace: null, profiles: [], loadFailed: true };
   }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
 import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, saveAlphaTaxpayer, reliefTaxpayerProfile, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
-import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, saveTinEntry } from '$lib/profiles/tin-library';
+import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, loadTinLibrarySnapshot, saveTinEntry } from '$lib/profiles/tin-library';
 import { emptyWorkspace } from '$lib/alphalist/lib/domain';
 import { exportDat } from '$lib/alphalist/lib/dat';
 import { exportDat as exportVatDat, parseBackup } from '$lib/vat-relief/relief';
@@ -14,6 +14,7 @@ vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({
 }) }));
 vi.mock('$lib/tauri/suite-workspaces', () => ({
 	readSuiteWorkspace: async (kind: string) => kind === 'tin-library' ? stores.library : null,
+	readSuiteWorkspaceSnapshot: async () => ({ data: stores.library, revision: 'tin-library' }),
 	writeSuiteWorkspace: async (_kind: string, data: unknown[]) => { stores.library = data; }
 }));
 const shared: TaxpayerProfile = {
@@ -138,7 +139,8 @@ describe('shared TIN Library', () => {
 	});
 	it('manual edits override defaults without modifying historical entry values', async () => {
 		const alpha = { ...emptyWorkspace(), entries: [{ id: 'entry', filingId: 'f', schedule: 'D1', values: { tin: '999002222', branch_code: '0000', registered_name: 'OLD NAME', certificate_address: 'OLD ADDRESS' } }] };
-		await saveTinEntry({ ...blankTinEntry(), tin: '999002222', branch: '0000', name: 'NEW NAME' });
+		const { baseline } = await loadTinLibrarySnapshot({ alpha });
+		await saveTinEntry({ ...blankTinEntry(), tin: '999002222', branch: '0000', name: 'NEW NAME' }, baseline);
 		const entries = await loadTinLibrary({ alpha });
 		expect(entries.find(entry => entry.tin === '999002222')).toMatchObject({ name: 'NEW NAME', address: '' });
 		expect(alpha.entries[0].values.registered_name).toBe('OLD NAME');

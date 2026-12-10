@@ -18,10 +18,10 @@ for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, t
 			const native = Reflect.get(window, '__TAURI_INTERNALS__');
 			const invoke = native.invoke;
 			native.invoke = async (command: string, ...args: unknown[]) => {
-				if (command === 'alphalist_load_workspace' || command === 'relief_load_workspace') return null;
+				if (command === 'alphalist_load_workspace' || command === 'relief_load_workspace') return { data: null, revision: 'empty' };
 				if (command !== 'load_tin_library') return invoke(command, ...args);
 				await new Promise<void>(resolve => Reflect.set(window, 'releaseTinLibraryLoad', resolve));
-				return null;
+				return { data: null, revision: 'empty' };
 			};
 		});
 
@@ -124,6 +124,35 @@ test('a library-only TIN can be edited from its row menu', async ({ page }) => {
 	await expect(page.getByRole('row').filter({ hasText: 'LIBRARY COMPANY' })).toContainText('NEW LIBRARY ADDRESS');
 });
 
+test('an older TIN Library editor keeps its draft and cannot replace a newer save', async ({ page, context }) => {
+	await page.addInitScript(() => {
+		const key = 'taxmate.tin-library.v1';
+		if (localStorage.getItem(key) !== null) return;
+		localStorage.setItem(key, JSON.stringify([{
+			id: '999002222:00000', tin: '999002222', branch: '00000', name: 'LIBRARY COMPANY',
+			lastName: '', firstName: '', middleName: '', address: '', address2: '', birthDate: '', sources: ['TIN Library']
+		}]));
+	});
+	await page.goto('/tin-library');
+	const secondTab = await context.newPage();
+	await secondTab.goto('/tin-library');
+	for (const tab of [page, secondTab]) {
+		await tab.getByRole('button', { name: 'More actions for LIBRARY COMPANY', exact: true }).click();
+		await tab.getByRole('menuitem', { name: 'Edit LIBRARY COMPANY', exact: true }).click();
+	}
+	const firstEditor = page.getByRole('dialog', { name: 'Edit TIN Library entry' });
+	const secondEditor = secondTab.getByRole('dialog', { name: 'Edit TIN Library entry' });
+	await firstEditor.getByLabel('Address line 1', { exact: true }).fill('FIRST SAVED ADDRESS');
+	await secondEditor.getByLabel('Address line 1', { exact: true }).fill('SECOND DRAFT ADDRESS');
+	await firstEditor.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('row').filter({ hasText: 'LIBRARY COMPANY' })).toContainText('FIRST SAVED ADDRESS');
+	await secondEditor.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(secondEditor.getByText(/This workspace changed elsewhere/)).toBeVisible();
+	await expect(secondEditor.getByLabel('Address line 1', { exact: true })).toHaveValue('SECOND DRAFT ADDRESS');
+	await secondTab.reload();
+	await expect(secondTab.getByRole('row').filter({ hasText: 'LIBRARY COMPANY' })).toContainText('FIRST SAVED ADDRESS');
+});
+
 test('TIN Library retries a failed read in place', async ({ page }) => {
 	await page.addInitScript(savedProfile => {
 		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([savedProfile]));
@@ -175,12 +204,19 @@ for (const width of [390, 1440]) {
 		const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
 		await expect(taxpayer).toBeVisible();
 		const savedTaxpayers = page.getByRole('region', { name: 'Taxpayers table' });
+		const taxpayerRow = savedTaxpayers.getByRole('row').filter({ has: taxpayer });
+		if (width === 390) {
+			await expect(taxpayerRow.getByRole('cell', { name: '001-234-563-00008' })).toBeVisible();
+			await expect(taxpayerRow.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+			await expect(savedTaxpayers.getByRole('columnheader')).toHaveCount(0);
+			await page.getByRole('button', { name: 'Show table view', exact: true }).click();
+		}
 		for (const name of ['Taxpayer', 'TIN / branch', 'RDO', 'Category', 'Email', 'Status']) {
 			await expect(savedTaxpayers.getByRole('columnheader', { name: new RegExp(name, 'i') }).first()).toBeVisible();
 		}
-		const taxpayerRow = savedTaxpayers.getByRole('row').filter({ has: taxpayer });
 		await expect(taxpayerRow.getByRole('cell', { name: 'shared@example.test' })).toBeVisible();
 		await expect(taxpayerRow.getByRole('cell', { name: 'Private', exact: true })).toBeVisible();
+		if (width === 390) await page.getByRole('button', { name: 'Show list view', exact: true }).click();
 		await expect(taxpayerRow.getByRole('button', { name: `More actions for ${profile.taxpayerName}` })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath('vat-taxpayers.png'), fullPage: true });
@@ -215,7 +251,10 @@ for (const width of [390, 1440]) {
 		await expect(entryForm.getByLabel('Output VAT', { exact: true })).toHaveValue('120.00');
 		await entryForm.getByRole('button', { name: 'Add entry' }).click();
 		await expect(entryForm).not.toBeVisible();
-		await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
+		const backToListings = width === 390
+			? page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'VAT listings', exact: true })
+			: page.getByRole('link', { name: 'Back to VAT listings', exact: true });
+		await backToListings.click();
 		const salesRowMenu = page.getByRole('button', { name: /^More actions for Sales for / });
 		await expect(salesRowMenu).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -229,9 +268,12 @@ for (const width of [390, 1440]) {
 		await page.getByRole('menuitem', { name: /^Edit Sales for / }).click();
 		await expect(page.getByText('SHARED COUNTERPARTY', { exact: true })).toBeVisible({ timeout: 30_000 });
 		const listingActions = page.getByRole('button', { name: 'More listing actions', exact: true });
-		await listingActions.click();
+		if (width === 1440) await listingActions.click();
 		const downloadPromise = page.waitForEvent('download');
-		await page.getByRole('menuitem', { name: 'Export DAT', exact: true }).click();
+		const exportDat = width === 390
+			? page.getByRole('group', { name: 'Listing actions', exact: true }).getByRole('button', { name: 'Export DAT', exact: true })
+			: page.getByRole('menuitem', { name: 'Export DAT', exact: true });
+		await exportDat.click();
 		await (await downloadPromise).saveAs(info.outputPath('sales.dat'));
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await page.screenshot({ path: info.outputPath('vat-relief-light.png'), fullPage: true });
@@ -263,6 +305,8 @@ for (const width of [390, 1440]) {
 		await page.getByLabel('Address line 1', { exact: true }).fill('LIBRARY ADDRESS');
 		await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByRole('dialog')).not.toBeVisible();
+		if (width === 390) await page.getByRole('button', { name: 'Show table view', exact: true }).click();
+		await expect(page.getByRole('row').filter({ hasText: 'SHARED COUNTERPARTY' })).toContainText('LIBRARY ADDRESS');
 		const alphalist = width < 768
 			? page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Alphalist', exact: true })
 			: page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/alphalist"]');
@@ -272,8 +316,9 @@ for (const width of [390, 1440]) {
 		await page.getByRole('link', { name: /^1601EQ.*Mar 2026/ }).click();
 		await page.getByRole('link', { name: 'Add record', exact: true }).click();
 		const record = page.getByRole('form', { name: 'Add record', exact: true });
-		await record.getByRole('combobox', { name: 'Fill from TIN library' }).selectOption({ label: 'SHARED COUNTERPARTY · 999002222' });
-		await expect(record.getByLabel('TIN', { exact: true })).toHaveValue('999002222');
+		await record.getByRole('button', { name: 'Search payees', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Search payees', exact: true }).getByText('SHARED COUNTERPARTY', { exact: true }).click();
+		await expect(record.getByRole('textbox', { name: 'TIN / branch' })).toHaveValue('999-002-222-0000');
 		await record.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await page.screenshot({ path: info.outputPath('alphalist-light.png'), fullPage: true });
 		await page.evaluate(() => { localStorage.setItem('taxmate-ph-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
@@ -285,34 +330,41 @@ for (const width of [390, 1440]) {
 	});
 }
 
-test('source backups retain records while linking to existing shared taxpayers', async ({ page }) => {
+test('legacy workspace snapshots retain records while linking to existing shared taxpayers', async ({ page }) => {
 	test.setTimeout(90_000);
-	await page.addInitScript(p => {
-		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([p]));
-	}, profile);
-	await page.goto('/alphalist');
-	await page.getByRole('button', { name: 'Backup & tools', exact: true }).click();
 	const alpha = {
 		version: 1, profiles: [{ id: 'source-agent', name: 'OLDER NAME', tin: '001234563', branch: '0008', rdo: '040', address: 'OLD ADDRESS', phone: '', signatory: 'SIGNER', classification: 'N', firstName: '', lastName: '', middleName: '' }],
 		filings: [{ id: 'source-filing', profileId: 'source-agent', form: '1601EQ', year: 2026, month: 3, amended: false }],
 		entries: [{ id: 'source-entry', filingId: 'source-filing', schedule: 'D1', values: { tin: '999002222', branch_code: '0000', registered_name: 'IMPORTED PAYEE', atc_code: 'WI010', income_payment: '1000', tax_rate: '2', actual_amt_wthld: '20' } }], recipients: []
 	};
-	let chooser = page.waitForEvent('filechooser');
-	await page.getByRole('button', { name: 'Choose backup', exact: true }).click();
-	await (await chooser).setFiles({ name: 'alphalist.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(alpha)) });
-	await page.getByRole('button', { name: 'Replace workspace', exact: true }).click();
-	await page.getByRole('button', { name: /1601EQ QAP/ }).click();
-	await expect(page.getByRole('button', { name: 'IMPORTED PAYEE', exact: true })).toBeVisible();
-	let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.alphalist.v1')!));
-	expect(saved.filings[0].profileId).toBe(profile.id);
-	expect(saved.profiles[0].name).toBe('SHARED COMPANY');
-	await page.getByRole('navigation', { name: 'Alphalist navigation' }).getByRole('link', { name: 'TIN Library' }).click();
-	await expect(page.getByRole('row').filter({ hasText: 'IMPORTED PAYEE' })).toBeVisible();
 	const oldId = '12345678-1234-1234-1234-123456789012';
 	const relief = { version: 1, owners: [{ id: oldId, tin: '001234563', registered: 'OLDER NAME', last: '', first: '', middle: '', trade: '', address1: 'OLD ADDRESS', address2: '', rdo: '040', start: '4' }], months: {
 		[`${oldId}:2026-03:S`]: { archived: false, noncreditable: '0.00', rows: [{ id: '12345678-1234-1234-1234-123456789013', tin: '999003333', registered: 'IMPORTED CUSTOMER', last: '', first: '', middle: '', address1: '', address2: '', taxable: '2000', exempt: '0', zero: '0', vat: '240' }] }
 	} };
-	await page.evaluate(data => localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify(data)), relief);
+	await page.addInitScript(snapshots => {
+		for (const [key, value] of Object.entries(snapshots)) {
+			if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
+		}
+	}, { 'taxmate.taxpayer-profiles.v1': [profile], 'taxmate.alphalist.v1': alpha, 'taxmate.vat-relief.v1': relief });
+
+	await page.goto('/alphalist');
+	await page.getByRole('link', { name: profile.taxpayerName, exact: true }).click();
+	await expect(page).toHaveURL(`/alphalist/taxpayers/${profile.id}/filings`);
+	const filing = page.getByRole('link', { name: /^1601EQ.*Mar 2026/ });
+	await filing.click();
+	await page.getByRole('link', { name: 'IMPORTED PAYEE', exact: true }).click();
+	const alphaEdit = page.getByRole('form', { name: 'Edit record', exact: true });
+	await expect(alphaEdit.getByLabel('Registered name', { exact: true })).toHaveValue('IMPORTED PAYEE');
+	await alphaEdit.getByLabel('Registered name', { exact: true }).fill('UPDATED IMPORTED PAYEE');
+	await alphaEdit.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByRole('link', { name: 'UPDATED IMPORTED PAYEE', exact: true })).toBeVisible();
+	const savedAlpha = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.alphalist.v1')!));
+	expect(savedAlpha.filings).toEqual([expect.objectContaining({ id: 'source-filing', profileId: profile.id })]);
+	expect(savedAlpha.profiles).toEqual([expect.objectContaining({ id: profile.id, name: profile.taxpayerName, signatory: 'SIGNER' })]);
+	expect(savedAlpha.entries).toEqual([expect.objectContaining({ id: 'source-entry', filingId: 'source-filing' })]);
+	await page.getByRole('complementary', { name: 'Primary' }).getByRole('link', { name: /^TIN Library\b/ }).click();
+	await expect(page.getByRole('row').filter({ hasText: 'UPDATED IMPORTED PAYEE' })).toBeVisible();
+
 	await page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/vat-relief"]').click();
 	const taxpayer = page.getByRole('link', { name: profile.taxpayerName, exact: true });
 	await taxpayer.click();
@@ -325,6 +377,7 @@ test('source backups retain records while linking to existing shared taxpayers',
 	const edit = page.getByRole('form', { name: 'Edit sale', exact: true });
 	await expect(edit.getByLabel('Registered name', { exact: true })).toHaveValue('IMPORTED CUSTOMER');
 	await expect(edit.getByLabel('TIN / branch', { exact: true })).toHaveValue('999-003-333');
+	await edit.getByLabel('Registered name', { exact: true }).fill('UPDATED IMPORTED CUSTOMER');
 	await edit.getByRole('button', { name: 'Update entry', exact: true }).click();
 	await expect(edit).toBeHidden();
 	await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
@@ -332,27 +385,35 @@ test('source backups retain records while linking to existing shared taxpayers',
 	await page.reload();
 	await imported.click();
 	await page.getByRole('menuitem', { name: 'Edit Sales for March 2026', exact: true }).click();
-	await expect(page.getByText('IMPORTED CUSTOMER', { exact: true })).toBeVisible();
-	saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.vat-relief.v1')!));
-	expect(saved.owners).toHaveLength(1);
-	expect(saved.owners[0]).toMatchObject({ id: profile.id, registered: profile.taxpayerName, start: '4' });
-	expect(saved.months[`${profile.id}:2026-03:S`].rows).toHaveLength(1);
+	await expect(page.getByText('UPDATED IMPORTED CUSTOMER', { exact: true })).toBeVisible();
+	const savedRelief = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.vat-relief.v1')!));
+	expect(savedRelief.owners).toEqual([expect.objectContaining({ id: profile.id, registered: profile.taxpayerName, start: '4' })]);
+	expect(savedRelief.months[`${profile.id}:2026-03:S`].rows).toEqual([expect.objectContaining({
+		id: relief.months[`${oldId}:2026-03:S`].rows[0].id, registered: 'UPDATED IMPORTED CUSTOMER', taxable: '2000.00'
+	})]);
 });
 
-test('the uppercase preference applies to native saved taxpayer dropdowns', async ({ page }) => {
+test('the uppercase preference applies to saved Alphalist taxpayer names', async ({ page }) => {
 	await page.addInitScript(p => {
-		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([p]));
+		if (localStorage.getItem('taxmate.taxpayer-profiles.v1') === null) {
+			localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([p]));
+		}
 	}, { ...profile, taxpayerName: 'Peña Trading' });
 	await page.goto('/alphalist');
-	const agents = page.getByLabel('Withholding agent', { exact: true });
-	const agent = agents.locator('option').filter({ hasText: /Peña Trading/i });
-	await expect(agent).toHaveText('PEÑA TRADING', { timeout: 15_000 });
-	await expect(agent).toHaveAttribute('value', profile.id);
-	await expect(agents.locator('option').first()).toHaveText('All withholding agents');
+	const agent = page.getByRole('link', { name: /^Peña Trading$/i });
+	const filingsPath = `/alphalist/taxpayers/${profile.id}/filings`;
+	await expect(agent).toHaveAttribute('href', filingsPath);
+	await expect(agent).toHaveCSS('text-transform', 'uppercase');
 
 	await page.goto('/settings');
-	await page.getByRole('switch', { name: 'Display saved text in uppercase' }).click();
+	const toggle = page.getByRole('switch', { name: 'Display saved text in uppercase' });
+	await expect(toggle).toBeChecked();
+	await toggle.click();
+	await expect(toggle).not.toBeChecked();
 	await page.goto('/alphalist');
-	await expect(agent).toHaveText('Peña Trading');
-	await expect(agent).toHaveAttribute('value', profile.id);
+	await expect(agent).toHaveCSS('text-transform', 'none');
+	await agent.click();
+	await expect(page).toHaveURL(filingsPath);
+	const [stored] = await page.evaluate(() => JSON.parse(localStorage.getItem('taxmate.taxpayer-profiles.v1')!));
+	expect(stored.taxpayerName).toBe('Peña Trading');
 });

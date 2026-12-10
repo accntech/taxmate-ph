@@ -12,7 +12,7 @@
   import type { TaxpayerProfile } from '$lib/profiles/profile';
   import { cleanOwner, monthNames } from './relief';
   import { vatDirectoryData } from './routes';
-  import { loadWorkspace, saveWorkspace } from './storage';
+  import { loadWorkspace, loadWorkspaceWithProfiles, saveWorkspace } from './storage';
 
   let { profileId }: { profileId?: string } = $props();
   let owner = $state.raw<ReliefOwner>();
@@ -48,14 +48,18 @@
 
   async function saveFiscalYearStart(id: string) {
     if (fiscalYearStart === savedStart) return;
-    const workspace = await loadWorkspace();
-    if (!workspace.owners.some((item: ReliefOwner) => item.id === id)) {
+    const { workspace, revision } = await loadWorkspaceWithProfiles();
+    const current = workspace.owners.find((item: ReliefOwner) => item.id === id);
+    if (!current) {
       throw new Error('The saved taxpayer could not be found.');
+    }
+    if ((current.start ?? '1') !== savedStart) {
+      throw new Error('The fiscal year start changed elsewhere. Reload the taxpayer before trying again.');
     }
     await saveWorkspace({
       ...workspace,
       owners: workspace.owners.map((item: ReliefOwner) => item.id === id ? { ...item, start: fiscalYearStart } : item)
-    });
+    }, revision);
     savedStart = fiscalYearStart;
   }
 

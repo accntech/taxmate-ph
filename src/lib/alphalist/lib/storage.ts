@@ -2,19 +2,20 @@ import { isTauri } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { emptyWorkspace, parseWorkspace, type Workspace } from "./domain";
-import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
+import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { alphaSnapshot, linkAlphalist } from '$lib/profiles/linked-taxpayers';
 import { alphaRecipients, loadTinLibrary } from '$lib/profiles/tin-library';
-export async function load(): Promise<Workspace> {
-  const data = await readSuiteWorkspace<Workspace>('alphalist');
+export async function load() {
+  const { data, revision } = await readSuiteWorkspaceSnapshot<Workspace>('alphalist');
   const linked = await linkAlphalist(data ? parseWorkspace(JSON.stringify(data)) : emptyWorkspace());
   linked.recipients = alphaRecipients(await loadTinLibrary({ alpha: linked }));
-  return linked;
+  return { workspace: linked, revision };
 }
-export async function persist(data: Workspace, importing = false) {
+export async function persist(data: Workspace, revision: string, importing = false) {
   const linked = await linkAlphalist(data, importing);
-  await writeSuiteWorkspace('alphalist', alphaSnapshot(linked));
+  const savedRevision = await writeSuiteWorkspace('alphalist', alphaSnapshot(linked), revision);
   Object.assign(data, linked);
+  return savedRevision;
 }
 export async function download(
   name: string,

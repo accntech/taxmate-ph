@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 
 export type WorkspaceKind = 'alphalist' | 'vat-relief' | 'tin-library';
+export type WorkspaceSnapshot<T> = { data: T | null; revision: string };
 const keys: Record<WorkspaceKind, string> = {
 	'alphalist': 'taxmate.alphalist.v1',
 	'vat-relief': 'taxmate.vat-relief.v1',
@@ -13,13 +14,26 @@ const commands = {
 } as const;
 
 export async function readSuiteWorkspace<T>(kind: WorkspaceKind): Promise<T | null> {
-	if (isTauri()) return invoke<T | null>(commands[kind][0]);
-	return JSON.parse(localStorage.getItem(keys[kind]) ?? 'null');
+	return (await readSuiteWorkspaceSnapshot<T>(kind)).data;
 }
 
-export async function writeSuiteWorkspace(kind: WorkspaceKind, data: unknown): Promise<void> {
+export async function readSuiteWorkspaceSnapshot<T>(kind: WorkspaceKind): Promise<WorkspaceSnapshot<T>> {
+	if (isTauri()) return invoke<WorkspaceSnapshot<T>>(commands[kind][0]);
+	const revision = localStorage.getItem(keys[kind]) ?? 'null';
+	return { data: JSON.parse(revision), revision };
+}
+
+export async function writeSuiteWorkspace(kind: WorkspaceKind, data: unknown, revision: string): Promise<string> {
 	const json = JSON.stringify(data);
 	if (new TextEncoder().encode(json).length > 32 * 1024 * 1024) throw new Error('Workspace exceeds 32 MB.');
-	if (isTauri()) await invoke(commands[kind][1], kind === 'vat-relief' ? { workspace: data } : { data });
-	else localStorage.setItem(keys[kind], json);
+	if (isTauri()) return invoke<string>(commands[kind][1], kind === 'vat-relief' ? { workspace: data, revision } : { data, revision });
+	const key = keys[kind];
+	function write() {
+		if ((localStorage.getItem(key) ?? 'null') !== revision) {
+			throw new Error('This workspace changed elsewhere. Reload it before trying again.');
+		}
+		localStorage.setItem(key, json);
+		return json;
+	}
+	return navigator.locks ? navigator.locks.request(key, write) : write();
 }

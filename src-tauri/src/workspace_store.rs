@@ -11,6 +11,7 @@ pub(crate) const ACCOUNTS: &str = "alphalist/accounts.json";
 pub(crate) const RELIEF: &str = "vat-relief/workspace.json";
 pub(crate) const TIN: &str = "tin-library.json";
 const LIMIT: usize = 32 * 1024 * 1024;
+const LEGACY_SOURCES: [&str; 5] = [ALPHALIST, PREVIOUS, ACCOUNTS, RELIEF, TIN];
 
 pub(crate) fn transact<T>(
     root: &Path,
@@ -159,7 +160,7 @@ fn import(db: &Connection, root: &Path, source: &str) -> Result<(), String> {
 
 pub(crate) fn migrate(root: &Path) -> Result<(), String> {
     transact(root, |tx| {
-        for source in [ALPHALIST, PREVIOUS, ACCOUNTS, RELIEF, TIN] {
+        for source in LEGACY_SOURCES {
             import(tx, root, source)?;
         }
         Ok(())
@@ -170,17 +171,10 @@ pub(crate) fn load(db: &Connection, source: &str) -> Result<Option<Value>, Strin
     let mut saved = load_snapshot(db, source)?;
     if source == ALPHALIST {
         if let Some(workspace) = saved.as_mut().and_then(Value::as_object_mut) {
-            // Move metadata out of development snapshots older releases cannot open.
-            let embedded = workspace.remove("syncedReturnIds");
-            let synced = if let Some(ids) = embedded {
-                save_alphalist_sync(db, &ids)?;
-                write_snapshot(db, ALPHALIST, &serde_json::to_string(workspace).map_err(|e| e.to_string())?)?;
-                Some(ids)
-            } else {
-                load_snapshot(db, ALPHALIST_SYNC)?
-            };
-            if let Some(ids) = synced {
-                workspace.insert("syncedReturnIds".into(), ids);
+            if !workspace.contains_key("syncedReturnIds") {
+                if let Some(ids) = load_snapshot(db, ALPHALIST_SYNC)? {
+                    workspace.insert("syncedReturnIds".into(), ids);
+                }
             }
         }
     }
@@ -204,6 +198,34 @@ fn load_snapshot(db: &Connection, source: &str) -> Result<Option<Value>, String>
     saved
         .map(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
         .transpose()
+}
+
+#[derive(serde::Serialize)]
+pub struct WorkspaceSnapshot {
+    data: Option<Value>,
+    revision: String,
+}
+
+// Read within one transaction so the workspace and restore epoch describe the same state.
+pub(crate) fn load_versioned(db: &Connection, source: &str) -> Result<WorkspaceSnapshot, String> {
+    let data = load(db, source)?;
+    let epoch = crate::app_data::restore_epoch(db).map_err(sql_error)?;
+    let payload = serde_json::to_vec(&(source, epoch, &data)).map_err(|error| error.to_string())?;
+    let revision = format!("{:x}", Sha256::digest(payload));
+    Ok(WorkspaceSnapshot { data, revision })
+}
+
+pub(crate) fn save_versioned(
+    tx: &Transaction<'_>,
+    source: &str,
+    value: &Value,
+    expected_revision: &str,
+) -> Result<String, String> {
+    if load_versioned(tx, source)?.revision != expected_revision {
+        return Err("This workspace changed elsewhere. Reload it before trying again.".into());
+    }
+    save(tx, source, value)?;
+    Ok(load_versioned(tx, source)?.revision)
 }
 
 pub(crate) fn save(db: &Connection, source: &str, value: &Value) -> Result<(), String> {
@@ -255,6 +277,96 @@ pub(crate) fn with_workspace<T>(
     transact(root, operation)
 }
 
+pub(crate) fn read_workspace<T>(
+    root: &Path,
+    source: &str,
+    operation: impl FnOnce(&Transaction<'_>) -> Result<T, String>,
+) -> Result<T, String> {
+    let mut db = crate::app_data::connect(root)?;
+    let read = db.transaction().map_err(sql_error)?;
+    let imports_pending = if crate::app_data::has_table(&read, "record_import").map_err(sql_error)? {
+        let count: usize = read
+            .query_row(
+                "SELECT COUNT(*) FROM record_import WHERE source IN (?1, ?2, ?3, ?4, ?5)",
+                LEGACY_SOURCES,
+                |row| row.get(0),
+            )
+            .map_err(sql_error)?;
+        count != LEGACY_SOURCES.len()
+    } else {
+        true
+    };
+    let alphalist_migration = source == ALPHALIST
+        && (imports_pending
+            || read
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM suite_snapshot WHERE source = ?1
+                                   AND json_type(document, '$.syncedReturnIds') IS NOT NULL)",
+                    [ALPHALIST],
+                    |row| row.get::<_, bool>(0),
+                )
+                .map_err(sql_error)?);
+
+    if !imports_pending && !alphalist_migration {
+        return operation(&read);
+    }
+
+    read.commit().map_err(sql_error)?;
+    if imports_pending {
+        migrate(root)?;
+    }
+    if alphalist_migration {
+        transact(root, migrate_alphalist_sync)?;
+    }
+    let read = db.transaction().map_err(sql_error)?;
+    operation(&read)
+}
+
+fn migrate_alphalist_sync(tx: &Transaction<'_>) -> Result<(), String> {
+    // Development snapshots held sync metadata inline. Move it to a sidecar for older releases.
+    let Some(mut saved) = load_snapshot(tx, ALPHALIST)? else {
+        return Ok(());
+    };
+    let Some(ids) = saved
+        .as_object_mut()
+        .and_then(|workspace| workspace.remove("syncedReturnIds"))
+    else {
+        return Ok(());
+    };
+    save_alphalist_sync(tx, &ids)?;
+    write_snapshot(tx, ALPHALIST, &saved.to_string())
+}
+
+#[cfg(test)]
+mod read_tests {
+    use super::*;
+
+    #[test]
+    fn initialized_suite_workspaces_read_during_a_writer_reservation() {
+        let root = tempfile::tempdir().unwrap();
+        let saved = serde_json::json!([{"id":"00000000100000"}]);
+        with_workspace(root.path(), |tx| save(tx, TIN, &saved)).unwrap();
+
+        let writer = crate::app_data::connect(root.path()).unwrap();
+        writer
+            .execute_batch("BEGIN IMMEDIATE; DELETE FROM suite_snapshot")
+            .unwrap();
+
+        assert_eq!(
+            read_workspace(root.path(), TIN, |tx| load(tx, TIN)).unwrap(),
+            Some(saved)
+        );
+        assert_eq!(
+            read_workspace(root.path(), RELIEF, |tx| load(tx, RELIEF)).unwrap(),
+            None
+        );
+        assert_eq!(
+            read_workspace(root.path(), ALPHALIST, |tx| load(tx, ALPHALIST)).unwrap(),
+            None
+        );
+    }
+}
+
 pub(super) fn import_webview_workspace(
     db: &Connection,
     source: &str,
@@ -281,4 +393,71 @@ pub(super) fn import_webview_workspace(
     }
     save(db, source, value)?;
     Ok(None)
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_restore_invalidates_old_workspace_revisions_with_identical_data() {
+        let root = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let backup = files.path().join("workspace.taxmate");
+        let passphrase = "synthetic workspace revision";
+        let saved = json!(["saved"]);
+        with_workspace(root.path(), |tx| save(tx, TIN, &saved)).unwrap();
+        let read = || read_workspace(root.path(), TIN, |tx| load_versioned(tx, TIN));
+        let before = read().unwrap();
+
+        crate::app_data_backup::export(root.path(), &backup, passphrase).unwrap();
+        crate::app_data_backup::restore(root.path(), &backup, passphrase).unwrap();
+
+        let after = read().unwrap();
+        assert_eq!(before.data, after.data);
+        let stale_save = with_workspace(root.path(), |tx| {
+            save_versioned(tx, TIN, &json!(["stale edit"]), &before.revision)
+        });
+        assert!(stale_save.is_err());
+        assert_eq!(read().unwrap().data, Some(saved));
+    }
+
+    #[test]
+    fn competing_suite_snapshot_saves_keep_the_first_edit() {
+        for (source, first, stale) in [
+            (
+                RELIEF,
+                json!({"version": 1, "owners": ["first"], "months": {}}),
+                json!({"version": 1, "owners": ["stale"], "months": {}}),
+            ),
+            (
+                ALPHALIST,
+                json!({"version": 1, "profiles": ["first"], "filings": [], "entries": [], "recipients": []}),
+                json!({"version": 1, "profiles": ["stale"], "filings": [], "entries": [], "recipients": []}),
+            ),
+            (TIN, json!(["first"]), json!(["stale"])),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let read = || read_workspace(root.path(), source, |tx| load_versioned(tx, source));
+            let first_read = read().unwrap();
+            let second_read = read().unwrap();
+            assert_eq!(first_read.data, None);
+            assert_eq!(second_read.data, None);
+            let revision = with_workspace(root.path(), |tx| {
+                save_versioned(tx, source, &first, &first_read.revision)
+            })
+            .unwrap();
+            let second = with_workspace(root.path(), |tx| {
+                save_versioned(tx, source, &stale, &second_read.revision)
+            });
+            assert_eq!(
+                second.unwrap_err(),
+                "This workspace changed elsewhere. Reload it before trying again."
+            );
+            let saved = read().unwrap();
+            assert_eq!(saved.data, Some(first));
+            assert_eq!(saved.revision, revision);
+        }
+    }
 }

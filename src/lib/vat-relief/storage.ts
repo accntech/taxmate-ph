@@ -3,7 +3,7 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { cleanOwner, freshWorkspace, parseBackup } from './relief';
 
-import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
+import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { linkRelief, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 export const desktop = isTauri();
@@ -14,16 +14,16 @@ export async function loadWorkspace() {
 }
 
 export async function loadWorkspaceWithProfiles() {
-  const data = await readSuiteWorkspace<unknown>('vat-relief');
+  const { data, revision } = await readSuiteWorkspaceSnapshot<unknown>('vat-relief');
   const workspace = data ? parseBackup(JSON.stringify(data)) : freshWorkspace();
   const profiles = await createProfileStoreClient().load();
-  return { workspace: await linkRelief(workspace, profiles), profiles };
+  return { workspace: await linkRelief(workspace, profiles), profiles, revision };
 }
 
-export async function saveWorkspace(workspace: ReliefWorkspace) {
+export async function saveWorkspace(workspace: ReliefWorkspace, revision: string) {
   const linked = await linkRelief(workspace);
   const snapshot = snapshotWorkspace(linked);
-  await writeSuiteWorkspace('vat-relief', snapshot);
+  await writeSuiteWorkspace('vat-relief', snapshot, revision);
   // Compare later edits with the same normalized listing rows a reload would return.
   Object.assign(workspace, linked, { months: snapshot.months });
 }

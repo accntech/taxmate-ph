@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
+import { readSuiteWorkspace, readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import type { Workspace } from '$lib/alphalist/lib/domain';
 import type { ReliefWorkspace } from './linked-taxpayers';
@@ -40,11 +40,18 @@ export function collectTinEntries(alpha: Workspace | null, relief: ReliefWorkspa
 	return [...entries.values()].sort((a, b) => tinName(a).localeCompare(tinName(b)) || a.id.localeCompare(b.id));
 }
 
-export async function loadTinLibrary(overrides: { alpha?: Workspace; relief?: ReliefWorkspace; profiles?: readonly TaxpayerProfile[] } = {}): Promise<TinEntry[]> {
-	const [alpha, relief, manual, profiles] = await Promise.all([
+type TinLibrarySources = { alpha?: Workspace; relief?: ReliefWorkspace; profiles?: readonly TaxpayerProfile[] };
+export type TinLibraryBaseline = { entries: TinEntry[]; revision: string };
+
+export async function loadTinLibrary(overrides: TinLibrarySources = {}): Promise<TinEntry[]> {
+	return (await loadTinLibrarySnapshot(overrides)).entries;
+}
+
+export async function loadTinLibrarySnapshot(overrides: TinLibrarySources = {}) {
+	const [alpha, relief, { data: manual, revision }, profiles] = await Promise.all([
 		overrides.alpha ?? readSuiteWorkspace<Workspace>('alphalist'),
 		overrides.relief ?? readSuiteWorkspace<ReliefWorkspace>('vat-relief'),
-		readSuiteWorkspace<unknown>('tin-library'), overrides.profiles ?? createProfileStoreClient().load()
+		readSuiteWorkspaceSnapshot<unknown>('tin-library'), overrides.profiles ?? createProfileStoreClient().load()
 	]);
 	const custom = z.array(entrySchema).parse(manual ?? []);
 	const taxpayers: TinEntry[] = profiles.map(p => {
@@ -54,14 +61,17 @@ export async function loadTinLibrary(overrides: { alpha?: Workspace; relief?: Re
 			lastName: p.taxpayerClassification === 'I' ? names[0] ?? '' : '', firstName: p.taxpayerClassification === 'I' ? names[1] ?? '' : '', middleName: p.taxpayerClassification === 'I' ? names[2] ?? '' : '',
 			address: p.address, address2: p.address2, sources: ['Taxpayers'] };
 	});
-	return collectTinEntries(alpha, relief, [...taxpayers, ...custom]);
+	return {
+		entries: collectTinEntries(alpha, relief, [...taxpayers, ...custom]),
+		baseline: { entries: custom, revision }
+	};
 }
 
-export async function saveTinEntry(input: TinEntry): Promise<void> {
+export async function saveTinEntry(input: TinEntry, baseline: TinLibraryBaseline): Promise<void> {
 	const entry = entrySchema.parse({ ...input, id: tinKey(input.tin, input.branch), branch: input.branch.padStart(5, '0'), sources: ['TIN Library'] });
 	if (!tinName(entry).trim() || entry.tin === '000000000') throw new Error('Enter a name and a nonzero nine-digit TIN.');
-	const saved = z.array(entrySchema).parse(await readSuiteWorkspace('tin-library') ?? []);
-	await writeSuiteWorkspace('tin-library', [...saved.filter(item => item.id !== entry.id), entry]);
+	const updated = [...baseline.entries.filter(item => item.id !== entry.id), entry];
+	await writeSuiteWorkspace('tin-library', updated, baseline.revision);
 }
 
 export function alphaRecipients(entries: TinEntry[]): Workspace['recipients'] {

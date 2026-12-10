@@ -94,7 +94,8 @@ for (const structured of [true, false]) {
           async invoke(command: string, args?: { id?: string; sqliteOnly?: boolean }) {
             if (command === 'desktop_platform') return 'macos';
             if (command === 'list_taxpayer_profiles') return [profile];
-            if (command === 'alphalist_load_workspace') return workspace;
+            if (command === 'alphalist_load_workspace') return { data: workspace, revision: 'workspace' };
+            if (command === 'relief_load_workspace' || command === 'load_tin_library') return { data: null, revision: 'empty' };
             if (command === 'load_working_returns') return {
               version: 1, returns: [], archivedTaxpayerIds: [], nativePaymentReceipts: [{
                 id: 'native-receipt', historyId: 'uploaded-january', workingCopyId: 'removed-copy',

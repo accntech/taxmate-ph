@@ -72,6 +72,7 @@
   let data = $state<Workspace>(initial.workspace ?? emptyWorkspace());
   let hiddenSawtFilingIds = $state.raw(initial.hiddenSawtFilingIds ?? []);
   const screen = $derived(route.data.alphaScreen);
+  let workspaceRevision = initial.revision;
   const activeProfile = $derived(route.params.id);
   const currentId = $derived(route.params.filingId);
   const recordId = $derived(route.params.recordId);
@@ -388,13 +389,13 @@
       dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
   async function commit(next: Workspace, message?: string) {
-    if (loadFailed)
+    if (loadFailed || workspaceRevision === undefined)
       throw new Error(
         "Saved data could not be loaded. Retry before saving changes.",
       );
     busy = true;
     try {
-      await persist(next);
+      workspaceRevision = await persist(next, workspaceRevision);
       data = next;
       if (message) toast.success(message);
     } finally {
@@ -755,10 +756,11 @@
   async function loadWorkspace() {
     loadFailed = false; error = ""; ready = false;
     const {
-      access: nextAccess, workspace, profiles, loadFailed: failed,
+      access: nextAccess, workspace, revision, profiles, loadFailed: failed,
       filingSyncFailed: syncFailed, hiddenSawtFilingIds: hiddenIds
     } = await loadAlphalistWorkspace();
     access = nextAccess;
+    workspaceRevision = revision;
     if (workspace) {
       data = workspace;
       sharedProfiles = profiles;

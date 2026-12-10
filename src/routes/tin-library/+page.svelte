@@ -15,7 +15,7 @@
 	import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
 	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
 	import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
-	import { blankTinEntry, saveTinEntry, tinKey, tinName, type TinEntry } from '$lib/profiles/tin-library';
+	import { blankTinEntry, saveTinEntry, tinKey, tinName, type TinEntry, type TinLibraryBaseline } from '$lib/profiles/tin-library';
 
 	let { data }: PageProps = $props();
 	const entries = $derived(data.library.entries);
@@ -26,6 +26,7 @@
 	let notice = $state('');
 	let editing = $state(false);
 	let draft = $state<TinEntry>(blankTinEntry());
+	let draftBaseline: TinLibraryBaseline | null = null;
 	let taxpayerToDelete = $state<{ id: string; name: string }>();
 	let archivedTaxpayer = $state<{ id: string; name: string }>();
 	const archiveNoticeId = $props.id();
@@ -88,6 +89,7 @@
 		const entry = entries.find(entry => entry.id === id);
 		if (!entry) return;
 		draft = { ...entry };
+		draftBaseline = data.library.baseline;
 		editError = '';
 		editing = true;
 	}
@@ -97,7 +99,8 @@
 		saving = true;
 		editError = '';
 		try {
-			await saveTinEntry($state.snapshot(draft));
+			if (!draftBaseline) throw new Error('Reload the TIN Library before trying again.');
+			await saveTinEntry($state.snapshot(draft), draftBaseline);
 			editing = false;
 			notice = 'TIN Library entry saved.';
 			await refreshLibrary();

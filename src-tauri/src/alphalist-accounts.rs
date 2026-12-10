@@ -281,11 +281,17 @@ pub fn alphalist_local_accounts(
 }
 
 fn account_request(root: &Path, session: &Session, request: Action) -> Result<Status, String> {
-    store::with_workspace(root, |tx| {
+    let status_only = matches!(request, Action::Status);
+    let operation = |tx: &rusqlite::Transaction<'_>| {
         let mut registry = Registry::open(tx)?;
         let mut login = session.0.lock().map_err(|error| error.to_string())?;
         update(&mut registry, &mut login, request)
-    })
+    };
+    if status_only {
+        store::read_workspace(root, store::ACCOUNTS, operation)
+    } else {
+        store::with_workspace(root, operation)
+    }
 }
 
 pub fn with_access<T>(
@@ -305,6 +311,25 @@ pub fn with_access<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_status_remains_readable_during_a_writer_reservation() {
+        let root = tempfile::tempdir().unwrap();
+        let session = Session::default();
+        assert!(
+            !account_request(root.path(), &session, Action::Status)
+                .unwrap()
+                .enabled
+        );
+        let writer = crate::app_data::connect(root.path()).unwrap();
+        writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+
+        assert!(
+            !account_request(root.path(), &session, Action::Status)
+                .unwrap()
+                .enabled
+        );
+    }
 
     #[test]
     fn restored_registry_preserves_logins_but_invalidates_the_previous_session() {

@@ -12,10 +12,10 @@ for (const { width, theme } of [{ width: 1440, theme: "light" }, { width: 390, t
       const native = Reflect.get(window, "__TAURI_INTERNALS__");
       const invoke = native.invoke;
       native.invoke = async (command: string, ...args: unknown[]) => {
-        if (command === "relief_load_workspace" || command === "load_tin_library") return null;
+        if (command === "relief_load_workspace" || command === "load_tin_library") return { data: null, revision: "empty" };
         if (command !== "alphalist_load_workspace") return invoke(command, ...args);
         await new Promise<void>(resolve => Reflect.set(window, "releaseAlphalistLoad", resolve));
-        return null;
+        return { data: null, revision: "empty" };
       };
     });
 
@@ -77,7 +77,11 @@ test("Alphalist waits for Windows sign-in before reading the workspace", async (
             return { enabled: true, username, administrator: false, operators: [] };
           }
           if (command === "list_taxpayer_profiles") return [];
-          if (command === "alphalist_load_workspace") workspaceReads++;
+          if (command === "alphalist_load_workspace") {
+            workspaceReads++;
+            return { data: null, revision: "empty" };
+          }
+          if (command === "relief_load_workspace" || command === "load_tin_library") return { data: null, revision: "empty" };
           return null;
         }
       }

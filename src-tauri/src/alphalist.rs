@@ -103,11 +103,11 @@ pub fn alphalist_load_workspace(
     app: tauri::AppHandle,
     guard: tauri::State<StorageLock>,
     session: tauri::State<accounts::Session>,
-) -> Result<Option<Value>, String> {
+) -> Result<store::WorkspaceSnapshot, String> {
     let _lock = guard.0.lock().map_err(|e| e.to_string())?;
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    store::with_workspace(&root, |tx| {
-        accounts::with_access(tx, &session, || store::load(tx, store::ALPHALIST))
+    store::read_workspace(&root, store::ALPHALIST, |tx| {
+        accounts::with_access(tx, &session, || store::load_versioned(tx, store::ALPHALIST))
     })
 }
 #[tauri::command]
@@ -116,11 +116,14 @@ pub fn alphalist_save_workspace(
     guard: tauri::State<StorageLock>,
     session: tauri::State<accounts::Session>,
     data: Value,
-) -> Result<(), String> {
+    revision: String,
+) -> Result<String, String> {
     let _lock = guard.0.lock().map_err(|e| e.to_string())?;
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
     store::with_workspace(&root, |tx| {
-        accounts::with_access(tx, &session, || store::save(tx, store::ALPHALIST, &data))
+        accounts::with_access(tx, &session, || {
+            store::save_versioned(tx, store::ALPHALIST, &data, &revision)
+        })
     })
 }
 
@@ -156,6 +159,10 @@ mod tests {
             Ok(())
         })
         .unwrap();
+        assert_eq!(
+            store::read_workspace(root.path(), store::ALPHALIST, |tx| store::load(tx, store::ALPHALIST)).unwrap(),
+            Some(embedded.clone())
+        );
         store::with_workspace(root.path(), |tx| {
             let raw_workspace = || -> Result<Value, String> {
                 let text: String = tx.query_row(
@@ -165,7 +172,6 @@ mod tests {
                 ).map_err(store::sql_error)?;
                 serde_json::from_str(&text).map_err(|error| error.to_string())
             };
-            assert_eq!(store::load(tx, store::ALPHALIST)?, Some(embedded.clone()));
             assert_eq!(raw_workspace()?, legacy);
             let mut updated = embedded.clone();
             updated["syncedReturnIds"] = serde_json::json!(["event-1", "event-2"]);

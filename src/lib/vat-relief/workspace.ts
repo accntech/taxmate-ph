@@ -10,7 +10,7 @@ import {
   filename, freshWorkspace, isListingKind, isMonth, lists, localMonth, monthKey,
   peso, totals, validateDat,
 } from './relief';
-import { loadWorkspace, printReport, saveDocument, saveWorkspace } from './storage';
+import { loadWorkspace, loadWorkspaceWithProfiles, printReport, saveDocument, saveWorkspace } from './storage';
 
 type ReliefMonth = ReliefWorkspace['months'][string];
 type ListingFeedback = App.PageState['vatListingFeedback'];
@@ -191,9 +191,9 @@ function confirm(title: string, detail: string, label: string, onSubmit: DialogA
   showDialog(title, '<p class="taxmate-modal-description">' + html(detail) + '</p>', label, onSubmit, { danger });
 }
 
-async function updateWorkspace(next: ReliefWorkspace) {
+async function updateWorkspace(next: ReliefWorkspace, revision: string) {
   const nextLibrary = await loadTinLibrary({ relief: next });
-  await saveWorkspace(next);
+  await saveWorkspace(next, revision);
   state.workspace = next;
   state.loadError = '';
   library = nextLibrary;
@@ -203,7 +203,7 @@ async function saveMonth(key: string, data: ReliefMonth | null) {
   savingListing = true;
   render();
   try {
-    const latest = await loadWorkspace();
+    const { workspace: latest, revision } = await loadWorkspaceWithProfiles();
     const saved = latest.months[key];
     const shown = state.workspace.months[key];
     if (!latest.owners.some(({ id }) => id === state.ownerId) ||
@@ -214,7 +214,7 @@ async function saveMonth(key: string, data: ReliefMonth | null) {
     const months = { ...latest.months };
     if (data) months[key] = data;
     else delete months[key];
-    await updateWorkspace({ ...latest, months });
+    await updateWorkspace({ ...latest, months }, revision);
   } finally {
     savingListing = false;
     if (owner()) render();

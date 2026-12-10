@@ -80,7 +80,7 @@ for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, t
 			native.invoke = async (command: string, ...args: unknown[]) => {
 				if (command !== 'relief_load_workspace') return invoke(command, ...args);
 				await new Promise<void>(resolve => Reflect.set(window, 'releaseVatDirectory', resolve));
-				return null;
+				return { data: null, revision: 'empty' };
 			};
 		});
 

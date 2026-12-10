@@ -3,15 +3,21 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 #[tauri::command]
-pub fn relief_load_workspace(app: AppHandle) -> Result<Option<Value>, String> {
+pub fn relief_load_workspace(app: AppHandle) -> Result<store::WorkspaceSnapshot, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    store::with_workspace(&root, |tx| store::load(tx, store::RELIEF))
+    store::read_workspace(&root, store::RELIEF, |tx| store::load_versioned(tx, store::RELIEF))
 }
 
 #[tauri::command]
-pub fn relief_save_workspace(app: AppHandle, workspace: Value) -> Result<(), String> {
+pub fn relief_save_workspace(
+    app: AppHandle,
+    workspace: Value,
+    revision: String,
+) -> Result<String, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    store::with_workspace(&root, |tx| store::save(tx, store::RELIEF, &workspace))
+    store::with_workspace(&root, |tx| {
+        store::save_versioned(tx, store::RELIEF, &workspace, &revision)
+    })
 }
 
 #[cfg(desktop)]

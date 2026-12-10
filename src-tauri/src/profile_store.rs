@@ -192,7 +192,12 @@ pub fn save_taxpayer_profile_to_root(
 pub fn list_taxpayer_profiles_from_root(
     root: &Path,
 ) -> Result<Vec<TaxpayerProfile>, ProfileStoreError> {
-    store::transact(root, |tx| {
+    let read = || -> Result<Vec<TaxpayerProfile>, String> {
+        let mut db = crate::app_data::connect(root)?;
+        let tx = db.transaction().map_err(store::sql_error)?;
+        if !crate::app_data::has_table(&tx, "taxpayer_profile").map_err(store::sql_error)? {
+            return Ok(Vec::new());
+        }
         let mut query = tx
             .prepare("SELECT document FROM taxpayer_profile ORDER BY id")
             .map_err(store::sql_error)?;
@@ -203,8 +208,8 @@ pub fn list_taxpayer_profiles_from_root(
             serde_json::from_str(&row.map_err(store::sql_error)?).map_err(|e| e.to_string())
         })
         .collect()
-    })
-    .map_err(ProfileStoreError::new)
+    };
+    read().map_err(ProfileStoreError::new)
 }
 
 pub(crate) fn import_webview_profiles(
@@ -403,5 +408,36 @@ impl ProfileStoreError {
         Self {
             message: message.into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn taxpayer_list_remains_readable_during_a_writer_reservation() {
+        let root = tempfile::tempdir().unwrap();
+        let profile: TaxpayerProfile = serde_json::from_value(serde_json::json!({
+            "id":"00000000100000", "tin1":"000", "tin2":"000", "tin3":"001", "branchCode":"00000",
+            "rdoCode":"040", "taxpayerName":"Synthetic Taxpayer", "address":"", "address2":"",
+            "zipCode":"", "contactNumber":"", "category":"", "email":""
+        }))
+        .unwrap();
+        assert!(list_taxpayer_profiles_from_root(root.path())
+            .unwrap()
+            .is_empty());
+        let saved = save_taxpayer_profile_to_root(root.path(), profile)
+            .unwrap()
+            .profile;
+        let writer = crate::app_data::connect(root.path()).unwrap();
+        writer
+            .execute_batch("BEGIN IMMEDIATE; DELETE FROM taxpayer_profile")
+            .unwrap();
+
+        assert_eq!(
+            list_taxpayer_profiles_from_root(root.path()).unwrap(),
+            vec![saved]
+        );
     }
 }

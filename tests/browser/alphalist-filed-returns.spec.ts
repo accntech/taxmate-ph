@@ -42,8 +42,16 @@ async function installHistory(page: Page, {
             const updatedFilings = JSON.parse(localStorage.getItem('alpha-external-test') ?? 'null');
             return { version: 1, returns: workingReturns, archivedTaxpayerIds: [], externalFilings: updatedFilings ?? externalFilings };
           }
-          if (command === 'alphalist_load_workspace') return JSON.parse(localStorage.getItem('alpha-test') ?? 'null');
-          if (command === 'alphalist_save_workspace') localStorage.setItem('alpha-test', JSON.stringify(args?.data));
+          if (command === 'alphalist_load_workspace') {
+            const revision = localStorage.getItem('alpha-test') ?? 'null';
+            return { data: JSON.parse(revision), revision };
+          }
+          if (command === 'alphalist_save_workspace') {
+            const revision = JSON.stringify(args?.data);
+            localStorage.setItem('alpha-test', revision);
+            return revision;
+          }
+          if (command === 'relief_load_workspace' || command === 'load_tin_library') return { data: null, revision: 'empty' };
           return null;
         }
       }
