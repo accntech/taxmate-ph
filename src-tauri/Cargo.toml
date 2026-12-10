@@ -74,7 +74,6 @@ keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "
 webview2-com = "0.39.1"
 windows-core-webview = { package = "windows-core", version = "0.62.2" }
 tauri-plugin-snap-layout = "=1.0.9"
-rand_core = { version = "0.6", features = ["getrandom"] }
 hmac = "0.12"
 keyring = { version = "3.6.3", features = ["windows-native"] }
 windows = { version = "0.61.3", features = ["Foundation", "Graphics", "UI"] }
