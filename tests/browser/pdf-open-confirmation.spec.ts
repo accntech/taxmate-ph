@@ -3,9 +3,13 @@ import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
-test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
+test.beforeEach(async ({ page }) => {
+	await page.routeWebSocket('**/*', socket => socket.close());
+	await seedLegacyPrintArtwork(page);
+});
 
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
+const generatedPath = '/tmp/.taxmate-audit/generated return.pdf';
 const savedReturns = (page: Page) => page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
 
 async function preparePdf(page: Page, outcome: 'success' | 'cancel' | 'export-error' | 'open-error' | 'pending' = 'success', theme = 'light') {
@@ -19,7 +23,7 @@ async function preparePdf(page: Page, outcome: 'success' | 'cancel' | 'export-er
 		state.__TAURI_INTERNALS__.unregisterCallback = () => {};
 		const previous = state.__TAURI_INTERNALS__.invoke;
 		state.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
-			if (command === 'plugin:dialog|save') return outcome === 'cancel' ? null : '/tmp/requested.pdf';
+			if (command === 'plugin:dialog|save') return outcome === 'cancel' ? null : '/tmp/.taxmate-audit/requested.pdf';
 			if (command === 'cancel_pdf_export') {
 				state.canceledJobId = args.jobId;
 				state.rejectPdf(new Error('PDF export canceled.'));
@@ -32,10 +36,10 @@ async function preparePdf(page: Page, outcome: 'success' | 'cancel' | 'export-er
 				state.reportPdfProgress(5, 'Rendering PDF');
 				if (outcome === 'pending') return new Promise((resolve, reject) => { state.resolvePdf = resolve; state.rejectPdf = reject; });
 				if (outcome === 'export-error') throw new Error('Renderer unavailable');
-				return { status: 'exported', paperSize: 'long', path: '/tmp/generated return.pdf', message: 'Saved' };
+				return { status: 'exported', paperSize: 'long', path: '/tmp/.taxmate-audit/generated return.pdf', message: 'Saved' };
 			}
-			if (command === 'plugin:opener|open_path') {
-				state.openedPdfs.push(args.path);
+			if (command === 'open_generated_pdf') {
+				state.openedPdfs.push(args);
 				if (outcome === 'open-error') throw new Error('No PDF viewer');
 				return;
 			}
@@ -72,16 +76,18 @@ async function expectExportRequest(page: Page) {
 	});
 }
 
-test('opens the generated PDF only after confirmation', async ({ page }, testInfo) => {
+test('opens the generated PDF in a hidden folder only after confirmation', async ({ page }, testInfo) => {
 	await preparePdf(page);
 	const dialog = page.getByRole('dialog', { name: 'Open generated PDF?' });
 	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('/tmp/generated return.pdf');
+	await expect(dialog).toContainText(generatedPath);
 	expect(await page.evaluate(() => (window as any).openedPdfs)).toEqual([]);
 	await page.screenshot({ path: testInfo.outputPath('pdf-open-confirmation.png'), animations: 'disabled' });
 	await dialog.getByRole('button', { name: 'Open PDF', exact: true }).click();
 	await expect(dialog).not.toBeVisible();
-	expect(await page.evaluate(() => (window as any).openedPdfs)).toEqual(['/tmp/generated return.pdf']);
+	expect(await page.evaluate(() => (window as any).openedPdfs)).toEqual([
+		{ jobId: await page.evaluate(() => (window as any).pdfJobId) }
+	]);
 });
 
 for (const dismiss of ['Not now', 'Escape']) {
@@ -93,7 +99,7 @@ for (const dismiss of ['Not now', 'Escape']) {
 		else await dialog.getByRole('button', { name: dismiss, exact: true }).click();
 		await expect(dialog).not.toBeVisible();
 		expect(await page.evaluate(() => (window as any).openedPdfs)).toEqual([]);
-		await expect(page.getByRole('status').and(page.locator('[data-slot="toast"]')).filter({ hasText: 'PDF saved to /tmp/generated return.pdf' })).toBeVisible();
+		await expect(page.getByRole('status').and(page.locator('[data-slot="toast"]')).filter({ hasText: `PDF saved to ${generatedPath}` })).toBeVisible();
 		if (dismiss === 'Not now') {
 			await expect(page.locator('main p[role="status"]:visible')).toHaveCount(0);
 			await expectReturnUnchanged(page, before);
@@ -119,7 +125,7 @@ for (const outcome of ['cancel', 'export-error'] as const) {
 test('reports opening failures while preserving the successful save', async ({ page }) => {
 	await preparePdf(page, 'open-error');
 	await page.getByRole('dialog', { name: 'Open generated PDF?' }).getByRole('button', { name: 'Open PDF', exact: true }).click();
-	await expect(page.locator('[data-slot="toast"]').filter({ hasText: 'PDF saved to /tmp/generated return.pdf, but could not open it: No PDF viewer' })).toBeVisible();
+	await expect(page.locator('[data-slot="toast"]').filter({ hasText: `PDF saved to ${generatedPath}, but could not open it: No PDF viewer` })).toBeVisible();
 });
 
 for (const mobile of [false, true]) {

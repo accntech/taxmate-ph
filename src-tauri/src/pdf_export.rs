@@ -1,8 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
+use tauri::Manager;
+use tauri_plugin_fs::FsExt;
+use tauri_plugin_opener::OpenerExt;
 
 #[cfg(windows)]
 #[path = "pdf_export_windows.rs"]
@@ -252,6 +255,75 @@ fn jobs() -> &'static Mutex<HashMap<String, Arc<PdfExportJob>>> {
     JOBS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+struct GeneratedPdf {
+    window_label: String,
+    job_id: String,
+    path: PathBuf,
+}
+
+#[derive(Default)]
+pub struct PendingGeneratedPdf(Mutex<Option<GeneratedPdf>>);
+
+impl PendingGeneratedPdf {
+    fn remember(&self, window_label: String, job_id: String, path: PathBuf) {
+        *self.0.lock().unwrap_or_else(|error| error.into_inner()) = Some(GeneratedPdf {
+            window_label,
+            job_id,
+            path,
+        });
+    }
+
+    fn take(&self, window_label: &str, job_id: &str) -> Option<PathBuf> {
+        let mut pending = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        if pending
+            .as_ref()
+            .is_some_and(|pdf| pdf.window_label == window_label && pdf.job_id == job_id)
+        {
+            return pending.take().map(|pdf| pdf.path);
+        }
+        None
+    }
+}
+
+#[tauri::command]
+pub async fn open_generated_pdf(
+    window: tauri::WebviewWindow,
+    pending: tauri::State<'_, PendingGeneratedPdf>,
+    job_id: String,
+) -> Result<(), PdfExportError> {
+    let path = pending
+        .take(window.label(), &job_id)
+        .ok_or_else(|| PdfExportError::new("This PDF export is no longer available to open."))?;
+    let app = window.app_handle().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if !path.is_absolute()
+            || !path
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
+            || !std::fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file())
+        {
+            return Err(PdfExportError::new("The saved PDF is no longer available."));
+        }
+        app.opener()
+            .open_path(path.to_string_lossy(), None::<&str>)
+            .map_err(|error| PdfExportError::new(error.to_string()))
+    })
+    .await
+    .map_err(|error| PdfExportError::new(format!("Could not start the PDF viewer: {error}")))?
+}
+
+#[cfg(test)]
+#[test]
+fn only_the_exporting_window_can_open_a_saved_pdf_once() {
+    let pending = PendingGeneratedPdf::default();
+    let path = PathBuf::from("/tmp/.taxmate-audit/generated return.pdf");
+    pending.remember("main".into(), "completed".into(), path.clone());
+    assert_eq!(pending.take("other", "completed"), None);
+    assert_eq!(pending.take("main", "unpublished"), None);
+    assert_eq!(pending.take("main", "completed"), Some(path));
+    assert_eq!(pending.take("main", "completed"), None);
+}
+
 #[tauri::command]
 pub fn cancel_pdf_export(job_id: String) -> bool {
     jobs()
@@ -484,13 +556,19 @@ fn render_with_chromium(
 
 #[tauri::command]
 pub async fn export_form_pdf(
-    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     request: PdfExportRequest,
     on_progress: OptionalPdfProgress,
 ) -> Result<PdfExportReceipt, PdfExportError> {
     validate_export_request(&request)?;
     let job = Arc::new(PdfExportJob::default());
     let job_id = request.job_id.clone();
+    let app = window.app_handle().clone();
+    let chosen_in_dialog = request.output_path.as_ref().is_some_and(|path| {
+        window
+            .try_fs_scope()
+            .is_some_and(|scope| scope.is_allowed(path))
+    });
     if let Some(id) = &job_id {
         let mut registered = jobs().lock().unwrap_or_else(|error| error.into_inner());
         if registered.contains_key(id) {
@@ -520,7 +598,17 @@ pub async fn export_form_pdf(
             .unwrap_or_else(|error| error.into_inner())
             .remove(id);
     }
-    result?
+    let receipt = result??;
+    if chosen_in_dialog {
+        if let Some(id) = job_id {
+            window.state::<PendingGeneratedPdf>().remember(
+                window.label().to_owned(),
+                id,
+                PathBuf::from(&receipt.path),
+            );
+        }
+    }
+    Ok(receipt)
 }
 
 fn render_with_default_engine(

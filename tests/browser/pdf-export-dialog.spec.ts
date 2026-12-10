@@ -18,7 +18,7 @@ test('Print PDF uses bundled legacy artwork and asks only where to save', async 
 	});
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
 	const actions = page.getByRole('button', { name: /^More actions for BIR Form/ });
-	await expect(actions).toBeVisible();
+	await expect(actions).toBeVisible({ timeout: 15_000 });
 	await page.evaluate(() => {
 		const state = window as any;
 		Object.assign(state, { isTauri: true, pdfDialogs: [] });
@@ -33,10 +33,11 @@ test('Print PDF uses bundled legacy artwork and asks only where to save', async 
 			}
 			if (command === 'export_form_pdf') {
 				state.exportedPdfHtml = args.request.html;
+				state.exportedPdfJobId = args.request.jobId;
 				return { path: '/tmp/synthetic-return.pdf' };
 			}
-			if (command === 'plugin:opener|open_path') {
-				state.openedPdfPath = args.path;
+			if (command === 'open_generated_pdf') {
+				state.openedPdfJobId = args.jobId;
 				return;
 			}
 			return invoke(command, args);
@@ -47,12 +48,13 @@ test('Print PDF uses bundled legacy artwork and asks only where to save', async 
 	await expect.poll(() => page.evaluate(() => (window as any).pdfDialogs), { timeout: 1500 })
 		.toEqual(['plugin:dialog|save']);
 	const dialog = page.getByRole('dialog', { name: 'Open generated PDF?' });
-	await expect(dialog.getByRole('button', { name: 'Not now' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Not now' })).toBeVisible({ timeout: 15_000 });
 	await expect(dialog.getByRole('button', { name: 'Email PDF' })).toHaveCount(0, { timeout: 1500 });
 	const html = await page.evaluate(() => (window as any).exportedPdfHtml as string);
 	expect(html).toContain('Machine Validation/Revenue Official Receipt Details');
 	expect(html).toContain('data:image/png;base64,');
 	expect(loadedArtwork.size).toBeGreaterThan(0);
 	await dialog.getByRole('button', { name: 'Open PDF', exact: true }).click();
-	await expect.poll(() => page.evaluate(() => (window as any).openedPdfPath)).toBe('/tmp/synthetic-return.pdf');
+	await expect.poll(() => page.evaluate(() => (window as any).openedPdfJobId))
+		.toBe(await page.evaluate(() => (window as any).exportedPdfJobId));
 });

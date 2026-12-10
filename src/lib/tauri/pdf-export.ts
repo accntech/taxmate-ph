@@ -76,3 +76,7 @@ function isPdfExportError(error: unknown): error is PdfExportError {
 export function cancelPdfExport(jobId: string): Promise<boolean> {
 	return invoke<boolean>('cancel_pdf_export', { jobId })
 }
+
+export function openGeneratedPdf(jobId: string): Promise<void> {
+	return invoke<void>('open_generated_pdf', { jobId })
+}

@@ -83,6 +83,7 @@ pub fn run() {
     window_chrome::initialize();
     let context = tauri::generate_context!();
     let builder = tauri::Builder::default()
+        .manage(pdf_export::PendingGeneratedPdf::default())
         .manage(alphalist::StorageLock(std::sync::Mutex::new(())))
         .manage(alphalist::accounts::Session::default());
     #[cfg(target_os = "windows")]
@@ -143,6 +144,7 @@ pub fn run() {
             window_chrome::window_chrome_pointer_enter,
             pdf_export::export_form_pdf,
             pdf_export::cancel_pdf_export,
+            pdf_export::open_generated_pdf,
             profile_store::list_taxpayer_profiles,
             profile_store::save_taxpayer_profile,
             profile_store::delete_taxpayer_profile,

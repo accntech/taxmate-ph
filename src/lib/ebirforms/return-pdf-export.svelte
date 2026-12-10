@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { save } from '@tauri-apps/plugin-dialog';
-	import { openPath } from '@tauri-apps/plugin-opener';
 	import { Button, Dialog } from '$lib/components/ui';
 	import { toast } from '$lib/components/ui/toaster';
 	import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
@@ -9,14 +8,14 @@
 	import { getReturnPeriod, getReturnTin } from '$lib/forms/form-runtime';
 	import { normalizeTinParts, type TaxpayerProfile } from '$lib/profiles/profile';
 	import { settings } from '$lib/settings.svelte';
-	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, type PdfExportProgress } from '$lib/tauri/pdf-export';
+	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, openGeneratedPdf as openSavedPdf, type PdfExportProgress } from '$lib/tauri/pdf-export';
 
 	let { busy = $bindable(false) }: { busy?: boolean } = $props();
 	let isGenerating = $state(false);
 	let pdfProgress = $state<PdfExportProgress>({ completedSteps: 0, totalSteps: 7, stage: 'Loading print template' });
 	let isCanceling = $state(false);
 	let pdfJob: { id: string; submitted: boolean; canceled: boolean } | undefined;
-	let generatedPdfPath = $state('');
+	let generatedPdf = $state<{ jobId: string; path: string }>();
 	let focusTarget: HTMLElement | null = null;
 
 	export async function generate(
@@ -26,7 +25,7 @@
 		profile: TaxpayerProfile,
 		trigger?: HTMLElement
 	) {
-		if (busy || generatedPdfPath) return;
+		if (busy || generatedPdf) return;
 		const active = document.activeElement;
 		focusTarget = trigger ?? (active instanceof HTMLElement ? active : null);
 		busy = true;
@@ -54,7 +53,7 @@
 			const receipt = await createPdfExportClient()({ jobId: job.id, formCode: definition.code, paperSize,
 				html, suggestedFilename, outputPath }, updateProgress);
 			toast.success(`PDF saved to ${receipt.path}`);
-			generatedPdfPath = receipt.path;
+			generatedPdf = { jobId: job.id, path: receipt.path };
 		} catch (error) {
 			const message = formatPdfExportError(error);
 			if (message === 'PDF export canceled.') toast.info(message);
@@ -64,7 +63,7 @@
 			isGenerating = false;
 			isCanceling = false;
 			busy = false;
-			if (!generatedPdfPath) void restoreFocus();
+			if (!generatedPdf) void restoreFocus();
 		}
 	}
 	async function cancelGeneration() {
@@ -86,16 +85,16 @@
 		target?.focus({ preventScroll: true });
 	}
 	function dismissGeneratedPdf() {
-		generatedPdfPath = '';
+		generatedPdf = undefined;
 		void restoreFocus();
 	}
 	async function openGeneratedPdf() {
-		if (!generatedPdfPath || busy) return;
-		const path = generatedPdfPath;
-		generatedPdfPath = '';
+		if (!generatedPdf || busy) return;
+		const { jobId, path } = generatedPdf;
+		generatedPdf = undefined;
 		busy = true;
 		try {
-			await openPath(path);
+			await openSavedPdf(jobId);
 		} catch (error) {
 			toast.error(`PDF saved to ${path}, but could not open it: ${formatPdfExportError(error)}`);
 		} finally {
@@ -117,10 +116,10 @@
 		{/snippet}
 	</Dialog>
 {/if}
-{#if generatedPdfPath}
+{#if generatedPdf}
 	<Dialog open onOpenChange={(open) => { if (!open) dismissGeneratedPdf(); }} title="Open generated PDF?"
 		description="Your PDF has been saved. Open it in your default PDF viewer?">
-		<p class="pdf-path">{generatedPdfPath}</p>
+		<p class="pdf-path">{generatedPdf.path}</p>
 		{#snippet footer()}
 			<Button variant="secondary" onclick={dismissGeneratedPdf}>Not now</Button>
 			<Button disabled={busy} onclick={openGeneratedPdf}>Open PDF</Button>
