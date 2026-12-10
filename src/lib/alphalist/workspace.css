@@ -332,39 +332,21 @@
   .alpha-summary dl div + div { border-block-start: 1px solid var(--border-soft); }
 
   .alpha-records-heading { margin-block-end: .5rem; }
+
+  .alpha-related-review {
+    display: grid;
+    gap: .5rem;
+  }
+
+  .alpha-related-review li + li { margin-block-start: .5rem; }
+  .alpha-related-review > button { justify-self: start; }
+
   .alpha-row-menu-trigger { min-inline-size: 1.875rem; min-block-size: 1.875rem; padding: .375rem; background: var(--bg); color: var(--fg-muted); }
   .alpha-row-menu-icon { rotate: 90deg; }
   .alpha-menu-panel.alpha-row-menu-panel { display: flex; flex-direction: column; min-inline-size: 12.5rem; }
   .alpha-menu-panel { display: grid; inline-size: max-content; }
   .alpha-menu-panel [role="menuitem"] { width: 100%; justify-content: flex-start; }
   .alpha-menu-separator { height: 1px; margin: .25rem 0; background: var(--border-soft); }
-
-  .alpha-output-list {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .alpha-output-list legend {
-    margin-block-end: .5rem;
-    padding: 0;
-    color: var(--fg-muted);
-    font-size: .875rem;
-  }
-
-  .alpha-output-list .checkbox-label {
-    display: flex;
-    min-block-size: 2.5rem;
-    align-items: center;
-    gap: .625rem;
-    padding-block: .375rem;
-  }
-
-  .alpha-output-list .checkbox-label + .checkbox-label { border-block-start: 1px solid var(--border-soft); }
-  .alpha-output-list .checkbox-label:has(input:enabled) { cursor: pointer; }
-  .alpha-output-list input { flex: none; }
-  .alpha-output-list input:disabled + span { color: var(--fg-muted); }
 
   .alert {
     display: flex;
@@ -404,7 +386,6 @@
   }
 
   .alphalist-dialog { --native-modal-width: 680px; }
-  .alpha-generate-dialog { --native-modal-width: 28rem; }
   .confirmation { display: grid; gap: .5rem; }
   .confirmation :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
   .confirmation p { line-height: 1.5; }

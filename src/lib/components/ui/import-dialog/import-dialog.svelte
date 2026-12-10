@@ -57,6 +57,7 @@
   let templateDownloading = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
   let dragging = $state(false);
+  let fileError = $state("");
   let commitError = $state("");
   let operationVersion = 0;
 
@@ -66,6 +67,7 @@
     file = null;
     preview = null;
     summary = null;
+    fileError = "";
     commitError = "";
     dragging = false;
     if (fileInput) fileInput.value = "";
@@ -100,10 +102,11 @@
 
   async function ingestFile(f: File) {
     if (!isSpreadsheetFile(f)) {
-      toast.info("Pick an .xlsx or .xls file.");
+      fileError = "Pick an .xlsx or .xls file.";
       if (fileInput) fileInput.value = "";
       return;
     }
+    fileError = "";
     const version = operationVersion;
     file = f;
     stage = "previewing";
@@ -247,6 +250,10 @@
           >or drag and drop here</span
         >
       </Button>
+
+      {#if fileError}
+        <ErrorState variant="inline" description={fileError} />
+      {/if}
 
       <div class={[stylex.attrs(importDialog.templateRow).class]}>
         <Button

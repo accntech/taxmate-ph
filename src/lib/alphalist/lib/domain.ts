@@ -70,6 +70,11 @@ const entrySchema = z
     id, filingId: id, schedule: z.string(), values: valuesSchema,
     returnCreditField: text.optional(),
     sawtSource: z.object({ formCode: z.string().max(30), sourceId: text.optional(), key: text, values: valuesSchema, adopted: z.literal(true).optional() }).strict().optional(),
+    annualPayeeSource: z.object({
+      key: text,
+      amounts: valuesSchema,
+      months: z.array(z.number().int().min(1).max(12)).max(12),
+    }).strict().optional(),
   })
   .strict();
 export const workspaceSchema = z

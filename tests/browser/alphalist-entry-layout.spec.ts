@@ -120,11 +120,10 @@ test("SAWT fills ATC details and saves automatically calculated withholding", as
   await editor.getByRole("button", { name: "Add record", exact: true }).click();
   await expect(page).toHaveURL(filing);
   await page.reload();
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const downloadPending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const zip = CFB.read(readFileSync(await (await downloadPending).path()), { type: "buffer" });
-  const dat = CFB.find(zip, "/12345678900001220261701Q.dat");
+  const dat = CFB.find(zip, "/alphalist-output/DAT Files/12345678900001220261701Q.dat");
   expect(Buffer.from(dat.content).toString("utf8")).toContain(`"${professionalServices.toUpperCase()}",WI010`);
   await editRecipient(page, "PROFESSIONAL SERVICES");
 
@@ -395,11 +394,10 @@ test("1601FQ shows readable payee statuses and exports the selected BIR code", a
   await expect(page).toHaveURL(filing);
 
   await page.reload();
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const downloaded = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const zip = CFB.read(readFileSync(await (await downloaded).path()), { type: "buffer" });
-  const dat = CFB.find(zip, "/12345678900001220261601FQ.dat");
+  const dat = CFB.find(zip, "/alphalist-output/DAT Files/12345678900001220261601FQ.dat");
   const detail = Buffer.from(dat.content).toString("utf8").split(/\r?\n/).find((line) => line.startsWith("D3,"));
   expect(detail).toContain(",E,WI010,");
 
@@ -624,11 +622,10 @@ test("1600PT uses the SAWT editor with filing-period rates", async ({ page }, in
   await editor.getByRole("button", { name: "Add record", exact: true }).click();
   await expect(page).toHaveURL(filing);
   await page.reload();
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const downloadPending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const zip = CFB.read(readFileSync(await (await downloadPending).path()), { type: "buffer" });
-  const dat = CFB.find(zip, "/12345678900000720231600PT.dat");
+  const dat = CFB.find(zip, "/alphalist-output/DAT Files/12345678900000720231600PT.dat");
   expect(Buffer.from(dat.content).toString("utf8")).toMatch(/WB082,"PERSONS EXEMPT FROM VAT[^"]*",3\.00,20000\.00,595\.50/);
   await page.reload();
   await editRecipient(page, "NORTHVIEW SUPPLY");
@@ -697,11 +694,10 @@ test("1600VT uses the SAWT editor for monthly VAT withholding", async ({ page },
   await editor.getByRole("button", { name: "Add record", exact: true }).click();
   await expect(page).toHaveURL(filing);
   await page.reload();
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const downloadPending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
   const zip = CFB.read(readFileSync(await (await downloadPending).path()), { type: "buffer" });
-  const dat = CFB.find(zip, "/12345678900001220261600VT.dat");
+  const dat = CFB.find(zip, "/alphalist-output/DAT Files/12345678900001220261600VT.dat");
   expect(Buffer.from(dat.content).toString("utf8")).toContain('WV010,"PURCHASE OF GOODS",5.00,20000.00,995.50');
   await page.reload();
   await editRecipient(page, "NORTHVIEW SUPPLY");
@@ -932,7 +928,7 @@ test("1604C filing totals show amounts and recipient validation runs in the edit
   await expect(tin).toBeFocused();
 });
 
-test("1604C imports the blank Excel template and generates PDFs and the legacy workbook", async ({ page }, info) => {
+test("1604C imports the blank Excel template and generates its DAT and schedule report", async ({ page }, info) => {
   const workspace = workspaceFor("1604C");
   workspace.entries = [];
   await page.addInitScript((data) => {
@@ -946,26 +942,28 @@ test("1604C imports the blank Excel template and generates PDFs and the legacy w
   const generate = page.getByRole("button", { name: "Generate", exact: true });
   await expect(importer).toBeVisible({ timeout: 15_000 });
   await expect(generate).toBeVisible();
-  const generation = page.getByRole("dialog", { name: "Generate Alphalist files", exact: true });
   await generate.click();
-  await expect(generation).toBeVisible();
-  await generation.getByRole("button", { name: "Close dialog", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Add at least one recipient record for this reporting period.");
+  await expect(generate).toBeFocused();
   await importer.click();
   const dialog = page.getByRole("dialog", { name: "Import records", exact: true });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^(Import (CSV|DAT|DBF)|Download CSV template)$/ })).toHaveCount(0);
   const template = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Download blank template" }).click();
   const workbook = read(readFileSync(await (await template).path()));
   expect(workbook.SheetNames).toEqual(["Instructions", "Alphalist records"]);
   const sheet = workbook.Sheets["Alphalist records"];
-  const [keys] = utils.sheet_to_json<string[]>(sheet, { header: 1 });
+  const [headings] = utils.sheet_to_json<string[]>(sheet, { header: 1 });
   const row: Record<string, string> = {
-    schedule: "D1", tin: "012345678", branch_code: "0000",
-    first_name: "ANA", last_name: "RIVERA", tax_basic_sal: "240000.00",
-    net_taxable_comp_income: "240000.00",
+    Schedule: "D1", TIN: "012345678", "Branch code": "0000",
+    "First name": "ANA", "Last name": "RIVERA", "Present employer · Other taxable salaries & compensation": "240000.00",
+    "Present employer · Gross compensation income": "240000.00", "Present employer · Total taxable compensation": "240000.00",
+    "Combined taxable compensation income": "240000.00", "Net taxable compensation income": "240000.00",
   };
+  expect(headings).toEqual(expect.arrayContaining(Object.keys(row)));
   async function chooseWorkbook(tin: string) {
-    utils.sheet_add_aoa(sheet, [keys.map(key => key === "tin" ? tin : row[key] ?? "")], { origin: "A2" });
+    utils.sheet_add_aoa(sheet, [headings.map(heading => heading === "TIN" ? tin : row[heading] ?? "")], { origin: "A2" });
     await dialog.locator('input[type="file"]').setInputFiles({
       name: "compensation.xlsx",
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -976,7 +974,7 @@ test("1604C imports the blank Excel template and generates PDFs and the legacy w
   await expect(dialog.getByText("TIN must contain 9 digits.", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Import 0 records" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Pick another" }).click();
-  await chooseWorkbook(row.tin);
+  await chooseWorkbook(row.TIN);
   const importOne = dialog.getByRole("button", { name: "Import 1 record", exact: true });
   await expect(importOne).toBeEnabled();
   await page.screenshot({ path: info.outputPath("1604c-excel-import.png") });
@@ -986,22 +984,18 @@ test("1604C imports the blank Excel template and generates PDFs and the legacy w
   await page.reload();
   await expect(page.getByRole("link", { name: "RIVERA, ANA", exact: true })).toBeVisible();
 
-  await generate.click();
-  await page.screenshot({ path: info.outputPath("1604c-generate.png") });
-  await generation.getByRole("checkbox", { name: "DAT file", exact: true }).uncheck();
   const pendingZip = page.waitForEvent("download");
-  await generation.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await generate.click();
   const zip = await pendingZip;
   expect(zip.suggestedFilename()).toBe("alphalist-1604C-1234567890000-2026.zip");
   const archive = CFB.read(readFileSync(await zip.path()), { type: "buffer" });
-  const pdf = CFB.find(archive, "/Certificates/Form 2316/2316-2026-123456789-012345678-0000.pdf");
-  expect(Buffer.from(pdf.content).subarray(0, 5).toString()).toBe("%PDF-");
-  expect(CFB.find(archive, "/BIR-1604-C-2026-1234567890000.pdf")).toBeTruthy();
-  const legacy = CFB.find(archive, "/1604CF-1234567890000-2026-legacy.xlsx");
-  const legacyBook = read(legacy.content);
-  expect(legacyBook.SheetNames).toEqual(expect.arrayContaining(["FORM", "1604C D1"]));
-  expect(utils.sheet_to_csv(legacyBook.Sheets["1604C D1"])).toContain(row.tin);
-  await expect(generation).toBeHidden();
+  expect(CFB.find(archive, "/alphalist-output/DAT Files/1234567890000123120261604C.dat")).toBeTruthy();
+  const report = CFB.find(archive, "/alphalist-output/1604C-2026-schedule-1.xlsx");
+  const reportBook = read(report.content);
+  expect(utils.sheet_to_csv(reportBook.Sheets[reportBook.SheetNames[0]])).toContain("012-345-678-0000");
+  await expect(page.getByRole("dialog", { name: "Generate Alphalist files" })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Alphalist ZIP saved" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("1604c-generated-narrow.png") });
 });
 
 test("1604C uses shared controls and saves live annualized compensation", async ({ page }, info) => {
@@ -1163,6 +1157,9 @@ test("1604C uses shared controls and saves live annualized compensation", async 
 
 test("Alphalist filing menu archives, restores and deletes only the selected filing", async ({ page }, info) => {
   const workspace = workspaceFor("1604C");
+  workspace.entries = [{ id: "D1", filingId: "filing", schedule: "D1", values: {
+    tin: "987654321", branch_code: "0000", first_name: "ANA", last_name: "SAMPLE",
+  } }];
   workspace.filings.push({ ...workspace.filings[0], id: "other-filing", year: 2025 });
   await page.addInitScript(data => {
     if (!localStorage.getItem("taxmate.alphalist.v1")) localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(data));
@@ -1188,9 +1185,9 @@ test("Alphalist filing menu archives, restores and deletes only the selected fil
   await expect(page).toHaveURL("/alphalist/filings/filing");
   await expect(page.getByText("This archived filing is read-only.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
+  const pendingZip = page.waitForEvent("download");
   await page.getByRole("button", { name: "Generate", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "DAT file", exact: true })).toBeEnabled();
-  await page.keyboard.press("Escape");
+  expect((await pendingZip).suggestedFilename()).toBe("alphalist-1604C-1234567890000-2026.zip");
   await expect(page.getByRole("link", { name: "Add record", exact: true })).toHaveCount(0);
   await page.goto("/alphalist/filings/filing/records/D1/edit");
   await expect(page.getByRole("heading", { name: "This filing is archived" })).toBeVisible();

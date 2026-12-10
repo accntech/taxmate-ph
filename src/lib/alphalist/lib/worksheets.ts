@@ -1,17 +1,18 @@
 import { read, utils, write } from "xlsx";
 import {
-  filingFieldKeys,
   formFor,
   issues,
   uid,
   type Entry,
   type Filing,
 } from "./domain";
+import { filingWorksheetLabels, readWorksheetHeader } from "./worksheet-columns";
 
 export function exportWorksheet(filing: Filing, entries: Entry[]) {
-  const keys = filingFieldKeys(filing);
+  const labels = filingWorksheetLabels(filing);
+  const keys = [...labels.keys()].slice(1);
   const rows = [
-    ["schedule", ...keys],
+    [...labels.values()],
     ...entries.map(({ schedule, values }) => [
       schedule,
       ...keys.map((key) => values[key] || ""),
@@ -19,7 +20,7 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
   ];
   const sheet = utils.aoa_to_sheet(rows);
   sheet["!cols"] = rows[0].map((name) => ({
-    wch: Math.max(13, Math.min(34, name.length + 3)),
+    wch: Math.max(13, name.length + 4),
   }));
   sheet["!autofilter"] = { ref: sheet["!ref"]! };
   const workbook = utils.book_new();
@@ -40,14 +41,14 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
       ["Enter dates as YYYY-MM-DD and amounts with up to two decimal places. Paste values in place of formulas."],
       ["An import appends records. Importing the same workbook again creates duplicates."],
       [],
-      ["Schedule", "Column", "Field"],
+      ["Schedule", "Column"],
       ...formFor(filing).schedules.flatMap(schedule =>
-        schedule.fields.map(field => [schedule.id, field.key, field.label]),
+        schedule.fields.map(field => [schedule.id, labels.get(field.key)]),
       ),
     ]);
     instructions["!merges"] = Array.from({ length: 5 }, (_, row) =>
-      utils.decode_range(`A${row + 1}:C${row + 1}`));
-    instructions["!cols"] = [{ wch: 18 }, { wch: 34 }, { wch: 48 }];
+      utils.decode_range(`A${row + 1}:B${row + 1}`));
+    instructions["!cols"] = [{ wch: 18 }, { wch: 82 }];
     utils.book_append_sheet(workbook, instructions, "Instructions");
   }
   utils.book_append_sheet(workbook, sheet, "Alphalist records");
@@ -82,12 +83,12 @@ export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
   if (!sheet?.["!ref"])
     throw new Error("The workbook has no Alphalist records sheet.");
   const range = utils.decode_range(sheet["!fullref"] ?? sheet["!ref"]);
-  const allowed = new Set(filingFieldKeys(filing));
+  const labels = filingWorksheetLabels(filing);
   if (
     range.s.r !== 0 ||
     range.s.c !== 0 ||
     range.e.r > maxRows ||
-    range.e.c > allowed.size
+    range.e.c >= labels.size
   )
     throw new Error(
       "Use the Alphalist worksheet template with up to 10,000 records.",
@@ -99,14 +100,14 @@ export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
     blankrows: true,
   });
   const [head, ...rows] = data;
-  const header = head?.map((value) => String(value).trim()) ?? [];
+  const header = readWorksheetHeader(head, labels);
   if (
     header[0] !== "schedule" ||
     new Set(header).size !== header.length ||
-    header.slice(1).some((key) => !allowed.has(key))
+    header.includes("")
   )
     throw new Error(
-      "Use the worksheet template downloaded from this filing. The first column must be schedule.",
+      "Use the worksheet template downloaded from this filing. The first column must be Schedule.",
     );
   for (const [address, cell] of Object.entries(sheet)) {
     if (

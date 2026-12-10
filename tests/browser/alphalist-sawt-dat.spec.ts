@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { CFB } from "xlsx";
+import { CFB, utils, write } from "xlsx";
 
-test("SAWT keeps return setup in the Import dialog and round-trips its DAT", async ({
+test("SAWT keeps return setup in the Import dialog and generates DAT from Excel records", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -50,15 +50,11 @@ test("SAWT keeps return setup in the Import dialog and round-trips its DAT", asy
   const importer = page.getByRole("button", { name: "Import", exact: true });
   const generate = page.getByRole("button", { name: "Generate", exact: true });
   await importer.click();
-  const importButton = page.getByRole("dialog", { name: "Import records", exact: true }).getByRole("button", {
-    name: "Import DAT",
-    exact: true,
-  });
-  await expect(importButton).toBeDisabled();
+  const importDialog = page.getByRole("dialog", { name: "Import records", exact: true });
+  await expect(importDialog.getByRole("button", { name: /^(Import (CSV|DAT|DBF)|Download CSV template)$/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await generate.click();
-  await expect(page.getByRole("checkbox", { name: "DAT file", exact: true })).toBeDisabled();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alert")).toHaveText("Open Import and set the SAWT return form before generating files.");
   await importer.click();
   await page.getByRole("button", { name: "Set return form", exact: true }).click();
   const setup = page.getByRole("dialog", { name: "Set SAWT return form", exact: true });
@@ -69,34 +65,35 @@ test("SAWT keeps return setup in the Import dialog and round-trips its DAT", asy
   await page.reload();
   await expect(page.getByText("2551Q · Mar 2026 · Original", { exact: true })).toBeVisible();
   await importer.click();
-  await expect(importButton).toBeEnabled();
+  await expect(importDialog.getByRole("button", { name: "Change return form", exact: true })).toBeVisible();
   const fixture = [
     'HSAWT,H2551Q,999001111,0004,"TEST COMPANY","","","",03/2026,039',
     'DSAWT,D2551Q,1,999002222,0005,"TEST SERVICES",,,,03/2026,,WI010,2.00,10000.00,200.00',
     "CSAWT,C2551Q,999001111,0004,03/2026,10000.00,200.00",
     "",
   ].join("\r\n");
+  const book = utils.book_new();
+  utils.book_append_sheet(book, utils.json_to_sheet([{
+    Schedule: "D1", TIN: "999002222", "Branch code": "0005", "Registered name": "TEST SERVICES",
+    ATC: "WI010", "Tax rate (%)": "2.00", "Income payment": "10000.00", "Actual tax withheld": "200.00",
+  }]), "Alphalist records");
   const fileChooser = page.waitForEvent("filechooser");
-  await importButton.click();
-  await (
-    await fileChooser
-  ).setFiles({
-    name: "fixture.dat",
-    mimeType: "application/octet-stream",
-    buffer: Buffer.from(fixture),
+  await importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" }).click();
+  await (await fileChooser).setFiles({
+    name: "sawt.xls",
+    mimeType: "application/vnd.ms-excel",
+    buffer: write(book, { type: "buffer", bookType: "xls" }),
   });
-  await page
-    .getByRole("button", { name: "Import records", exact: true })
-    .click();
+  await importDialog.getByRole("button", { name: "Import 1 record", exact: true }).click();
+  await importDialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(
     page.getByRole("link", { name: "TEST SERVICES", exact: true }),
   ).toBeVisible();
-  await generate.click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download ZIP", exact: true }).click();
+  await generate.click();
   const download = await pending;
   expect(download.suggestedFilename()).toBe("alphalist-2551Q-9990011110004-2026-03.zip");
   const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
-  const dat = CFB.find(archive, "/99900111100040320262551Q.dat");
+  const dat = CFB.find(archive, "/alphalist-output/DAT Files/99900111100040320262551Q.dat");
   expect(Buffer.from(dat.content).toString("utf8")).toBe(fixture);
 });

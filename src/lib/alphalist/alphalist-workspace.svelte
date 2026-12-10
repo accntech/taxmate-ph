@@ -47,8 +47,6 @@
     currency,
     totals,
     issues,
-    exportCsv,
-    importCsv,
     sawtReturns,
     calculatedTax,
     type Workspace,
@@ -56,17 +54,16 @@
     type Filing,
     type Entry,
   } from "./lib/domain";
-  import { importDat } from "./lib/dat";
-  import { persist, download, upload, uploadBytes } from "./lib/storage";
-  import { certificateOptions, type CertificateKind } from "./lib/certificate-options";
-  import { buildFilingZip, canUseDat, filingOutputs, recipientCertificate } from "./lib/filing-zip";
+  import { persist, download } from "./lib/storage";
+  import { certificateImportKind, certificateOptions, type CertificateKind } from "./lib/certificate-options";
+  import { buildFilingZip, recipientCertificate } from "./lib/filing-zip";
   import birLookups from "./lib/bir-lookups.json";
   import { calculateCompensationTotals, compensationComputedKeys } from "./lib/payroll";
   import CompensationRecordFields from "./compensation-record-fields.svelte";
   import PaymentRecordFields from "./payment-record-fields.svelte";
   import { paymentEntrySections, withholdingScheduleFields, type EntrySection } from "./lib/payment-entry-layout";
   import { referenceRate } from "./lib/reference-rate";
-  import { importLegacyDetails } from "./lib/legacy-dbf";
+  import { annualPayeeImport, applyAnnualPayeeImport } from "./lib/annual-payee-import";
 
   let { initialWorkspace }: { initialWorkspace: AlphalistWorkspaceData } = $props();
   // The workspace owns edits across Alphalist's child routes.
@@ -104,10 +101,9 @@
   let entryValues = $state<Record<string, string>>({}),
     deleteType = $state(""),
     deleteId = $state("");
-  let pendingEntries = $state<Entry[]>([]);
   let sawtReturnDraft = $state("");
   let importDialogOpen = $state(false);
-  let selectedOutputs = $state<ReturnType<typeof filingOutputs>[number]["kind"][]>([]);
+  let generating = $state(false);
   let archiveFilingId = $state('');
   let access = $state(initial.access);
   const accountLocked = $derived(access.enabled && !access.username);
@@ -219,7 +215,14 @@
     };
   }));
   const detailTotals = $derived(totals(records));
-  const outputs = $derived(filing ? filingOutputs(filing, records) : []);
+  const canUseRelatedFilings = $derived(filing?.form === '1604E' || filing?.form === '1604F');
+  const annualPreview = $derived(modal === 'annual-payees' && filing ? annualPayeeImport(filing, data) : undefined);
+  const annualChangeCount = $derived(annualPreview ? annualPreview.rows.length + annualPreview.updates.length : 0);
+  const annualSubmitLabel = $derived(annualPreview?.updates.length
+    ? `Apply ${annualChangeCount} ${annualChangeCount === 1 ? 'change' : 'changes'}`
+    : `Add ${annualChangeCount} ${annualChangeCount === 1 ? 'record' : 'records'}`);
+  const shortMonth = new Intl.DateTimeFormat('en-PH', { month: 'short', timeZone: 'UTC' });
+  const listMonths = (months: number[]) => months.map(month => shortMonth.format(Date.UTC(2020, month - 1, 1))).join(', ');
   const fields = $derived(
     filing
       ? formFor(filing).schedules.find((s) => s.id === entryDraft.schedule)
@@ -372,7 +375,8 @@
     modalError = "";
     await tick();
     dialog?.showModal();
-    if (kind === 'delete') dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
+    if (kind === 'delete' || kind === 'annual-payees')
+      dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
   async function commit(next: Workspace, message: string) {
     if (loadFailed)
@@ -479,22 +483,12 @@
         await focusFilingRow(id);
         return;
       }
-      if (filing?.archived && (operation === 'entry' || operation === 'import' || (isDelete && deleteType === 'entry')))
+      if (filing?.archived && (operation === 'entry' || (isDelete && deleteType === 'entry')))
         throw new Error('Restore this filing before changing its records.');
-      if (operation === "generate") {
-        if (!filing || !selectedOutputs.length) return;
-        busy = true;
-        let saved = false;
-        try {
-          const zip = await buildFilingZip($state.snapshot(filing), $state.snapshot(data), selectedOutputs);
-          saved = await download(zip.name, zip.bytes);
-        } finally {
-          busy = false;
-        }
-        if (saved) {
-          closeModal();
-          inform("Alphalist ZIP downloaded");
-        }
+      if (operation === 'annual-payees') {
+        if (!filing || filing.archived || !annualChangeCount) return;
+        await commit(applyAnnualPayeeImport($state.snapshot(filing), $state.snapshot(data)), 'Related filing records saved');
+        closeModal();
         return;
       }
       let destination: string | undefined;
@@ -569,10 +563,6 @@
         await commit(next, "Deleted");
         // An unlinked agent's snapshot goes away with its last filing.
         if (deleteType === 'filing' && activeProfile && !activeAgent) destination = resolve('/alphalist');
-      } else if (operation === "import") {
-        next.entries.push(...pendingEntries);
-        await commit(next, `${pendingEntries.length} records imported`);
-        pendingEntries = [];
       }
       if (!isEditorSave) closeModal();
       if (destination && isEditorSave) leaveEditor(destination);
@@ -598,30 +588,43 @@
       error = e instanceof Error ? e.message : String(e);
     }
   }
-  async function saveCsvTemplate() {
-    if (!filing) return;
-    await download(`${filing.form}-template.csv`, exportCsv(filing, []));
-  }
   async function saveCertificate(kind: CertificateKind, entry: Entry) {
     if (!filing) return;
     const { name, content } = await recipientCertificate(filing, agent(filing)!, data, kind, entry);
     if (await download(name, content)) inform(`Form ${kind} exported`);
   }
-  async function openGenerate() {
-    selectedOutputs = outputs.filter(output => output.available).map(output => output.kind);
-    await openModal("generate");
+  async function generateFiling(target: Filing) {
+    if (generating || busy) return;
+    generating = true;
+    try {
+      await action(async () => {
+        const zip = await buildFilingZip($state.snapshot(target), $state.snapshot(data));
+        if (await download(zip.name, zip.bytes)) inform("Alphalist ZIP saved");
+      });
+    } finally {
+      generating = false;
+    }
   }
   async function downloadImportTemplate(target: Filing) {
     const { exportWorksheet } = await import("./lib/worksheets");
     await download(`${target.sawtReturn || target.form}-template.xlsx`, exportWorksheet(target, []));
   }
+  async function downloadCertificateTemplate(target: Filing, kind: '2307' | '2316') {
+    const { exportCertificateWorksheet } = await import('./lib/certificate-import');
+    await download(`form-${kind}-import-template.xlsx`, exportCertificateWorksheet(target));
+  }
   async function previewExcelImport(target: Filing, { buffer }: ImportDialogFileInput) {
     try {
       if (buffer.byteLength > 32 * 1024 * 1024) throw new Error("File exceeds 32 MB.");
       const { previewWorksheet } = await import("./lib/worksheets");
-      const { entries, errors, totalRows } = previewWorksheet(target, buffer);
+      const profile = agent(target);
+      const certificatePreview = profile && certificateImportKind(target)
+        ? (await import('./lib/certificate-import')).previewCertificateWorksheet(target, profile, buffer, data.entries)
+        : undefined;
+      const { entries, errors, totalRows } = certificatePreview ?? previewWorksheet(target, buffer);
       return {
-        entries, totalRows, willCreate: errors.length ? 0 : entries.length, willSkipDuplicate: 0,
+        entries, totalRows, willCreate: errors.length ? 0 : entries.length,
+        willSkipDuplicate: certificatePreview?.willSkipDuplicate ?? 0,
         errors: totalRows ? errors : [{ rowNumber: 2, field: "Workbook", message: "Add at least one recipient record." }],
         canImport: errors.length === 0 && entries.length > 0,
       };
@@ -642,26 +645,8 @@
     await commit(next, `${preview.entries.length} records imported`);
     return {
       kind: "committed",
-      summary: { filename: input.filename, created: preview.entries.length, skippedDuplicates: 0 },
+      summary: { filename: input.filename, created: preview.entries.length, skippedDuplicates: preview.willSkipDuplicate },
     } as const;
-  }
-  const dbfFile = { name: "Alphalist DBF table", extensions: ["dbf"] };
-  async function importRecords(kind: "csv" | "dat" | "dbf") {
-    if (!filing || filing.archived) return;
-    const selected = filing;
-    const profile = agent(selected)!;
-    if (kind === "dbf") {
-      const bytes = await uploadBytes(dbfFile);
-      if (!bytes || currentId !== selected.id) return;
-      pendingEntries = importLegacyDetails(selected, profile, bytes);
-    } else {
-      const text = await upload("." + kind);
-      if (text === null || currentId !== selected.id) return;
-      pendingEntries = kind === "csv" ? importCsv(selected, text) : importDat(selected, profile, text);
-    }
-    if (!pendingEntries.length)
-      throw new Error("The file contains no records.");
-    openModal("import");
   }
   async function setSawtReturn(value: string) {
     if (!filing || filing.archived || busy) return;
@@ -1059,12 +1044,18 @@
                   compactActions>
                   {#snippet toolbarActions()}
                     {#if !filing.archived}
+                      {#if canUseRelatedFilings}
+                        <Button variant="secondary" size="sm" disabled={busy} onclick={() => openModal('annual-payees')}>
+                          Use related filings
+                        </Button>
+                      {/if}
                       <Button variant="secondary" size="sm" disabled={busy} onclick={() => (importDialogOpen = true)}>
                         <Upload size={16} />Import
                       </Button>
                     {/if}
-                    <Button variant="secondary" size="sm" disabled={busy} onclick={openGenerate}>
-                      <Download size={16} />Generate
+                    <Button variant="secondary" size="sm" disabled={busy}
+                      aria-disabled={generating} aria-busy={generating} onclick={() => generateFiling(filing)}>
+                      <Download size={16} />{generating ? "Generating…" : "Generate"}
                     </Button>
                   {/snippet}
                   {#snippet cell(row, key)}
@@ -1126,32 +1117,35 @@
 <TaxpayerDeleteDialog bind:taxpayer={taxpayerToDelete} keepFilings onDeleted={taxpayerDeleted} />
 {#if screen === "detail" && filing && !filing.archived}
   {@const target = filing}
+  {@const certificateKind = certificateImportKind(target)}
   {#key target.id}
     <ImportDialog
       bind:open={importDialogOpen}
       title="Import records"
-      description={`Add recipients to ${target.form} · ${filingLabel(target)}. The blank template includes an Instructions sheet. Importing the same workbook again creates duplicates.`}
+      description={`Add recipients to ${target.form} · ${filingLabel(target)}. Reimporting the standard Alphalist workbook appends its records again.`}
+      duplicateNote={certificateKind ? 'Certificate imports check for records already in this filing.' : undefined}
       formatImportLabel={count => `Import ${count} ${count === 1 ? 'record' : 'records'}`}
       downloadImportTemplate={() => downloadImportTemplate(target)}
       previewImport={input => previewExcelImport(target, input)}
       commitImport={input => commitExcelImport(target, input)}
     >
       {#snippet otherFormats({ close })}
-        <div class="alpha-inline-actions" role="group" aria-label="Other import formats">
-          <Button variant="secondary" size="sm" onclick={() => { close(); void action(() => importRecords("csv")); }}>Import CSV</Button>
-          <Button variant="secondary" size="sm" disabled={!canUseDat(target)}
-            onclick={() => { close(); void action(() => importRecords("dat")); }}>Import DAT</Button>
-          <Button variant="secondary" size="sm" disabled={!canUseDat(target)} title="Import matching records from ALPHADTL.DBF"
-            onclick={() => { close(); void action(() => importRecords("dbf")); }}>Import DBF</Button>
-          <Button variant="ghost" size="sm" onclick={() => void action(saveCsvTemplate)}>Download CSV template</Button>
-          {#if target.form === "SAWT"}
-            <Button variant="ghost" size="sm" onclick={() => {
-              close();
-              sawtReturnDraft = target.sawtReturn ?? "";
-              void openModal("sawt-return");
-            }}>{target.sawtReturn ? "Change return form" : "Set return form"}</Button>
-          {/if}
-        </div>
+        {#if certificateKind || target.form === "SAWT"}
+          <div class="alpha-inline-actions" role="group" aria-label="Import options">
+            {#if certificateKind}
+              <Button variant="ghost" size="sm" onclick={() => void action(() => downloadCertificateTemplate(target, certificateKind))}>
+                {certificateKind === '2316' ? 'Download 2316 / payroll template' : 'Download 2307 template'}
+              </Button>
+            {/if}
+            {#if target.form === "SAWT"}
+              <Button variant="ghost" size="sm" onclick={() => {
+                close();
+                sawtReturnDraft = target.sawtReturn ?? "";
+                void openModal("sawt-return");
+              }}>{target.sawtReturn ? "Change return form" : "Set return form"}</Button>
+            {/if}
+          </div>
+        {/if}
       {/snippet}
     </ImportDialog>
   {/key}
@@ -1162,9 +1156,9 @@
 
 <dialog
   class="taxmate-native-modal taxmate-modal-panel alphalist-dialog"
-  class:alpha-generate-dialog={modal === "generate"}
   aria-labelledby="alphalist-dialog-title"
-  aria-describedby={modal === 'delete' ? 'alpha-delete-impact' : modal === 'archive-filing' ? 'alpha-archive-impact' : undefined}
+  aria-describedby={modal === 'delete' ? 'alpha-delete-impact'
+    : modal === 'archive-filing' ? 'alpha-archive-impact' : undefined}
   bind:this={dialog}
   oncancel={(event) => {
     if (busy) { event.preventDefault(); return; }
@@ -1178,8 +1172,8 @@
         {modal === "archive-filing" ? "Archive filing?"
           : modal === "sawt-return" ? "Set SAWT return form"
           : modal === "delete" ? deleteType === "filing" ? "Delete filing?" : "Delete record?"
-          : modal === "generate" ? "Generate Alphalist files"
-          : modal === "import" ? "Review import" : ""}
+          : modal === "annual-payees" ? "Review related filing records"
+          : ""}
       </h2>
       <button
         class="taxmate-modal-close"
@@ -1191,22 +1185,12 @@
         <CloseSquare size={16} aria-hidden="true" />
       </button>
     </div>
-    <div class="taxmate-modal-body" inert={busy}>
+    <div class={['taxmate-modal-body', { 'alpha-related-review': modal === 'annual-payees' }]} inert={busy}>
       {#if modalError}<ErrorState variant="inline" description={modalError} />{/if}
       {#if modal === "sawt-return"}
         <Select label="Return form" placeholder="Select return form" bind:value={sawtReturnDraft}
           options={sawtReturns.map((code) => ({ value: code, label: code }))}
           help="Select the return this SAWT is attached to before using DAT files." />
-      {:else if modal === "generate" && filing}
-        <fieldset class="alpha-output-list">
-          <legend>Files to include</legend>
-          {#each outputs as { kind, label, available } (kind)}
-            <label class="checkbox-label">
-              <input type="checkbox" value={kind} bind:group={selectedOutputs} disabled={!available} />
-              <span>{label}</span>
-            </label>
-          {/each}
-        </fieldset>
       {:else if modal === 'archive-filing' && filingToArchive}
         <p id="alpha-archive-impact">Archive {filingToArchive.form} · {filingLabel(filingToArchive)}? You can view it and export its records while it is archived.</p>
       {:else if modal === "delete"}
@@ -1219,47 +1203,87 @@
             This cannot be undone.
           </p>
         </div>
-      {:else if modal === "import"}<div class="confirmation">
-          <h3>{pendingEntries.length} records ready to import</h3>
-          <p>
-            The records passed the implemented field checks. They will be
-            appended to this filing. Importing the same file again creates
-            duplicates.
-          </p>
-          <p class="subtle">
-            Existing records: {records.length} → after import: {records.length +
-              pendingEntries.length}
-          </p>
-        </div>
+      {:else if modal === 'annual-payees' && filing && annualPreview}
+        <p>Use saved {filing.form === '1604E' ? '1601-EQ' : '1601-FQ'} payee records for this taxpayer and year.</p>
+        {#if annualPreview.missingMonths.length}
+          <p>No saved payee records for {listMonths(annualPreview.missingMonths)}.</p>
+        {/if}
+        {#if annualPreview.ambiguousMonths.length}
+          <p>Multiple source filings need review for {listMonths(annualPreview.ambiguousMonths)}.</p>
+        {/if}
+        {#if annualPreview.invalidRows}
+          <p>Correct {annualPreview.invalidRows} {annualPreview.invalidRows === 1 ? 'source record' : 'source records'} before importing the affected groups.</p>
+        {/if}
+        {#if annualPreview.missingStatus}
+          <p>{annualPreview.missingStatus} {annualPreview.missingStatus === 1 ? 'record needs' : 'records need'} a residence and nationality status from the source records.</p>
+        {/if}
+        {#if annualPreview.conflicts}
+          <details>
+            <summary>{annualPreview.conflicts} {annualPreview.conflicts === 1 ? 'group needs' : 'groups need'} manual review</summary>
+            <ul>
+              {#each annualPreview.conflictRows as { row, saved, sourceAvailable } (row)}
+                <li>
+                  <strong>{displayName(row.values) || row.values.tin}</strong>
+                  <span> · {row.schedule} · {row.values.atc_code}</span>
+                  {#if sourceAvailable}
+                    {#if row.values.income_payment}<span> · Source income {row.values.income_payment}</span>{/if}
+                    {#if row.values.actual_amt_wthld}<span> · Source withholding {row.values.actual_amt_wthld}</span>{/if}
+                  {:else}
+                    <span> · Source record unavailable</span>
+                  {/if}
+                  {#each saved as entry (entry.id)}
+                    {#if entry.values.income_payment}<span> · Saved income {entry.values.income_payment}</span>{/if}
+                    {#if entry.values.actual_amt_wthld}<span> · Saved withholding {entry.values.actual_amt_wthld}</span>{/if}
+                  {/each}
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        {#if annualPreview.existing}
+          <p>Matching groups already in this filing: {annualPreview.existing}.</p>
+        {/if}
+        {#if annualChangeCount}
+          <p>{annualPreview.rows.length} to add · {annualPreview.updates.length} to refresh</p>
+          <ul>
+            {#each [...annualPreview.rows, ...annualPreview.updates].slice(0, 20) as row (row)}
+              <li>
+                <strong>{displayName(row.values) || row.values.tin}</strong>
+                <span> · {row.schedule} · {row.values.atc_code}</span>
+                {#if 'id' in row}<span> · Refresh</span>{/if}
+                {#if row.values.income_payment}<span> · Income {row.values.income_payment}</span>{/if}
+                {#if row.values.actual_amt_wthld}<span> · Withheld {row.values.actual_amt_wthld}</span>{/if}
+              </li>
+            {/each}
+          </ul>
+          {#if annualChangeCount > 20}<p>Showing the first 20 records.</p>{/if}
+        {:else}
+          <p>No new records to add.</p>
+        {/if}
       {/if}
     </div>
     <div class="taxmate-modal-footer">
-      {#if modal !== "generate"}
-        <Button
-          variant="secondary"
-          class="taxmate-modal-action taxmate-modal-cancel"
-          type="button"
-          disabled={busy}
-          onclick={closeModal}
-        >
-          Cancel
-        </Button>
-      {/if}
+      <Button
+        variant="secondary"
+        class="taxmate-modal-action taxmate-modal-cancel"
+        type="button"
+        disabled={busy}
+        onclick={closeModal}
+      >
+        Cancel
+      </Button>
       <Button
         variant={modal === "delete" ? "danger" : "primary"}
         class="taxmate-modal-action"
         type="submit"
         disabled={busy || (modal === "sawt-return" && !sawtReturnDraft) ||
-          (modal === "generate" && !selectedOutputs.length)}
+          (modal === 'annual-payees' && !annualChangeCount)}
       >
         {busy
-          ? modal === "generate" ? "Generating…" : "Saving…"
+          ? "Saving…"
           : modal === 'archive-filing' ? 'Archive filing'
-          : modal === "delete"
-            ? "Delete permanently"
-            : modal === "import"
-              ? "Import records"
-                : modal === "generate" ? "Download ZIP" : "Save"}
+          : modal === 'annual-payees' ? annualSubmitLabel
+          : modal === "delete" ? "Delete permanently" : "Save"}
       </Button>
     </div>
   </form>

@@ -1,11 +1,6 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
-import {
-  readFile,
-  readTextFile,
-  writeFile,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
+import { isTauri } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { emptyWorkspace, parseWorkspace, type Workspace } from "./domain";
 import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { alphaSnapshot, linkAlphalist } from '$lib/profiles/linked-taxpayers';
@@ -56,63 +51,4 @@ export async function download(
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
-}
-function browserFile(accept: string): Promise<File | null> {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = accept;
-    input.oncancel = () => resolve(null);
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) {
-        resolve(null);
-        return;
-      }
-      if (file.size > 32 * 1024 * 1024) {
-        reject(new Error("File exceeds 32 MB."));
-        return;
-      }
-      resolve(file);
-    };
-    input.click();
-  });
-}
-
-async function selectNativeFile(
-  filters?: { name: string; extensions: string[] }[],
-) {
-  return open({ multiple: false, directory: false, filters }).catch(
-    (error: unknown) => {
-      if (String(error).includes("File picker cancelled")) return null;
-      throw error;
-    },
-  );
-}
-
-export async function upload(accept: string): Promise<string | null> {
-  if (isTauri()) {
-    const path = await selectNativeFile();
-    return path ? readTextFile(path) : null;
-  }
-  const file = await browserFile(accept);
-  return file ? file.text() : null;
-}
-
-export async function uploadBytes(kind: {
-  name: string;
-  extensions: string[];
-}): Promise<Uint8Array | null> {
-  if (isTauri()) {
-    const path = await selectNativeFile([kind]);
-    if (!path) return null;
-    const bytes = await readFile(path);
-    if (bytes.byteLength > 32 * 1024 * 1024)
-      throw new Error("File exceeds 32 MB.");
-    return bytes;
-  }
-  const file = await browserFile(
-    kind.extensions.map((ext) => `.${ext}`).join(","),
-  );
-  return file ? new Uint8Array(await file.arrayBuffer()) : null;
 }

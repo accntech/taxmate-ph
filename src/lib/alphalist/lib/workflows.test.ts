@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { Document } from "mupdf";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import { read, utils, write } from "xlsx";
 import { buildCertificate, compensationCertificate } from "./certificate-pdf";
 import {
   importLegacyDetails,
@@ -12,7 +13,7 @@ import {
 import { calculateCompensationTotals } from "./payroll";
 import { exportWorksheet, importWorksheet } from "./worksheets";
 import { buildFilingReport } from "./filing-report";
-import type { Entry, Filing, Profile } from "./domain";
+import { filingFieldKeys, forms, type Entry, type Filing, type Profile } from "./domain";
 
 const employer: Profile = {
   id: "agent",
@@ -320,5 +321,30 @@ describe("Legacy migration and Excel worksheets", () => {
     const [saved] = importWorksheet(withholding, sheet);
     expect(saved.schedule).toBe(entry.schedule);
     expect(saved.values).toMatchObject(entry.values);
+
+    const legacyBook = utils.book_new();
+    utils.book_append_sheet(legacyBook, utils.json_to_sheet([{ schedule: entry.schedule, ...entry.values }]), "Alphalist records");
+    const legacyBytes = new Uint8Array(write(legacyBook, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+    expect(importWorksheet(withholding, legacyBytes)[0]?.values).toMatchObject(entry.values);
+
+    const duplicateBook = utils.book_new();
+    utils.book_append_sheet(duplicateBook, utils.aoa_to_sheet([["Schedule", "TIN", "tin"]]), "Alphalist records");
+    const duplicateBytes = new Uint8Array(write(duplicateBook, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+    expect(() => importWorksheet(withholding, duplicateBytes)).toThrow(/template/);
+  });
+
+  it.each(forms.map(({ id }) => id))("uses readable headings in the %s template", (form) => {
+    const filing = { ...withholding, form };
+    const workbook = read(exportWorksheet(filing, []));
+    const [headings] = utils.sheet_to_json<string[]>(workbook.Sheets["Alphalist records"], { header: 1 });
+    expect(headings.slice(0, 3)).toEqual(["Schedule", "TIN", "Branch code"]);
+    expect(new Set(headings).size).toBe(headings.length);
+    expect(headings).toHaveLength(filingFieldKeys(filing).length + 1);
+    expect(headings.every(heading => !heading.includes("_"))).toBe(true);
+    if (form === "1604C") {
+      expect(headings).toContain("Present employer · Taxable basic salary");
+      expect(headings).toContain("Overwithheld tax refunded");
+    }
+    expect(importWorksheet(filing, exportWorksheet(filing, []))).toEqual([]);
   });
 });

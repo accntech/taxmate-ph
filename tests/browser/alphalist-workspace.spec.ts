@@ -102,24 +102,20 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   });
   await page.keyboard.press("Escape");
   const generate = page.getByRole("button", { name: "Generate", exact: true });
-  await generate.click();
-  const generation = page.getByRole("dialog", { name: "Generate Alphalist files", exact: true });
-  await expect(generation.getByRole("button")).toHaveCount(2);
-  await expect(generation.getByRole("checkbox")).toHaveCount(7);
-  await expect(generation.getByText("No monthly file", { exact: false })).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("alphalist-generate-desktop.png") });
   const downloadPromise = page.waitForEvent("download");
-  const downloadZip = generation.getByRole("button", { name: "Download ZIP", exact: true });
-  await expect(downloadZip).toHaveAttribute("data-button-variant", "accent");
-  await downloadZip.click();
+  await generate.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Generate Alphalist files" })).toHaveCount(0, { timeout: 1_000 });
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("alphalist-1601EQ-9990011110000-2026-Q1.zip");
   await download.saveAs(info.outputPath("alphalist-test.zip"));
   const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
-  expect(CFB.find(archive, "/99900111100000320261601EQ.dat")).toBeTruthy();
-  const pdf = CFB.find(archive, "/BIR-1601-EQ-2026-Q1-9990011110000.pdf");
-  expect(Buffer.from(pdf.content).subarray(0, 5).toString()).toBe("%PDF-");
-  await expect(generation).toBeHidden();
+  const paths: string[] = archive.FullPaths;
+  expect(paths).toEqual(expect.arrayContaining([
+    expect.stringMatching(/\/alphalist-output\/DAT Files\/99900111100000320261601EQ\.dat$/),
+    expect.stringMatching(/\/alphalist-output\/[^/]+\.xlsx$/),
+  ]));
+  expect(paths.filter(path => /\.(dat|xlsx|pdf|csv)$/i.test(path))).toHaveLength(2);
+  await expect(generate).toBeFocused();
   await page
     .getByRole("button", { name: "More actions for TEST SERVICES", exact: true })
     .click();
@@ -153,7 +149,8 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await importer.press("Enter");
   const importDialog = page.getByRole("dialog", { name: "Import records", exact: true });
   await expect(importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" })).toBeVisible();
-  await expect(importDialog.getByRole("button", { name: "Import CSV" })).toBeVisible();
+  await expect(importDialog.locator('input[type="file"]')).toHaveAttribute("accept", ".xlsx,.xls");
+  await expect(importDialog.getByRole("button", { name: /^(Import (CSV|DAT|DBF)|Download CSV template)$/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(importer).toBeFocused();
   await recipientActions.click();

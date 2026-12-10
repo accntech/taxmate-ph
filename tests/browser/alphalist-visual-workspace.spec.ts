@@ -106,6 +106,19 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await search.clear();
   await mapFiling.click();
   await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings/map1");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const importDialog = page.getByRole("dialog", { name: "Import records" });
+  const dropzone = importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" });
+  await expect(dropzone).toBeVisible();
+  await expect(importDialog.getByRole("button", { name: /^(Import (CSV|DAT|DBF)|Download CSV template)$/ })).toHaveCount(0);
+  await dropzone.evaluate(element => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(["sample"], "records.csv", { type: "text/csv" }));
+    element.dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }));
+  });
+  await expect(page.getByText("Pick an .xlsx or .xls file.", { exact: true })).toBeVisible();
+  await expect(dropzone).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filings", exact: true }).click();
   await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings");
   await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
@@ -230,7 +243,9 @@ test("1601EQ file actions open by keyboard and list deletion identifies the affe
   await expect(page.getByRole("button", { name: "More filing actions", exact: true })).toHaveCount(0);
   const files = page.getByRole("button", { name: "Import", exact: true });
   await files.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Import records" }).getByRole("button", { name: "Import DAT" })).toBeVisible();
+  const importDialog = page.getByRole("dialog", { name: "Import records" });
+  await expect(importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" })).toBeVisible();
+  await expect(importDialog.getByRole("button", { name: /^(Import (CSV|DAT|DBF)|Download CSV template)$/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(files).toBeFocused();
 

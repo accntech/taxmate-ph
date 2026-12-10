@@ -82,10 +82,7 @@ const exemptBreakdown = [
   "nontax_salaries",
 ];
 
-// This descriptor changes presentation only. The catalog keys and export order stay intact.
-export function compensationEntrySections(schedule: string, fields: Field[], year: number): CompensationEntrySection[] {
-  const minimumWage = schedule === "D2";
-  const historical = year >= 2010 && year < 2018;
+export function compensationFieldLabels(minimumWage: boolean): Record<string, string> {
   const labels: Record<string, string> = {
     region_num: "Region",
     employment_status: "Employment status",
@@ -133,6 +130,14 @@ export function compensationEntrySections(schedule: string, fields: Field[], yea
       taxable_salaries: "Other taxable salaries & compensation",
     })) labels[`${prefix}_${suffix}`] = `${employer} · ${label}`;
   }
+  return labels;
+}
+
+// This descriptor changes presentation only. The catalog keys and export order stay intact.
+export function compensationEntrySections(schedule: string, fields: Field[], year: number): CompensationEntrySection[] {
+  const minimumWage = schedule === "D2";
+  const historical = year >= 2010 && year < 2018;
+  const labels = compensationFieldLabels(minimumWage);
   const remaining = new Map(fields.map((field) => [field.key, field]));
   const group = (id: CompensationGroupId, keys: string[], title?: string): CompensationEntryGroup => ({
     id,

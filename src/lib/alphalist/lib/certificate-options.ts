@@ -2,6 +2,11 @@ import type { Entry, Filing } from "./domain";
 
 export type CertificateKind = "2304" | "2306" | "2307" | "2316";
 
+export function certificateImportKind(filing: Filing): "2307" | "2316" | undefined {
+  if (filing.form === "1604C" && filing.year >= 2022) return "2316";
+  if (filing.form === "SAWT" && /^(1701Q?|1702Q?)$/.test(filing.sawtReturn ?? "")) return "2307";
+}
+
 export function certificateOptions(
   filing: Filing,
   entry: Entry,
