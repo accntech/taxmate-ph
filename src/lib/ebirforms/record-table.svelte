@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  const textCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
   export type RecordRow = { id: string; [key: string]: string | number };
   export type RecordColumn = {
     key: string;
@@ -114,10 +116,7 @@
         right = b[sortKey] ?? "";
       const comparison = column?.numeric
         ? Number(left) - Number(right)
-        : String(left).localeCompare(String(right), "en", {
-            numeric: true,
-            sensitivity: "base",
-          });
+        : textCollator.compare(String(left), String(right));
       return sortDirection === "ascending" ? comparison : -comparison;
     });
   });
