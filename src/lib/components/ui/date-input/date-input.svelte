@@ -39,6 +39,7 @@
 		aria-describedby={error ? `${uid}-error` : undefined}
 		invalid={!!error}
 		{disabled}
+		{required}
 		{min}
 		{max}
 		locale="en-PH"

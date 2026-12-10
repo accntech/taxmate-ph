@@ -806,7 +806,7 @@
 	{/if}
 	{#snippet footer()}
 		{#if addingItem?.section.editorDrawer && !addingItem.isNew}
-			<Button type="button" variant="danger" class="me-auto" data-agent-confirm="delete" onclick={() => void deleteDrawerItem()}>Delete item</Button>
+			<Button type="button" variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={() => void deleteDrawerItem()}>Delete item</Button>
 		{/if}
 		<Button type="button" variant="secondary" onclick={() => void closeAddItem()}>Cancel</Button>
 		<Button type="button" onclick={() => void commitItem()}>{addingItem?.isNew ? `Add ${sectionItemName(addingItem.section)}` : 'Update'}</Button>

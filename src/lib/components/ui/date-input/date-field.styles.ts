@@ -53,12 +53,13 @@ export const dateField = stylex.create({
       default: "var(--fg)",
       ":focus": "var(--accent-fg)",
     },
-    "::placeholder": { color: "var(--fg-subtle)", opacity: 1 },
+    "::placeholder": { color: "var(--fg-muted)", opacity: 1 },
+    ":focus::placeholder": { color: "var(--accent-fg)" },
   },
   shortSegment: { width: "calc(2ch + var(--spacing))" },
   year: { width: "calc(4ch + var(--spacing))" },
   mutedSegment: {
-    color: "var(--fg-subtle)",
+    color: "var(--fg-muted)",
   },
   calendarButton: {
     display: "grid",

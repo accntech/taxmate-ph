@@ -301,6 +301,12 @@
 			const first = editableFields(editing)[0];
 			if (first) editErrors[first.id] ??= 'Enter property details.';
 		}
+		if (adding && editingList && !editing.rows[0].entry && !entryHasValues(editing, source)) {
+			const editable = editableFields(editing);
+			const first = editable[0];
+			const descriptionAndAmount = first?.label === 'Description' && editable.some(field => field.kind === 'money');
+			if (first) editErrors[first.id] ??= descriptionAndAmount ? 'Enter a description or an amount.' : 'Enter details for this item.';
+		}
 		if (editingNolco) {
 			const year = nolcoYear(editing);
 			if (year && !year.readonly && !/^\d{4}$/.test(source[year.id] ?? '')) {
@@ -1008,7 +1014,8 @@
 	title={editingItemName ? `${adding ? 'Add' : 'Edit'} ${editingItemName}` : editingDeduction ? (adding ? 'Add deduction' : 'Edit deduction')
 		: editingList ? (editingList.counter?.id === incomeCounterId ? (adding ? 'Add income item' : 'Edit income item') : adding ? 'Add item' : 'Edit item')
 		: editing ? (adding ? 'Add entry' : `Edit item ${editing.item.toUpperCase()}`) : ''}
-	context={editingNolco ? editingContext : editingList?.label ?? editing?.rows[0]?.label}>
+	context={editingNolco ? editingContext : editingList?.label ?? editing?.rows[0]?.label}
+	contextFirst={!editingItemName && !editingDeduction && editingList?.counter?.id !== incomeCounterId}>
 	{#if editing}
 		{@const editable = editableFields(editing)}
 		<div class="entry-editor">
@@ -1034,15 +1041,13 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<div class="entry-actions">
-			{#if editingList && editing && !adding && editableFields(editing).length && (!editingNolco || !isCurrentNolco(editing))}
-				<Button variant="danger" data-agent-confirm="delete" onclick={deleteListEntry}>Delete item</Button>
-			{/if}
-			<Button variant="secondary" onclick={closeEntry}>Cancel</Button>
-			{#if editing && (!editingNolco || editableFields(editing).length)}
-				<Button onclick={saveEntry}>{adding ? (editingItemName ? `Add ${editingItemName}` : editingDeduction ? 'Add deduction' : 'Add item') : 'Update'}</Button>
-			{/if}
-		</div>
+		{#if editingList && editing && !adding && editableFields(editing).length && (!editingNolco || !isCurrentNolco(editing))}
+			<Button variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={deleteListEntry}>Delete item</Button>
+		{/if}
+		<Button variant="secondary" onclick={closeEntry}>Cancel</Button>
+		{#if editing && (!editingNolco || editableFields(editing).length)}
+			<Button onclick={saveEntry}>{adding ? (editingItemName ? `Add ${editingItemName}` : editingDeduction ? 'Add deduction' : 'Add item') : 'Update'}</Button>
+		{/if}
 	{/snippet}
 </Sheet>
 
@@ -1058,7 +1063,7 @@
 	}
 	.line-list { padding: .75rem var(--corporate-row-inset); border-block-start: 1px solid var(--border-soft); scroll-margin-top: 5rem; }
 	.eq-section-header + .corporate-rows > .line-list:first-child { border-block-start: 0; }
-	.line-list-header, .entry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+	.line-list-header { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 	.line-list-header { justify-content: space-between; }
 	.line-list h4, .entry-editor h3 { margin: 0; font-size: .875rem; font-weight: 650; }
 	.line-list ul { margin: .5rem 0 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: .375rem; }

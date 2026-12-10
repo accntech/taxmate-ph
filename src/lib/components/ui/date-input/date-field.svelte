@@ -26,6 +26,7 @@
     "aria-describedby"?: string;
     disabled?: boolean;
     invalid?: boolean;
+    required?: boolean;
     min?: string;
     max?: string;
     picker?: boolean;
@@ -44,6 +45,7 @@
     "aria-describedby": describedBy,
     disabled = false,
     invalid = false,
+    required = false,
     min,
     max,
     picker = true,
@@ -435,6 +437,7 @@
         aria-describedby={describedBy}
         aria-invalid={invalid ? "true" : undefined}
         aria-disabled={disabled}
+        aria-required={required || undefined}
         aria-valuemin={minVal[seg]}
         aria-valuemax={maxVal(seg)}
         aria-valuenow={get(seg) !== null ? Number(get(seg)) : undefined}

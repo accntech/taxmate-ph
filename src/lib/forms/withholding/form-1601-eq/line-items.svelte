@@ -362,6 +362,7 @@
 	onOpenChange={(next) => { if (!next) close(); }}
 	{title}
 	context="Taxes withheld"
+	contextFirst
 	description="Choose an ATC and enter its tax base."
 	size="md"
 >
@@ -375,7 +376,11 @@
 			<CalculatedValue id={prefix + 'txtTaxWithheld' + line} label="Tax withheld" for={prefix + 'txtTaxBase' + line} value={normalizeCurrencyInput(draft[prefix + 'txtTaxBase' + line] || '') === null ? '' : money(draftCalculated[prefix + 'txtTaxWithheld' + line])} amountColumn />
 		</fieldset>
 	{/if}
-	{#snippet footer()}<div class="editor-actions">{#if !isNew}<Button variant="danger" data-agent-confirm="delete" onclick={deleteItem}>Delete item</Button>{/if}<Button variant="secondary" onclick={close}>Cancel</Button><Button onclick={commit}>{isNew ? 'Add' : 'Update'}</Button></div>{/snippet}
+	{#snippet footer()}
+		{#if !isNew}<Button variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={deleteItem}>Delete item</Button>{/if}
+		<Button variant="secondary" onclick={close}>Cancel</Button>
+		<Button onclick={commit}>{isNew ? 'Add' : 'Update'}</Button>
+	{/snippet}
 </Sheet>
 
 <style>
@@ -428,7 +433,5 @@
 	}
 	.error { color: var(--danger); font-size: .8rem; }
 	.editor-fields { display: grid; gap: var(--form-field-row-gap); min-width: 0; margin: 0; padding: 1.25rem; border: 0; }
-	.editor-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: .5rem; }
-	.editor-actions :global(button[data-agent-confirm]) { margin-inline-end: auto; }
 	@media (forced-colors: active) { .grip:focus-visible, .entry-link:focus-visible { outline: 2px solid Highlight; box-shadow: none; } }
 </style>

@@ -417,7 +417,7 @@
 	{@render totals?.()}
 </details>
 
-<Sheet {open} onOpenChange={(next) => { if (!next) close(); }} {title} context={schedule.title} size="md">
+<Sheet {open} onOpenChange={(next) => { if (!next) close(); }} {title} context={schedule.title} contextFirst size="md">
 	{#if open && editorRow}
 		<div class="editor-fields">
 			{#if isNew && !reorderable}<Select id={`${uid}-assigned-row`} label="Schedule row" required options={availableRows.map(row => ({ value: row.id, label: row.label }))} value={editingRowId} onchange={selectAssignedRow} />{/if}
@@ -428,7 +428,11 @@
 			</fieldset>
 		</div>
 	{/if}
-	{#snippet footer()}<div class="editor-actions">{#if !isNew}<Button variant="danger" data-agent-confirm="delete" onclick={deleteItem}>Delete item</Button>{/if}<Button variant="secondary" onclick={close}>Cancel</Button><Button onclick={commit}>{isNew ? 'Add' : 'Update'}</Button></div>{/snippet}
+	{#snippet footer()}
+		{#if !isNew}<Button variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={deleteItem}>Delete item</Button>{/if}
+		<Button variant="secondary" onclick={close}>Cancel</Button>
+		<Button onclick={commit}>{isNew ? 'Add' : 'Update'}</Button>
+	{/snippet}
 </Sheet>
 
 <style>
@@ -461,8 +465,6 @@
 	.editor-row { display: grid; gap: var(--form-field-row-gap); min-width: 0; margin: 0; padding: 0; border: 0; }
 	.schedule-tin { min-inline-size: 0; max-inline-size: 16rem; }
 	.editor-row :global(input[inputmode="decimal"]) { text-align: end; font-variant-numeric: tabular-nums; }
-	.editor-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: .5rem; }
-	.editor-actions :global(button[data-agent-confirm]) { margin-inline-end: auto; }
 	@media (forced-colors: active) { .item-details:focus-visible, .grip:focus-visible { outline: 2px solid Highlight; box-shadow: none; } }
 	@container paper-form (max-width: 27rem) {
 		.item-details { grid-template-columns: minmax(0, 1fr); }

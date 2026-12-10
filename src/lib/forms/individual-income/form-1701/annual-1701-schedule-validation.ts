@@ -11,6 +11,10 @@ export function allowsSignedScheduleAmount(id: string) {
 	return /^frm1701:txtPg3IShed6_1[AB]$/.test(id);
 }
 
+export function requires1701SpecialDeductionDetails(code: string) {
+	return code === '1701v2018' || code === '1701MS';
+}
+
 export function validate1701ScheduleRow({
 	code, fields, scheduleFields, values, calculated, adding
 }: {
@@ -37,7 +41,7 @@ export function validate1701ScheduleRow({
 	const description = fields.find(field => field.column === 'Description');
 	const legalBasis = fields.find(field => field.column === 'Legal basis');
 	if (description && legalBasis && (adding || input(description) || input(legalBasis) || amounts.some(field => value(field) || errors[field.id]))) {
-		if (code === '1701v2018' || code === '1701MS') {
+		if (requires1701SpecialDeductionDetails(code)) {
 			if (!input(description)) errors[description.id] = 'Enter the special deduction description.';
 			if (!input(legalBasis)) errors[legalBasis.id] = 'Enter the legal basis for the special deduction.';
 		}

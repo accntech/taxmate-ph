@@ -16,7 +16,7 @@
 	import { legacy1700DependentClaim, legacy1700FirstYear, legacy1700IncomeSourceChecked, legacy1700LastYear, revised1700FieldApplies } from '../form-1700/compensation';
 	import { quarterlyFilerReady, quarterlyIncomeFieldApplies, quarterlyRateForAtc, quarterlySelectedRate, quarterlyTaxReliefPatch } from '../quarterly';
 	import { annualFieldApplies, legacy1701Filing, revised1701DispositionRequired, revised1701Overpayment, revised1701RateForAtc } from '../form-1701/annual';
-	import { allowsSignedScheduleAmount, is1701CurrentLoss, validate1701ScheduleRow } from '../form-1701/annual-1701-schedule-validation';
+	import { allowsSignedScheduleAmount, is1701CurrentLoss, requires1701SpecialDeductionDetails, validate1701ScheduleRow } from '../form-1701/annual-1701-schedule-validation';
 	import { annual1701ReferenceOwner, annual1701References } from '../form-1701/annual-1701-references';
 	import { january1700References } from '../form-1700/annual-1700-january-references';
 	import { june1700References } from '../form-1700/annual-1700-june-references';
@@ -958,6 +958,8 @@
 				{@const first = entryFields[0]}
 				{@const numberFields = entryFields.filter(field => field.column === 'Year incurred' ||
 					field.kind === 'money' && !isDeductionDrawerBalance(field))}
+				{@const hasRequiredDeductionDetails = requires1701SpecialDeductionDetails(form.code) &&
+					entryFields.some(field => field.column === 'Description') && entryFields.some(field => field.column === 'Legal basis')}
 				<fieldset>
 					<legend>Item {row.item}{item ? '' : ` · ${first.label.replace(/^\d+\s+/, '')}`}</legend>
 					<div class="schedule-drawer-fields" class:paired={numberFields.length > 1}>
@@ -972,6 +974,8 @@
 								{:else}
 									{@render fieldControl(field, undefined, {
 										label,
+										required: hasRequiredDeductionDetails && (field.column === 'Description' || field.column === 'Legal basis' ||
+											field.kind === 'money' && numberFields.length === 1),
 										value: deductionCandidate[field.id] ?? '',
 										error: deductionValidationAttempted ? deductionErrors[field.id] ?? '' :
 											Object.hasOwn(deductionDraft, field.id) ? '' : errors[field.id] ?? '',
@@ -1311,7 +1315,7 @@
 	</div>
 {/snippet}
 
-{#snippet fieldControl(field: IncomeEditorField, column?: string, draft?: { label: string; value: string; error: string; change: (value: string) => void })}
+{#snippet fieldControl(field: IncomeEditorField, column?: string, draft?: { label: string; value: string; error: string; required?: boolean; change: (value: string) => void })}
 	{@const { id, kind } = field}
 	{@const valueId = guidedAttachment && isRevisedActivityFieldId(id) ? revisedActivityFieldId(id, activeActivity) :
 		juneAttachment && juneActivity ? juneActivityFieldId(id, juneActivity.slot) : id}
@@ -1569,9 +1573,9 @@
 		{@const preserveCentavos = isShortAnnualEligibilityInput(form.code, id)}
 		<CurrencyInput {decimals} {preserveCentavos} {id} label={draft?.label ?? field.shortLabel ?? label} aria-label={!draft && field.shortLabel ? label : undefined}
 			allowNegative={draft ? allowsSignedScheduleAmount(id) : /Loss|Adjustment|Prior.*Income/i.test(label)}
-			value={preserveCentavos ? values[id] ?? '' : value} {error} onchange={draft?.change ?? ((next) => setValue(id, next))} />
+			value={preserveCentavos ? values[id] ?? '' : value} {error} required={draft?.required} onchange={draft?.change ?? ((next) => setValue(id, next))} />
 	{:else}
-		<Input {id} label={draft?.label ?? label} {value} {error} required={addressRequired || employerName} inputmode={id === form.year || /Psoc/i.test(id) || /TIN[123]|BranchCode|ZipCode/i.test(id) ? 'numeric' : undefined}
+		<Input {id} label={draft?.label ?? label} {value} {error} required={draft?.required || addressRequired || employerName} inputmode={id === form.year || /Psoc/i.test(id) || /TIN[123]|BranchCode|ZipCode/i.test(id) ? 'numeric' : undefined}
 			maxlength={id === 'frm1700:txtPg1Pt2I32GovID' ? (idType === 'CTC' ? 8 : 17) : field.maxLength ?? undefined} oninput={(event) => draft ? draft.change(event.currentTarget.value) : setValue(id, event.currentTarget.value)} />
 	{/if}
 {/snippet}
@@ -2093,7 +2097,7 @@
 			{/if}
 			{#snippet footer()}
 				{#if deductionDrawer?.item && !deductionDrawer.adding}
-					<Button type="button" variant="danger" data-agent-confirm="delete" onclick={() => void deleteDeductionItem()}>Delete item</Button>
+					<Button type="button" variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={() => void deleteDeductionItem()}>Delete item</Button>
 				{/if}
 				<Button type="button" variant="secondary" onclick={() => void closeDeductionDrawer()}>Cancel</Button>
 				<Button type="button" onclick={() => void closeDeductionDrawer(true)}>{deductionDrawer?.adding ? 'Add item' : 'Update'}</Button>

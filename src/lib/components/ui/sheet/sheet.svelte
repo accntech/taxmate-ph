@@ -26,6 +26,7 @@
     hideCloseButton?: boolean;
     title?: string;
     context?: string;
+    contextFirst?: boolean;
     description?: string;
     header?: Snippet;
     children?: Snippet;
@@ -43,6 +44,7 @@
     hideCloseButton = false,
     title,
     context,
+    contextFirst = false,
     description,
     header,
     children,
@@ -59,6 +61,7 @@
   const titleId = `${uid}-title`;
   const contextId = `${uid}-context`;
   const descId = `${uid}-desc`;
+  const contextLeads = $derived(contextFirst && !!context);
   const describedBy = $derived(
     !header ? [context && contextId, description && descId].filter(Boolean).join(" ") || undefined : undefined,
   );
@@ -110,12 +113,17 @@
           ).class,
         ]}
       >
+        {#if contextLeads}
+          <p id={contextId} class={stylex.attrs(sheetLayout.title).class}>{context}</p>
+        {/if}
         {#if title}
-          <h2 id={titleId} class={[stylex.attrs(sheetLayout.title).class]}>
+          <h2 id={titleId} class={contextLeads
+            ? stylex.attrs(sheetLayout.context, sheetLayout.belowTitle).class
+            : stylex.attrs(sheetLayout.title).class}>
             {title}
           </h2>
         {/if}
-        {#if context}
+        {#if context && !contextLeads}
           <p
             id={contextId}
             class={stylex.attrs(sheetLayout.context, title ? sheetLayout.belowTitle : null).class}

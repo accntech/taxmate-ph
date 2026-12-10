@@ -42,6 +42,10 @@ export function withRevisedVatPeriod(values: Values): Values {
 const sectionDate = (id: string, label: string) => field(id, label, 'date', { required: true });
 const text = (id: string, label: string, maxLength?: number) => field(id, label, 'text', { required: true, maxLength });
 const rowAmount = (id: string, label: string) => amount(id, label, false, { required: true });
+const coveredPeriod = (from: string, to: string) => [
+	{ ...sectionDate(from, 'Period covered from'), editorPair: true },
+	{ ...sectionDate(to, 'Period covered to'), editorPair: true },
+];
 
 const sections = [
 	pageSection('Return details', [
@@ -169,8 +173,7 @@ const sections = [
 	schedule('Schedule 3 — Creditable VAT withheld', '3', countKey('3'), (row) => {
 		const id = (base: string) => base + (row - 1);
 		return [
-			sectionDate(id('txtDateCovered3'), 'Period covered from'),
-			sectionDate(id('txtDateCovered3To'), 'Period covered to'),
+			...coveredPeriod(id('txtDateCovered3'), id('txtDateCovered3To')),
 			text(id('txtNameWithHoldingAgent3'), 'Withholding agent', 100),
 			rowAmount(id('txtIncomePayment3'), 'Income payment'),
 			rowAmount(id('txtTotalTaxWithHeld3'), 'Tax withheld'),
@@ -182,11 +185,10 @@ const sections = [
 	schedule('Schedule 4 — Advance VAT payments', '3', countKey('4'), (row) => {
 		const id = (base: string) => base + (row - 1);
 		return [
-			sectionDate(id('txtDate4'), 'Period covered from'),
-			sectionDate(id('txtDate4To'), 'Period covered to'),
+			...coveredPeriod(id('txtDate4'), id('txtDate4To')),
 			text(id('txtNameOfMiller4'), 'Name of miller', 100),
 			text(id('txtNameOfTaxpayer4'), 'Name of taxpayer', 100),
-			text(id('txtOfficialReceiptNumber4'), 'Official receipt number', 15),
+			{ ...text(id('txtOfficialReceiptNumber4'), 'Official receipt number', 15), editorPair: true },
 			rowAmount(id('txtAmountPaid4'), 'Amount paid'),
 		];
 	}, [amount('sched4AmountPaid', 'Total advance VAT payments', true)], {

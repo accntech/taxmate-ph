@@ -30,6 +30,14 @@
 	padding: 0;
 	border: 0;
 }
+.eq-form-controls .taxmate-sheet {
+	--return-field-width: 100%;
+	font-family: var(--font-sans);
+	font-weight: var(--font-weight-normal);
+	white-space: normal;
+}
+.eq-form-controls .taxmate-sheet [data-slot="currency-input"] input { font-family: var(--font-mono); }
+.eq-form-controls .taxmate-sheet .return-drawer-delete { margin-inline-end: auto; }
 .eq-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
 .eq-fields { min-width: 0; container: return-fields / inline-size; }
 .eq-fields > * + * { border-top: 1px solid var(--border-soft); }
@@ -82,7 +90,7 @@
 		inline-size: min(100%, var(--return-field-width));
 		box-sizing: border-box;
 	}
-	.eq-form-controls :is(td, .amount-controls) [data-slot="currency-input"] [data-slot="form-item"] > div:has(> input) {
+	.eq-form-controls :is(td, .amount-controls) [data-slot="currency-input"]:not(.taxmate-sheet *) [data-slot="form-item"] > div:has(> input) {
 		margin-inline-start: auto;
 	}
 }

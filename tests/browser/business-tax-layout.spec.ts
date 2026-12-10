@@ -7,9 +7,9 @@ test.beforeEach(async ({ page }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
 });
 
-async function openForm(page: Page, code: string, width: number, values?: Record<string, string>) {
+async function openForm(page: Page, code: string, width: number, values?: Record<string, string>, theme = 'light') {
 	await page.setViewportSize({ width, height: 960 });
-	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, values ? [{
+	await seedWorkspace(page, theme, 'loaded', { taxpayerClassification: 'N' }, values ? [{
 		id: 'layout-sample', taxpayerId, formCode: code, returnPeriod: '2019-07-01',
 		status: 'Draft', finalFlag: '0', updatedAt: 1794441600000, values
 	}] : []);
@@ -436,6 +436,77 @@ test('VAT schedule totals stay on the amount rail when a credit row is edited or
 	await expect(creditTotal).toHaveText('50.00');
 });
 
+
+for (const { title, nameFields, firstField, secondField, theme } of [
+	{
+		title: 'Schedule 3 — Creditable VAT withheld',
+		nameFields: ['Withholding agent'],
+		firstField: 'Income payment',
+		secondField: 'Tax withheld',
+		theme: 'dark',
+	},
+	{
+		title: 'Schedule 4 — Advance VAT payments',
+		nameFields: ['Name of miller', 'Name of taxpayer'],
+		firstField: 'Official receipt number',
+		secondField: 'Amount paid',
+		theme: 'light',
+	},
+]) {
+	test(`revised VAT lays out ${title} entry fields`, async ({ page }, testInfo) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		const workspace = await openForm(page, '2550Qv2024', 1440, undefined, theme);
+		await goToReturnPage(page, 3);
+		const schedule = workspace.getByRole('region', { name: title, exact: true });
+		const add = schedule.getByRole('button', { name: 'Add item', exact: true });
+		await add.click();
+
+		const drawer = page.getByRole('dialog', { name: title });
+		const from = drawer.getByRole('group', { name: 'Period covered from', exact: true });
+		const to = drawer.getByRole('group', { name: 'Period covered to', exact: true });
+		const names = nameFields.map(name => drawer.getByRole('textbox', { name, exact: false }));
+		const first = drawer.getByRole('textbox', { name: firstField });
+		const second = drawer.getByRole('textbox', { name: secondField });
+		await expect(from.getByRole('spinbutton', { name: 'Month' })).toBeFocused();
+
+		await drawer.screenshot({ path: testInfo.outputPath('2550q-v2024-drawer-empty.png'), animations: 'disabled' });
+		for (const name of names) await name.fill('Example Agricultural Processing and Distribution Corporation');
+		await first.fill(firstField === 'Official receipt number' ? '000012345678901' : '1234567.89');
+		await second.fill('12345.67');
+		for (const width of [1440, 390, 320]) {
+			await page.setViewportSize({ width, height: 960 });
+			const [start, end, left, right] = (await Promise.all(
+				[from, to, first.locator('..'), second.locator('..')]
+					.map(control => control.boundingBox())
+			)).map(rect => rect!);
+			if (width === 1440) {
+				expect(Math.abs(start.y - end.y)).toBeLessThanOrEqual(1);
+				expect(start.x + start.width).toBeLessThan(end.x);
+				expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(1);
+				expect(Math.abs(left.x - start.x)).toBeLessThanOrEqual(1);
+				expect(Math.abs(right.x - end.x)).toBeLessThanOrEqual(1);
+				expect(Math.abs(left.width - start.width)).toBeLessThanOrEqual(1);
+				expect(Math.abs(right.width - end.width)).toBeLessThanOrEqual(1);
+				for (const name of names) {
+					const box = (await name.locator('..').boundingBox())!;
+					expect(Math.abs(box.x - start.x)).toBeLessThanOrEqual(1);
+					expect(Math.abs(box.x + box.width - end.x - end.width)).toBeLessThanOrEqual(1);
+				}
+			} else {
+				expect(start.y + start.height).toBeLessThan(end.y);
+				expect(left.y + left.height).toBeLessThan(right.y);
+				expect(Math.abs(start.width - right.width)).toBeLessThanOrEqual(1);
+			}
+			expect(await drawer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+			await expect(drawer.getByRole('button', { name: 'Add item', exact: true })).toBeInViewport();
+			await drawer.screenshot({ path: testInfo.outputPath(`2550q-v2024-drawer-${width}.png`), animations: 'disabled' });
+		}
+
+		await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(add).toBeFocused();
+		await expect(schedule.getByText('No items added', { exact: true })).toBeVisible();
+	});
+}
 
 test('revised VAT advance payments use the two printed lines and keep older entries accessible', async ({ page }) => {
 	const workspace = await openForm(page, '2550Qv2024', 1440, {

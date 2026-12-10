@@ -39,6 +39,11 @@
 	const limit = $derived(records.length);
 	const available = $derived(entered.length < limit ? records.find(record => !entered.includes(record)) : undefined);
 	const source = $derived(editing ? { ...calculated, ...draft } : calculated);
+	const visibleFields = $derived(editing ? editing.fields.filter(field => visible(field, editing!)) : []);
+	const amountFields = $derived(visibleFields.filter(field => field.kind === 'money'));
+	const pairFilerAmounts = $derived(amountFields.length === 2 &&
+		amountFields[0].label.endsWith('Taxpayer amount') && amountFields[1].label.endsWith('Spouse amount') &&
+		visibleFields.indexOf(amountFields[1]) === visibleFields.indexOf(amountFields[0]) + 1);
 
 	function storageId(id: string) {
 		return activitySlot ? juneActivityFieldId(id, activitySlot) : id;
@@ -197,53 +202,55 @@
 	bind:open={() => !!editing, value => { if (!value) void close(); }}
 	title={`${adding ? 'Add' : 'Edit'} ${singular}`}
 	context={singular === 'item' ? title : undefined}
+	contextFirst={singular === 'item'}
+	size={pairFilerAmounts ? 'lg' : 'md'}
 >
 	{#if editing}
-		<div id={`${uid}-fields`} class="record-fields">
-			{#each editing.fields.filter(field => visible(field, editing!)) as field (field.id)}
-				{@const parts = tinParts(field, editing)}
-				{@const label = field.kind === 'text' && /description|specify|particular|amortiz/i.test(field.label) ? 'Description' : field.label.replace(/^\d+[A-Z]?\s+/, '')}
-				{@const value = source[field.id] ?? ''}
-				{@const error = draftErrors[field.id] ?? ''}
-				{@const options = choices(field)}
-				{#if computed.has(field.id)}
-					<div class="computed"><span>{label}</span><output class:font-mono={field.kind !== 'text' && field.kind !== 'select'}>{field.kind === 'money' ? currency.format(Number(value.replaceAll(',', ''))) : value}</output></div>
-				{:else if parts.length > 1}
-					<TinInput id={field.id} label="Employer TIN and branch code" preserveSegments value={parts.map(id => source[id] ?? '').join('-')}
-						error={parts.map(id => draftErrors[id]).filter(Boolean).join(' ')} onchange={(value) => { const segments = splitTinSegments(value); parts.forEach((id, index) => { draft[id] = segments[index] ?? ''; }); }} />
-				{:else if field.kind === 'money'}
-					<CurrencyInput {decimals} id={field.id} {label} {value} {error} allowNegative={/loss|adjustment|income per books/i.test(label)} onchange={(value) => { draft[field.id] = value; }} />
-				{:else if field.kind === 'checkbox'}
-					<CheckboxInput id={field.id} {label} checked={['Y', '1', 'true', 'on'].includes(value)} onchange={(event) => { draft[field.id] = event.currentTarget.checked ? 'Y' : ''; }} />
-					{#if error}<FieldErrors errors={[error]} />{/if}
-				{:else if field.kind === 'radio' && options.length > 1}
-					<RadioGroup id={field.id} {label} {value} {options} {error} onchange={(value) => { draft[field.id] = value; }} />
-				{:else if field.kind === 'select' && options.length > 1}
-					<Select id={field.id} {label} {value} {options} {error} onchange={(value) => { draft[field.id] = value; }} />
-				{:else if field.kind === 'radio' && options.length === 1}
-					{#if value && value !== options[0].value}
-						<div class="computed"><span>{label}</span><span>Spouse in saved draft</span></div>
-						<Button variant="secondary" size="sm" onclick={() => { draft[field.id] = options[0].value; }}>Assign to taxpayer</Button>
+		<div id={`${uid}-fields`} class="record-fields schedule-drawer-details">
+			<div class="schedule-drawer-fields" class:paired={pairFilerAmounts}>
+				{#each visibleFields as field (field.id)}
+					{@const parts = tinParts(field, editing)}
+					{@const label = field.kind === 'text' && /description|specify|particular|amortiz/i.test(field.label) ? 'Description' : field.label.replace(/^\d+[A-Z]?\s+/, '')}
+					{@const value = source[field.id] ?? ''}
+					{@const error = draftErrors[field.id] ?? ''}
+					{@const options = choices(field)}
+					{#if computed.has(field.id)}
+						<div class="computed"><span>{label}</span><output class:font-mono={field.kind !== 'text' && field.kind !== 'select'}>{field.kind === 'money' ? currency.format(Number(value.replaceAll(',', ''))) : value}</output></div>
+					{:else if parts.length > 1}
+						<TinInput id={field.id} label="Employer TIN and branch code" preserveSegments value={parts.map(id => source[id] ?? '').join('-')}
+							error={parts.map(id => draftErrors[id]).filter(Boolean).join(' ')} onchange={(value) => { const segments = splitTinSegments(value); parts.forEach((id, index) => { draft[id] = segments[index] ?? ''; }); }} />
+					{:else if field.kind === 'money'}
+						<CurrencyInput {decimals} id={field.id} {label} {value} {error} allowNegative={/loss|adjustment|income per books/i.test(label)} onchange={(value) => { draft[field.id] = value; }} />
+					{:else if field.kind === 'checkbox'}
+						<CheckboxInput id={field.id} {label} checked={['Y', '1', 'true', 'on'].includes(value)} onchange={(event) => { draft[field.id] = event.currentTarget.checked ? 'Y' : ''; }} />
+						{#if error}<FieldErrors errors={[error]} />{/if}
+					{:else if field.kind === 'radio' && options.length > 1}
+						<RadioGroup id={field.id} {label} {value} {options} {error} onchange={(value) => { draft[field.id] = value; }} />
+					{:else if field.kind === 'select' && options.length > 1}
+						<Select id={field.id} {label} {value} {options} {error} onchange={(value) => { draft[field.id] = value; }} />
+					{:else if field.kind === 'radio' && options.length === 1}
+						{#if value && value !== options[0].value}
+							<div class="computed"><span>{label}</span><span>Spouse in saved draft</span></div>
+							<Button variant="secondary" size="sm" onclick={() => { draft[field.id] = options[0].value; }}>Assign to taxpayer</Button>
+						{:else}
+							<div class="computed"><span>{label}</span><span>{options[0].label}</span></div>
+						{/if}
+					{:else if field.kind === 'date' || /date of birth|date of issue|date of transfer/i.test(label)}
+						{@const date = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)}
+						<DateInput id={field.id} {label} value={date ? `${date[3]}-${date[1].padStart(2, '0')}-${date[2].padStart(2, '0')}` : value} {error} onchange={(value) => { draft[field.id] = value ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}` : ''; }} />
+					{:else if /number of shares|year incurred/i.test(label)}
+						<NumberInput id={field.id} {label} {value} {error} min={/year incurred/i.test(label) ? 1900 : 0} maxlength={field.maxLength ?? undefined} onchange={(value) => { draft[field.id] = value; }} />
 					{:else}
-						<div class="computed"><span>{label}</span><span>{options[0].label}</span></div>
+						<Input id={field.id} {label} {value} {error} maxlength={field.maxLength ?? undefined} oninput={(event) => { draft[field.id] = event.currentTarget.value; }} />
 					{/if}
-				{:else if field.kind === 'date' || /date of birth|date of issue|date of transfer/i.test(label)}
-					{@const date = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)}
-					<DateInput id={field.id} {label} value={date ? `${date[3]}-${date[1].padStart(2, '0')}-${date[2].padStart(2, '0')}` : value} {error} onchange={(value) => { draft[field.id] = value ? `${value.slice(5, 7)}/${value.slice(8, 10)}/${value.slice(0, 4)}` : ''; }} />
-				{:else if /number of shares|year incurred/i.test(label)}
-					<NumberInput id={field.id} {label} {value} {error} min={/year incurred/i.test(label) ? 1900 : 0} maxlength={field.maxLength ?? undefined} onchange={(value) => { draft[field.id] = value; }} />
-				{:else}
-					<Input id={field.id} {label} {value} {error} maxlength={field.maxLength ?? undefined} oninput={(event) => { draft[field.id] = event.currentTarget.value; }} />
-				{/if}
-			{/each}
+				{/each}
+			</div>
 		</div>
 	{/if}
 	{#snippet footer()}
-		<div class="record-actions">
-			{#if !adding}<Button variant="danger" data-agent-confirm="delete" onclick={() => void remove()}>Delete item</Button>{/if}
-			<Button variant="secondary" onclick={() => void close()}>Cancel</Button>
-			<Button onclick={() => void save()}>{adding ? 'Add item' : 'Update'}</Button>
-		</div>
+		{#if !adding}<Button variant="danger" class="return-drawer-delete" data-agent-confirm="delete" onclick={() => void remove()}>Delete item</Button>{/if}
+		<Button variant="secondary" onclick={() => void close()}>Cancel</Button>
+		<Button onclick={() => void save()}>{adding ? 'Add item' : 'Update'}</Button>
 	{/snippet}
 </Sheet>
 
@@ -259,8 +266,7 @@
 	.record-link:focus-visible { outline: 2px solid var(--field-focus-border); outline-offset: 2px; }
 	dl { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem 1rem; margin: 0; text-align: end; }
 	dd { margin: 0; font-weight: 550; font-size: var(--form-control-size); }
-	.record-fields { display: grid; gap: 1rem; padding: 1.25rem; }
+	.record-fields .paired > :global(:not([data-slot="currency-input"])) { grid-column: 1 / -1; }
 	.computed { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-	.record-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: .5rem; }
 	@container paper-form (width < 36rem) { dl { grid-column: 2 / -1; padding-block-end: .5rem; } }
 </style>

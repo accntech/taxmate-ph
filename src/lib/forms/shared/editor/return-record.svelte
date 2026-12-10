@@ -71,13 +71,11 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<div class="record-actions">
-			<Button variant="secondary" onclick={close}>Cancel</Button>
-			<Button onclick={() => {
-				onapply(draft);
-				close();
-			}}>Update</Button>
-		</div>
+		<Button variant="secondary" onclick={close}>Cancel</Button>
+		<Button onclick={() => {
+			onapply(draft);
+			close();
+		}}>Update</Button>
 	{/snippet}
 </Sheet>
 
@@ -108,5 +106,4 @@
 	}
 	.record-label:hover { text-decoration-thickness: 2px; }
 	.record-fields { display: grid; gap: .875rem; padding: 1rem; }
-	.record-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
 </style>
