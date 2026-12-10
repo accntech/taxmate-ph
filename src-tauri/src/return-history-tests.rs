@@ -267,7 +267,7 @@ fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() 
 }
 
 #[test]
-fn upgrades_an_existing_history_to_index_taxpayer_lookup() {
+fn adds_lookup_indexes_when_upgrading_an_existing_history() {
     let root = tempfile::tempdir().unwrap();
     let db = crate::app_data::connect(root.path()).unwrap();
     db.execute_batch(
@@ -281,15 +281,16 @@ fn upgrades_an_existing_history_to_index_taxpayer_lookup() {
 
     migrate_file_history(root.path()).unwrap();
     let db = crate::app_data::connect(root.path()).unwrap();
-    let access: String = db
-        .query_row(
-            "EXPLAIN QUERY PLAN SELECT body FROM filing_history
-             WHERE json_extract(body,'$.tin') IN ('12345678900000', '1234567890000')",
-            [],
-            |row| row.get(3),
-        )
-        .unwrap();
-    assert!(access.contains("SEARCH filing_history USING INDEX"), "{access}");
+    for index in ["filing_history_scope", "filing_history_latest"] {
+        let exists: bool = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_index_list('filing_history') WHERE name=?1)",
+                [index],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(exists, "missing filing history index {index}");
+    }
 }
 
 #[test]

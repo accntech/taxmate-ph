@@ -75,13 +75,16 @@ pub(crate) fn open_database(root: &Path) -> Result<Connection, String> {
     Ok(db)
 }
 
-pub(crate) fn restore_epoch(db: &Connection) -> rusqlite::Result<Option<String>> {
-    let exists: bool = db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'restore_state')",
-        [],
+pub(crate) fn has_table(db: &Connection, name: &str) -> rusqlite::Result<bool> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
+        [name],
         |row| row.get(0),
-    )?;
-    if !exists {
+    )
+}
+
+pub(crate) fn restore_epoch(db: &Connection) -> rusqlite::Result<Option<String>> {
+    if !has_table(db, "restore_state")? {
         return Ok(None);
     }
     db.query_row("SELECT epoch FROM restore_state WHERE id = 1", [], |row| {

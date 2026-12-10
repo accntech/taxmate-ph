@@ -177,12 +177,7 @@ pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
         data
     };
     if saved.is_none() {
-        let has_import_log: bool = connection
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'record_import')",
-                [],
-                |row| row.get(0),
-            )
+        let has_import_log = crate::app_data::has_table(&connection, "record_import")
             .map_err(store::sql_error)?;
         if has_import_log
             && store::disposition(&connection, WEBVIEW_SNAPSHOT_SOURCE)?.as_deref() == Some("recoverable")
@@ -387,10 +382,7 @@ fn load_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
 }
 
 fn has_record_table(db: &Connection) -> Result<bool, String> {
-    db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='working_return_record')",
-        [], |row| row.get(0),
-    ).map_err(store::sql_error)
+    crate::app_data::has_table(db, "working_return_record").map_err(store::sql_error)
 }
 
 // Called under the caller's write transaction. Legacy full-snapshot APIs still
@@ -463,25 +455,61 @@ pub(crate) fn materialize_backup_snapshot(db: &Connection) -> Result<(), String>
     db.execute_batch("VACUUM").map_err(store::sql_error)
 }
 
-pub(crate) fn commit_record_submission(
+pub(crate) fn commit_submission(
     db: &Connection,
     id: &str,
     revision: u64,
     form: &str,
     attempt_id: &str,
     time: u64,
-) -> Result<Option<bool>, String> {
-    if !has_record_table(db)? {
-        return Ok(None);
+) -> Result<bool, String> {
+    let changes = serde_json::Map::from_iter([
+        ("status".into(), Value::from("Submitted")),
+        ("finalFlag".into(), Value::from("1")),
+        ("submittedAt".into(), Value::from(time)),
+        ("updatedAt".into(), Value::from(time)),
+        ("submissionHistoryId".into(), Value::from(attempt_id)),
+    ]);
+    if has_record_table(db)? {
+        let updated = db
+            .execute(
+                "UPDATE working_return_record SET data=json_patch(data,?4)
+                 WHERE id=?1 AND json_extract(data,'$.updatedAt')=?2 AND json_extract(data,'$.formCode')=?3",
+                rusqlite::params![id, revision, form, Value::Object(changes).to_string()],
+            )
+            .map_err(store::sql_error)?;
+        return Ok(updated == 1);
     }
-    let updated = db.execute(
-        "UPDATE working_return_record SET data=json_set(data,
-            '$.status','Submitted', '$.finalFlag','1', '$.submittedAt',?4, '$.updatedAt',?4,
-            '$.submissionHistoryId',?5)
-         WHERE id=?1 AND json_extract(data,'$.updatedAt')=?2 AND json_extract(data,'$.formCode')=?3",
-        rusqlite::params![id, revision, form, time, attempt_id],
-    ).map_err(store::sql_error)?;
-    Ok(Some(updated == 1))
+
+    let data: Option<String> = db
+        .query_row(
+            "SELECT data FROM working_return_snapshot WHERE id=1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(store::sql_error)?;
+    let Some(data) = data else {
+        return Ok(false);
+    };
+    let mut document: Value = serde_json::from_str(&data).map_err(|error| error.to_string())?;
+    let row = document["returns"].as_array_mut().and_then(|rows| {
+        rows.iter_mut().filter_map(Value::as_object_mut).find(|row| {
+            row.get("id").and_then(Value::as_str) == Some(id)
+                && row.get("updatedAt").and_then(Value::as_u64) == Some(revision)
+                && row.get("formCode").and_then(Value::as_str) == Some(form)
+        })
+    });
+    let Some(row) = row else {
+        return Ok(false);
+    };
+    row.extend(changes);
+    db.execute(
+        "UPDATE working_return_snapshot SET data=?1 WHERE id=1",
+        [document.to_string()],
+    )
+    .map_err(store::sql_error)?;
+    Ok(true)
 }
 
 pub fn save_one_to_root(root: &Path, record: Value, previous: Option<Value>) -> Result<(), String> {
@@ -1039,8 +1067,8 @@ mod webview_migration_tests {
         record["finalFlag"] = json!("1");
         save_one_to_root(root.path(), record.clone(), Some(doc["returns"][0].clone())).unwrap();
         let db = connect(root.path()).unwrap();
-        assert!(!crate::submission::commit_working_copy(&db, "working-1", 90, "historical", "native", 150).unwrap());
-        assert!(crate::submission::commit_working_copy(&db, "working-1", 100, "historical", "native", 150).unwrap());
+        assert!(!commit_submission(&db, "working-1", 90, "historical", "native", 150).unwrap());
+        assert!(commit_submission(&db, "working-1", 100, "historical", "native", 150).unwrap());
         let saved = load_from_root(root.path()).unwrap().unwrap();
         assert_eq!(saved["returns"][0]["status"], "Submitted");
         assert_eq!(saved["returns"][0]["submissionHistoryId"], "native");

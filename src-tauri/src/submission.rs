@@ -440,39 +440,7 @@ fn update_working_copy(
     let (Some(id), Some(revision)) = (&request.working_copy_id, request.working_copy_updated_at) else {
         return Ok(false);
     };
-    commit_working_copy(db, id, revision, &request.form_code, attempt_id, time)
-}
-
-pub(crate) fn commit_working_copy(
-    db: &rusqlite::Connection,
-    id: &str,
-    revision: u64,
-    form: &str,
-    attempt_id: &str,
-    time: u64,
-) -> Result<bool, String> {
-    if let Some(updated) = crate::working_returns::commit_record_submission(db, id, revision, form, attempt_id, time)? {
-        return Ok(updated);
-    }
-    use rusqlite::OptionalExtension;
-    let data: Option<String> = db.query_row("SELECT data FROM working_return_snapshot WHERE id=1", [], |row| row.get(0))
-        .optional().map_err(|error| error.to_string())?;
-    let Some(data) = data else { return Ok(false) };
-    let mut document: serde_json::Value = serde_json::from_str(&data).map_err(|error| error.to_string())?;
-    let row = document["returns"].as_array_mut().and_then(|rows| rows.iter_mut().find(|row| {
-        row["id"].as_str() == Some(id)
-            && row["updatedAt"].as_u64() == Some(revision)
-            && row["formCode"].as_str() == Some(form)
-    }));
-    let Some(row) = row else { return Ok(false) };
-    row["status"] = "Submitted".into();
-    row["finalFlag"] = "1".into();
-    row["submittedAt"] = time.into();
-    row["updatedAt"] = time.into();
-    row["submissionHistoryId"] = attempt_id.into();
-    db.execute("UPDATE working_return_snapshot SET data=?1 WHERE id=1", [document.to_string()])
-        .map_err(|error| error.to_string())?;
-    Ok(true)
+    crate::working_returns::commit_submission(db, id, revision, &request.form_code, attempt_id, time)
 }
 
 pub fn email_file_name(file_name: &str, email: &str) -> Result<String, SubmissionError> {

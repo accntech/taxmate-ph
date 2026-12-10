@@ -218,18 +218,13 @@ fn link_recovered_filing_revisions(candidate: &Connection) -> Result<(), String>
         .map_err(|error| error.to_string())?;
     for record in records {
         let (attempt, id, revision, form, time) = record.map_err(|error| error.to_string())?;
-        crate::submission::commit_working_copy(candidate, &id, revision, &form, &attempt, time)?;
+        crate::working_returns::commit_submission(candidate, &id, revision, &form, &attempt, time)?;
     }
     Ok(())
 }
 
 fn has_table(db: &Connection, name: &str) -> Result<bool, String> {
-    db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
-        [name],
-        |row| row.get(0),
-    )
-    .map_err(|error| error.to_string())
+    app_data::has_table(db, name).map_err(|error| error.to_string())
 }
 
 #[derive(Serialize)]
