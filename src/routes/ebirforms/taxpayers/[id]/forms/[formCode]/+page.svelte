@@ -77,6 +77,7 @@
 		};
 	});
 	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
+	const unsavedPdfNoticeId = $derived(workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
 	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
@@ -619,7 +620,8 @@
 											Validate
 										</MenuItem>
 									{/if}
-									<MenuItem variant="ghost" size="compact" onSelect={() => { close(); void print(); }}>
+									<MenuItem variant="ghost" size="compact" aria-describedby={unsavedPdfNoticeId}
+										onSelect={() => { close(); void print(); }}>
 										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 										Print PDF
 									</MenuItem>
@@ -658,7 +660,8 @@
 									Validate
 								</Button>
 							{/if}
-							<Button variant="secondary" disabled={busy} onclick={event => void print(event.currentTarget)}>
+							<Button variant="secondary" disabled={busy} aria-describedby={unsavedPdfNoticeId}
+								onclick={event => void print(event.currentTarget)}>
 								<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 								Print PDF
 							</Button>
@@ -670,14 +673,19 @@
 							{/if}
 						</div>
 					</div>
-					{#if saveError}
-						<ErrorState variant="inline" description={saveError} />
-					{:else}
-						<div class="eq-status" role="status">
-							<span class="eq-status-dot" aria-hidden="true"></span>
-							<span>{saving ? 'Saving draft…' : workspace.statusMessage}</span>
-						</div>
-					{/if}
+					<div class="return-action-feedback">
+						{#if saveError}
+							<ErrorState variant="inline" description={saveError} />
+						{:else}
+							<div class="eq-status" role="status">
+								<span class="eq-status-dot" aria-hidden="true"></span>
+								<span>{saving ? 'Saving draft…' : workspace.statusMessage}</span>
+							</div>
+						{/if}
+						{#if unsavedPdfNoticeId}
+							<p id={unsavedPdfNoticeId} class="pdf-edit-notice">Print PDF includes unsaved edits.</p>
+						{/if}
+					</div>
 				</footer>
 			</section>
 		{:catch}
@@ -831,6 +839,8 @@
 		gap: .5rem;
 	}
 	.paper-workspace .eq-status { justify-content: flex-start; }
+	.return-action-feedback { min-width: 0; }
+	.pdf-edit-notice { margin: .125rem 0 0; color: var(--fg-muted); font-size: .8rem; }
 	.paper-workspace .eq-actions > :global(.mobile-return-menu) { display: none; }
 	.return-action-items { display: grid; gap: .125rem; }
 	.secondary-actions { display: contents; }
@@ -873,6 +883,10 @@
 		:global(html:not([data-tauri-platform])) .paper-workspace .eq-action-bar {
 			padding-inline: .75rem;
 			padding-block-end: calc(.5rem + env(safe-area-inset-bottom));
+		}
+		:global(html:not([data-tauri-platform])) .paper-workspace .return-action-feedback {
+			/* Committing a field on blur can add feedback while a footer button is pressed. */
+			order: -1;
 		}
 		:global(html:not([data-tauri-platform])) .paper-workspace .secondary-actions {
 			display: none;

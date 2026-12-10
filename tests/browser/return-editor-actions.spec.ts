@@ -117,13 +117,18 @@ for (const mobile of [false, true]) {
 		await page.goto(formPath);
 		const before = await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'));
 		const year = page.getByRole('textbox', { name: 'Year', exact: true });
-		await year.fill('2025');
 		const actions = page.getByLabel('Return actions', { exact: true });
+		const notice = actions.getByText('Print PDF includes unsaved edits.', { exact: true });
+		await expect(year).toHaveValue('2026');
+		await expect(notice).toHaveCount(0);
+		await year.fill('2025');
+		await expect(notice).toBeVisible();
 		const printTrigger = actions.getByRole('button', {
 			name: mobile ? 'More return actions' : 'Print PDF',
 			exact: true
 		});
 		await actions.scrollIntoViewIfNeeded();
+		await actions.screenshot({ path: testInfo.outputPath('print-includes-unsaved-edits.png'), animations: 'disabled' });
 		const print = await printSavedReturn(page, '1601EQ', testInfo.outputPath('return-editor-draft.pdf'),
 			() => mobile ? selectMobileAction(page, 'Print PDF') : printTrigger.click());
 		await expect(print.locator('.legacy-year input')).toHaveValue('2025');
