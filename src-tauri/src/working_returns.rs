@@ -1,7 +1,6 @@
 //! Durable working-copy snapshots. A missing snapshot is distinct from an empty one.
 use crate::alphalist::store;
-use crate::return_history::{load_recorded_history, SubmittedReturn};
-use chrono::NaiveDate;
+use crate::return_history::{is_valid_iso_date, load_recorded_history, SubmittedReturn};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,8 +11,12 @@ use std::{
 use tauri::Manager;
 
 const WEBVIEW_SNAPSHOT_SOURCE: &str = "webview/ebirforms-created-returns-v1";
-const SNAPSHOT_SCHEMA: &str =
-    "CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id = 1), data TEXT NOT NULL);";
+
+pub(crate) fn ensure_snapshot_table(connection: &Connection) -> rusqlite::Result<()> {
+    connection.execute_batch(
+        "CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id = 1), data TEXT NOT NULL);",
+    )
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,12 +118,7 @@ fn validate_payment(event: &Value, payment: &Value) -> Result<(), String> {
             })
         })
     };
-    let valid_date = payment["paidOn"].as_str().is_some_and(|date| {
-        date.len() == 10
-            && date >= "0001-01-01"
-            && NaiveDate::parse_from_str(date, "%Y-%m-%d")
-                .is_ok_and(|parsed| parsed.format("%Y-%m-%d").to_string() == date)
-    });
+    let valid_date = payment["paidOn"].as_str().is_some_and(is_valid_iso_date);
     let valid_text = |key| {
         payment.get(key).is_none_or(|value| {
             value.as_str().is_some_and(|text| {
@@ -140,9 +138,7 @@ fn validate_payment(event: &Value, payment: &Value) -> Result<(), String> {
 }
 fn connect(root: &Path) -> Result<crate::app_data::AppConnection, String> {
     let connection = crate::app_data::connect(root)?;
-    connection
-        .execute_batch(SNAPSHOT_SCHEMA)
-        .map_err(store::sql_error)?;
+    ensure_snapshot_table(&connection).map_err(store::sql_error)?;
     Ok(connection)
 }
 
@@ -154,7 +150,7 @@ pub(crate) fn import_webview_snapshot(root: &Path, raw: Option<&str>) -> Result<
         let Some(raw) = raw else {
             return store::record_source(tx, WEBVIEW_SNAPSHOT_SOURCE, "absent", None, false, None);
         };
-        tx.execute_batch(SNAPSHOT_SCHEMA).map_err(store::sql_error)?;
+        ensure_snapshot_table(tx).map_err(store::sql_error)?;
         let parsed = serde_json::from_str::<Value>(raw)
             .map_err(|error| error.to_string())
             .and_then(|value| validate(&value).map(|_| value));

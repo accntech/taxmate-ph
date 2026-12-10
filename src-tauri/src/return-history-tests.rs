@@ -1,5 +1,31 @@
-use std::fs;
-use taxmate_ph_lib::return_history::{load_history, record_submission};
+use super::*;
+
+fn record_test_submission(
+    root: &Path,
+    path: &Path,
+    xml: &str,
+    form_code: &str,
+    tin: &str,
+) -> io::Result<()> {
+    let record = metadata(
+        path,
+        xml,
+        form_code,
+        tin,
+        unique_id(),
+        milliseconds(SystemTime::now()),
+    )?;
+    migrate_file_history(root).map_err(io::Error::other)?;
+    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
+    store_sqlite_row(&db, &StoredReturn { record, snapshot: None }).map_err(io::Error::other)
+}
+
+pub(crate) fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
+    Ok(sqlite_rows(root)?
+        .into_iter()
+        .map(|row| row.record)
+        .collect())
+}
 
 fn xml(flag: &str) -> String {
     [
@@ -19,8 +45,8 @@ fn xml(flag: &str) -> String {
 fn repeated_submissions_survive_reload_with_distinct_ids() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("savefile/1234567890000-1601EQ-2026Q1.xml");
-    record_submission(root.path(), &path, &xml("1"), "1601EQ", "1234567890000").unwrap();
-    record_submission(root.path(), &path, &xml("1"), "1601EQ", "1234567890000").unwrap();
+    record_test_submission(root.path(), &path, &xml("1"), "1601EQ", "1234567890000").unwrap();
+    record_test_submission(root.path(), &path, &xml("1"), "1601EQ", "1234567890000").unwrap();
     let rows = load_history(root.path()).unwrap();
     assert_eq!(rows.len(), 2);
     assert_ne!(rows[0].id, rows[1].id);
@@ -48,7 +74,7 @@ fn imports_only_submitted_legacy_returns_once_and_retains_them_after_overwrite()
 #[test]
 fn rejects_non_submitted_records() {
     let root = tempfile::tempdir().unwrap();
-    assert!(record_submission(
+    assert!(record_test_submission(
         root.path(),
         &root.path().join("draft.xml"),
         &xml("2"),
@@ -61,7 +87,7 @@ fn rejects_non_submitted_records() {
 
 #[test]
 fn dry_run_preserves_prior_submission_without_adding_history() {
-    use taxmate_ph_lib::submission::{run_submission, SubmissionMode, SubmissionRequest};
+    use crate::submission::{run_submission, SubmissionMode, SubmissionRequest};
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("savefile");
     fs::create_dir_all(&dir).unwrap();
@@ -122,14 +148,12 @@ fn imports_actual_legacy_radio_fields_and_amount_due() {
 fn new_submissions_keep_branch_code_even_when_dispatcher_uses_nine_digit_tin() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("savefile/1234567890123-1601EQ-2026Q1.xml");
-    record_submission(root.path(), &path, &xml("1"), "1601EQ", "123456789").unwrap();
+    record_test_submission(root.path(), &path, &xml("1"), "1601EQ", "123456789").unwrap();
     assert_eq!(load_history(root.path()).unwrap()[0].tin, "1234567890123");
 }
 
 #[test]
 fn scoped_lookup_emits_only_matching_filing_metadata_and_requested_values() {
-    use taxmate_ph_lib::return_history::{scoped_history, FilingHistoryQuery};
-
     let root = tempfile::tempdir().unwrap();
     let history = root.path().join("submitted-returns");
     fs::create_dir(&history).unwrap();
@@ -224,4 +248,20 @@ fn history_imports_confirmed_attempts_once_without_changing_legacy_evidence() {
     let stored: String = db.query_row("SELECT body FROM filing_history WHERE id='confirmed'", [], |row| row.get(0)).unwrap();
     let persisted: serde_json::Value = serde_json::from_str(&stored).unwrap();
     assert_eq!(persisted["snapshot"]["fields"]["eligible"], "100");
+}
+
+#[test]
+fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() {
+    let root = tempfile::tempdir().unwrap();
+    let directory = root.path().join("savefile");
+    fs::create_dir(&directory).unwrap();
+    let filename = "1234567890000-1601EQ-2026Q1.xml";
+    let path = directory.join(filename);
+    let xml = "<?xml version='1.0'?>\r\n<div>txtFinalFlag=1txtFinalFlag=</div>\r\n";
+    fs::write(&path, xml).unwrap();
+    let history = load_history(root.path()).unwrap();
+    fs::remove_file(path).unwrap();
+    let downloaded = filed_xml(root.path(), &history[0].id).unwrap();
+    assert_eq!(downloaded.filename, filename);
+    assert_eq!(downloaded.xml.as_bytes(), xml.as_bytes());
 }

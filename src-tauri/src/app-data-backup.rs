@@ -319,11 +319,11 @@ fn preserve_filing_evidence(
             ).map_err(|error| error.to_string())?;
         }
         if has_table(current, "working_return_snapshot")? {
+            crate::working_returns::ensure_snapshot_table(candidate).map_err(|error| error.to_string())?;
             candidate.execute_batch(
                 "CREATE TABLE IF NOT EXISTS recovered_external_filings (body TEXT PRIMARY KEY);
                  INSERT OR IGNORE INTO recovered_external_filings
                  SELECT item.value FROM receiving.working_return_snapshot AS s, json_each(s.data, '$.externalFilings') AS item;
-                 CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
                  INSERT OR IGNORE INTO working_return_snapshot VALUES(1, '{\"version\":1,\"returns\":[],\"archivedTaxpayerIds\":[]}');
                  UPDATE working_return_snapshot SET data=json_set(data, '$.externalFilings', json(COALESCE((
                    SELECT json_group_array(json(body)) FROM (

@@ -1203,7 +1203,7 @@ mod compatibility_tests {
         drop(db);
 
         crate::app_data_backup::restore(root.path(), &archive, "synthetic backup passphrase").unwrap();
-        let history = crate::return_history::load_history(root.path()).unwrap();
+        let history = crate::return_history::tests::load_history(root.path()).unwrap();
         assert_eq!(Some(&history[0].id), first.history_id.as_ref());
         let restored = crate::working_returns::load_from_root(root.path()).unwrap().unwrap();
         assert_eq!(restored["returns"][0]["status"], "Submitted");
@@ -1540,7 +1540,7 @@ mod compatibility_tests {
         .unwrap();
         assert_eq!(receipt.status, SubmissionStatus::Submitted);
         assert!(receipt.save_path.ends_with("12345678900000-1701-2025.xml"));
-        let rows = crate::return_history::load_history(root.path()).unwrap();
+        let rows = crate::return_history::tests::load_history(root.path()).unwrap();
         assert_eq!(rows[0].taxpayer_name, "Example Taxpayer");
         assert_eq!(rows[0].tin, "12345678900000");
         assert_eq!(rows[0].return_period, "2025");
@@ -1591,7 +1591,7 @@ mod compatibility_tests {
             .as_u64()
             .expect("upload timestamp on the receipt");
         assert!(submitted_at >= completed_ms);
-        let rows = crate::return_history::load_history(root).unwrap();
+        let rows = crate::return_history::tests::load_history(root).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].submitted_at, submitted_at);
         assert_eq!(receipt["historyId"], rows[0].id);

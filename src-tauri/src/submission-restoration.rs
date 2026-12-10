@@ -122,9 +122,9 @@ fn evidence_version(db: &Connection) -> rusqlite::Result<Vec<u8>> {
 
 pub(crate) fn prepare(db: &Connection) -> Result<(), String> {
     crate::return_history::create_filing_tables(db)?;
+    crate::working_returns::ensure_snapshot_table(db).map_err(|error| error.to_string())?;
     db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS working_return_snapshot (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
-         CREATE TABLE IF NOT EXISTS filing_reviews (
+        "CREATE TABLE IF NOT EXISTS filing_reviews (
             epoch TEXT NOT NULL, identity TEXT NOT NULL, fingerprint BLOB NOT NULL, evidence_version INTEGER NOT NULL,
             reference TEXT NOT NULL, outcome TEXT NOT NULL, highest_amendment INTEGER NOT NULL,
             consumed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(epoch, identity, fingerprint));",

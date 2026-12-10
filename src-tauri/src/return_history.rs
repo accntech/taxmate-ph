@@ -51,7 +51,7 @@ pub struct FilingSnapshot {
 impl FilingSnapshot {
     pub(crate) fn validate(&self) -> io::Result<()> {
         let periods_valid = match (&self.period_start, &self.period_end) {
-            (Some(from), Some(to)) => valid_date(from) && valid_date(to) && from <= to,
+            (Some(from), Some(to)) => is_valid_iso_date(from) && is_valid_iso_date(to) && from <= to,
             (None, None) => true,
             _ => false,
         };
@@ -193,25 +193,8 @@ fn filed_xml(root: &Path, id: &str) -> Result<FiledXml, String> {
 }
 
 #[cfg(test)]
-mod xml_download_tests {
-    use super::*;
-
-    #[test]
-    fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() {
-        let root = tempfile::tempdir().unwrap();
-        let directory = root.path().join("savefile");
-        fs::create_dir(&directory).unwrap();
-        let filename = "1234567890000-1601EQ-2026Q1.xml";
-        let path = directory.join(filename);
-        let xml = "<?xml version='1.0'?>\r\n<div>txtFinalFlag=1txtFinalFlag=</div>\r\n";
-        fs::write(&path, xml).unwrap();
-        let history = load_history(root.path()).unwrap();
-        fs::remove_file(path).unwrap();
-        let downloaded = filed_xml(root.path(), &history[0].id).unwrap();
-        assert_eq!(downloaded.filename, filename);
-        assert_eq!(downloaded.xml.as_bytes(), xml.as_bytes());
-    }
-}
+#[path = "return-history-tests.rs"]
+pub(crate) mod tests;
 
 pub(crate) fn migrate_file_history(root: &Path) -> Result<(), String> {
     let mut db = crate::app_data::connect(root)?;
@@ -309,29 +292,11 @@ fn valid_key(key: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b":_-.".contains(&byte))
 }
 
-fn valid_date(date: &str) -> bool {
-    let bytes = date.as_bytes();
-    if bytes.len() != 10
-        || bytes[4] != b'-'
-        || bytes[7] != b'-'
-        || ![0, 1, 2, 3, 5, 6, 8, 9]
-            .into_iter()
-            .all(|index| bytes[index].is_ascii_digit())
-    {
-        return false;
-    }
-    let year = date[..4].parse::<u16>().unwrap_or_default();
-    let month = date[5..7].parse::<u8>().unwrap_or_default();
-    let day = date[8..10].parse::<u8>().unwrap_or_default();
-    let leap_year = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let days = match month {
-        2 if leap_year => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        _ => return false,
-    };
-    year > 0 && (1..=days).contains(&day)
+pub(crate) fn is_valid_iso_date(date: &str) -> bool {
+    date.len() == 10
+        && date >= "0001-01-01"
+        && chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .is_ok_and(|parsed| parsed.format("%Y-%m-%d").to_string() == date)
 }
 
 #[tauri::command]
@@ -493,26 +458,6 @@ pub(crate) fn unique_id() -> String {
     )
 }
 
-pub fn record_submission(
-    root: &Path,
-    path: &Path,
-    xml: &str,
-    form_code: &str,
-    tin: &str,
-) -> io::Result<()> {
-    let record = metadata(
-        path,
-        xml,
-        form_code,
-        tin,
-        unique_id(),
-        milliseconds(SystemTime::now()),
-    )?;
-    migrate_file_history(root).map_err(io::Error::other)?;
-    let db = crate::app_data::connect(root).map_err(io::Error::other)?;
-    store_sqlite_row(&db, &StoredReturn { record, snapshot: None }).map_err(io::Error::other)
-}
-
 pub(crate) fn load_recorded_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
     let rows = sqlite_rows(root)?;
     let db = crate::app_data::connect(root).map_err(io::Error::other)?;
@@ -544,13 +489,6 @@ pub(crate) fn load_recorded_history(root: &Path) -> io::Result<Vec<SubmittedRetu
     Ok(rows.into_iter().map(|row| row.record).collect())
 }
 
-pub fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    Ok(sqlite_rows(root)?
-        .into_iter()
-        .map(|row| row.record)
-        .collect())
-}
-
 fn split_tin(value: &str) -> Option<(&str, String)> {
     if !matches!(value.len(), 13 | 14) || !value.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -569,7 +507,7 @@ fn overlaps(row: &StoredReturn, from: &str, to: &str) -> bool {
         return start <= to && end >= from;
     }
     let raw_period = &row.record.return_period;
-    if valid_date(raw_period) {
+    if is_valid_iso_date(raw_period) {
         return raw_period.as_str() >= from && raw_period.as_str() <= to;
     }
     // Legacy periods lack reliable boundaries, especially for fiscal returns.
@@ -600,8 +538,8 @@ pub fn scoped_history(
                 || code.len() > 20
                 || !code.bytes().all(|byte| byte.is_ascii_alphanumeric())
         })
-        || !valid_date(&query.from)
-        || !valid_date(&query.to)
+        || !is_valid_iso_date(&query.from)
+        || !is_valid_iso_date(&query.to)
         || query.from > query.to
         || query.field_ids.len() > 512
         || query.field_ids.iter().any(|key| !valid_key(key))
