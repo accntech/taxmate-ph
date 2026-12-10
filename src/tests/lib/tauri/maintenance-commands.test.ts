@@ -8,8 +8,8 @@ import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppB
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
 const examples = [
-	{ command: 'export_app_backup', args: [{ destination: 'backup.taxmate', passphrase: 'fixture' }], run: () => exportAppBackup('backup.taxmate', 'fixture'), result: undefined },
-	{ command: 'restore_app_backup', args: [{ source: 'backup.taxmate', passphrase: 'fixture' }], run: () => restoreAppBackup('backup.taxmate', 'fixture'), result: '/tmp/recovery' },
+	{ command: 'export_app_backup', args: [{ passphrase: 'fixture' }], run: () => exportAppBackup('fixture'), result: true },
+	{ command: 'restore_app_backup', args: [{ passphrase: 'fixture' }], run: () => restoreAppBackup('fixture'), result: { recoveryDirectory: null } },
 	{ command: 'list_recovered_imports', args: [], run: listRecoveredImports, result: [{ source: 'old.xml' }] },
 	{ command: 'read_recovered_import', args: [{ source: 'old.xml' }], run: () => readRecoveredImport('old.xml'), result: new ArrayBuffer(8) },
 	{ command: 'app_update_channel', args: [], run: getAppUpdateChannel, result: 'desktop' },

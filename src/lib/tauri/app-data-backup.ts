@@ -1,13 +1,14 @@
 import { runMaintenanceCommand } from './maintenance-commands';
 
-export function exportAppBackup(destination: string, passphrase: string) {
-	return runMaintenanceCommand('export_app_backup', { destination, passphrase });
+export function exportAppBackup(passphrase: string) {
+	return runMaintenanceCommand('export_app_backup', { passphrase });
 }
 
-export function restoreAppBackup(source: string, passphrase: string) {
-	return runMaintenanceCommand('restore_app_backup', { source, passphrase });
+export function restoreAppBackup(passphrase: string) {
+	return runMaintenanceCommand('restore_app_backup', { passphrase });
 }
 
+export type RestoreReceipt = { recoveryDirectory: string | null };
 export type RecoveredImport = { source: string; detail?: string | null };
 
 export function listRecoveredImports() {

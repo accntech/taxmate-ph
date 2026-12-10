@@ -4,11 +4,11 @@ import * as Effect from 'effect/Effect';
 import { runPromisePreservingError } from '$lib/effect/run-promise';
 
 import type { AndroidUpdate, AppUpdateChannel } from './app-updates';
-import type { RecoveredImport } from './app-data-backup';
+import type { RecoveredImport, RestoreReceipt } from './app-data-backup';
 
 type Commands = {
-	export_app_backup: { args: [{ destination: string; passphrase: string }]; result: void };
-	restore_app_backup: { args: [{ source: string; passphrase: string }]; result: string | null };
+	export_app_backup: { args: [{ passphrase: string }]; result: boolean };
+	restore_app_backup: { args: [{ passphrase: string }]; result: RestoreReceipt | null };
 	list_recovered_imports: { args: []; result: RecoveredImport[] };
 	read_recovered_import: { args: [{ source: string }]; result: ArrayBuffer };
 	app_update_channel: { args: []; result: AppUpdateChannel | null };

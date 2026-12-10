@@ -28,13 +28,28 @@ impl DerefMut for AppConnection {
 }
 
 pub(crate) fn lease(root: &Path, exclusive: bool) -> Result<File, String> {
-    fs::create_dir_all(root).map_err(|error| error.to_string())?;
+    lock_file(root, ".app-data.lock", exclusive, "TaxMate data is busy. Finish the active operation and try again.")
+}
+
+pub(crate) fn backup_lease(root: &Path) -> Result<File, String> {
+    lock_file(root, ".app-backup.lock", true, "A TaxMate backup or restore is already in progress.")
+}
+
+fn lock_file(root: &Path, name: &str, exclusive: bool, busy: &str) -> Result<File, String> {
+    let mut directory = fs::DirBuilder::new();
+    directory.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        directory.mode(0o700);
+    }
+    directory.create(root).map_err(|error| error.to_string())?;
     let file = OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
-        .open(root.join(".app-data.lock"))
+        .open(root.join(name))
         .map_err(|error| error.to_string())?;
     #[cfg(not(target_os = "android"))]
     let locked = if exclusive {
@@ -56,10 +71,19 @@ pub(crate) fn lease(root: &Path, exclusive: bool) -> Result<File, String> {
             .then_some(())
             .ok_or_else(std::io::Error::last_os_error)
     };
-    locked.map_err(|_| {
-        "TaxMate data is busy. Finish the active operation and try again.".to_string()
-    })?;
+    locked.map_err(|_| busy.to_owned())?;
     Ok(file)
+}
+
+pub(crate) fn private_temp_dir(root: &Path) -> Result<tempfile::TempDir, String> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("backup-");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(fs::Permissions::from_mode(0o700));
+    }
+    builder.tempdir_in(root).map_err(|error| error.to_string())
 }
 
 pub(crate) fn connect(root: &Path) -> Result<AppConnection, String> {

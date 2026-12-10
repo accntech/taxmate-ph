@@ -89,7 +89,7 @@ fn sync_directory(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn install(root: &Path, staged: &Path) -> Result<PathBuf, String> {
+pub(super) fn install(root: &Path, staged: &Path, installed: impl FnOnce()) -> Result<PathBuf, String> {
     fs::OpenOptions::new()
         .write(true)
         .open(staged)
@@ -107,6 +107,7 @@ pub(super) fn install(root: &Path, staged: &Path) -> Result<PathBuf, String> {
         // Make sidecar removal durable before installing a different main file.
         sync_directory(root)?;
         fs::rename(staged, root.join(DATABASE))?;
+        installed();
         sync_directory(root)
     };
     install().map_err(|error| {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { Button, Dialog, Input } from '$lib/components/ui';
-	import { open, save } from '@tauri-apps/plugin-dialog';
+	import { save } from '@tauri-apps/plugin-dialog';
 	import { writeFile } from '@tauri-apps/plugin-fs';
 	import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup, type RecoveredImport } from '$lib/tauri/app-data-backup';
 	import { formatSubmissionError } from '$lib/tauri/submission';
@@ -17,7 +17,6 @@
 	let recovery = $state<RecoveredImport[] | null>(null);
 	let recoveryBusy = $state(false);
 	let recoveryError = $state('');
-	const filters = [{ name: 'TaxMate backup', extensions: ['taxmate'] }];
 	const recoveryLocationKey = 'taxmate.restore.recovery-location';
 	const recoveryLocation = browser ? sessionStorage.getItem(recoveryLocationKey) : null;
 
@@ -36,16 +35,13 @@
 		try {
 			if (mode === 'backup') {
 				await settings.whenReady();
-				const destination = await save({ defaultPath: 'TaxMate-backup.taxmate', filters });
-				if (!destination) return;
-				await exportAppBackup(destination, passphrase);
+				if (!await exportAppBackup(passphrase)) return;
 				feedback = 'Encrypted backup saved.';
 				dialogOpen = false;
 			} else {
-				const source = await open({ multiple: false, filters });
-				if (typeof source !== 'string') return;
-				const location = await restoreAppBackup(source, passphrase);
-				if (location) sessionStorage.setItem(recoveryLocationKey, location);
+				const receipt = await restoreAppBackup(passphrase);
+				if (!receipt) return;
+				if (receipt.recoveryDirectory) sessionStorage.setItem(recoveryLocationKey, receipt.recoveryDirectory);
 				else sessionStorage.removeItem(recoveryLocationKey);
 				window.location.reload();
 			}

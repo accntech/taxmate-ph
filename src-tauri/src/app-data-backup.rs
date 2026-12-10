@@ -2,8 +2,9 @@ use crate::{app_data, app_data_secrets as secrets};
 use rusqlite::{Connection, DatabaseName};
 use serde::Serialize;
 use serde_json::Value;
-use std::{collections::HashMap, fs, io::Write, path::Path};
+use std::{collections::HashMap, fs, io::{Read, Write}, path::Path};
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 
 #[path = "restore-damaged-database.rs"]
 mod damaged_database;
@@ -12,6 +13,7 @@ mod external_filings;
 
 const MAGIC: &[u8] = b"TAXMATE-BACKUP-1\0";
 const MAX_BYTES: u64 = 512 * 1024 * 1024;
+const ARCHIVE_LIMIT: u64 = MAX_BYTES + 1024;
 
 fn key(passphrase: &str, salt: &[u8]) -> Result<[u8; 32], String> {
     if passphrase.is_empty() {
@@ -24,18 +26,23 @@ fn key(passphrase: &str, salt: &[u8]) -> Result<[u8; 32], String> {
     Ok(key)
 }
 
+#[cfg(test)]
 pub(crate) fn export(root: &Path, destination: &Path, passphrase: &str) -> Result<(), String> {
+    let _lease = app_data::backup_lease(root)?;
+    export_path(root, destination, passphrase)
+}
+
+fn export_path(root: &Path, destination: &Path, passphrase: &str) -> Result<(), String> {
     let parent = destination
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .ok_or("Choose a backup destination.")?;
-    if fs::canonicalize(parent)
-        .map_err(|error| error.to_string())?
-        .starts_with(fs::canonicalize(root).map_err(|error| error.to_string())?)
-    {
+    let parent = fs::canonicalize(parent).map_err(|error| error.to_string())?;
+    if parent.starts_with(fs::canonicalize(root).map_err(|error| error.to_string())?) {
         return Err("Choose a backup destination outside the TaxMate app data directory.".into());
     }
-    export_staged(root, destination, passphrase)
+    let name = destination.file_name().ok_or("Choose a backup destination.")?;
+    export_staged(root, &parent.join(name), passphrase)
 }
 
 fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<(), String> {
@@ -44,7 +51,7 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .ok_or("Choose a backup destination.")?;
-    let scratch = tempfile::tempdir_in(root).map_err(|error| error.to_string())?;
+    let scratch = app_data::private_temp_dir(root)?;
     let snapshot = scratch.path().join("snapshot.sqlite3");
     db.backup(DatabaseName::Main, &snapshot, None)
         .map_err(|error| error.to_string())?;
@@ -76,16 +83,9 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
         )
         .map_err(|error| error.to_string())?;
     drop(snapshot_db);
-    if fs::metadata(&snapshot)
-        .map_err(|error| error.to_string())?
-        .len()
-        > MAX_BYTES
-    {
-        return Err("The SQLite backup is larger than the supported backup size.".into());
-    }
-    let mut body = vec![data_key.len() as u8];
-    body.extend_from_slice(&data_key);
-    body.extend_from_slice(&fs::read(snapshot).map_err(|error| error.to_string())?);
+    let mut prefix = vec![data_key.len() as u8];
+    prefix.extend_from_slice(&data_key);
+    let body = read_backup_file(&snapshot, &prefix, MAX_BYTES)?;
     let salt = secrets::random::<16>()?;
     let mut header = MAGIC.to_vec();
     header.extend_from_slice(&salt);
@@ -102,21 +102,45 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
     Ok(())
 }
 
-pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Option<String>, String> {
-    if fs::metadata(source)
-        .map_err(|error| error.to_string())?
-        .len()
-        > MAX_BYTES + 1024
+fn read_backup_file(path: &Path, prefix: &[u8], limit: u64) -> Result<Vec<u8>, String> {
+    if !fs::metadata(path).map_err(|error| error.to_string())?.is_file() {
+        return Err("Choose a regular backup file.".into());
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
     {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    let mut file = options.open(path).map_err(|error| error.to_string())?;
+    let metadata = file.metadata().map_err(|error| error.to_string())?;
+    if !metadata.is_file() {
+        return Err("Choose a regular backup file.".into());
+    }
+    if metadata.len() > limit {
         return Err("The backup is larger than the supported backup size.".into());
     }
-    let archive = fs::read(source).map_err(|error| error.to_string())?;
+    let length = prefix.len() + metadata.len() as usize;
+    let mut data = Vec::new();
+    data.try_reserve_exact(length + secrets::SEAL_OVERHEAD).map_err(|error| error.to_string())?;
+    data.extend_from_slice(prefix);
+    data.resize(length, 0);
+    file.read_exact(&mut data[prefix.len()..]).map_err(|error| error.to_string())?;
+    if file.read(&mut [0]).map_err(|error| error.to_string())? != 0 {
+        return Err("The backup file changed while it was being read.".into());
+    }
+    Ok(data)
+}
+
+fn decrypt_backup(source: &Path, passphrase: &str, staged: &mut tempfile::NamedTempFile) -> Result<Vec<u8>, String> {
+    let mut archive = read_backup_file(source, &[], ARCHIVE_LIMIT)?;
     let header_len = MAGIC.len() + 16;
     let (header, ciphertext) = archive
-        .split_at_checked(header_len)
+        .split_at_mut_checked(header_len)
         .filter(|(header, _)| header.starts_with(MAGIC))
         .ok_or("This is not a supported TaxMate backup.")?;
-    let body = secrets::unseal(
+    let body = secrets::unseal_in_place(
         &key(passphrase, &header[MAGIC.len()..])?,
         header,
         ciphertext,
@@ -125,10 +149,21 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Op
     let (data_key, snapshot) = body
         .split_at_checked(usize::from(key_len))
         .ok_or("The backup is incomplete.")?;
-    let _lease = app_data::lease(root, true)?;
-    let scratch = tempfile::tempdir_in(root).map_err(|error| error.to_string())?;
+    staged.write_all(snapshot).map_err(|error| error.to_string())?;
+    Ok(data_key.to_vec())
+}
+
+#[cfg(test)]
+pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Option<String>, String> {
+    let _lease = app_data::backup_lease(root)?;
+    restore_path(root, source, passphrase)
+}
+
+fn restore_path(root: &Path, source: &Path, passphrase: &str) -> Result<Option<String>, String> {
+    let scratch = app_data::private_temp_dir(root)?;
     let mut staged = tempfile::NamedTempFile::new_in(scratch.path()).map_err(|e| e.to_string())?;
-    staged.write_all(snapshot).map_err(|e| e.to_string())?;
+    let data_key = decrypt_backup(source, passphrase, &mut staged)?;
+    let _lease = app_data::lease(root, true)?;
     let staged = staged.into_temp_path();
     let candidate = Connection::open(&staged).map_err(|error| error.to_string())?;
     candidate
@@ -152,7 +187,6 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Op
     {
         return Err("This database is missing the TaxMate backup record.".into());
     }
-    secrets::stage_key(&candidate, data_key)?;
     crate::return_history::create_filing_tables(&candidate)?;
     let mut current = damaged_database::open_healthy(root)?;
     if let Some(db) = &mut current {
@@ -177,6 +211,7 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Op
             [crate::return_history::unique_id()],
         )
         .map_err(|error| error.to_string())?;
+    let mut staged_key = secrets::stage_key(root, &candidate, current.as_ref(), &data_key)?;
     let Some(mut current) = current else {
         // A single-file rename must install all committed pages, including
         // changes made while preparing a snapshot originally using WAL.
@@ -186,7 +221,7 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Op
             return Err("Could not verify the staged recovery database.".into());
         }
         drop(candidate);
-        let directory = damaged_database::install(root, &staged)?;
+        let directory = damaged_database::install(root, &staged, || staged_key.keep())?;
         return Ok(Some(directory.to_string_lossy().into_owned()));
     };
     drop(candidate);
@@ -210,15 +245,23 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Op
         Ok(())
     });
     if let Err(error) = installed {
-        current
+        if let Err(rollback_error) = current
             .restore(
                 DatabaseName::Main,
                 rollback,
                 None::<fn(rusqlite::backup::Progress)>,
             )
-            .map_err(|rollback_error| format!("{error} Rollback failed: {rollback_error}"))?;
+        {
+            staged_key.keep();
+            let directory = scratch.keep();
+            return Err(format!(
+                "{error} Rollback failed: {rollback_error}. The previous database is in {}.",
+                directory.display(),
+            ));
+        }
         return Err(error);
     }
+    staged_key.keep();
     Ok(None)
 }
 
@@ -435,18 +478,22 @@ fn migrate(root: &Path) -> Result<(), String> {
 
 #[tauri::command]
 pub(crate) async fn export_app_backup(
-    app: tauri::AppHandle,
-    destination: String,
+    window: tauri::Window,
     passphrase: String,
-) -> Result<(), String> {
-    let root = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
+) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let app = window.app_handle();
+        let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
+        let _lease = app_data::backup_lease(&root)?;
+        let dialog = window.dialog().file().add_filter("TaxMate backup", &["taxmate"]);
+        #[cfg(desktop)]
+        let dialog = dialog.set_parent(&window);
+        let Some(destination) = dialog.set_file_name("TaxMate-backup.taxmate").blocking_save_file() else {
+            return Ok(false);
+        };
         migrate(&root)?;
         #[cfg(desktop)]
-        crate::agent_bridge::migrate(&app)?;
+        crate::agent_bridge::migrate(app)?;
         let db = app_data::connect(&root)?;
         if !crate::app_settings::migration_complete(&db).map_err(|error| error.to_string())? {
             return Err(
@@ -455,49 +502,71 @@ pub(crate) async fn export_app_backup(
         }
         drop(db);
         #[cfg(target_os = "android")]
-        if destination.starts_with("content://") {
-            return crate::android_backup::write_document(&app, &destination, |path| {
-                export_staged(&root, path, &passphrase)
-            });
+        if let tauri_plugin_dialog::FilePath::Url(uri) = &destination {
+            if uri.scheme() == "content" {
+                crate::android_backup::write_document(app, uri.as_str(), |path| {
+                    export_staged(&root, path, &passphrase)
+                })?;
+                return Ok(true);
+            }
         }
-        export(&root, Path::new(&destination), &passphrase)
+        let destination = destination.simplified().into_path().map_err(|error| error.to_string())?;
+        export_path(&root, &destination, &passphrase)?;
+        Ok(true)
     })
     .await
     .map_err(|error| error.to_string())?
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RestoreReceipt {
+    recovery_directory: Option<String>,
+}
+
 #[tauri::command]
 pub(crate) async fn restore_app_backup(
-    app: tauri::AppHandle,
-    source: String,
+    window: tauri::Window,
     passphrase: String,
-) -> Result<Option<String>, String> {
-    let root = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
-    #[cfg(desktop)]
-    crate::agent_bridge::stop(&app);
-    #[cfg(target_os = "android")]
-    let android_app = app.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        #[cfg(target_os = "android")]
-        if source.starts_with("content://") {
-            return crate::android_backup::read_document(
-                &android_app,
-                &source,
-                MAX_BYTES + 1024,
-                |path| restore(&root, path, &passphrase),
-            );
-        }
-        restore(&root, Path::new(&source), &passphrase)
+) -> Result<Option<RestoreReceipt>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let app = window.app_handle();
+        let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
+        let _lease = app_data::backup_lease(&root)?;
+        let dialog = window.dialog().file().add_filter("TaxMate backup", &["taxmate"]);
+        #[cfg(desktop)]
+        let dialog = dialog.set_parent(&window);
+        let Some(source) = dialog.blocking_pick_file() else { return Ok(None); };
+        #[cfg(desktop)]
+        crate::agent_bridge::stop(app);
+        let result = restore_selection(app, &root, source, &passphrase);
+        #[cfg(desktop)]
+        crate::agent_bridge::start(app);
+        result.map(|recovery_directory| Some(RestoreReceipt { recovery_directory }))
     })
     .await
-    .map_err(|error| error.to_string())
-    .and_then(|result| result);
-    #[cfg(desktop)]
-    crate::agent_bridge::start(&app);
-    result
+    .map_err(|error| error.to_string())?
+}
+
+fn restore_selection(
+    _app: &tauri::AppHandle,
+    root: &Path,
+    source: tauri_plugin_dialog::FilePath,
+    passphrase: &str,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    if let tauri_plugin_dialog::FilePath::Url(uri) = &source {
+        if uri.scheme() == "content" {
+            return crate::android_backup::read_document(
+                _app,
+                uri.as_str(),
+                ARCHIVE_LIMIT,
+                |path| restore_path(root, path, passphrase),
+            );
+        }
+    }
+    let source = source.simplified().into_path().map_err(|error| error.to_string())?;
+    restore_path(root, &source, passphrase)
 }
 
 #[cfg(test)]
@@ -506,6 +575,30 @@ mod tests {
     use serde_json::json;
 
     const PASSPHRASE: &str = "synthetic backup passphrase";
+
+    #[test]
+    #[cfg(unix)]
+    fn restore_rejects_special_files_before_reading() {
+        let target = tempfile::tempdir().unwrap();
+        let error = restore(target.path(), Path::new("/dev/null"), PASSPHRASE).unwrap_err();
+        assert!(error.contains("regular backup file"), "{error}");
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn a_backup_and_restore_cannot_run_at_the_same_time() {
+        let target = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("locked.taxmate");
+        let lock = fs::File::create(target.path().join(".app-backup.lock")).unwrap();
+        lock.try_lock().unwrap();
+
+        let export_error = export(target.path(), &archive, PASSPHRASE).unwrap_err();
+        assert!(export_error.contains("backup or restore is already in progress"), "{export_error}");
+        let restore_error = restore(target.path(), &archive, PASSPHRASE).unwrap_err();
+        assert!(restore_error.contains("backup or restore is already in progress"), "{restore_error}");
+        assert!(!archive.exists());
+    }
 
     #[test]
     fn backup_restores_the_draft_saved_before_export() {

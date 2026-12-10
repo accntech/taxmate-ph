@@ -9,17 +9,12 @@ test('backup waits for a selected destination and reports a successful export', 
 	await page.evaluate(() => {
 		const native = Reflect.get(window, '__TAURI_INTERNALS__');
 		const invoke = native.invoke;
-		let chooserCount = 0;
-		Reflect.set(window, 'backupRequests', []);
+		const requests: unknown[] = [];
+		Reflect.set(window, 'backupRequests', requests);
 		native.invoke = (command: string, args: unknown) => {
-			if (command === 'plugin:dialog|save') {
-				chooserCount += 1;
-				Reflect.set(window, 'backupChooserCount', chooserCount);
-				return Promise.resolve(chooserCount === 1 ? null : '/synthetic/taxmate.taxmate');
-			}
 			if (command === 'export_app_backup') {
-				Reflect.get(window, 'backupRequests').push(args);
-				return Promise.resolve();
+				requests.push(args);
+				return Promise.resolve(requests.length > 1);
 			}
 			return invoke(command, args);
 		};
@@ -31,16 +26,17 @@ test('backup waits for a selected destination and reports a successful export', 
 	await expect(choose).toBeDisabled();
 	await password.fill('synthetic-test-phrase');
 	await choose.click();
-	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'backupChooserCount'))).toBe(1);
 	await expect(password).toHaveValue('');
-	expect(await page.evaluate(() => Reflect.get(window, 'backupRequests'))).toEqual([]);
+	await expect(dialog).toBeVisible();
+	expect(await page.evaluate(() => Reflect.get(window, 'backupRequests'))).toEqual([{ passphrase: 'synthetic-test-phrase' }]);
 
 	await password.fill('synthetic-test-phrase');
 	await choose.click();
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('status').filter({ hasText: 'Encrypted backup saved.' })).toBeVisible();
 	expect(await page.evaluate(() => Reflect.get(window, 'backupRequests'))).toEqual([
-		{ destination: '/synthetic/taxmate.taxmate', passphrase: 'synthetic-test-phrase' },
+		{ passphrase: 'synthetic-test-phrase' },
+		{ passphrase: 'synthetic-test-phrase' },
 	]);
 	await page.screenshot({ path: testInfo.outputPath('backup-confirmed.png'), fullPage: true });
 });
@@ -55,13 +51,12 @@ test('failed restore stays on Settings and a later explicit retry reloads after 
 		const invoke = native.invoke;
 		Reflect.set(window, 'restoreHarnessLoaded', true);
 		native.invoke = (command: string, args: unknown) => {
-			if (command === 'plugin:dialog|open') return Promise.resolve('/synthetic/older.taxmate');
 			if (command === 'restore_app_backup') {
 				const requests = JSON.parse(sessionStorage.getItem('restoreRequests') ?? '[]');
 				requests.push(args);
 				sessionStorage.setItem('restoreRequests', JSON.stringify(requests));
 				if (requests.length === 1) return Promise.reject('Could not authenticate TaxMate data.');
-				return Promise.resolve();
+				return Promise.resolve({ recoveryDirectory: null });
 			}
 			return invoke(command, args);
 		};
@@ -82,8 +77,8 @@ test('failed restore stays on Settings and a later explicit retry reloads after 
 	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'restoreHarnessLoaded'))).toBeUndefined();
 	await expect(restore).toBeVisible();
 	expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('restoreRequests') ?? '[]'))).toEqual([
-		{ source: '/synthetic/older.taxmate', passphrase: 'synthetic-wrong-phrase' },
-		{ source: '/synthetic/older.taxmate', passphrase: 'synthetic-right-phrase' },
+		{ passphrase: 'synthetic-wrong-phrase' },
+		{ passphrase: 'synthetic-right-phrase' },
 	]);
 });
 
@@ -97,8 +92,7 @@ test('recovery from a damaged database shows where the original was preserved af
 		const native = Reflect.get(window, '__TAURI_INTERNALS__');
 		const invoke = native.invoke;
 		native.invoke = (command: string, args: unknown) => {
-			if (command === 'plugin:dialog|open') return Promise.resolve('/synthetic/good.taxmate');
-			if (command === 'restore_app_backup') return Promise.resolve('/synthetic/TaxMate/damaged-database-123');
+			if (command === 'restore_app_backup') return Promise.resolve({ recoveryDirectory: '/synthetic/TaxMate/damaged-database-123' });
 			return invoke(command, args);
 		};
 	});
