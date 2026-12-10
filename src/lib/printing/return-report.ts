@@ -707,7 +707,9 @@ export async function buildReturnReport(
 			}
 			fitSourceFrames(surface);
 		}
-		const title = `BIR Form ${businessTax ? `${businessTaxFormNumber(businessTax.code)} — ${businessTax.revision}` : income ? income.revision.replace(' · ', ' — ') : definition.code}`;
+		const formNumber = businessTax ? businessTaxFormNumber(businessTax.code)
+			: income ? income.code.replace(/v\d{4}$/, '') : definition.code;
+		const title = `BIR Form ${formNumber}`;
 		fitPages(surface, profile, status, title, definition.code, Boolean(businessTax), showHeaderFooter);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);

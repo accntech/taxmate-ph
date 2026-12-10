@@ -206,7 +206,7 @@ export function renderReturnWorkpaper(
 		page.style.width = `${width}px`;
 		const header = document.createElement('header');
 		header.append(label('p', heading), label('h1', form.title),
-			label('p', `BIR Form ${businessTaxFormNumber(form.code)} · ${form.revision}`));
+			label('p', `BIR Form ${businessTaxFormNumber(form.code)}`));
 		if (taxpayer) header.append(label('p', taxpayer));
 		page.append(header);
 		surface.append(page);

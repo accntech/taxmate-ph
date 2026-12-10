@@ -180,6 +180,9 @@ test('2200S retains unplaceable archived payment values without duplicating the 
 	await expect(main.locator('.packaged-image-coordinate-layer > img')).toHaveCount(1);
 	await expect(main.locator('[data-packaged-field="taxmate:vat-payment:29:number"]')).toHaveText('0009789');
 	const attachment = print.locator('.return-workpaper');
+	const formLabel = attachment.locator('header > p').nth(1);
+	await expect(formLabel).toBeVisible();
+	await expect(formLabel).toHaveText('BIR Form 2200-S');
 	await expect(attachment).toContainText('Supplemental payment details');
 	await expect(attachment).toContainText(longBank);
 	await expect(attachment).toContainText('Archived Memo Agency');

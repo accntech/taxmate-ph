@@ -125,7 +125,7 @@ for (const [code, title, pageCount, paper] of cases) {
 				const header = frames.nth(index).locator('.pdf-report-header');
 				const footer = frames.nth(index).locator('.pdf-report-footer');
 				await expect(header).toBeVisible();
-				await expect(header).toContainText(`BIR Form No. ${formNumber}`);
+				await expect(header.locator('span').first()).toHaveText(`BIR Form No. ${formNumber}`);
 				await expect(header).toContainText(`Page ${index + 1} of ${total}`);
 				await expect(footer).toBeVisible();
 				await expect(footer.locator('.pdf-report-source')).toHaveText('__EBIRFORMS_PRINT_SOURCE_URL__');

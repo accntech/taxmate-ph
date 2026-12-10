@@ -1111,6 +1111,10 @@ for (const [code, count] of Object.entries(cases)) {
 			await print.emulateMedia({ media: 'print' });
 			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', paper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			await expect(print.locator('.withholding-print-page')).toHaveCount(count);
+			const formNumber = code.replace(/v\d{4}$/, '').replace(/^(\d{4})([A-Z]+)/, '$1-$2');
+			await expect(print.locator('.withholding-page-header > span:first-child')).toHaveText(
+				Array.from({ length: count }, () => `BIR Form No. ${formNumber}`)
+			);
 			const artwork = print.locator('.legacy-1700-print-background, .legacy-1701-print-background');
 			const distortion = await artwork.evaluateAll(images => images.map(image => {
 				const bounds = image.getBoundingClientRect();
