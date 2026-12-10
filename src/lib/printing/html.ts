@@ -11,7 +11,6 @@ export type PrintHtmlInput = {
 	showChrome?: boolean
 }
 
-export const PRINT_SOURCE_URL_PLACEHOLDER = '__EBIRFORMS_PRINT_SOURCE_URL__'
 
 export function escapeHtml(value: string): string {
 	return value
@@ -244,7 +243,7 @@ ${arimoFontFaceCss}
 		${input.bodyHtml}
 	</div>
 	${input.showChrome === false ? '' : `<div class="pdf-report-footer" aria-hidden="true">
-		<span class="pdf-report-source">${PRINT_SOURCE_URL_PLACEHOLDER}</span>
+		<span class="pdf-report-source">TaxMate PH</span>
 		<span>${escapeHtml(footerDate)}</span>
 	</div>`}
 </body>

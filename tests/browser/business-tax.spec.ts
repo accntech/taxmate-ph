@@ -128,7 +128,7 @@ for (const [code, title, pageCount, paper] of cases) {
 				await expect(header.locator('span').first()).toHaveText(`BIR Form No. ${formNumber}`);
 				await expect(header).toContainText(`Page ${index + 1} of ${total}`);
 				await expect(footer).toBeVisible();
-				await expect(footer.locator('.pdf-report-source')).toHaveText('__EBIRFORMS_PRINT_SOURCE_URL__');
+				await expect(footer.locator('.pdf-report-source')).toHaveText('TaxMate PH');
 				await expect(footer.locator('span').last()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
 			}
 			const pages = print.locator('.withholding-print-page [data-business-tax-print-page]');

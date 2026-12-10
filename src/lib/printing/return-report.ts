@@ -10,7 +10,7 @@ import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-t
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
-import { buildPrintHtml, formatReportFormNumber, PRINT_SOURCE_URL_PLACEHOLDER } from './html';
+import { buildPrintHtml, formatReportFormNumber } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
 import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
@@ -439,7 +439,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			footer.setAttribute('aria-hidden', 'true');
 			const source = document.createElement('span');
 			source.className = 'pdf-report-source';
-			source.textContent = PRINT_SOURCE_URL_PLACEHOLDER;
+			source.textContent = 'TaxMate PH';
 			const date = document.createElement('span');
 			date.textContent = footerDate;
 			footer.append(source, date);

@@ -78,7 +78,7 @@ for (const code of ['1600PTv2018', '1600VTv2018']) {
 		await expect(print.locator('.withholding-print-page > .pdf-report-footer').first()).toHaveCSS('font-family', '"Times New Roman", Times, serif');
 		await expect(print.locator('.withholding-print-page > .pdf-report-header').nth(1)).toContainText('Page 2 of 2');
 		const footer = print.locator('.withholding-print-page > .pdf-report-footer').first();
-		await expect(footer.locator('.pdf-report-source')).toHaveText('__EBIRFORMS_PRINT_SOURCE_URL__');
+		await expect(footer.locator('.pdf-report-source')).toHaveText('TaxMate PH');
 		await expect(footer.locator('span').last()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
 		await expect(print.locator('.withholding-print')).toHaveCSS('padding', '0px');
 		const pdf = await print.pdf({ preferCSSPageSize: true, printBackground: true });

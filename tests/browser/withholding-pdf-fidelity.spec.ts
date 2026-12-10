@@ -92,7 +92,7 @@ for (const code of codes) {
      await expect(frames.nth(index).locator('.withholding-page-header')).toBeVisible();
      await expect(frames.nth(index).locator('.withholding-page-header')).toContainText(`Page ${index + 1} of ${count}`);
      const footer = frames.nth(index).locator('.withholding-page-footer');
-     await expect(footer.locator('.pdf-report-source')).toHaveText('__EBIRFORMS_PRINT_SOURCE_URL__');
+     await expect(footer.locator('.pdf-report-source')).toHaveText('TaxMate PH');
      await expect(footer.locator('span').last()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
      await expect(frames.nth(index).locator('.withholding-print-draft')).toHaveCount(1);
     }
