@@ -288,17 +288,17 @@ fn cancel_stops_running_renderer_and_preserves_destination() {
         sync::{Arc, Mutex},
         time::{Duration, Instant},
     };
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::Builder::new()
+        .prefix("taxmate-renderer's-")
+        .tempdir()
+        .unwrap();
     let renderer = root.path().join("renderer");
     let marker = root.path().join("started");
     let destination = root.path().join("existing.pdf");
     std::fs::write(&destination, "existing document").unwrap();
     std::fs::write(
         &renderer,
-        format!(
-            "#!/bin/sh\nprintf started > '{}'\nwhile :; do :; done\n",
-            marker.display()
-        ),
+        "#!/bin/sh\nprintf started > \"${0%/*}/started\"\nexec sleep 60\n",
     )
     .unwrap();
     std::fs::set_permissions(&renderer, std::fs::Permissions::from_mode(0o755)).unwrap();
