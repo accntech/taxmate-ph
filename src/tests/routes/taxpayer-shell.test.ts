@@ -1,22 +1,31 @@
 import { render } from 'svelte/server';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-const { route } = vi.hoisted(() => ({ route: { url: new URL('http://localhost/ebirforms/taxpayers'), get params() { const parts = this.url.pathname.split('/'); return { id: parts[3], formCode: parts[5] }; } } }));
-vi.mock('$app/state', () => ({ page: route }));
+const { page } = vi.hoisted(() => ({
+ page: {
+  url: new URL('http://localhost/ebirforms/taxpayers'),
+  route: { id: null },
+  get params() {
+   const parts = this.url.pathname.split('/');
+   return { id: parts[3], formCode: parts[5] };
+  }
+ }
+}));
+vi.mock('$app/state', () => ({ page }));
 vi.mock('$lib/ebirforms/ebirforms-workspace.svelte', () => ({ ebirformsWorkspace: { profiles: [] } }));
 import Layout from '../../routes/+layout.svelte';
 const children = createRawSnippet(() => ({ render: () => '<div>Page content</div>' }));
 
 describe('contextual preparation guidance', () => {
  it('keeps the taxpayer directory focused on selecting a taxpayer', () => {
-  route.url = new URL('http://localhost/ebirforms/taxpayers');
+  page.url = new URL('http://localhost/ebirforms/taxpayers');
   const { body } = render(Layout, { props: { children } });
   expect(body).not.toContain('aria-label="eBIRForms preparation steps"');
   expect(body).toContain('Workspaces');
   expect(body).toContain('Settings');
  });
  it('omits the sidebar preparation guide when working on a return', () => {
-  route.url = new URL('http://localhost/ebirforms/taxpayers/1234567890000/forms/1601EQ');
+  page.url = new URL('http://localhost/ebirforms/taxpayers/1234567890000/forms/1601EQ');
   const { body } = render(Layout, { props: { children } });
   expect(body).not.toContain('aria-label="eBIRForms preparation steps"');
  });
@@ -24,7 +33,7 @@ describe('contextual preparation guidance', () => {
 
 describe('topbar breadcrumbs', () => {
  function breadcrumbs(path: string) {
-  route.url = new URL(`http://localhost${path}`);
+  page.url = new URL(`http://localhost${path}`);
   const { body } = render(Layout, { props: { children } });
   return body.match(/<nav[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
  }
