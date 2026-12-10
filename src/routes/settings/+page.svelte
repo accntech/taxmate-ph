@@ -670,7 +670,6 @@
 		</div>
 		<form
 			aria-labelledby="dispatcher-settings-title"
-			aria-describedby="dispatcher-address-note"
 			class="submission-group"
 			onsubmit={saveDispatcher}
 			oninput={() => {
@@ -681,9 +680,6 @@
 		>
 			<div class="submission-heading">
 				<h3 id="dispatcher-settings-title" class={stylex.attrs(styles.subsectionTitle).class}>Dispatcher settings</h3>
-				<p id="dispatcher-address-note" class="submission-note">
-					Use trusted addresses. Filing sends the taxpayer’s TIN to the dispatcher.
-				</p>
 			</div>
 			<div class="submission-form-body">
 				<div class="submission-fields dispatcher-fields">
@@ -691,7 +687,6 @@
 					<Input
 						label="Backup dispatcher address"
 						type="url"
-						help="Leave blank to use only the primary dispatcher."
 						spellcheck={false}
 						bind:value={backupAddress}
 					/>
@@ -705,7 +700,6 @@
 						<Button
 							type="button"
 							variant="secondary"
-							aria-describedby="dispatcher-test-note"
 							disabled={dispatcherTesting}
 							onclick={checkDispatcherConnection}
 						>
@@ -713,11 +707,6 @@
 						</Button>
 					{/if}
 				</div>
-				{#if dispatcherTestAvailable}
-					<p id="dispatcher-test-note" class="submission-note">
-						Checks HTTP reachability for the addresses shown without saving changes.
-					</p>
-				{/if}
 				{#if dispatcherError}
 					<ErrorState variant="inline" description={dispatcherError} />
 				{/if}

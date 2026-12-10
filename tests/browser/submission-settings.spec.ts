@@ -281,7 +281,7 @@ test('tests the displayed dispatcher addresses without saving edits', async ({ p
  await expect(page.getByText('BIR submission is available for Form 1601-EQ first.')).toHaveCount(0);
  const testConnection = page.getByRole('button', { name: 'Test dispatcher connection' });
  await expect(testConnection).toBeVisible({ timeout: 15_000 });
- await expect(testConnection).toHaveAccessibleDescription('Checks HTTP reachability for the addresses shown without saving changes.');
+ await expect(testConnection).toHaveAccessibleDescription('');
  await page.evaluate(() => {
   const native = Reflect.get(window, '__TAURI_INTERNALS__');
   const invoke = native.invoke;
