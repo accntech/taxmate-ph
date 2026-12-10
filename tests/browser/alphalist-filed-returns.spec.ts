@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { CreatedReturn, ExternalFilingEvent } from '../../src/lib/ebirforms/created-returns';
 import type { SubmittedReturn } from '../../src/lib/tauri/return-history';
 import { serializeLegacyXml } from '../../src/lib/legacy/xml';
+import { sawtReturnRows } from '../../src/lib/forms/sawt-return-rows';
 
 const filed = (id: string, formCode: string, returnPeriod: string, amended = false): SubmittedReturn => ({
   id, formCode, returnPeriod, amended, taxpayerName: 'Cedar Trading', tin: '9990011110012',
@@ -17,6 +18,7 @@ async function installHistory(page: Page, {
   filedXml?: Record<string, string>;
 } = {}) {
   await page.addInitScript(({ returns, externalFilings, workingReturns, filedXml }) => {
+    const filedXmlReads: string[] = [];
     const profile = {
       id: 'cedar', taxpayerName: 'Cedar Trading', taxpayerClassification: 'N',
       tin1: '999', tin2: '001', tin3: '111', branchCode: '00012', rdoCode: '039',
@@ -24,15 +26,17 @@ async function installHistory(page: Page, {
     };
     Object.assign(window, {
       isTauri: true,
+      filedXmlReads,
       __TAURI_INTERNALS__: {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
         transformCallback: () => 1,
-        async invoke(command: string, args?: { data?: unknown; id?: string }) {
+        async invoke(command: string, args?: { data?: unknown; id?: string; sqliteOnly?: boolean }) {
           if (command === 'desktop_platform') return 'macos';
           if (command === 'list_taxpayer_profiles') return [profile];
-          if (command === 'list_submitted_returns') return returns;
-          if (command === 'read_filed_return_xml' && args?.id && filedXml[args.id]) {
-            return { filename: 'filed.xml', xml: filedXml[args.id] };
+          if (command === 'list_submitted_returns') return args?.sqliteOnly ? returns : [];
+          if (command === 'read_filed_return_xml' && args?.id) {
+            filedXmlReads.push(args.id);
+            if (filedXml[args.id]) return { filename: 'filed.xml', xml: filedXml[args.id] };
           }
           if (command === 'load_working_returns') {
             const updatedFilings = JSON.parse(localStorage.getItem('alpha-external-test') ?? 'null');
@@ -135,7 +139,8 @@ test('backfills returns recorded as submitted through Legacy eBIRForms and eFPS'
   await expect(table.getByRole('link', { name: /^1604E.*2024/ })).toBeVisible();
   await expect(table.getByRole('link', { name: /^SAWT.*1701Q.*Mar 2025/ })).toBeVisible();
   await expect(table.getByRole('link', { name: /^SAWT.*2551Q.*Mar 2025/ })).toBeVisible();
-  await expect(table.getByRole('link', { name: /^SAWT.*2550Q.*Jun 2025/ })).toBeVisible();
+  await expect(table.getByRole('link', { name: /^SAWT.*2550Q.*Jun 2025/ })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { filedXmlReads?: string[] }).filedXmlReads)).toEqual([]);
   await expect(table.getByRole('link', { name: /^SAWT.*1701Q.*Jun 2025/ })).toHaveCount(0);
   await expect(table.getByRole('link', { name: /^1601EQ.*Mar 2025/ })).toHaveCount(0);
   await expect(table.getByRole('link', { name: /^1601EQ.*Jun 2025.*Amended/ })).toHaveCount(1);
@@ -147,12 +152,9 @@ test('backfills returns recorded as submitted through Legacy eBIRForms and eFPS'
 test('expects monthly percentage tax SAWT only for periods before 2018', async ({ page }) => {
   await installHistory(page, {
     extraReturns: [
-      filed('historical-percentage', '2551M', '201712'),
+      { ...filed('historical-percentage', '2551M', '201712'), hasCreditableWithholding: true },
       { ...filed('obsolete-percentage', '2551M', '201801'), hasCreditableWithholding: true }
-    ],
-    filedXml: {
-      'historical-percentage': '<div>frm2551m:txt20A=500frm2551m:txt20A=</div>'
-    }
+    ]
   });
   await page.goto('/alphalist/taxpayers/cedar/filings');
   const table = page.getByRole('region', { name: 'Filings table' });
@@ -163,21 +165,30 @@ test('expects monthly percentage tax SAWT only for periods before 2018', async (
   await expect(table.getByRole('link', { name: /^SAWT.*2551M.*Jan 2018/ })).toHaveCount(0);
 });
 
-test('populates the automatically linked SAWT from filed VAT credit rows', async ({ page }) => {
+test('loads structured VAT credit rows for the linked branch without opening archives', async ({ page }) => {
   const fields = {
     'frm2550qv2024:creditableVat': '300', txtNameWithHoldingAgent30: 'First Agency',
     txtIncomePayment30: '10000', txtTotalTaxWithHeld30: '200', txtNameWithHoldingAgent31: 'Second Agency',
     txtIncomePayment31: '5000', txtTotalTaxWithHeld31: '100'
   };
+  const sawtRows = sawtReturnRows('2550Qv2024', fields, 2026);
+  const otherRows = sawtReturnRows('2550Qv2024', { ...fields, txtNameWithHoldingAgent30: 'Other Agency' }, 2026);
   await installHistory(page, {
-    extraReturns: [{ ...filed('filed-vat-with-rows', '2550Qv2024', '2026Q1'), hasCreditableWithholding: true }],
+    extraReturns: [
+      { ...filed('filed-vat-with-rows', '2550Qv2024', '2026Q1'), hasCreditableWithholding: true, sawtRows },
+      { ...filed('filed-vat-other-branch', '2550Qv2024', '2026Q1'), tin: '99900111100013', hasCreditableWithholding: true, sawtRows: otherRows },
+      { ...filed('filed-vat-other-taxpayer', '2550Qv2024', '2026Q1'), tin: '99900111200012', hasCreditableWithholding: true, sawtRows: otherRows }
+    ],
     filedXml: { 'filed-vat-with-rows': serializeLegacyXml(fields) }
   });
   await page.goto('/alphalist/taxpayers/cedar/filings');
+  await expect(page.getByRole('link', { name: /^SAWT.*2550Q.*Mar 2026/ })).toBeVisible({ timeout: 15_000 });
+  expect(await page.evaluate(() => (window as Window & { filedXmlReads?: string[] }).filedXmlReads)).toEqual([]);
   await page.getByRole('link', { name: /^SAWT.*2550Q.*Mar 2026/ }).click();
   const table = page.getByRole('region', { name: 'Recipient records table' });
   await expect(table.getByRole('link', { name: 'First Agency', exact: true })).toBeVisible();
   await expect(table.getByRole('link', { name: 'Second Agency', exact: true })).toBeVisible();
+  await expect(table.getByRole('link', { name: 'Other Agency', exact: true })).toHaveCount(0);
   await page.reload();
   await expect(table.getByRole('link', { name: 'First Agency', exact: true })).toHaveCount(1);
   await expect(table.getByRole('link', { name: 'Second Agency', exact: true })).toHaveCount(1);

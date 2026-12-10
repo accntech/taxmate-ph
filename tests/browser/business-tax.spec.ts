@@ -406,7 +406,9 @@ test('monthly VAT sends the calculated eBIRForms payload through the existing fi
 		status: 'Draft', updatedAt: 1794441600000, finalFlag: '0',
 		values: {
 			'frm2550m:txtYear': '2026', 'frm2550m:RtnYear': '10',
-			'frm2550m:OptAmendedYN': 'Y', 'frm2550m:OptSpecialTax': 'N', 'frm2550m:txtTax13A': '10000', 'frm2550m:txtTax23D': '200'
+			'frm2550m:OptAmendedYN': 'Y', 'frm2550m:OptSpecialTax': 'N', 'frm2550m:txtTax13A': '10000', 'frm2550m:txtTax23D': '200',
+			'taxmate:vat:legacy:6:count': '1', txtNameAgent0: 'Example Agency', txtPeriodCovered0: '2026-10-10',
+			txtIncomePayment0: '1000', txtTotalWithheld0: '100', txtAppliedCurr0: '100'
 		}
 	}]);
 	await page.goto(formsPath);
@@ -428,9 +430,15 @@ test('monthly VAT sends the calculated eBIRForms payload through the existing fi
 		request: {
 			formCode: '2550M',
 			mode: 'legacy_sftp',
-			history: { amended: true, amountDue: '1000.00' },
+			history: { amended: true, amountDue: '900.00' },
+			filingSnapshot: {
+				periodEnd: '2026-10-31', hasCreditableWithholding: true,
+				sawtRows: [{ key: expect.any(String), values: {
+					registered_name: 'Example Agency', income_payment: '1000.00', actual_amt_wthld: '100.00'
+				} }]
+			},
 			rdoFilename: '00123456300008-2550M-102026.xml',
-			rdoXml: expect.stringMatching(/<div>frm2550m:txtTax26=1,?000\.00frm2550m:txtTax26=<\/div>/)
+			rdoXml: expect.stringContaining('<div>frm2550m:txtTax26=900.00frm2550m:txtTax26=</div>')
 		}
 	});
 	await expect(page.getByRole('row', { name: /BIR Form 2550M/ })).toContainText('Submitted');

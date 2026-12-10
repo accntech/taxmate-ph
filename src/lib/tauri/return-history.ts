@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { SawtReturnRow } from '$lib/forms/sawt-return-rows';
 
 export type SubmittedReturn = {
 	id: string;
@@ -8,6 +9,7 @@ export type SubmittedReturn = {
 	returnPeriod: string;
 	periodEnd?: string;
 	hasCreditableWithholding?: boolean;
+	sawtRows?: SawtReturnRow[];
 	taxpayerName: string;
 	tin: string;
 	amountDue: string;
@@ -16,11 +18,15 @@ export type SubmittedReturn = {
 };
 
 export type ReturnHistoryClient = {
-	load: () => Promise<SubmittedReturn[]>;
+	load: (tin?: string) => Promise<SubmittedReturn[]>;
+	loadStored: () => Promise<SubmittedReturn[]>;
 };
 
 export function createReturnHistoryClient(call: typeof invoke = invoke): ReturnHistoryClient {
-	return { load: () => call<SubmittedReturn[]>('list_submitted_returns') };
+	return {
+		load: (tin) => call<SubmittedReturn[]>('list_submitted_returns', tin === undefined ? undefined : { tin }),
+		loadStored: () => call<SubmittedReturn[]>('list_submitted_returns', { sqliteOnly: true })
+	};
 }
 
 export function readFiledReturnXml(id: string) {
@@ -32,6 +38,7 @@ export type FilingSnapshot = {
 	periodStart?: string;
 	periodEnd?: string;
 	hasCreditableWithholding?: boolean;
+	sawtRows?: SawtReturnRow[];
 	identity: Record<string, string>;
 	fields: Record<string, string>;
 };
@@ -58,9 +65,12 @@ export type FilingHistoryEvent = {
 };
 
 export type FilingHistoryClient = {
-	load: (query: FilingHistoryQuery) => Promise<FilingHistoryEvent[]>;
+	load: (query: FilingHistoryQuery, sqliteOnly?: boolean) => Promise<FilingHistoryEvent[]>;
 };
 
 export function createFilingHistoryClient(call: typeof invoke = invoke): FilingHistoryClient {
-	return { load: (query) => call<FilingHistoryEvent[]>('query_filing_history', { query }) };
+	return {
+		load: (query, sqliteOnly) => call<FilingHistoryEvent[]>('query_filing_history',
+			sqliteOnly ? { query, sqliteOnly } : { query })
+	};
 }

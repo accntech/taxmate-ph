@@ -76,47 +76,59 @@ test('reviews 1601-C receipts without offering a 1604-C PDF', async ({ page }, i
   await expect(review).toBeFocused();
 });
 
-test('verifies an older TaxMate upload against its archived filing and recorded receipt', async ({ page }) => {
-  const xml = serializeLegacyXml({
-    ...paid.snapshot?.fields, 'frm1601c:txtMonth': '01', 'frm1601c:txtYear': '2025',
-    'frm1601c:txtTIN1': '123', 'frm1601c:txtTIN2': '456', 'frm1601c:txtTIN3': '789',
-    'frm1601c:txtBranchCode': '00000', 'frm1601c:optAmend': 'N'
-  });
-  await page.addInitScript(({ workspace, profile, paid, xml }) => {
-    Object.assign(window, {
-      isTauri: true,
-      __TAURI_INTERNALS__: {
-        metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
-        transformCallback: () => 1,
-        async invoke(command: string, args?: { id?: string }) {
-          if (command === 'desktop_platform') return 'macos';
-          if (command === 'list_taxpayer_profiles') return [profile];
-          if (command === 'alphalist_load_workspace') return workspace;
-          if (command === 'load_working_returns') return {
-            version: 1, returns: [], archivedTaxpayerIds: [], nativePaymentReceipts: [{
-              id: 'native-receipt', historyId: 'uploaded-january', workingCopyId: 'removed-copy',
-              formCode: paid.formCode, payment: paid.payment
-            }]
-          };
-          if (command === 'query_filing_history') return [{
-            id: 'uploaded-january', source: 'upload', formCode: paid.formCode,
-            tin: paid.tin, branch: paid.branch, amended: paid.amended, submittedAt: paid.submittedAt,
-            returnPeriod: paid.returnPeriod, snapshot: { ...paid.snapshot, fields: {} }
-          }];
-          if (command === 'read_filed_return_xml' && args?.id === 'uploaded-january')
-            return { filename: 'filed.xml', xml };
-          if (command === 'list_submitted_returns') return [];
-          return null;
-        }
-      }
+for (const structured of [true, false]) {
+  test(`reviews a TaxMate upload ${structured ? 'from its structured filing' : 'with only archived XML'}`, async ({ page }) => {
+    const xml = serializeLegacyXml({
+      ...paid.snapshot?.fields, 'frm1601c:txtMonth': '01', 'frm1601c:txtYear': '2025',
+      'frm1601c:txtTIN1': '123', 'frm1601c:txtTIN2': '456', 'frm1601c:txtTIN3': '789',
+      'frm1601c:txtBranchCode': '00000', 'frm1601c:optAmend': 'N'
     });
-  }, { workspace, profile, paid, xml });
-  await page.goto('/alphalist/filings/annual');
-  await page.getByRole('button', { name: 'Review', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Review 1604-C remittances' });
-  await expect(dialog.getByText(/₱950.00/)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toBeEnabled();
-});
+    await page.addInitScript(({ workspace, profile, paid, xml, structured }) => {
+      const filedXmlReads: string[] = [];
+      Object.assign(window, {
+        isTauri: true,
+        filedXmlReads,
+        __TAURI_INTERNALS__: {
+          metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+          transformCallback: () => 1,
+          async invoke(command: string, args?: { id?: string; sqliteOnly?: boolean }) {
+            if (command === 'desktop_platform') return 'macos';
+            if (command === 'list_taxpayer_profiles') return [profile];
+            if (command === 'alphalist_load_workspace') return workspace;
+            if (command === 'load_working_returns') return {
+              version: 1, returns: [], archivedTaxpayerIds: [], nativePaymentReceipts: [{
+                id: 'native-receipt', historyId: 'uploaded-january', workingCopyId: 'removed-copy',
+                formCode: paid.formCode, payment: paid.payment
+              }]
+            };
+            if (command === 'query_filing_history' && args?.sqliteOnly) return [{
+              id: 'uploaded-january', source: 'upload', formCode: paid.formCode,
+              tin: paid.tin, branch: paid.branch, amended: paid.amended, submittedAt: paid.submittedAt,
+              returnPeriod: paid.returnPeriod, snapshot: structured ? paid.snapshot : { ...paid.snapshot, fields: {} }
+            }];
+            if (command === 'read_filed_return_xml' && args?.id === 'uploaded-january') {
+              filedXmlReads.push(args.id);
+              return { filename: 'filed.xml', xml };
+            }
+            if (command === 'list_submitted_returns') return [];
+            return null;
+          }
+        }
+      });
+    }, { workspace, profile, paid, xml, structured });
+    await page.goto('/alphalist/filings/annual');
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Review 1604-C remittances' });
+    expect(await page.evaluate(() => (window as Window & { filedXmlReads?: string[] }).filedXmlReads)).toEqual([]);
+    await expect(dialog.getByText(`${structured ? 1 : 0} of 12 months verified`, { exact: true })).toBeVisible();
+    if (!structured) {
+      const january = dialog.getByRole('row', { name: /^January/ });
+      await january.getByText('Needs review', { exact: true }).click();
+      await expect(january.getByText(/Filed values are missing or inconsistent/)).toBeVisible();
+    }
+    await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toBeEnabled();
+  });
+}
 
 test('records an external 1601-C receipt and uses it for 1604-C after reload', async ({ page }) => {
   await page.addInitScript(({ workspace, profile }) => {

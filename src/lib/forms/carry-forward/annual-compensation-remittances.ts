@@ -110,12 +110,6 @@ function matchingCompensationSnapshot(event: FilingEvent, values: Record<string,
  return { version: 1 as const, ...bounds, identity: event.snapshot?.identity ?? {}, fields };
 }
 
-/** Use the immutable upload XML only after matching its filing identity. */
-export function withArchivedCompensationDeclaration(event: FilingEvent, values: Record<string, string>): FilingEvent {
- const snapshot = event.source === 'upload' ? matchingCompensationSnapshot(event, values) : undefined;
- return snapshot ? { ...event, snapshot } : event;
-}
-
 /** Recover amounts saved on an externally filed copy that is still locked to this filing. */
 export function withSubmittedCompensationDeclaration(event: ExternalFilingEvent, record?: CreatedReturn): ExternalFilingEvent {
  const captured = event.snapshot?.fields ?? {};

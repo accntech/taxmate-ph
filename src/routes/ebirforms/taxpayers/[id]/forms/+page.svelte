@@ -354,12 +354,9 @@
 		historyLoading = true;
 		historyError = '';
 		try {
-			const records = await createReturnHistoryClient().load();
+			const records = await createReturnHistoryClient().load(tin);
 			if (profile?.id !== profileId) return;
-			filingHistory = records.filter(record =>
-				/^\d{13,14}$/.test(record.tin) &&
-				`${record.tin.slice(0, 9)}${record.tin.slice(9).padStart(5, '0')}` === tin
-			);
+			filingHistory = records;
 		} catch (error) {
 			historyError = `Could not load filing history. ${error instanceof Error ? error.message : String(error)}`;
 		} finally {

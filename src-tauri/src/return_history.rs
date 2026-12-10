@@ -44,8 +44,16 @@ pub struct FilingSnapshot {
     pub period_end: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_creditable_withholding: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sawt_rows: Option<Vec<SawtReturnRow>>,
     pub identity: HashMap<String, String>,
     pub fields: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct SawtReturnRow {
+    key: String,
+    values: HashMap<String, String>,
 }
 
 impl FilingSnapshot {
@@ -59,6 +67,15 @@ impl FilingSnapshot {
             || !periods_valid
             || self.identity.len() > 48
             || self.fields.len() > 512
+            || self.sawt_rows.as_ref().is_some_and(|rows| {
+                // A legacy VAT return can have two schedules of 999 rows each.
+                rows.len() > 1998 || rows.iter().any(|row| {
+                    !valid_key(&row.key) || row.values.iter().any(|(key, value)| {
+                        !matches!(key.as_str(), "registered_name" | "income_payment" | "actual_amt_wthld")
+                            || value.len() > 4096
+                    })
+                })
+            })
             || self.identity.iter().any(|(key, value)| {
                 !valid_key(key) || value.len() > 128 || value.chars().any(char::is_control)
             })
@@ -85,6 +102,10 @@ pub(crate) fn create_filing_tables(db: &rusqlite::Connection) -> Result<(), Stri
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS filing_history (
            id TEXT NOT NULL, digest BLOB NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,digest));
+         CREATE INDEX IF NOT EXISTS filing_history_scope
+           ON filing_history (json_extract(body,'$.tin'), json_extract(body,'$.formCode'));
+         CREATE INDEX IF NOT EXISTS filing_history_latest
+           ON filing_history (id, json_extract(body,'$.submittedAt') DESC);
          CREATE TABLE IF NOT EXISTS filing_artifacts (
            source TEXT NOT NULL, digest BLOB NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY(source,digest));
          CREATE TABLE IF NOT EXISTS filing_attempts (
@@ -137,10 +158,20 @@ pub(crate) fn record_native_filing(
     Ok(())
 }
 
-fn sqlite_rows(root: &Path) -> io::Result<Vec<StoredReturn>> {
-    migrate_file_history(root).map_err(io::Error::other)?;
+fn history_db(root: &Path, sqlite_only: bool) -> io::Result<crate::app_data::AppConnection> {
+    if !sqlite_only {
+        migrate_file_history(root).map_err(io::Error::other)?;
+    }
     let db = crate::app_data::connect(root).map_err(io::Error::other)?;
-    let mut stmt = db.prepare("SELECT body FROM filing_history ORDER BY json_extract(body,'$.submittedAt') DESC, id DESC")
+    if sqlite_only {
+        create_filing_tables(&db).map_err(io::Error::other)?;
+    }
+    Ok(db)
+}
+
+fn sqlite_rows(root: &Path, sqlite_only: bool) -> io::Result<Vec<StoredReturn>> {
+    let db = history_db(root, sqlite_only)?;
+    let mut stmt = db.prepare("SELECT body FROM filing_history ORDER BY json_extract(body,'$.submittedAt') DESC, id DESC, rowid")
         .map_err(io::Error::other)?;
     let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(io::Error::other)?;
     let mut records = Vec::new();
@@ -152,6 +183,49 @@ fn sqlite_rows(root: &Path) -> io::Result<Vec<StoredReturn>> {
         }
     }
     Ok(records)
+}
+
+fn taxpayer_rows(
+    root: &Path,
+    tin: &str,
+    branch: &str,
+    scope: Option<&FilingHistoryQuery>,
+    sqlite_only: bool,
+) -> io::Result<Vec<StoredReturn>> {
+    let db = history_db(root, sqlite_only)?;
+    let canonical = format!("{tin}{branch}");
+    let legacy = format!("{tin}{}", branch.strip_prefix('0').unwrap_or(branch));
+    let form_codes = scope.map(|query| serde_json::to_string(&query.form_codes)).transpose()?;
+    let mut params = vec![canonical.as_str(), legacy.as_str()];
+    let mut sql = String::from(
+        "SELECT candidate.body FROM filing_history AS candidate
+         WHERE json_extract(candidate.body,'$.tin') IN (?1, ?2)",
+    );
+    if let (Some(query), Some(form_codes)) = (scope, form_codes.as_deref()) {
+        sql.push_str(
+            " AND json_extract(candidate.body,'$.formCode') IN (SELECT value FROM json_each(?3))
+              AND (json_type(candidate.body,'$.snapshot.periodStart') IS NOT 'text'
+                   OR json_type(candidate.body,'$.snapshot.periodEnd') IS NOT 'text'
+                   OR (json_extract(candidate.body,'$.snapshot.periodEnd') >= ?4
+                       AND json_extract(candidate.body,'$.snapshot.periodStart') <= ?5))",
+        );
+        params.extend([form_codes, query.from.as_str(), query.to.as_str()]);
+    }
+    // A newer version can belong to a different taxpayer, form or period.
+    // Compare against all versions of each candidate, preserving the first
+    // inserted row when two versions have the same submission timestamp.
+    sql.push_str(
+        " AND candidate.rowid = (
+              SELECT version.rowid FROM filing_history AS version WHERE version.id = candidate.id
+              ORDER BY json_extract(version.body,'$.submittedAt') DESC, version.rowid LIMIT 1)
+          ORDER BY json_extract(candidate.body,'$.submittedAt') DESC, candidate.id DESC, candidate.rowid",
+    );
+    let mut stmt = db.prepare(&sql).map_err(io::Error::other)?;
+    let rows = stmt
+        .query_map(rusqlite::params_from_iter(params), |row| row.get::<_, String>(0))
+        .map_err(io::Error::other)?;
+    rows.map(|row| serde_json::from_str(&row.map_err(io::Error::other)?).map_err(io::Error::other))
+        .collect()
 }
 
 #[derive(Serialize)]
@@ -175,10 +249,13 @@ fn filed_xml(root: &Path, id: &str) -> Result<FiledXml, String> {
     let db = crate::app_data::connect(root)?;
     let kind = if id.starts_with("legacy-") { "legacy" } else { "native" };
     let prefix = format!("{kind}/{id}/");
+    // ASCII '0' immediately follows '/'. This half-open range selects exactly
+    // the filing prefix and allows SQLite to seek on the source primary key.
+    let end = format!("{kind}/{id}0");
     let mut artifacts = db.prepare(
-        "SELECT source, bytes FROM filing_artifacts WHERE substr(source,1,length(?1))=?1 LIMIT 2",
+        "SELECT source, bytes FROM filing_artifacts WHERE source >= ?1 AND source < ?2 LIMIT 2",
     ).map_err(|error| error.to_string())?;
-    let mut rows = artifacts.query([&prefix]).map_err(|error| error.to_string())?;
+    let mut rows = artifacts.query([&prefix, &end]).map_err(|error| error.to_string())?;
     let (source, bytes) = rows.next().map_err(|error| error.to_string())?
         .map(|row| -> rusqlite::Result<(String, Vec<u8>)> { Ok((row.get(0)?, row.get(1)?)) })
         .transpose().map_err(|error| error.to_string())?
@@ -199,9 +276,15 @@ pub(crate) mod tests;
 pub(crate) fn migrate_file_history(root: &Path) -> Result<(), String> {
     let mut db = crate::app_data::connect(root)?;
     create_filing_tables(&db)?;
+    let imported = "SELECT EXISTS(SELECT 1 FROM filing_import)";
+    if db.query_row(imported, [], |row| row.get::<_, bool>(0))
+        .map_err(|error| error.to_string())?
+    {
+        return Ok(());
+    }
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
         .map_err(|error| error.to_string())?;
-    if tx.query_row("SELECT EXISTS(SELECT 1 FROM filing_import)", [], |row| row.get::<_, bool>(0))
+    if tx.query_row(imported, [], |row| row.get::<_, bool>(0))
         .map_err(|error| error.to_string())?
     {
         return Ok(());
@@ -303,13 +386,15 @@ pub(crate) fn is_valid_iso_date(date: &str) -> bool {
 pub async fn query_filing_history(
     app: tauri::AppHandle,
     query: FilingHistoryQuery,
+    sqlite_only: Option<bool>,
 ) -> Result<Vec<FilingHistoryEvent>, String> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| error.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        scoped_history(&root, &query).map_err(|_| "Filing history could not be read.".into())
+        scoped_history(&root, &query, sqlite_only.unwrap_or_default())
+            .map_err(|_| "Filing history could not be read.".into())
     })
     .await
     .map_err(|_| String::from("Filing history could not be read."))?
@@ -318,24 +403,37 @@ pub async fn query_filing_history(
 #[tauri::command]
 pub async fn list_submitted_returns(
     app: tauri::AppHandle,
+    tin: Option<String>,
+    sqlite_only: Option<bool>,
 ) -> Result<Vec<ListedSubmittedReturn>, String> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| error.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        let rows = sqlite_rows(&root).map_err(|error| error.to_string())?;
-        Ok(rows
-            .into_iter()
-            .map(|row| ListedSubmittedReturn {
-                record: row.record,
-                has_creditable_withholding: row.snapshot.as_ref().and_then(|snapshot| snapshot.has_creditable_withholding),
-                period_end: row.snapshot.and_then(|snapshot| snapshot.period_end),
-            })
-            .collect())
+        listed_returns(&root, tin.as_deref(), sqlite_only.unwrap_or_default())
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+fn listed_returns(root: &Path, tin: Option<&str>, sqlite_only: bool) -> Result<Vec<ListedSubmittedReturn>, String> {
+    let rows = match tin {
+        Some(tin) => {
+            let (taxpayer, branch) = split_tin(tin).ok_or("Invalid filing history taxpayer.")?;
+            taxpayer_rows(root, taxpayer, &branch, None, sqlite_only)
+        }
+        None => sqlite_rows(root, sqlite_only),
+    }.map_err(|error| error.to_string())?;
+    Ok(rows.into_iter().map(|row| {
+        let snapshot = row.snapshot;
+        ListedSubmittedReturn {
+            record: row.record,
+            has_creditable_withholding: snapshot.as_ref().and_then(|snapshot| snapshot.has_creditable_withholding),
+            period_end: snapshot.as_ref().and_then(|snapshot| snapshot.period_end.clone()),
+            sawt_rows: if sqlite_only { snapshot.and_then(|snapshot| snapshot.sawt_rows) } else { None },
+        }
+    }).collect())
 }
 
 #[derive(Serialize)]
@@ -347,6 +445,8 @@ pub struct ListedSubmittedReturn {
     period_end: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     has_creditable_withholding: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sawt_rows: Option<Vec<SawtReturnRow>>,
 }
 
 pub(crate) fn milliseconds(time: SystemTime) -> u64 {
@@ -459,7 +559,7 @@ pub(crate) fn unique_id() -> String {
 }
 
 pub(crate) fn load_recorded_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    let rows = sqlite_rows(root)?;
+    let rows = sqlite_rows(root, false)?;
     let db = crate::app_data::connect(root).map_err(io::Error::other)?;
     let mut artifacts = db
         .prepare(
@@ -526,6 +626,7 @@ fn overlaps(row: &StoredReturn, from: &str, to: &str) -> bool {
 pub fn scoped_history(
     root: &Path,
     query: &FilingHistoryQuery,
+    sqlite_only: bool,
 ) -> io::Result<Vec<FilingHistoryEvent>> {
     if query.tin.len() != 9
         || !query.tin.bytes().all(|byte| byte.is_ascii_digit())
@@ -547,7 +648,7 @@ pub fn scoped_history(
         return Err(io::Error::other("Invalid filing history query."));
     }
     let branch = format!("{:0>5}", query.branch);
-    Ok(sqlite_rows(root)?
+    Ok(taxpayer_rows(root, &query.tin, &branch, Some(query), sqlite_only)?
         .into_iter()
         .filter_map(|mut row| {
             let (taxpayer, row_branch) = split_tin(&row.record.tin)?;
@@ -560,6 +661,7 @@ pub fn scoped_history(
             }
             if let Some(snapshot) = row.snapshot.as_mut() {
                 snapshot.fields.retain(|id, _| query.field_ids.contains(id));
+                snapshot.sawt_rows = None;
             }
             let source = if row.record.id.starts_with("legacy-") {
                 "legacy"

@@ -20,15 +20,16 @@ import { createInitialFormValues, calculateReturn, validateReturnValues, getRetu
 import { getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
-import { createFilingHistoryClient, readFiledReturnXml, type FilingHistoryEvent } from '$lib/tauri/return-history';
+import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/return-history';
 import { reviewAnnualWithholdingReceipts } from '$lib/forms/carry-forward/annual-withholding-receipts';
 import {
 	compensationProjectionFields, compensationRemittanceSources, reviewAnnualCompensationRemittances,
-	withArchivedCompensationDeclaration, withSubmittedCompensationDeclaration
+	withSubmittedCompensationDeclaration
 } from '$lib/forms/carry-forward/annual-compensation-remittances';
 import { annualYear, cents } from '$lib/forms/carry-forward/withholding-payments';
 import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '$lib/forms/carry-forward/coverage';
 import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
+import { hasSawtReturnRows, sawtReturnRows } from '$lib/forms/sawt-return-rows';
 import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
 import { settings } from '$lib/settings.svelte';
 import { isTauri } from '@tauri-apps/api/core';
@@ -108,10 +109,14 @@ function filingSnapshot(code: string, period: string, values: Record<string, str
 	const bounds = filingPeriodBounds(code, period, values);
 	if (!bounds && !hasSawtWithholdingFields(code)) return;
 	const projected = getReturnExportValues(code, values);
-	const hasCreditableWithholding = reportedSawtWithholding(code, projected, bounds?.periodEnd ?? period);
+	const periodEnd = bounds?.periodEnd ?? period;
+	const hasCreditableWithholding = reportedSawtWithholding(code, projected, periodEnd);
+	const sawtRows = hasSawtReturnRows(code) && /^\d{4}/.test(periodEnd)
+		? sawtReturnRows(code, projected, Number(periodEnd.slice(0, 4))) : undefined;
 	return {
 		version: 1 as const, ...bounds,
 		...(hasCreditableWithholding === undefined ? {} : { hasCreditableWithholding }),
+		...(sawtRows === undefined ? {} : { sawtRows }),
 		identity: projectFilingIdentity(code, values),
 		fields: projectCarryForwardValues(code, projected)
 	};
@@ -286,13 +291,13 @@ class EbirformsWorkspace {
 		});
 	}
 
-	async #loadRelatedFilingHistory(context: RelatedReturnContext, bounds: NonNullable<ReturnType<typeof filingPeriodBounds>>, formCodes: string[], fresh: boolean, activeId = this.activeReturnId, profiles: readonly TaxpayerProfile[] = this.profiles) {
+	async #loadRelatedFilingHistory(context: RelatedReturnContext, bounds: NonNullable<ReturnType<typeof filingPeriodBounds>>, formCodes: string[], fresh: boolean, activeId = this.activeReturnId, profiles: readonly TaxpayerProfile[] = this.profiles, sqliteOnly = false) {
 		const query = {
 			tin: context.tin, branch: context.branch, formCodes, from: bounds.periodStart, to: bounds.periodEnd,
 			fieldIds: [...new Set(formCodes.flatMap(code => getCarryForwardRule(code)?.projectionFields ?? []))]
 		};
 		const [native, data] = await Promise.all([
-			isTauri() ? createFilingHistoryClient().load(query) : [],
+			isTauri() ? createFilingHistoryClient().load(query, sqliteOnly) : [],
 			fresh ? this.#readWorkingReturns() : {
 				returns: this.createdReturns, externalFilings: this.#externalFilings, nativePaymentReceipts: this.#nativePaymentReceipts
 			}
@@ -807,13 +812,13 @@ class EbirformsWorkspace {
 		return true;
 	}
 
-	async annualExpandedRemittanceReview(context: RelatedReturnContext, profiles: readonly TaxpayerProfile[] = this.profiles) {
+	async annualExpandedRemittanceReview(context: RelatedReturnContext, profiles: readonly TaxpayerProfile[] = this.profiles, sqliteOnly = false) {
 		const { formCode, returnPeriod, values } = context;
 		const bounds = filingPeriodBounds(formCode, returnPeriod);
 		if (formCode !== '1604Ev2018' || !bounds || values[annualYear] !== returnPeriod) {
 			throw new Error('Missing annual filing context.');
 		}
-		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true, null, profiles);
+		const history = await this.#loadRelatedFilingHistory(context, bounds, ['0619E', '1601EQ'], true, null, profiles, sqliteOnly);
 		return reviewAnnualWithholdingReceipts(context, history);
 	}
 
@@ -821,18 +826,8 @@ class EbirformsWorkspace {
 		const { formCode, returnPeriod } = context;
 		const bounds = filingPeriodBounds(formCode, returnPeriod);
 		if (formCode !== '1604C' || !/^\d{4}$/.test(returnPeriod) || !bounds) throw new Error('Missing annual filing context.');
-		const history = await this.#loadRelatedFilingHistory(context, bounds, [...compensationRemittanceSources], true, null, profiles);
-		const filed = await Promise.all(history.map(async event => {
-			if (event.source !== 'upload' || compensationProjectionFields(event.formCode).every(key =>
-				event.snapshot && Object.hasOwn(event.snapshot.fields, key))) return event;
-			try {
-				const { xml } = await readFiledReturnXml(event.id);
-				return withArchivedCompensationDeclaration(event, parseLegacyXml(xml));
-			} catch {
-				return event;
-			}
-		}));
-		return reviewAnnualCompensationRemittances(context, filed);
+		const history = await this.#loadRelatedFilingHistory(context, bounds, [...compensationRemittanceSources], true, null, profiles, true);
+		return reviewAnnualCompensationRemittances(context, history);
 	}
 
 	async missingAnnualPaymentQuarters(record: CreatedReturn): Promise<number[]> {

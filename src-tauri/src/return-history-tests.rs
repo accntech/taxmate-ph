@@ -21,7 +21,7 @@ fn record_test_submission(
 }
 
 pub(crate) fn load_history(root: &Path) -> io::Result<Vec<SubmittedReturn>> {
-    Ok(sqlite_rows(root)?
+    Ok(sqlite_rows(root, false)?
         .into_iter()
         .map(|row| row.record)
         .collect())
@@ -198,7 +198,7 @@ fn scoped_lookup_emits_only_matching_filing_metadata_and_requested_values() {
         to: "2026-06-30".into(),
         field_ids: vec!["allowed".into()],
     };
-    let events = scoped_history(root.path(), &query).unwrap();
+    let events = scoped_history(root.path(), &query, false).unwrap();
     assert_eq!(events.len(), 2);
     let pack = serde_json::to_string(&events).unwrap();
     assert!(!pack.contains("Private name"));
@@ -264,4 +264,126 @@ fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() 
     let downloaded = filed_xml(root.path(), &history[0].id).unwrap();
     assert_eq!(downloaded.filename, filename);
     assert_eq!(downloaded.xml.as_bytes(), xml.as_bytes());
+}
+
+#[test]
+fn upgrades_an_existing_history_to_index_taxpayer_lookup() {
+    let root = tempfile::tempdir().unwrap();
+    let db = crate::app_data::connect(root.path()).unwrap();
+    db.execute_batch(
+        "CREATE TABLE filing_history (
+            id TEXT NOT NULL, digest BLOB NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,digest));
+         CREATE TABLE filing_import (id INTEGER PRIMARY KEY);
+         INSERT INTO filing_import VALUES (1);",
+    )
+    .unwrap();
+    drop(db);
+
+    migrate_file_history(root.path()).unwrap();
+    let db = crate::app_data::connect(root.path()).unwrap();
+    let access: String = db
+        .query_row(
+            "EXPLAIN QUERY PLAN SELECT body FROM filing_history
+             WHERE json_extract(body,'$.tin') IN ('12345678900000', '1234567890000')",
+            [],
+            |row| row.get(3),
+        )
+        .unwrap();
+    assert!(access.contains("SEARCH filing_history USING INDEX"), "{access}");
+}
+
+#[test]
+fn scoped_lookup_selects_the_canonical_filing_before_applying_scope() {
+    let root = tempfile::tempdir().unwrap();
+    migrate_file_history(root.path()).unwrap();
+    let db = crate::app_data::connect(root.path()).unwrap();
+    let mut row: StoredReturn = serde_json::from_value(serde_json::json!({
+        "id": "superseded", "submittedAt": 100, "formCode": "1601EQ", "returnPeriod": "2026Q1",
+        "taxpayerName": "Example", "amountDue": "0", "amended": false,
+        "savePath": "/example/return.xml", "tin": "1234567890000"
+    }))
+    .unwrap();
+    store_sqlite_row(&db, &row).unwrap();
+    row.record.submitted_at = 101;
+    row.record.tin = "98765432100000".into();
+    store_sqlite_row(&db, &row).unwrap();
+    row.record.id = "tied".into();
+    store_sqlite_row(&db, &row).unwrap();
+    row.record.tin = "12345678900000".into();
+    store_sqlite_row(&db, &row).unwrap();
+    row.record.id = "match".into();
+    row.record.return_period = "2025Q4".into();
+    store_sqlite_row(&db, &row).unwrap();
+    drop(db);
+
+    let events = scoped_history(
+        root.path(),
+        &FilingHistoryQuery {
+            tin: "123456789".into(),
+            branch: "0000".into(),
+            form_codes: vec!["1601EQ".into()],
+            from: "2026-01-01".into(),
+            to: "2026-06-30".into(),
+            field_ids: vec![],
+        },
+        false,
+    )
+    .unwrap();
+    assert_eq!(events.iter().map(|event| event.id.as_str()).collect::<Vec<_>>(), ["match"]);
+    assert_eq!(events[0].branch, "00000");
+}
+
+#[test]
+fn stored_history_reads_sawt_rows_without_importing_return_xml() {
+    let root = tempfile::tempdir().unwrap();
+    let savefile = root.path().join("savefile");
+    fs::create_dir(&savefile).unwrap();
+    fs::write(savefile.join("1234567890000-1601EQ-2026Q1.xml"), xml("1")).unwrap();
+
+    let db = history_db(root.path(), true).unwrap();
+    let mut row = serde_json::json!({
+        "id": "stored-vat", "submittedAt": 100, "formCode": "2550Qv2024", "returnPeriod": "2026Q1",
+        "taxpayerName": "Example", "amountDue": "100", "amended": false,
+        "savePath": "filed.xml", "tin": "12345678900000",
+        "snapshot": {
+            "version": 1, "periodStart": "2026-01-01", "periodEnd": "2026-03-31",
+            "hasCreditableWithholding": true, "identity": {}, "fields": {},
+            "sawtRows": [{ "key": "agency:1", "values": { "registered_name": "Agency", "actual_amt_wthld": "100.00" } }]
+        }
+    });
+    let stored: StoredReturn = serde_json::from_value(row.clone()).unwrap();
+    stored.snapshot.as_ref().unwrap().validate().unwrap();
+    store_sqlite_row(&db, &stored).unwrap();
+    row["id"] = serde_json::json!("stored-zero");
+    row["snapshot"]["hasCreditableWithholding"] = serde_json::json!(false);
+    row["snapshot"]["sawtRows"] = serde_json::json!([]);
+    store_sqlite_row(&db, &serde_json::from_value(row).unwrap()).unwrap();
+
+    let records = listed_returns(root.path(), None, true).unwrap();
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0].record.id, "stored-zero");
+    assert_eq!(records[0].sawt_rows.as_ref().unwrap().len(), 0);
+    let rows = records[1].sawt_rows.as_ref().unwrap();
+    assert_eq!(rows[0].values["registered_name"], "Agency");
+    let query = FilingHistoryQuery {
+        tin: "123456789".into(), branch: "00000".into(), form_codes: vec!["1601EQ".into()],
+        from: "2026-01-01".into(), to: "2026-06-30".into(), field_ids: vec![],
+    };
+    assert!(scoped_history(root.path(), &query, true).unwrap().is_empty());
+    let imported: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM filing_import)", [], |row| row.get(0)).unwrap();
+    assert!(!imported);
+    assert_eq!(scoped_history(root.path(), &query, false).unwrap().len(), 1);
+}
+
+#[test]
+fn filed_xml_matches_a_complete_filing_id_and_rejects_distinct_copies() {
+    let root = tempfile::tempdir().unwrap();
+    migrate_file_history(root.path()).unwrap();
+    let db = crate::app_data::connect(root.path()).unwrap();
+    store_artifact(&db, "native/filing-10/other.xml", b"other").unwrap();
+    store_artifact(&db, "native/filing-1/return.xml", b"first").unwrap();
+    assert_eq!(filed_xml(root.path(), "filing-1").unwrap().xml, "first");
+    assert!(filed_xml(root.path(), "filing-2").is_err());
+    store_artifact(&db, "native/filing-1/return.xml", b"second").unwrap();
+    assert!(filed_xml(root.path(), "filing-1").err().unwrap().contains("ambiguous"));
 }

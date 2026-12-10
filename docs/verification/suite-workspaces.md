@@ -60,6 +60,11 @@ sources and stores recoverable malformed or conflicting records in the
 database with source details and their digests. Appearance and sidebar
 settings stay local to the WebView.
 
+Alphalist synchronizes filed returns and reviews remittances using structured
+filing history in SQLite. New filings capture eligible SAWT rows with the filing
+snapshot. Evidence available only in archived return XML is skipped during
+Alphalist sync and review.
+
 Settings can create a passphrase-protected backup or restore one into a native
 installation. The backup is built from a consistent SQLite snapshot and
 includes encrypted submission credentials. Restore preserves available newer
