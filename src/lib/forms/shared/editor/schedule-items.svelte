@@ -3,7 +3,7 @@
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
 	import * as stylex from '@stylexjs/stylex';
 	import { scheduleItems } from './schedule-items.styles';
-	import { onDestroy, tick, type Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -12,6 +12,7 @@
 	import TrashBinTrash from '@solar-icons/svelte/category/ui/Linear/TrashBinTrash.svelte';
 	import { Button, CalculatedValue, CurrencyInput, DateInput, Input, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
+	import { attachScheduleDragPreview, createScheduleReorder } from './schedule-reorder.svelte';
 	import AtcPicker from './atc-picker.svelte';
 	import { calculateWithholding, isRequiredRemittanceField } from '../../withholding/withholding-rules';
 	import { withholdingSchedules, type WithholdingDefinition, type WithholdingField, type WithholdingRow, type WithholdingSchedule } from '../../withholding/withholding-definitions';
@@ -54,12 +55,18 @@
 	let detailsElement = $state<HTMLDetailsElement>();
 	let listElement = $state<HTMLOListElement>();
 	let announcement = $state('');
-	let dragging = $state<string | null>(null);
-	let previewRows = $state<WithholdingRow[] | null>(null);
-	let dragPosition = $state<{ left: number; top: number; width: number; height: number } | null>(null);
-	let pointerSession: { id: number; row: string; startY: number; offset: number; left: number; width: number; height: number; centers: { row: string; center: number }[] } | null = null;
 
-	const displayRows = $derived(previewRows ?? rows);
+	const reorder = createScheduleReorder({
+		list: () => listElement,
+		rows: () => rows,
+		rowId: row => row.id,
+		canStart: () => reorderable && !open,
+		isBeforeRow: ({ pointerY, rowCenter }) => pointerY < rowCenter,
+		onMove: move
+	});
+	const dragging = $derived(reorder.dragging);
+	const dragPosition = $derived(reorder.position);
+	const displayRows = $derived(reorder.previewRows ?? rows);
 	const editorValues = $derived({ ...values, ...allocationPatch, ...draft });
 	const editorSchedule = $derived(withholdingSchedules(definition, editorValues).find(item => item.id === schedule.id) ?? schedule);
 	const editorRow = $derived(editorSchedule.rows.find(row => row.id === editingRowId));
@@ -125,7 +132,7 @@
 
 	function edit(row?: WithholdingRow, fieldId?: string, opener?: HTMLElement) {
 		if (open || document.querySelector(ACTIVE_MODAL_SELECTOR)) return;
-		cancelPointer();
+		reorder.cancel();
 		const next = row ? null : nextScheduleDraft(definition, schedule, values);
 		const target = row ?? next?.row;
 		if (!target) return;
@@ -232,67 +239,8 @@
 		void focus(gripId(target.rows[to]));
 	}
 
-	function startPointer(event: PointerEvent, row: WithholdingRow) {
-		if (!listElement || !reorderable || open || rows.length < 2 || event.button !== 0 || !event.isPrimary || pointerSession) return;
-		const grip = event.currentTarget as HTMLButtonElement;
-		if (grip.matches(':disabled')) return;
-		event.preventDefault();
-		grip.focus({ preventScroll: true });
-		const card = grip.closest('li')!.getBoundingClientRect();
-		pointerSession = {
-			id: event.pointerId, row: row.id, startY: event.clientY, offset: event.clientY - card.top,
-			left: card.left, width: card.width, height: card.height,
-			centers: Array.from(listElement.children).map((element, index) => { const bounds = element.getBoundingClientRect(); return { row: rows[index].id, center: bounds.top + bounds.height / 2 }; })
-		};
-		listElement.setPointerCapture(event.pointerId);
-	}
-
-	function movePointer(event: PointerEvent) {
-		const session = pointerSession;
-		if (!session || session.id !== event.pointerId) return;
-		if (dragging === null && Math.abs(event.clientY - session.startY) < 5) return;
-		event.preventDefault();
-		dragging = session.row;
-		dragPosition = { left: session.left, top: event.clientY - session.offset, width: session.width, height: session.height };
-		const next = rows.filter(row => row.id !== session.row);
-		const target = session.centers.filter(point => point.row !== session.row).findIndex(point => event.clientY < point.center);
-		const source = rows.find(row => row.id === session.row);
-		if (!source) return;
-		next.splice(target === -1 ? next.length : target, 0, source);
-		if (!previewRows || next.some((row, index) => row.id !== previewRows![index].id)) previewRows = next;
-	}
-
-	function finishPointer(event: PointerEvent) {
-		const session = pointerSession;
-		if (!listElement || !session || event.pointerId !== session.id) return;
-		const from = rows.findIndex(row => row.id === session.row);
-		const to = previewRows?.findIndex(row => row.id === session.row) ?? from;
-		const bounds = listElement.getBoundingClientRect();
-		const inside = event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top - 24 && event.clientY <= bounds.bottom + 24;
-		cancelPointer();
-		if (inside && from !== to) move(from, to);
-	}
-
-	function cancelPointer() {
-		const session = pointerSession;
-		pointerSession = null;
-		dragging = null;
-		previewRows = null;
-		dragPosition = null;
-		if (session && listElement?.hasPointerCapture(session.id)) listElement.releasePointerCapture(session.id);
-	}
-
-	onDestroy(cancelPointer);
-	function dragPortal(node: HTMLElement) { document.body.appendChild(node); return () => node.remove(); }
-
-	function reorderKey(event: KeyboardEvent, index: number) {
-		if (pointerSession || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-		event.preventDefault();
-		move(index, event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : index + (event.key === 'ArrowUp' ? -1 : 1));
-	}
-
 	function keydown(event: KeyboardEvent) {
-		if (pointerSession && event.key === 'Escape') { event.preventDefault(); cancelPointer(); return; }
+		if (reorder.cancelOnEscape(event)) return;
 		if (open && event.key === 'Enter' && !event.defaultPrevented && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.target instanceof HTMLInputElement) {
 			event.preventDefault();
 			commit();
@@ -311,8 +259,8 @@
 	}
 </script>
 
-<svelte:window onkeydown={keydown} onblur={cancelPointer} />
-<svelte:document onclick={errorLink} onscrollcapture={cancelPointer} />
+<svelte:window onkeydown={keydown} onblur={reorder.cancel} />
+<svelte:document onclick={errorLink} onscrollcapture={reorder.cancel} />
 
 {#snippet gripIcon()}
 	<svg width="16" height="24" viewBox="0 0 16 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="6" r="1.5" /><circle cx="11" cy="6" r="1.5" /><circle cx="5" cy="12" r="1.5" /><circle cx="11" cy="12" r="1.5" /><circle cx="5" cy="18" r="1.5" /><circle cx="11" cy="18" r="1.5" /></svg>
@@ -383,7 +331,7 @@
 {/snippet}
 
 {#if draggedRow && dragPosition}
-	<div {@attach dragPortal} class="item drag-preview" aria-hidden="true" style:width={`${dragPosition.width}px`} style:min-height={`${dragPosition.height}px`} style:transform={`translate3d(${dragPosition.left}px, ${dragPosition.top}px, 0)`}>
+	<div {@attach attachScheduleDragPreview} class="item drag-preview" aria-hidden="true" style:width={`${dragPosition.width}px`} style:min-height={`${dragPosition.height}px`} style:transform={`translate3d(${dragPosition.left}px, ${dragPosition.top}px, 0)`}>
 		<span class="grip">{@render gripIcon()}</span>
 		<div class="item-details">{@render rowSummary(draggedRow, rows.indexOf(draggedRow))}</div>
 		<span><TrashBinTrash size={18} color="currentColor" /></span>
@@ -402,10 +350,10 @@
 			<p class="schedule-empty-message">No items added</p>
 		{:else}
 			{#if reorderable}<p id={dragHelpId} class="help">Drag the grip to reorder. With the grip focused, use ↑ or ↓.</p>{/if}
-			<ol bind:this={listElement} aria-label={`${schedule.title} line items`} class="items" onpointermove={movePointer} onpointerup={finishPointer} onpointercancel={cancelPointer} onlostpointercapture={cancelPointer}>
+			<ol bind:this={listElement} aria-label={`${schedule.title} line items`} class="items" onpointermove={reorder.preview} onpointerup={reorder.finish} onpointercancel={reorder.cancel} onlostpointercapture={reorder.cancel}>
 				{#each displayRows as row, index (keyFor(row))}
 					<li animate:flip={{ duration: prefersReducedMotion.current ? 0 : 180, easing: cubicOut }} class={['item', !reorderable && 'fixed-item', dragging === row.id && 'dragging', row.fields.some(field => errors[field.id]) && 'invalid']}>
-						{#if reorderable}<button id={gripId(row)} type="button" class="grip" disabled={rows.length < 2} aria-label={`Drag line item ${index + 1}`} data-taxmate-agent-keys="ArrowUp ArrowDown Home End" aria-describedby={dragHelpId} onpointerdown={(event) => startPointer(event, row)} onkeydown={(event) => reorderKey(event, index)}>{@render gripIcon()}</button>{/if}
+						{#if reorderable}<button id={gripId(row)} type="button" class="grip" disabled={rows.length < 2} aria-label={`Drag line item ${index + 1}`} data-taxmate-agent-keys="ArrowUp ArrowDown Home End" aria-describedby={dragHelpId} onpointerdown={(event) => reorder.start(event, row)} onkeydown={(event) => reorder.keydown(event, index)}>{@render gripIcon()}</button>{/if}
 						<button type="button" class="item-details" aria-label={`Edit line item ${index + 1}`} onclick={(event) => edit(row, undefined, event.currentTarget)}>{@render rowSummary(row, index)}</button>
 					</li>
 				{/each}

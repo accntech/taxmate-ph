@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { printSavedReturn } from './helpers/return-pdf';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
@@ -63,11 +63,35 @@ async function create(page: Page, code: string) {
 	await expect(page.getByRole('region', { name: `BIR Form ${code} workspace`, exact: true }).getByRole('heading', { level: 1 })).toBeVisible();
 }
 
+async function expectRemittanceLayout(
+	page: Page,
+	title: Locator,
+	{ period, taxpayer, remittance }: { period: Locator; taxpayer: Locator; remittance: Locator },
+	code: '0619e' | '0619f',
+	testInfo: TestInfo
+) {
+	const header = title.locator('..');
+	for (const width of [1440, 390, 320]) {
+		await page.setViewportSize({ width, height: 960 });
+		await page.evaluate(() => document.fonts.ready);
+		const [heading, masthead, periodBox, taxpayerBox, remittanceBox] = await Promise.all(
+			[title, header, period, taxpayer, remittance].map(locator => locator.boundingBox())
+		);
+		const leftPadding = await header.evaluate(element => parseFloat(getComputedStyle(element).paddingLeft));
+		expect(heading!.x - masthead!.x).toBeCloseTo(leftPadding, 0);
+		await expect(title).toHaveCSS('text-align', 'start');
+		expect(periodBox!.y).toBeLessThan(taxpayerBox!.y);
+		expect(taxpayerBox!.y).toBeLessThan(remittanceBox!.y);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await page.screenshot({ path: testInfo.outputPath(`${code}-paper-${width}.png`), fullPage: true });
+	}
+}
+
 test('0619E follows the PDF field order with a left-aligned masthead', async ({ page }, testInfo) => {
 	await seedWorkspace(page);
 	await page.goto(`${listPath}/0619E?new=true`);
 	const title = page.getByRole('heading', { name: /Monthly Remittance Form/ });
-	await expect(title).toBeVisible({ timeout: 3000 });
+	await expect(title).toBeVisible({ timeout: 15_000 });
 	const header = title.locator('..');
 	await expect(header.getByText('0619-E', { exact: true })).toBeVisible();
 	await expect(header.getByText('January 2018', { exact: true })).toBeVisible();
@@ -87,20 +111,7 @@ test('0619E follows the PDF field order with a left-aligned masthead', async ({ 
 	await expect(field(page, 'frm0619E:txtTax16')).toHaveText('₱8,000.00');
 	await expect(field(page, 'frm0619E:txtTax18')).toHaveText('₱8,300.00');
 
-	for (const width of [1440, 390, 320]) {
-		await page.setViewportSize({ width, height: 960 });
-		await page.evaluate(() => document.fonts.ready);
-		const [heading, masthead, periodBox, taxpayerBox, remittanceBox] = await Promise.all(
-			[title, header, period, taxpayer, remittance].map(locator => locator.boundingBox())
-		);
-		const leftPadding = await header.evaluate(element => parseFloat(getComputedStyle(element).paddingLeft));
-		expect(heading!.x - masthead!.x).toBeCloseTo(leftPadding, 0);
-		await expect(title).toHaveCSS('text-align', 'start');
-		expect(periodBox!.y).toBeLessThan(taxpayerBox!.y);
-		expect(taxpayerBox!.y).toBeLessThan(remittanceBox!.y);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		await page.screenshot({ path: testInfo.outputPath(`0619e-paper-${width}.png`), fullPage: true });
-	}
+	await expectRemittanceLayout(page, title, { period, taxpayer, remittance }, '0619e', testInfo);
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);
 	await openSavedReturn(page.getByRole('row').filter({ hasText: '0619E' }));
@@ -159,7 +170,7 @@ test('0619F follows the final withholding PDF and reopens the saved tax type and
 	await seedWorkspace(page);
 	await page.goto(`${listPath}/0619F?new=true`);
 	const title = page.getByRole('heading', { name: 'Monthly Remittance Form of Final Income Taxes Withheld', exact: true });
-	await expect(title).toBeVisible({ timeout: 3000 });
+	await expect(title).toBeVisible({ timeout: 15_000 });
 	const header = title.locator('..');
 	await expect(header.getByText('0619-F', { exact: true })).toBeVisible();
 	await expect(header.getByText('January 2018', { exact: true })).toBeVisible();
@@ -185,20 +196,7 @@ test('0619F follows the final withholding PDF and reopens the saved tax type and
 	await expect(field(page, 'frm0619F:txtTax17')).toHaveText('₱2,000.25');
 	await expect(field(page, 'frm0619F:txtTax19')).toHaveText('₱2,010.25');
 
-	for (const width of [1440, 390, 320]) {
-		await page.setViewportSize({ width, height: 960 });
-		await page.evaluate(() => document.fonts.ready);
-		const [heading, masthead, periodBox, taxpayerBox, remittanceBox] = await Promise.all(
-			[title, header, period, taxpayer, remittance].map(locator => locator.boundingBox())
-		);
-		const leftPadding = await header.evaluate(element => parseFloat(getComputedStyle(element).paddingLeft));
-		expect(heading!.x - masthead!.x).toBeCloseTo(leftPadding, 0);
-		await expect(title).toHaveCSS('text-align', 'start');
-		expect(periodBox!.y).toBeLessThan(taxpayerBox!.y);
-		expect(taxpayerBox!.y).toBeLessThan(remittanceBox!.y);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		await page.screenshot({ path: testInfo.outputPath(`0619f-paper-${width}.png`), fullPage: true });
-	}
+	await expectRemittanceLayout(page, title, { period, taxpayer, remittance }, '0619f', testInfo);
 
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/forms$/);

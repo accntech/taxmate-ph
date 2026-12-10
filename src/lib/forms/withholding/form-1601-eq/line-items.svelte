@@ -3,13 +3,14 @@
 	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
 	import * as stylex from '@stylexjs/stylex';
 	import { lineItems } from './line-items.styles';
-	import { onDestroy, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { Sheet } from '$lib/components/ui/sheet';
 	import { Button, CalculatedValue, CurrencyInput } from '$lib/components/ui';
 	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { attachScheduleDragPreview, createScheduleReorder } from '../../shared/editor/schedule-reorder.svelte';
 	import AtcPicker from '../../shared/editor/atc-picker.svelte';
 	import { calculate1601EQ, form1601EQRows, validate1601EQ } from './form-1601-eq-rules';
 
@@ -33,15 +34,22 @@
 	let draft = $state<Record<string, string>>({});
 	let draftErrors = $state<Record<string, string>>({});
 	let removed = $state<Record<string, string> | null>(null);
-	let dragging = $state<number | null>(null);
-	let previewRows = $state<number[] | null>(null);
 	let rowKeys = $state<Record<number, number>>(Object.fromEntries(form1601EQRows.map(row => [row, row])));
 	let nextKey = 19;
 	let removedKeys: Record<number, number> | null = null;
 	let listElement = $state<HTMLOListElement>();
-	let pointerSession: { id: number; row: number; startY: number; offset: number; left: number; width: number; height: number; centers: { row: number; center: number }[] } | null = null;
-	let dragPosition = $state<{ left: number; top: number; width: number; height: number } | null>(null);
-	const displayRows = $derived(previewRows ?? rows);
+	const reorder = createScheduleReorder({
+		list: () => listElement,
+		rows: () => rows,
+		rowId: row => row,
+		canStart: () => !open,
+		isBeforeRow: ({ pointerY, startY, cardCenter, rowCenter }) =>
+			pointerY < startY ? cardCenter <= rowCenter + 1 : cardCenter < rowCenter - 1,
+		onMove: move
+	});
+	const dragging = $derived(reorder.dragging);
+	const dragPosition = $derived(reorder.position);
+	const displayRows = $derived(reorder.previewRows ?? rows);
 	let announcement = $state('');
 	let returnFocus: HTMLElement | null = null;
 	const draftCalculated = $derived(calculate1601EQ({ ...values, ...draft }));
@@ -163,74 +171,8 @@
 		void focus(`drag-atc-${form1601EQRows[to]}`);
 	}
 
-	function startPointer(event: PointerEvent, row: number) {
-		if (!listElement || open || rows.length < 2 || event.button !== 0 || !event.isPrimary || pointerSession) return;
-		const grip = event.currentTarget as HTMLButtonElement;
-		if (grip.matches(':disabled')) return;
-		event.preventDefault();
-		grip.focus({ preventScroll: true });
-		const card = grip.closest('li')!.getBoundingClientRect();
-		pointerSession = {
-			id: event.pointerId, row, startY: event.clientY, offset: event.clientY - card.top,
-			left: card.left, width: card.width, height: card.height,
-			centers: Array.from(listElement.children).map((element, index) => { const bounds = element.getBoundingClientRect(); return { row: rows[index], center: bounds.top + bounds.height / 2 }; })
-		};
-		listElement.setPointerCapture(event.pointerId);
-	}
-
-	function movePointer(event: PointerEvent) {
-		const session = pointerSession;
-		if (!session || session.id !== event.pointerId) return;
-		if (dragging === null && Math.abs(event.clientY - session.startY) < 5) return;
-		event.preventDefault();
-		dragging = session.row;
-		dragPosition = { left: session.left, top: event.clientY - session.offset, width: session.width, height: session.height };
-		const next = rows.filter(row => row !== session.row);
-		const center = dragPosition.top + session.height / 2;
-		const movingUp = event.clientY < session.startY;
-		const target = session.centers.filter(point => point.row !== session.row)
-			.findIndex(point => movingUp ? center <= point.center + 1 : center < point.center - 1);
-		next.splice(target === -1 ? next.length : target, 0, session.row);
-		if (!previewRows || next.some((row, index) => row !== previewRows![index])) previewRows = next;
-	}
-
-	function finishPointer(event?: PointerEvent) {
-		const session = pointerSession;
-		if (!listElement || !session || (event && event.pointerId !== session.id)) return;
-		const from = rows.indexOf(session.row);
-		const to = previewRows?.indexOf(session.row) ?? from;
-		const bounds = listElement.getBoundingClientRect();
-		const inside = event && event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top - 24 && event.clientY <= bounds.bottom + 24;
-		cancelPointer();
-		if (inside && from !== to) move(from, to);
-	}
-
-	function cancelPointer() {
-		const session = pointerSession;
-		pointerSession = null;
-		dragging = null;
-		previewRows = null;
-		dragPosition = null;
-		if (session && listElement?.hasPointerCapture(session.id)) listElement.releasePointerCapture(session.id);
-	}
-
-	onDestroy(cancelPointer);
-
-	function dragPortal(node: HTMLElement) {
-		document.body.appendChild(node);
-		return () => node.remove();
-	}
-
-	function reorderKey(event: KeyboardEvent, index: number) {
-		if (pointerSession) return;
-		if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-		event.preventDefault();
-		const target = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : index + (event.key === 'ArrowUp' ? -1 : 1);
-		move(index, target);
-	}
-
 	function keydown(event: KeyboardEvent) {
-		if (pointerSession && event.key === 'Escape') { event.preventDefault(); cancelPointer(); return; }
+		if (reorder.cancelOnEscape(event)) return;
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'i') {
 			if (event.defaultPrevented || values[prefix + 'optTaxesWithheld'] !== 'Y' || document.querySelector(ACTIVE_MODAL_SELECTOR)) return;
 			const add = document.getElementById('add-atc-row') as HTMLButtonElement | null;
@@ -263,8 +205,8 @@
 	}
 </script>
 
-<svelte:window onkeydown={keydown} onblur={cancelPointer} />
-<svelte:document onclick={errorLink} onscrollcapture={cancelPointer} />
+<svelte:window onkeydown={keydown} onblur={reorder.cancel} />
+<svelte:document onclick={errorLink} onscrollcapture={reorder.cancel} />
 
 {#snippet gripIcon()}
 	<svg width="16" height="24" viewBox="0 0 16 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="6" r="1.5" /><circle cx="11" cy="6" r="1.5" /><circle cx="5" cy="12" r="1.5" /><circle cx="11" cy="12" r="1.5" /><circle cx="5" cy="18" r="1.5" /><circle cx="11" cy="18" r="1.5" /></svg>
@@ -279,7 +221,7 @@
 {/snippet}
 
 {#if dragging !== null && dragPosition}
-	<div {@attach dragPortal} class="item drag-preview" aria-hidden="true"
+	<div {@attach attachScheduleDragPreview} class="item drag-preview" aria-hidden="true"
 		style:width={`${dragPosition.width}px`} style:min-height={`${dragPosition.height}px`}
 		style:transform={`translate3d(${dragPosition.left}px, ${dragPosition.top}px, 0)`}>
 		<span class="grip">{@render gripIcon()}</span>
@@ -305,7 +247,7 @@
 					<span>Item</span><span>ATC</span><span>Tax base</span><span>Tax rate</span><span>Tax withheld</span>
 				</div>
 			</div>
-			<ol bind:this={listElement} aria-label="ATC line items" class="items" onpointermove={movePointer} onpointerup={finishPointer} onpointercancel={cancelPointer} onlostpointercapture={cancelPointer}>
+			<ol bind:this={listElement} aria-label="ATC line items" class="items" onpointermove={reorder.preview} onpointerup={reorder.finish} onpointercancel={reorder.cancel} onlostpointercapture={reorder.cancel}>
 				{#each displayRows as row, index (rowKeys[row])}
 					{@const invalid = parts.some(part => errors[prefix + part + row])}
 					{@const rate = calculated[prefix + 'txtTaxRate' + row]}
@@ -340,7 +282,7 @@
 						</div>
 						<button id={`drag-atc-${row}`} type="button" class="grip" disabled={rows.length < 2}
 							aria-label={`Drag line item ${index + 1}`} data-taxmate-agent-keys="ArrowUp ArrowDown Home End" aria-describedby="atc-drag-help"
-							onpointerdown={(event) => startPointer(event, row)} onkeydown={(event) => reorderKey(event, index)}>
+							onpointerdown={(event) => reorder.start(event, row)} onkeydown={(event) => reorder.keydown(event, index)}>
 							{@render gripIcon()}
 						</button>
 					</li>
