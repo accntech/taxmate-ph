@@ -9,7 +9,7 @@ can restore source backups. VAT Relief imports CSV entries from the listing.
 
 | Route | Purpose |
 | --- | --- |
-| `/alphalist` | Nine form families and sixteen schedules, withholding entries, compensation calculations, DAT/CSV/XLSX exports, certificates, archived workbooks and backup tools |
+| `/alphalist` | Nine form families and sixteen schedules, withholding entries, compensation calculations, DAT/CSV/XLSX exports, certificates and backup tools |
 | `/vat-relief` | Sales, purchases, imports and services listings, VAT calculations, CSV import, DAT export, listing print and archives |
 | `/tin-library` | Independent shared directory, search, manual corrections, DBF/JSON import and JSON export |
 | `/ebirforms/taxpayers` | Canonical taxpayer profiles used by all three modules |
@@ -101,14 +101,13 @@ being recast as new tax rules.
 
 ## Source assets and provenance
 
-Alphalist's package declares MIT for its application source. The supplied source
-contains BIR certificate/return PDFs and five historical Excel templates; the
-integration carries them without changing the form artwork. The source's stated
-public certificate references include BIR September 2021 Form 2316, January
-2018 Forms 2306/2307, and July 1999 Form 2304. The Excel templates are the
-source's macro-free derivatives of its archived templates. Government/template
-redistribution rights are not separately established by this integration, and
-the package's MIT declaration is not represented as a grant for those assets.
+TaxMate uses the source's BIR certificate and return PDFs with their form
+artwork intact.
+The source's stated public certificate references include the September 2021
+Form 2316, January 2018 Forms 2306 and 2307, and July 1999 Form 2304.
+The package's MIT declaration covers its application source. Template
+redistribution rights remain unverified.
+TaxMate generates XLSX exports from the current worksheet definitions.
 No personal taxpayer data, source build output, installer or source application
 workspace is included.
 
@@ -131,30 +130,13 @@ Browser references and outputs:
   export. Vite prebundles PDF/workbook dependencies to avoid a development-only
   editor reload when an export dependency is first requested.
 - `alphalist-entry-layout.spec.ts`: all sixteen schedules and compensation totals.
-- `alphalist-archived-exports.spec.ts`: five workbooks, drawings/formulas and
-  historical 1604-CF DAT/workbook output.
 - `alphalist-sawt-dat.spec.ts`: SAWT output.
 - Existing breadcrumbs, record workflow, explicit save and `verify:1701`
   checks guard eBIRForms behavior.
 
-Production build, Svelte checking (zero errors/warnings), native compilation and
-two native Alphalist storage tests have passed. The complete Vitest run passed
-all 2,032 tests in 141 files with `bun run test:run --maxWorkers=2`.
-The pre-existing XML fixture was restored to its tracked LF bytes after the
-Windows checkout had converted it to CRLF; its content was not changed.
-`verify:1701` passed, including twelve browser checks
-and 320px/390px joint-filer references. The combined archived export, schedule,
-explicit-save and linked-record run passed all 23 browser tests. Final suite
-verification also passed five focused SAWT, normal Alphalist and linked-record
-browser checks after the branch/incomplete-profile fixes. The desktop-width
-linked-record check verifies and captures VAT print media: totals remain visible
-and TaxMate navigation is excluded. The print container uses CSS screen/print
-visibility rather than the global HTML `hidden` rule, which otherwise suppresses
-the report even when printing.
-
-After the final export-dependency configuration change, the six combined
-archived-workbook, Alphalist PDF/DAT workflow and linked-record browser tests
-also passed (including the cold initial workbook export).
+Run `bun run check`, `bun run test:run` and the browser specs listed above to
+verify the current checkout. The desktop linked-record spec also checks the
+VAT print view for visible totals and hidden application navigation.
 
 Verification limits: live Tauri file-dialog, printing and installed BIR validator
 flows have not been exercised in this integration. Source compatibility tests

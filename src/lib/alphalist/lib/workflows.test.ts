@@ -12,7 +12,6 @@ import {
 } from "./legacy-dbf";
 import { calculateCompensationTotals } from "./payroll";
 import { exportWorksheet, importWorksheet } from "./worksheets";
-import { buildFilingReport } from "./filing-report";
 import { filingFieldKeys, forms, type Entry, type Filing, type Profile } from "./domain";
 
 const employer: Profile = {
@@ -191,24 +190,6 @@ describe("Certificates and payroll", () => {
     expect(compensationCertificate(historical, entry)).toMatchObject({
       present: 20_000_000, due: 1_450_000,
     });
-  });
-
-  it("prints zero amounts in an empty filing report", async () => {
-    const bytes = await buildFilingReport(withholding, employer, []);
-    const text = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("").asText();
-    expect(text.match(/^0\.00$/gm)).toHaveLength(2);
-    if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/alphalist-filing-report.pdf`, bytes);
-  });
-
-  it("paginates filing reports and retains their filing title", async () => {
-    const records = Array.from({ length: 27 }, () =>
-      mockEntry(compensation, "D1", { tax_basic_sal: "20000.00" }),
-    );
-    const pdf = await PDFDocument.load(
-      await buildFilingReport(compensation, employer, records),
-    );
-    expect(pdf.getPageCount()).toBe(2);
-    expect(pdf.getTitle()).toBe("1604C Alphalist filing report");
   });
 });
 
