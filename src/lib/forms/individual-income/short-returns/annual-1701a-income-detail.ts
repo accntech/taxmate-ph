@@ -74,10 +74,6 @@ export function annual1701AVisibleDetailRows(item: Annual1701ADetailItem, values
 		!annual1701ADetailHasDormantAmount(row, active) || active.some(person => annual1701ADetailHasAmount(row[person])));
 }
 
-export function annual1701ADetailHasValues(row: Amounts & { description: string }): boolean {
-	return !!row.description.trim() || people.some(person => annual1701ADetailHasAmount(row[person]));
-}
-
 export function annual1701ARemoveDetail(item: Annual1701ADetailItem, id: number, values: Values, active: readonly Annual1701ADetailPerson[]): Values {
 	const fields = annual1701ADetailFields(item, id);
 	const amounts = { taxpayer: values[fields.taxpayer] ?? '', spouse: values[fields.spouse] ?? '' };

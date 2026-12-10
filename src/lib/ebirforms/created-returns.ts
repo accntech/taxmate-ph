@@ -189,7 +189,7 @@ export function loadCreatedReturnsData(): CreatedReturnsData {
  }
  return parsed as CreatedReturnsData;
 }
-export function saveCreatedReturnsData(data: CreatedReturnsData): void {
+function saveCreatedReturnsData(data: CreatedReturnsData): void {
  localStorage.setItem(storageKey, JSON.stringify(data));
 }
 

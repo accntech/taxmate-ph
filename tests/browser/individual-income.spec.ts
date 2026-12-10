@@ -1404,7 +1404,6 @@ test('legacy 1700 keeps Part I in order and derives the dependent count from pag
 		mkdirSync(output, { recursive: true });
 		await page.getByRole('region', { name: 'Dependents', exact: true }).screenshot({ path: resolve(output, '1700-2013-dependent-editor.png') });
 	}
-	const pager = page.getByRole('navigation', { name: 'Return pages' });
 	await goToReturnPage(page, 1);
 	await expect(count).toHaveText('1');
 	if (output) {

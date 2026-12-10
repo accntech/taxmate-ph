@@ -1,6 +1,6 @@
 import directory from './excise-psgc-2026-q3.json';
 import { textField } from '../percentage/percentage-fields';
-import type { BusinessTaxField, Values } from '../types';
+import type { BusinessTaxField } from '../types';
 
 const noProvince = 'No province';
 const regions = directory.regions;

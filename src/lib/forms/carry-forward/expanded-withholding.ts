@@ -1,4 +1,4 @@
-import { annualYear, cents, firstMonth, monthlyFiledPrincipal, monthsOfQuarter, receiptKeys, secondMonth, totalPayments } from './withholding-payments';
+import { annualYear, cents, firstMonth, monthlyFiledPrincipal, receiptKeys, secondMonth, totalPayments } from './withholding-payments';
 import { reviewWithholdingQuarter } from './annual-withholding-receipts';
 import type { AmountRule, RemittanceAmount, RemittanceRule } from './rule-types';
 import type { FilingEvent } from './types';

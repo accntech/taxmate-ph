@@ -1,6 +1,6 @@
 import { packagedRdoCodes } from '$lib/profiles/rdo-codes';
 import {
-	amount, choice, grid, option, profile, range, reliefFields, section, sum, textField, tinFields, total,
+	amount, choice, grid, option, profile, reliefFields, section, sum, textField, tinFields, total,
 	when, yesNo, type Section, type Values
 } from '../percentage/percentage-fields';
 import {

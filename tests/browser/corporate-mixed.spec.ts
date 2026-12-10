@@ -979,7 +979,7 @@ test("legacy source detail rows update the subtotal and disappear when removed",
     page.getByRole("navigation", { name: "Return pages" }),
   ).toBeVisible();
   await goToReturnPage(page, 5);
-  for (const [entry, description, amount] of [[1, "Rental", "10000"], [2, "Interest", "20000"]] as const) {
+  for (const [description, amount] of [["Rental", "10000"], ["Interest", "20000"]] as const) {
     await page.locator(".line-list").filter({ has: page.getByRole("heading", { name: /^Other taxable income \(/ }) }).getByRole("button", { name: "Add income item", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Add income item" });
     await dialog.getByRole("textbox", { name: "Description", exact: true }).fill(description);
