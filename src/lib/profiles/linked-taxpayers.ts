@@ -10,7 +10,7 @@ export type ReliefOwner = {
 export type ReliefRow = Record<string, string>;
 export type ReliefWorkspace = {
 	version: number; owners: ReliefOwner[];
-	months: Record<string, { rows: ReliefRow[]; archived: boolean; noncreditable: string }>;
+	months: Record<string, { rows: (ReliefRow & { id: string })[]; archived: boolean; noncreditable: string }>;
 };
 const tinOf = (p: TaxpayerProfile) => p.tin1 + p.tin2 + p.tin3;
 const identity = (tin: string, branch = '0') => tin + branch.padStart(5, '0');

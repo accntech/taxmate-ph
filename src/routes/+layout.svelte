@@ -13,7 +13,7 @@
 	import { getEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
 	import { alphaFilingHref, alphaFilingsHref } from '$lib/alphalist/routes';
 	import { vatListingHref, vatListingKind, vatListingsHref } from '$lib/vat-relief/routes';
-	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief.js';
+	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief';
 	import { settings } from '$lib/settings.svelte';
 	import Home2 from '@solar-icons/svelte/category/ui/Linear/Home2.svelte';
 	import DocumentText from '@solar-icons/svelte/category/notes/Linear/DocumentText.svelte';

@@ -12,10 +12,10 @@
 	import IconSprite from './icon-sprite.svelte';
 	import ListingScreen from './listing-screen.svelte';
 	import type { VatListingView } from './listing-view';
-	import { lists, localMonth } from './relief.js';
-	import { desktop, saveDocument } from './storage.js';
+	import { lists, localMonth } from './relief';
+	import { desktop, saveDocument } from './storage';
 	import type { vatListingKind } from './routes';
-	import { mountRelief } from './workspace.js';
+	import { mountRelief } from './workspace';
 	import './workspace.css';
 
 	let { taxpayerId, listing }: {
@@ -246,7 +246,8 @@
 	async function previewImport({ buffer }: ImportDialogFileInput) {
 		if (view.screen !== 'listing' || !workspace) throw new Error('Open a VAT listing first.');
 		const kind = view.kind;
-		const ownerTin: string = workspace.ownerTin();
+		const ownerTin = workspace.ownerTin();
+		if (!ownerTin) throw new Error('Open a VAT listing first.');
 		const { previewListingWorkbook } = await import('./listing-workbook');
 		return previewListingWorkbook(kind, ownerTin, buffer);
 	}

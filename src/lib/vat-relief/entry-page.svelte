@@ -9,7 +9,7 @@
   import { tinKey } from '$lib/profiles/tin-library';
   import { settings } from '$lib/settings.svelte';
   import CounterpartyCommand from './counterparty-command.svelte';
-  import { relatedVatAmount } from './relief.js';
+  import { relatedVatAmount } from './relief';
   import type { Counterparty, ListingDetail, ListingEntry, ListingField, ListingKind } from './listing-view';
 
   type EntrySection = { label: string; fields: string[]; note?: string };

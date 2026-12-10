@@ -1,45 +1,80 @@
-// @ts-nocheck
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 import { toast } from '$lib/components/ui/toaster';
 import { vatListingHref, vatListingsHref } from './routes';
-import { loadTinLibrary } from '$lib/profiles/tin-library';
+import type { ReliefOwner, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
+import { loadTinLibrary, type TinEntry } from '$lib/profiles/tin-library';
+import type { ListingEntry, ListingKind, VatListingView } from './listing-view';
 import { buildLibroVatZip } from './libro-dat';
 import {
   cents, cleanOwner, cleanRow, decimal, displayMonth, displayName, emptyMonth, encodeDat, exportDat,
-  filename, freshWorkspace, isMonth, lists, localMonth, monthKey,
+  filename, freshWorkspace, isListingKind, isMonth, lists, localMonth, monthKey,
   peso, totals, validateDat,
-} from './relief.js';
-import { loadWorkspace, printReport, saveDocument, saveWorkspace } from './storage.js';
+} from './relief';
+import { loadWorkspace, printReport, saveDocument, saveWorkspace } from './storage';
 
-export function mountRelief(app, { taxpayerId, listing, onCreateListing, onAddEntry, onEditEntry, onNavigate, onView, onFocus, takeFeedback }) {
+type ReliefMonth = ReliefWorkspace['months'][string];
+type ListingFeedback = App.PageState['vatListingFeedback'];
+type ListingNavigation = { href: string; feedback?: ListingFeedback };
+type EntryAction = { addEntry: true } | { editEntry: string };
+type DialogAction = () => Promise<void | ListingNavigation | { focusListing: string }>;
+
+type MountReliefOptions = {
+  taxpayerId: string;
+  listing?: { month: string; kind?: ListingKind; isNew: boolean };
+  onCreateListing: (month: string) => void;
+  onAddEntry: () => void;
+  onEditEntry: (id: string) => void;
+  onNavigate: (navigation: ListingNavigation) => void;
+  onView: (view: VatListingView, search: string) => void;
+  onFocus: (selector: string, entryId?: string, fallback?: string) => void;
+  takeFeedback: () => ListingFeedback;
+};
+
+const htmlEntities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function errorMessage(error: unknown) {
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return String(error);
+}
+
+export function mountRelief(app: HTMLDivElement, {
+  taxpayerId, listing, onCreateListing, onAddEntry, onEditEntry, onNavigate, onView, onFocus, takeFeedback,
+}: MountReliefOptions) {
 const controller = new AbortController();
 let disposed = false;
-let library = [];
+let library: TinEntry[] = [];
 const host = app.closest('.vat-workspace-host') ?? app;
 const state = {
   workspace: freshWorkspace(), ownerId: taxpayerId, month: listing?.month ?? localMonth(), kind: listing?.kind ?? 'S',
   query: '', loading: true, loadError: '', busy: false,
 };
 let savingListing = false;
-let removedEntry = null;
+let removedEntry: { row: ListingEntry; index: number } | null = null;
 let routeError = '';
 let routeErrorDetail = '';
-let dialogAction;
-let restoredEntryToast;
-const html = (value = '') => String(value).replace(/[&<>"']/g, (character) =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
-const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#vat-relief-icon-${name}"></use></svg></span>`;
+let dialogAction: DialogAction | undefined;
+let restoredEntryToast: ReturnType<typeof toast.success> | undefined;
+const html = (value = '') => String(value).replace(/[&<>"']/g, character => htmlEntities[character]);
+const icon = (name: string) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#vat-relief-icon-${name}"></use></svg></span>`;
 const owner = () => state.workspace.owners.find(({ id }) => id === state.ownerId);
-const selectedKey = () => monthKey(owner(), state.month, state.kind);
+const selectedKey = () => monthKey(requireOwner(), state.month, state.kind);
+function requireOwner() {
+  const current = owner();
+  if (!current) throw new Error('Taxpayer not found');
+  return current;
+}
 const currentMonth = () => owner() ? state.workspace.months[selectedKey()] ?? emptyMonth() : emptyMonth();
 function dismissRestoredEntry() {
   if (restoredEntryToast) toast.dismiss(restoredEntryToast);
   restoredEntryToast = undefined;
 }
 
-function showDialogError(error) {
-  const feedback = host.querySelector('#dialog[open] .dialog-error');
-  feedback.textContent = error.message ?? String(error);
+function showDialogError(error: unknown) {
+  const feedback = host.querySelector<HTMLElement>('#dialog[open] .dialog-error');
+  if (!feedback) return;
+  feedback.textContent = errorMessage(error);
   feedback.focus();
 }
 
@@ -52,43 +87,44 @@ function workbenchMarkup() {
   return `<dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="print-report"></div>`;
 }
 
-const taxpayerIdentifier = ({ tin, branch }) => formatTinValue(tin + (branch ?? ''));
+const taxpayerIdentifier = ({ tin, branch }: Pick<ReliefOwner, 'tin' | 'branch'>) => formatTinValue(tin + (branch ?? ''));
 
-function taxpayerContext(taxpayer) {
+function taxpayerContext(taxpayer: ReliefOwner | undefined) {
   if (!taxpayer) return '<p>No taxpayer selected</p>';
   return `<p class="taxpayer-context"><strong data-record-text>${html(displayName(taxpayer))}</strong>
     <span>TIN ${html(formatTinValue(taxpayer.tin))}</span>${taxpayer.branch ? `<span>Branch ${html(taxpayer.branch)}</span>` : ''}</p>`;
 }
 
-function listingsForOwner(current) {
-  return current ? Object.entries(state.workspace.months)
+function listingsForOwner(current: ReliefOwner) {
+  return Object.entries(state.workspace.months)
     .filter(([key]) => key.startsWith(current.id + ':'))
-    .sort(([a], [b]) => b.localeCompare(a)) : [];
+    .sort(([a], [b]) => b.localeCompare(a));
 }
 
-function listingView() {
+function listingView(): VatListingView {
   if (state.loading) return { screen: 'loading' };
-  if (state.loadError || routeError) return {
+  const current = owner();
+  if (state.loadError || routeError || !current) return {
     screen: 'error',
-    heading: state.loadError ? 'Could not load VAT listings' : routeError,
+    heading: state.loadError ? 'Could not load VAT listings' : routeError || 'Taxpayer not found',
     detail: state.loadError || routeErrorDetail,
     retry: !!state.loadError,
   };
-  const current = owner();
   const taxpayer = { name: displayName(current), identifier: taxpayerIdentifier(current) };
   if (!listing) return {
     screen: 'index',
     taxpayer,
     fiscalYearStart: Number(current.start),
     saving: savingListing,
-    rows: listingsForOwner(current).map(([id, data]) => {
+    rows: listingsForOwner(current).flatMap(([id, data]) => {
       const [, period, kind] = id.split(':');
+      if (!isListingKind(kind)) return [];
       const vat = totals(kind, data.rows).vat;
-      return {
+      return [{
         id, period, kind, listing: lists[kind].title + ' · ' + displayMonth(period), listingType: lists[kind].title,
         status: data.archived ? 'Archived' : 'Saved',
         entries: data.rows.length, vat: decimal(vat), vatAmount: peso(vat), href: vatListingHref(current.id, period, kind),
-      };
+      }];
     }),
   };
   const item = lists[state.kind];
@@ -99,7 +135,7 @@ function listingView() {
     listingType: item.title, month: displayMonth(state.month),
     rows: data.rows, archived: data.archived, saving: savingListing,
     newListing: !Object.hasOwn(state.workspace.months, selectedKey()),
-    fields: item.columns, counterparties: entryCounterparties(),
+    fields: item.columns, counterparties: entryCounterparties(current.tin),
     removedLabel: removedEntry ? entryLabel(removedEntry.row) : undefined,
     statistics: [
       { label: state.kind === 'S' ? 'Sales excluding VAT' : 'Total excluding VAT', value: peso(net) },
@@ -110,16 +146,15 @@ function listingView() {
   };
 }
 
-function entryReference(row) {
+function entryReference(row: ListingEntry) {
   return (row.tin && formatTinValue(row.tin + (row.branch ?? ''))) || row.entry || row.receipt;
 }
 
-function entryLabel(row) {
+function entryLabel(row: ListingEntry) {
   return [displayName(row), entryReference(row)].filter(Boolean).join(' · ');
 }
 
-function entryCounterparties() {
-  const taxpayerTin = owner().tin;
+function entryCounterparties(taxpayerTin: string) {
   return library.filter(entry => entry.tin !== taxpayerTin).map(entry => {
     const identifier = formatTinValue(entry.tin + entry.branch);
     const name = entry.name || [entry.lastName, entry.firstName, entry.middleName].filter(Boolean).join(' ');
@@ -135,8 +170,9 @@ function entryCounterparties() {
   });
 }
 
-function showDialog(title, content, label, onSubmit, { danger = false } = {}) {
-  const dialog = host.querySelector('#dialog');
+function showDialog(title: string, content: string, label: string, onSubmit: DialogAction, { danger = false } = {}) {
+  const dialog = host.querySelector<HTMLDialogElement>('#dialog');
+  if (!dialog) return;
   dialog.className = 'taxmate-native-modal taxmate-modal-panel';
   dialog.innerHTML = `<form id="dialog-form" novalidate>
     <div class="taxmate-modal-heading"><h2 id="dialog-title" class="taxmate-modal-title">${title}</h2>
@@ -151,11 +187,11 @@ function showDialog(title, content, label, onSubmit, { danger = false } = {}) {
   dialog.showModal();
 }
 
-function confirm(title, detail, label, onSubmit, danger = false) {
+function confirm(title: string, detail: string, label: string, onSubmit: DialogAction, danger = false) {
   showDialog(title, '<p class="taxmate-modal-description">' + html(detail) + '</p>', label, onSubmit, { danger });
 }
 
-async function updateWorkspace(next) {
+async function updateWorkspace(next: ReliefWorkspace) {
   const nextLibrary = await loadTinLibrary({ relief: next });
   await saveWorkspace(next);
   state.workspace = next;
@@ -163,7 +199,7 @@ async function updateWorkspace(next) {
   library = nextLibrary;
 }
 
-async function saveMonth(key, data) {
+async function saveMonth(key: string, data: ReliefMonth | null) {
   savingListing = true;
   render();
   try {
@@ -185,14 +221,13 @@ async function saveMonth(key, data) {
   }
 }
 
-function createListingHref(month, kind) {
+function createListingHref(month: string, kind: string) {
   if (!isMonth(month)) throw new Error('Enter a valid taxable month.');
-  if (!Object.hasOwn(lists, kind)) throw new Error('Choose a listing type.');
+  if (!isListingKind(kind)) throw new Error('Choose a listing type.');
   return vatListingHref(taxpayerId, month, kind, true);
 }
 
-/** @param {string} year @param {string} quarter */
-async function downloadQuarter(year, quarter) {
+async function downloadQuarter(year: string, quarter: string) {
   if (state.busy) return false;
   state.busy = true;
   try {
@@ -209,23 +244,23 @@ async function downloadQuarter(year, quarter) {
   }
 }
 
-async function updateEntry(values, existing) {
+async function updateEntry(values: Record<string, string>, existing?: ListingEntry) {
   const data = currentMonth();
-  const row = { id: existing?.id ?? crypto.randomUUID(), ...cleanRow(state.kind, values, owner().tin) };
+  const row = { id: existing?.id ?? crypto.randomUUID(), ...cleanRow(state.kind, values, requireOwner().tin) };
   const rows = existing ? data.rows.map(item => item.id === row.id ? row : item) : [...data.rows, row];
   await saveMonth(selectedKey(), { ...data, rows });
   state.query = '';
   return row.id;
 }
 
-async function saveEntry(values, editId) {
+async function saveEntry(values: Record<string, string>, editId?: string) {
   const data = currentMonth();
   if (state.loading || state.busy || state.loadError || !listing || routeError || data.archived) return;
   const existing = editId === undefined ? undefined : data.rows.find(row => row.id === editId);
   if (editId !== undefined && !existing) throw new Error('This entry is no longer available to edit.');
   state.busy = true;
   try {
-    cleanOwner(owner());
+    cleanOwner(requireOwner());
     const id = await updateEntry(values, existing);
     render();
     return id;
@@ -234,15 +269,14 @@ async function saveEntry(values, editId) {
   }
 }
 
-/** @param {Record<string, string>[]} rows */
-async function importEntries(rows) {
+async function importEntries(rows: Record<string, string>[]) {
   const data = currentMonth();
   if (disposed || state.loading || state.busy || state.loadError || !listing || routeError || data.archived) {
     throw new Error('This listing is unavailable for import.');
   }
   state.busy = true;
   try {
-    cleanOwner(owner());
+    cleanOwner(requireOwner());
     const imported = rows.map(row => ({ ...row, id: crypto.randomUUID() }));
     await saveMonth(selectedKey(), { ...data, rows: [...data.rows, ...imported] });
     state.query = '';
@@ -257,11 +291,11 @@ function focusHeading() {
   onFocus('.vat-listing-screen h1');
 }
 
-function focusSavedListing(key) {
+function focusSavedListing(key: string) {
   onFocus(`[data-listing-key="${CSS.escape(key)}"] .vat-listing-menu-trigger`, undefined, '.vat-listing-screen h1');
 }
 
-async function handleAction(action, item) {
+async function handleAction(action: string, item?: string): Promise<EntryAction | undefined> {
   if (state.loadError && !['retry', 'close-dialog'].includes(action)) throw new Error('Reload the workspace before editing.');
   const data = currentMonth();
   const current = owner();
@@ -270,7 +304,7 @@ async function handleAction(action, item) {
       await initialize();
       break;
     case 'listing-new':
-      cleanOwner(current);
+      cleanOwner(requireOwner());
       onCreateListing(state.month);
       break;
     case 'listing-archive':
@@ -279,6 +313,7 @@ async function handleAction(action, item) {
       if (listing || !current || !item?.startsWith(`${current.id}:`) || !Object.hasOwn(state.workspace.months, item)) break;
       const monthData = state.workspace.months[item];
       const [, month, kind] = item.split(':');
+      if (!isListingKind(kind)) break;
       const name = `${lists[kind].title} · ${displayMonth(month)}`;
       if (action === 'listing-restore' && monthData.archived) {
         await saveMonth(item, { ...monthData, archived: false });
@@ -299,14 +334,14 @@ async function handleAction(action, item) {
       break;
     }
     case 'close-dialog':
-      host.querySelector('#dialog').close();
+      host.querySelector<HTMLDialogElement>('#dialog')?.close();
       break;
     case 'row-new':
-      cleanOwner(current);
+      cleanOwner(requireOwner());
       return { addEntry: true };
     case 'row-edit': {
-      if (listing && !routeError && !data.archived && data.rows.some(({ id }) => id === item)) {
-        cleanOwner(current);
+      if (listing && item !== undefined && !routeError && !data.archived && data.rows.some(({ id }) => id === item)) {
+        cleanOwner(requireOwner());
         return { editEntry: item };
       }
       break;
@@ -347,8 +382,9 @@ async function handleAction(action, item) {
       break;
     }
     case 'export-dat': {
-      const name = filename(current.tin, state.month, state.kind);
-      const content = exportDat(current, state.month, state.kind, data);
+      const taxpayer = requireOwner();
+      const name = filename(taxpayer.tin, state.month, state.kind);
+      const content = exportDat(taxpayer, state.month, state.kind, data);
       const result = validateDat(content, name);
       if (result.errors.length) throw new Error(result.errors[0].message);
       if (await saveDocument(name, encodeDat(content)) && !disposed) toast.success('DAT file saved.');
@@ -371,6 +407,7 @@ async function handleAction(action, item) {
     case 'print-listing': {
       const listing = lists[state.kind].summary;
       const report = host.querySelector('#print-report');
+      if (!report) break;
       report.innerHTML = `<h1>${listing}</h1>
         ${taxpayerContext(current)}
         ${printListing(data.rows)}`;
@@ -378,9 +415,10 @@ async function handleAction(action, item) {
       break;
     }
   }
+  return undefined;
 }
 
-function printListing(rows) {
+function printListing(rows: ListingEntry[]) {
   const total = totals(state.kind, rows);
   const partyHeading = state.kind === 'S' ? 'Customer' : state.kind === 'P' ? 'Supplier' : 'Counterparty';
   const identifierHeading = state.kind === 'S' || state.kind === 'P' ? 'TIN / branch' : 'TIN / reference';
@@ -403,34 +441,36 @@ function printListing(rows) {
 }
 
 app.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-action]');
-  if (button) await perform(button.dataset.action, button.dataset.item);
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest<HTMLElement>('[data-action]');
+  if (button?.dataset.action !== undefined) await perform(button.dataset.action, button.dataset.item);
 }, { signal: controller.signal });
 
-/** @param {string} action @param {string} [item] */
-async function perform(action, item) {
+async function perform(action: string, item?: string) {
   if (state.loading || state.busy) return;
   state.busy = true;
   let result;
   try {
     result = await handleAction(action, item);
   } catch (error) {
-    if (!disposed) toast.error(error.message ?? String(error));
+    if (!disposed) toast.error(errorMessage(error));
   } finally {
     state.busy = false;
   }
-  if (result?.addEntry) onAddEntry();
-  else if (result?.editEntry) onEditEntry(result.editEntry);
-  else if (result) onNavigate(result);
+  if (!result) return;
+  if ('addEntry' in result) onAddEntry();
+  else onEditEntry(result.editEntry);
 }
 
 app.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (event.target.id !== 'dialog-form' || state.busy) return;
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.id !== 'dialog-form' || state.busy || !dialogAction) return;
+  const dialog = host.querySelector<HTMLDialogElement>('#dialog');
+  const submit = form.querySelector<HTMLButtonElement>('[type="submit"]');
+  if (!dialog || !submit) return;
   state.busy = true;
-  const dialog = host.querySelector('#dialog');
-  const submit = event.target.querySelector('[type="submit"]');
-  const controls = [...event.target.querySelectorAll('button')].map(control => [control, control.disabled]);
+  const controls = [...form.querySelectorAll('button')].map(control => [control, control.disabled] as const);
   for (const [control] of controls) control.disabled = true;
   submit.disabled = true;
   let result;
@@ -447,8 +487,9 @@ app.addEventListener('submit', async (event) => {
     for (const [control, disabled] of controls) control.disabled = disabled;
     state.busy = false;
   }
-  if (result?.focusListing) focusSavedListing(result.focusListing);
-  else if (result) onNavigate(result);
+  if (!result) return;
+  if ('focusListing' in result) focusSavedListing(result.focusListing);
+  else onNavigate(result);
 }, { signal: controller.signal });
 
 async function initialize() {
@@ -462,23 +503,23 @@ async function initialize() {
     state.workspace = await loadWorkspace();
     if (!owner()) routeError = 'Taxpayer not found';
     else if (listing) {
-      if (!isMonth(listing.month) || !listing.kind || !Object.hasOwn(lists, listing.kind)) {
+      if (!isMonth(listing.month) || !isListingKind(listing.kind)) {
         routeError = 'VAT listing not found';
       } else if (!Object.hasOwn(state.workspace.months, selectedKey())) {
         if (!listing.isNew) routeError = 'VAT listing not found';
         else {
           try {
-            cleanOwner(owner());
+            cleanOwner(requireOwner());
           } catch (error) {
             routeError = 'Could not create VAT listing';
-            routeErrorDetail = error.message ?? String(error);
+            routeErrorDetail = errorMessage(error);
           }
         }
       }
       if (!routeError) library = await loadTinLibrary({ relief: state.workspace });
     }
   } catch (error) {
-    state.loadError = 'The local workspace could not be loaded. ' + (error.message ?? String(error));
+    state.loadError = 'The local workspace could not be loaded. ' + errorMessage(error);
   } finally {
     state.loading = false;
     if (!disposed) {
@@ -502,11 +543,11 @@ return {
   downloadQuarter,
   importEntries,
   ownerTin: () => owner()?.tin,
-  setQuery: (value) => { state.query = value; },
-  addEntry: (values) => saveEntry(values),
-  editEntry: (id, values) => saveEntry(values, id ?? ''),
+  setQuery: (value: string) => { state.query = value; },
+  addEntry: (values: Record<string, string>) => saveEntry(values),
+  editEntry: (id: string | null | undefined, values: Record<string, string>) => saveEntry(values, id ?? ''),
   discard: () => {
-    host.querySelector('dialog[open]')?.close();
+    host.querySelector<HTMLDialogElement>('dialog[open]')?.close();
   },
   busy: () => state.busy,
   editing: () => !!host.querySelector('dialog[open]'),

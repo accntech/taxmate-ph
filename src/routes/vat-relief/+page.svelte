@@ -12,7 +12,7 @@
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/profile-store';
-  import { displayName } from '$lib/vat-relief/relief.js';
+  import { displayName } from '$lib/vat-relief/relief';
   import { vatDirectoryData, vatListingsHref } from '$lib/vat-relief/routes';
 
   let { data }: PageProps = $props();

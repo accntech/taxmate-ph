@@ -1,12 +1,11 @@
-// @ts-nocheck
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
-import { cleanOwner, freshWorkspace, parseBackup } from './relief.js';
+import { cleanOwner, freshWorkspace, parseBackup } from './relief';
 
 import { readSuiteWorkspace, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
-import { linkRelief } from '$lib/profiles/linked-taxpayers';
+import { linkRelief, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 export const desktop = isTauri();
 
 export async function loadWorkspace() {
@@ -15,13 +14,13 @@ export async function loadWorkspace() {
 }
 
 export async function loadWorkspaceWithProfiles() {
-  const data = await readSuiteWorkspace('vat-relief');
+  const data = await readSuiteWorkspace<unknown>('vat-relief');
   const workspace = data ? parseBackup(JSON.stringify(data)) : freshWorkspace();
   const profiles = await createProfileStoreClient().load();
   return { workspace: await linkRelief(workspace, profiles), profiles };
 }
 
-export async function saveWorkspace(workspace) {
+export async function saveWorkspace(workspace: ReliefWorkspace) {
   const linked = await linkRelief(workspace);
   const snapshot = snapshotWorkspace(linked);
   await writeSuiteWorkspace('vat-relief', snapshot);
@@ -31,7 +30,7 @@ export async function saveWorkspace(workspace) {
 
 // Incomplete shared profiles remain selectable for correction, but do not make
 // an unrelated listing unreadable.
-function snapshotWorkspace(workspace) {
+function snapshotWorkspace(workspace: ReliefWorkspace) {
   const owners = workspace.owners.filter(owner => {
     if (Object.keys(workspace.months).some(key => key.startsWith(owner.id + ':'))) return true;
     try { cleanOwner(owner); return true; } catch { return false; }
@@ -39,10 +38,10 @@ function snapshotWorkspace(workspace) {
   return parseBackup(JSON.stringify({ ...workspace, owners }));
 }
 
-export async function saveDocument(filename, value) {
+export async function saveDocument(filename: string, value: string | Uint8Array) {
   const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
   if (desktop) {
-    const extension = filename.split('.').at(-1).toLowerCase();
+    const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase();
     const path = await save({ defaultPath: filename, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
     if (!path) return false;
     await writeFile(path, bytes);

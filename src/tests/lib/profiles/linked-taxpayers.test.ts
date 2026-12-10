@@ -4,7 +4,7 @@ import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, sa
 import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, saveTinEntry } from '$lib/profiles/tin-library';
 import { emptyWorkspace } from '$lib/alphalist/lib/domain';
 import { exportDat } from '$lib/alphalist/lib/dat';
-import { exportDat as exportVatDat, parseBackup } from '$lib/vat-relief/relief.js';
+import { exportDat as exportVatDat, parseBackup } from '$lib/vat-relief/relief';
 import { createInitialFormValues, validateReturnValues } from '$lib/forms/form-runtime';
 
 const stores = vi.hoisted(() => ({ profiles: [] as TaxpayerProfile[], library: [] as unknown[] }));

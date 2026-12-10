@@ -1,7 +1,7 @@
 import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 import { fiscalQuarterMonths, monthEndDate } from './fiscal-period';
 import { buildLibroWorkbook } from './libro-workbook';
-import { cents, cleanDatOwner, decimal, displayMonth, filename, lists, monthKey } from './relief.js';
+import { cents, cleanDatOwner, decimal, displayMonth, filename, lists, monthKey } from './relief';
 
 const libroKinds = ['S', 'P'] as const;
 type LibroKind = (typeof libroKinds)[number];

@@ -9,7 +9,7 @@
   import { glyphs } from '$lib/components/ui/icons';
   import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import { Tooltip } from '$lib/components/ui/tooltip';
-  import { decimal, displayMonth, displayName, peso, totals } from './relief.js';
+  import { decimal, displayMonth, displayName, peso, totals } from './relief';
   import { vatListingsHref } from './routes';
   import type { VatListingView } from './listing-view';
 

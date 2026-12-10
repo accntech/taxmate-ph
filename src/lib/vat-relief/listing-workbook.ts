@@ -1,7 +1,7 @@
 import { read, SSF, utils, write, type CellObject } from 'xlsx';
 import type { ImportDialogPreview } from '$lib/components/ui/import-dialog';
 import type { ListingField, ListingKind } from './listing-view';
-import { cleanRow, lists } from './relief.js';
+import { cleanRow, lists } from './relief';
 
 const maxRows = 10_000;
 const formattedRows = 250;

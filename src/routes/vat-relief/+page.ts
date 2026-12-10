@@ -2,7 +2,7 @@ import type { PageLoad } from './$types';
 import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
 import { formatProfileStoreError } from '$lib/tauri/profile-store';
 import { vatDirectoryData } from '$lib/vat-relief/routes';
-import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage.js';
+import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage';
 
 export const load: PageLoad = async ({ depends }) => {
 	depends(vatDirectoryData);

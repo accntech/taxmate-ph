@@ -10,9 +10,9 @@
   import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
   import { reliefOwner, reliefTaxpayerProfile, type ReliefOwner } from '$lib/profiles/linked-taxpayers';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
-  import { cleanOwner, monthNames } from './relief.js';
+  import { cleanOwner, monthNames } from './relief';
   import { vatDirectoryData } from './routes';
-  import { loadWorkspace, saveWorkspace } from './storage.js';
+  import { loadWorkspace, saveWorkspace } from './storage';
 
   let { profileId }: { profileId?: string } = $props();
   let owner = $state.raw<ReliefOwner>();

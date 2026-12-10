@@ -1,7 +1,6 @@
-// @ts-nocheck
 import { deepStrictEqual, equal, match, throws } from 'node:assert/strict';
 import { test } from 'vitest';
-import { calculateVat, cleanRow, decodeText, encodeDat, exportDat, filename, freshWorkspace, parseBackup, relatedVatAmount, validateDat } from './relief.js';
+import { calculateVat, cleanRow, decodeText, encodeDat, exportDat, filename, freshWorkspace, parseBackup, relatedVatAmount, validateDat } from './relief';
 
 const taxpayer = {
   tin: '400123456', registered: 'EXAMPLE Ñ', rdo: '21A', start: '1',
@@ -37,9 +36,8 @@ test('purchase header carries both monthly input VAT buckets', () => {
 
 test('counterparty branches round-trip through backups without changing DAT', () => {
   const owner = { ...taxpayer, id: 'test-owner' };
-  const workspace = freshWorkspace();
-  workspace.owners.push(owner);
-  for (const [kind, amount] of [['S', 'taxable'], ['P', 'goods']]) {
+  const workspace = { ...freshWorkspace(), owners: [owner] };
+  for (const [kind, amount] of [['S', 'taxable'], ['P', 'goods']] as const) {
     const rows = [cleanRow(kind, { ...party, [amount]: '100', vat: '12', branch: '017' }, owner.tin)];
     equal(rows[0].branch, '00017');
     const key = `${owner.id}:${month}:${kind}`;

@@ -1,4 +1,4 @@
-import { monthNames } from './relief.js';
+import { monthNames } from './relief';
 
 const quarterNames = ['First quarter', 'Second quarter', 'Third quarter', 'Fourth quarter'];
 

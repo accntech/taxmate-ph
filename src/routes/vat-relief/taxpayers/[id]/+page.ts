@@ -1,7 +1,7 @@
 import type { PageLoad } from './$types';
 import type { ReliefOwner } from '$lib/profiles/linked-taxpayers';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
-import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage.js';
+import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage';
 
 export const load: PageLoad = async ({ params, depends }) => {
 	depends('taxmate:vat-relief-taxpayer');

@@ -1,9 +1,16 @@
-// @ts-nocheck
+import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 import { isFourCharacterRdoCode } from '$lib/profiles/rdo-codes';
 
-const field = (key, label, type = 'text', max = 50) => ({ key, label, type, max });
-const amount = (key, label) => field(key, label, 'amount', 16);
-const date = (key, label) => field(key, label, 'date');
+import type { ListingField, ListingKind } from './listing-view';
+
+type OwnerFields = Omit<ReliefOwner, 'id' | 'branch'>;
+type ReliefMonth = ReliefWorkspace['months'][string];
+type FieldValues = Record<string, unknown>;
+type FieldType = 'text' | 'amount' | 'date' | 'tin' | 'month';
+
+const field = <Key extends string>(key: Key, label: string, type: FieldType = 'text', max = 50) => ({ key, label, type, max });
+const amount = (key: string, label: string) => field(key, label, 'amount', 16);
+const date = (key: string, label: string) => field(key, label, 'date');
 
 const nameFields = [
   field('registered', 'Registered name'), field('last', 'Last name', 'text', 30),
@@ -50,31 +57,34 @@ export const lists = {
   },
 };
 
-export const freshWorkspace = () => ({ version: 1, owners: [], months: {} });
-export const emptyMonth = () => ({ rows: [], archived: false, noncreditable: '0.00' });
-export const monthKey = (owner, month, kind) => [owner.id, month, kind].join(':');
+export const freshWorkspace = (): ReliefWorkspace => ({ version: 1, owners: [], months: {} });
+export const emptyMonth = (): ReliefMonth => ({ rows: [], archived: false, noncreditable: '0.00' });
+export const monthKey = (owner: Pick<ReliefOwner, 'id'>, month: string, kind: ListingKind) => [owner.id, month, kind].join(':');
 export const monthNames = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat('en-PH', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2024, index)));
 export const localMonth = () => new Intl.DateTimeFormat('en-CA', {
   year: 'numeric', month: '2-digit', timeZone: 'Asia/Manila',
 }).format(new Date());
-export const displayMonth = (month) => monthNames[Number(month.slice(5)) - 1] + ' ' + month.slice(0, 4);
-export const displayName = (item) => item.registered || [item.last, item.first, item.middle].filter(Boolean).join(' ');
+export const displayMonth = (month: string) => monthNames[Number(month.slice(5)) - 1] + ' ' + month.slice(0, 4);
+export const displayName = (item: Record<string, string | undefined>) => item.registered || [item.last, item.first, item.middle].filter(Boolean).join(' ');
 
-export const isMonth = (value) => /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(value);
-const isDate = (value) => {
+export const isMonth = (value: string | undefined) => typeof value === 'string' && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(value);
+export const isListingKind = (value: unknown): value is ListingKind =>
+  typeof value === 'string' && Object.hasOwn(lists, value);
+
+const isDate = (value: string) => {
   if (!/^\d{4}-\d\d-\d\d$/.test(value)) return false;
   const day = new Date(value + 'T00:00:00Z');
   return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
 };
-const shortDate = (value) => value ? value.slice(5, 7) + '/' + value.slice(8) + '/' + value.slice(0, 4) : '';
-const isoDate = (value) => /^\d\d\/\d\d\/\d{4}$/.test(value)
+const shortDate = (value: string) => value ? value.slice(5, 7) + '/' + value.slice(8) + '/' + value.slice(0, 4) : '';
+const isoDate = (value: string) => /^\d\d\/\d\d\/\d{4}$/.test(value)
   ? value.slice(6) + '-' + value.slice(0, 2) + '-' + value.slice(3, 5) : value;
-const endOfMonth = (value) => {
+const endOfMonth = (value: string) => {
   const [year, month] = value.split('-').map(Number);
   return value + '-' + new Date(Date.UTC(year, month, 0)).getUTCDate();
 };
-export function cents(value) {
+export function cents(value: unknown) {
   const text = String(value ?? '').trim();
   if (text === '') return 0n;
   if (!/^-?\d{1,11}(\.\d{1,2})?$/.test(text)) throw new Error('Use up to 11 digits and 2 decimal places.');
@@ -83,35 +93,35 @@ export function cents(value) {
   return text.startsWith('-') ? -valueInCents : valueInCents;
 }
 
-export function decimal(value) {
+export function decimal(value: bigint) {
   const absolute = value < 0n ? -value : value;
   return (value < 0n ? '-' : '') + String(absolute / 100n) + '.' + String(absolute % 100n).padStart(2, '0');
 }
-export function peso(value) {
+export function peso(value: bigint) {
   const [whole, fraction] = decimal(value).split('.');
   return '₱' + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fraction;
 }
 
-export function validateVatRate(rate) {
+export function validateVatRate(rate: string) {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(rate.trim())) throw new Error('Enter a VAT rate with up to two decimal places.');
   const rateHundredths = cents(rate);
   if (rateHundredths > 10000n) throw new Error('The VAT rate cannot exceed 100%.');
   return rateHundredths;
 }
 
-export function calculateVat(kind, values, rate) {
+export function calculateVat(kind: ListingKind, values: FieldValues, rate: string) {
   const rateHundredths = validateVatRate(rate);
   const base = lists[kind].base.reduce((total, key) => total + cents(values[key]), 0n);
   return decimal(roundRatio(base * rateHundredths, 10000n));
 }
 
-function roundRatio(numerator, denominator) {
+function roundRatio(numerator: bigint, denominator: bigint) {
   const magnitude = numerator < 0n ? -numerator : numerator;
   const rounded = (magnitude + denominator / 2n) / denominator;
   return numerator < 0n ? -rounded : rounded;
 }
 
-export function relatedVatAmount(kind, editedField, values, rate) {
+export function relatedVatAmount(kind: ListingKind, editedField: string, values: FieldValues, rate: string) {
   // Only return the counterpart of the field the user actually edited.
   if (kind === 'S' && editedField === 'vat') {
     try {
@@ -131,7 +141,7 @@ export function relatedVatAmount(kind, editedField, values, rate) {
   }
 }
 
-export function totals(kind, rows) {
+export function totals(kind: ListingKind, rows: readonly ReliefRow[]) {
   const result = { base: 0n, net: 0n, vat: 0n, exempt: 0n, zero: 0n };
   for (const row of rows) {
     const base = lists[kind].base.reduce((sum, key) => sum + cents(row[key]), 0n);
@@ -146,16 +156,21 @@ export function totals(kind, rows) {
   return result;
 }
 
-export function cleanFields(fields, values) {
-  /** @type {Record<string, string>} */
-  const clean = {};
+type Field<Key extends string> = ListingField & { key: Key };
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function cleanFields<Key extends string>(fields: readonly Field<Key>[], values: FieldValues): Record<Key, string> {
+  const clean: Partial<Record<Key, string>> = {};
   for (const { key, label, type, max } of fields) {
     let value = String(values[key] ?? '').trim();
     if (type === 'amount') {
       try {
         value = decimal(cents(value));
       } catch (error) {
-        throw new Error(label + '. ' + error.message);
+        throw new Error(label + '. ' + errorMessage(error));
       }
     } else if (type === 'date') {
       value = isoDate(value);
@@ -165,10 +180,10 @@ export function cleanFields(fields, values) {
     }
     clean[key] = value;
   }
-  return clean;
+  return clean as Record<Key, string>;
 }
 
-export function cleanOwner(values) {
+export function cleanOwner(values: FieldValues): OwnerFields {
   const owner = cleanFields(ownerFields, values);
   if (!/^\d{9}$/.test(owner.tin) || owner.tin === '000000000') throw new Error('Enter a 9-digit taxpayer TIN.');
   owner.rdo = owner.rdo.toUpperCase();
@@ -179,14 +194,14 @@ export function cleanOwner(values) {
   return owner;
 }
 
-export function cleanDatOwner(values) {
+export function cleanDatOwner(values: FieldValues) {
   const owner = cleanOwner(values);
   if (isFourCharacterRdoCode(owner.rdo)) throw new Error(`RDO ${owner.rdo} cannot fit the three-character RDO field in the VAT Relief DAT format.`);
   return owner;
 }
 
-export function cleanRow(kind, values, ownerTin) {
-  const row = cleanFields(lists[kind].columns, values);
+export function cleanRow(kind: ListingKind, values: FieldValues, ownerTin: string): ReliefRow {
+  const row = cleanFields<string>(lists[kind].columns, values);
   if (!displayName(row)) throw new Error('Enter the registered name or the individual’s name.');
   if (kind === 'S' || kind === 'P') {
     const party = kind === 'P' ? 'supplier' : 'counterparty';
@@ -211,9 +226,9 @@ export function cleanRow(kind, values, ownerTin) {
   return row;
 }
 
-const amountFields = (kind) => lists[kind].columns.filter((column) => column.type === 'amount');
+const amountFields = (kind: ListingKind) => lists[kind].columns.filter((column) => column.type === 'amount');
 const supportedText = /^[\x20-\x7e¢£¥§©®°±µ·À-ÿ€‘’“”–—™]*$/;
-const quoteDat = (value, force = false) => {
+const quoteDat = (value: string, force = false) => {
   const text = value.trim();
   if (text.includes('"') || !supportedText.test(text)) {
     throw new Error('DAT text must use Windows-1252 characters without double quotes. Review ' + text.slice(0, 35) + '.');
@@ -221,14 +236,14 @@ const quoteDat = (value, force = false) => {
   return text || force ? '"' + text + '"' : '';
 };
 
-export const filename = (tin, month, kind) => tin + kind + month.slice(5) + month.slice(0, 4) + '.DAT';
+export const filename = (tin: string, month: string, kind: ListingKind) => tin + kind + month.slice(5) + month.slice(0, 4) + '.DAT';
 
-function listRows(kind, rows) {
+function listRows(kind: ListingKind, rows: ReliefRow[]) {
   if (kind !== 'S' && kind !== 'P') return [...rows].sort((a, b) =>
     (a.assessment || a.from).localeCompare(b.assessment || b.from) ||
     (a.entry || displayName(a)).localeCompare(b.entry || displayName(b), 'en-PH', { numeric: true }));
 
-  const groups = new Map();
+  const groups = new Map<string, ReliefRow>();
   for (const row of rows) {
     const key = [row.tin, row.registered, row.last, row.first, row.middle].join('|').toUpperCase();
     const saved = groups.get(key);
@@ -242,16 +257,18 @@ function listRows(kind, rows) {
     a.tin.localeCompare(b.tin));
 }
 
-export function exportDat(owner, month, kind, data) {
+export function exportDat(
+  owner: FieldValues, month: string, kind: ListingKind, data: { rows: readonly ReliefRow[]; noncreditable?: string },
+) {
   if (!isMonth(month)) throw new Error('Select a valid taxable month.');
   const profile = cleanDatOwner(owner);
   const detail = listRows(kind, data.rows.map((row) => cleanRow(kind, row, profile.tin)));
   if (!detail.length) throw new Error('Add at least one entry for this month.');
   const breakdown = amountFields(kind).map(({ key }) => detail.reduce((sum, row) => sum + cents(row[key]), 0n));
-  const header = ['H', kind, ...['tin', 'registered', 'last', 'first', 'middle', 'trade', 'address1', 'address2']
+  const header = ['H', kind, ...(['tin', 'registered', 'last', 'first', 'middle', 'trade', 'address1', 'address2'] as const)
     .map((key) => quoteDat(profile[key], true)), ...breakdown.map(decimal)];
   if (kind === 'P') {
-    const input = breakdown.at(-1);
+    const input = breakdown[breakdown.length - 1];
     const noncreditable = cents(data.noncreditable);
     if (noncreditable < 0n || noncreditable > (input > 0n ? input : 0n)) {
       throw new Error('Noncreditable input VAT must be between zero and the positive input VAT total.');
@@ -268,9 +285,10 @@ export function exportDat(owner, month, kind, data) {
     }), profile.tin, period].join(','))].join('\r\n') + '\r\n';
 }
 
-export function parseDelimited(source, separator = ',') {
-  const records = [];
-  let record = [], value = '', quoted = false, closed = false;
+export function parseDelimited(source: string, separator = ',') {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let value = '', quoted = false, closed = false;
   const push = () => {
     record.push(value.trim());
     value = '';
@@ -311,19 +329,29 @@ export function parseDelimited(source, separator = ',') {
   return records;
 }
 
-export function validateDat(source, name = '') {
-  const result = { errors: [], warnings: [], rows: [], owner: null, month: '', kind: '', noncreditable: '0.00' };
-  const report = (line, message) => result.errors.push({ line, message });
+type DatValidation = {
+  errors: { line: number; message: string }[];
+  warnings: string[];
+  rows: ReliefRow[];
+  owner: OwnerFields | null;
+  month: string;
+  kind: ListingKind | '';
+  noncreditable: string;
+};
+
+export function validateDat(source: string, name = ''): DatValidation {
+  const result: DatValidation = { errors: [], warnings: [], rows: [], owner: null, month: '', kind: '', noncreditable: '0.00' };
+  const report = (line: number, message: string) => result.errors.push({ line, message });
   let records;
   try {
     records = parseDelimited(source.replace(/^\uFEFF/, ''));
   } catch (error) {
-    report(0, error.message);
+    report(0, errorMessage(error));
     return result;
   }
   const [header, ...details] = records;
   const kind = header?.[1];
-  if (header?.[0] !== 'H' || !Object.hasOwn(lists, kind)) {
+  if (header?.[0] !== 'H' || !isListingKind(kind)) {
     report(1, 'The first record must be a supported RELIEF header (H,S / H,P / H,I / H,V).');
     return result;
   }
@@ -334,7 +362,7 @@ export function validateDat(source, name = '') {
     return result;
   }
   result.kind = kind;
-  const headerDate = isoDate(header.at(-2));
+  const headerDate = isoDate(header[header.length - 2]);
   if (!isDate(headerDate) || !isMonth(headerDate.slice(0, 7)) || headerDate !== endOfMonth(headerDate.slice(0, 7))) {
     report(1, 'The taxable month must use its final date (MM/DD/YYYY).');
   } else {
@@ -344,7 +372,7 @@ export function validateDat(source, name = '') {
     const [tin, registered, last, first, middle, trade, address1, address2] = header.slice(2, 10);
     result.owner = cleanDatOwner({ tin, registered, last, first, middle, trade, address1, address2, rdo: header.at(-3), start: header.at(-1) });
   } catch (error) {
-    report(1, error.message);
+    report(1, errorMessage(error));
   }
   if (result.owner && result.month && name && name.toUpperCase() !== filename(result.owner.tin, result.month, kind)) {
     result.warnings.push('Expected filename: ' + filename(result.owner.tin, result.month, kind));
@@ -363,7 +391,7 @@ export function validateDat(source, name = '') {
       const values = Object.fromEntries(columns.map(({ key }, offset) => [key, record[offset + 2]]));
       result.rows.push(cleanRow(kind, values, header[2]));
     } catch (error) {
-      report(line, error.message);
+      report(line, errorMessage(error));
     }
   }
   try {
@@ -386,30 +414,38 @@ export function validateDat(source, name = '') {
   return result;
 }
 
-export function parseBackup(text) {
-  const value = JSON.parse(text);
-  if (!value || value.version !== 1 || !Array.isArray(value.owners) ||
-      !value.months || typeof value.months !== 'object' || Array.isArray(value.months)) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function parseBackup(text: string): ReliefWorkspace {
+  const value: unknown = JSON.parse(text);
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.owners) || !isRecord(value.months)) {
     throw new Error('Choose a RELIEF Desktop workspace backup.');
   }
-  const owners = value.owners.map((owner) => {
-    if (!/^[a-z0-9_-]{1,100}$/i.test(owner?.id)) throw new Error('A taxpayer ID is missing or invalid.');
-    return { id: owner.id, ...cleanOwner(owner), ...(owner.branch && /^\d{3,5}$/.test(owner.branch) ? { branch: owner.branch } : {}) };
+  const owners = value.owners.map((owner: unknown): ReliefOwner => {
+    if (!isRecord(owner) || typeof owner.id !== 'string' || !/^[a-z0-9_-]{1,100}$/i.test(owner.id)) {
+      throw new Error('A taxpayer ID is missing or invalid.');
+    }
+    const branch = String(owner.branch ?? '');
+    return { id: owner.id, ...cleanOwner(owner), ...(/^\d{3,5}$/.test(branch) ? { branch } : {}) };
   });
   // Shared taxpayer IDs distinguish branches with the same nine-digit TIN.
   if (new Set(owners.map(({ id }) => id)).size !== owners.length ||
       new Set(owners.map(owner => owner.tin + ':' + (owner.branch ?? ''))).size !== owners.length) throw new Error('The backup contains duplicate taxpayers.');
-  const months = {};
+  const months: ReliefWorkspace['months'] = {};
   for (const [key, data] of Object.entries(value.months)) {
     const [id, month, kind, extra] = key.split(':');
     const owner = owners.find((candidate) => candidate.id === id);
-    if (!owner || !isMonth(month) || !Object.hasOwn(lists, kind) || extra !== undefined ||
-        !Array.isArray(data?.rows) || typeof data.archived !== 'boolean') {
+    if (!owner || !isMonth(month) || !isListingKind(kind) || extra !== undefined ||
+        !isRecord(data) || !Array.isArray(data.rows) || typeof data.archived !== 'boolean') {
       throw new Error('A month in this workspace is invalid.');
     }
     months[key] = { archived: data.archived, noncreditable: decimal(cents(data.noncreditable)),
-      rows: data.rows.map((row) => {
-        if (!/^[0-9a-f-]{36}$/i.test(row?.id)) throw new Error('An entry ID is missing or invalid.');
+      rows: data.rows.map((row: unknown) => {
+        if (!isRecord(row) || typeof row.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(row.id)) {
+          throw new Error('An entry ID is missing or invalid.');
+        }
         return { id: row.id, ...cleanRow(kind, row, owner.tin) };
       }) };
     const ids = months[key].rows.map(({ id }) => id);
@@ -424,11 +460,11 @@ const wideBytes = new Map(Array.from({ length: 32 }, (_, index) => {
   return [codePage.decode(Uint8Array.of(byte)), byte];
 }));
 
-export function encodeDat(text) {
+export function encodeDat(text: string) {
   return Uint8Array.from(text, (character) => wideBytes.get(character) ?? character.charCodeAt(0));
 }
 
-export function decodeText(bytes) {
+export function decodeText(bytes: Uint8Array) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {

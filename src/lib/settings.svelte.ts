@@ -4,7 +4,7 @@ import type { PrintPaperSize } from '$lib/printing/profiles';
 import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress, type BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config';
 import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, saveNativeAppSetting } from '$lib/tauri/app-settings';
 import type { SubmissionMode } from '$lib/tauri/submission';
-import { validateVatRate } from '$lib/vat-relief/relief.js';
+import { validateVatRate } from '$lib/vat-relief/relief';
 
 export type ColorTheme = 'ebirforms' | 'teal' | 'catppuccin';
 
