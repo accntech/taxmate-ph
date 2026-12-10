@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ErrorState } from "$lib/components/ui/error-state";
   import { Badge, Button, Dialog } from '$lib/components/ui';
+  import DisclosureChevron from '$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
   import type { AnnualWithholdingQuarterReview } from '$lib/forms/carry-forward/annual-withholding-receipts';
 
   let { year, load }: {
@@ -150,7 +151,9 @@
                   <span class="receipt-source">{source}</span>
                   <span class="filing-type">{filingType}</span>
                   <details class="receipt-details">
-                    <summary aria-label={'Filing details for ' + source + ', ' + filingType}>Filing details</summary>
+                    <summary aria-label={'Filing details for ' + source + ', ' + filingType}>
+                      <DisclosureChevron />Filing details
+                    </summary>
                     <dl>
                       <div>
                         <dt>Date submitted</dt>

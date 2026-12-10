@@ -3,6 +3,7 @@
 	import type { StyleXStyles } from '@stylexjs/stylex';
 	import Button from '../button/button.svelte';
 	import ButtonLink from '../button/button-link.svelte';
+	import DisclosureChevron from '../disclosure-chevron/disclosure-chevron.svelte';
 	import { glyphs } from '../glyphs';
 	import { styleAttributes } from '../styles/style-attributes';
 	import { errorStateMessage } from './helpers';
@@ -97,7 +98,7 @@
 		{/if}
 		{#if technicalDetails}
 			<details>
-				<summary>Technical details</summary>
+				<summary><DisclosureChevron />Technical details</summary>
 				<p>{technicalDetails}</p>
 			</details>
 		{/if}

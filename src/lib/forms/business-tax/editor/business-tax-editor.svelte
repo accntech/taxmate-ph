@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getContext, tick } from 'svelte';
 	import { Button, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Textarea, TinInput } from '$lib/components/ui';
+	import DisclosureChevron from '$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import type { DateSegmentIds } from '$lib/components/ui/date-input/date-helpers';
 	import { formatTinValue, splitTinSegments } from '$lib/components/ui/tin-input/tin';
@@ -751,7 +752,9 @@
 				{/snippet}
 				{#if section.editorDisclosure}
 					<details open={fields.some(field => values[field.id]?.trim() || errors[field.id])}>
-						<summary class="eq-section-header editor-disclosure" id={sectionHeadingId(section)}>{section.title}</summary>
+						<summary class="eq-section-header editor-disclosure" id={sectionHeadingId(section)}>
+							<DisclosureChevron />{section.title}
+						</summary>
 						{@render ordinaryFields()}
 					</details>
 				{:else}
