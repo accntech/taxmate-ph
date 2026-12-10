@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 import { eventDate, scheduleCount, scheduleField, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
 import { moneyValue, type Values } from '$lib/forms/business-tax/types';
@@ -173,7 +174,6 @@ export function serializeEstateSubmission(values: Values) {
 	add('txtMaxPage', '2');
 
 	const separator = '\n\t';
-	const body = records.map(([key, value]) => `<div>${key}=${value}${key}=</div>${separator}`).join('');
 	return { formCode, returnPeriod: month + day + year + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${separator}${body}${separator}All Rights Reserved BIR 2012.0` };
+		xml: formatSubmissionRecords(records, separator, '2012.0') };
 }

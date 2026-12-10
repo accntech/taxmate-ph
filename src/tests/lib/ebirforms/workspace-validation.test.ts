@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
 vi.mock('$lib/tauri/submission', () => ({
- createSubmissionClient: () => submit,
- formatSubmissionError: (e: unknown) => String(e)
+ createSubmissionClient: vi.fn().mockReturnValue(submit),
+ formatSubmissionError: String
 }));
 import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 

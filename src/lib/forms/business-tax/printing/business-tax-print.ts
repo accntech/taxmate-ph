@@ -4,6 +4,7 @@ import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRa
 import { businessTaxContinuationRows, type BusinessTaxDefinition, type BusinessTaxField, type Values } from '../types';
 import paginationStyles from '../../shared/withholding-print.css?raw';
 import sourceStyles from './business-tax-print.css?raw';
+import { loadPrintTemplate } from './print-template';
 
 const templates = import.meta.glob<string>('./print-templates/*.html', { query: '?raw', import: 'default' });
 const revisionStyles = import.meta.glob<string>('./*-print-layout.css', { query: '?raw', import: 'default', eager: true });
@@ -218,8 +219,7 @@ function labelManualStockCopy(surface: HTMLElement, code: string, values: Values
 export async function renderBusinessTaxPaper(surface: HTMLElement, form: BusinessTaxDefinition, values: Values): Promise<void> {
 	const load = templates[`./print-templates/${form.code.toLowerCase()}.html`];
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
-	const template = document.createElement('template');
-	template.innerHTML = await load();
+	const template = await loadPrintTemplate(load, 'paper', form.code);
 	surface.append(template.content);
 	for (const page of surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')) {
 		page.classList.add('business-tax-print-form');

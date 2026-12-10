@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect';
+import { runPromisePreservingError } from '$lib/effect/run-promise';
 import { browser } from '$app/environment';
 import { isTauri } from '@tauri-apps/api/core';
 import type { PrintPaperSize } from '$lib/printing/profiles';
@@ -268,11 +270,10 @@ class SettingsStore {
 		const vatReliefRate = value.trim();
 		validateVatRate(vatReliefRate);
 
-		try {
-			await this.updatePrefs({ vatReliefRate });
-		} catch {
-			throw new Error('Could not save the VAT rate on this device.');
-		}
+		await runPromisePreservingError(Effect.tryPromise({
+			try: () => this.updatePrefs({ vatReliefRate }),
+			catch: () => new Error('Could not save the VAT rate on this device.')
+		}));
 	}
 
 	async resetToDefaults() {

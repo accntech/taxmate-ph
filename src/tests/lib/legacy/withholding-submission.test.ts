@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { serializeWithholdingSubmission } from '$lib/legacy/withholding-submission';
+import { getWithholdingAtcs } from '$lib/forms/withholding/withholding-definitions';
 
 function record(id: string, value: string | boolean): string {
 	return `<div>${id}=${value}${id}=</div>`;
@@ -154,6 +155,32 @@ describe('withholding installer payloads', () => {
 		expect(result?.xml).toContain(record(p + id, atc));
 		expect(result?.xml).toContain(record(p + 'txtTaxBase1', '10,000.00'));
 		expect(result?.xml).toContain(record(p + 'txtTaxbeWithHeld1', '1,000.00'));
+	});
+
+	it('orders regular ATCs in installer order and resolves exact and fallback payee rates', () => {
+		const p = 'frm1600:';
+		const catalog = getWithholdingAtcs('1600', 'P');
+		const first = catalog.find(option => option.code === 'WV040')!;
+		const second = catalog.find(option => option.code === 'WV050')!;
+		const result = serializeWithholdingSubmission('1600', {
+			[p + 'txtYear']: '2017', [p + 'txtMonth']: '08', [p + 'optWithheld']: 'Y', [p + 'optCategory']: 'P',
+			[p + 'txtAtcCode1']: second.code, [p + 'txtTaxRate1']: second.rate,
+			[p + 'txtAtcCode2']: first.code, [p + 'txtTaxRate2']: first.rate,
+			[p + 'dtSched:drpAtcCode1']: first.code, [p + 'dtSched:txtRatePercent1']: first.rate,
+			[p + 'dtSched:drpAtcCode2']: second.code, [p + 'dtSched:txtRatePercent2']: '-1'
+		});
+		expect(result?.xml).toContain(record(p + 'txtAtcCd1', first.code));
+		expect(result?.xml).toContain(record(p + 'txtAtcCd2', second.code));
+		expect(result?.xml).toContain(record(p + 'dtSched:naturePayment1', first.description));
+		expect(result?.xml).toContain(record(p + 'dtSched:naturePayment2', second.description));
+	});
+
+	it('rejects a populated eleventh payee row', () => {
+		const p = 'frm1600:';
+		expect(() => serializeWithholdingSubmission('1600', {
+			[p + 'txtYear']: '2017', [p + 'txtMonth']: '08', [p + 'optWithheld']: 'Y',
+			[p + '__rows:payees']: '11', [p + 'dtSched:txtFullname11']: 'ADDITIONAL PAYEE'
+		})).toThrow(/supports ten payee rows/);
 	});
 
 	it('serializes the original 1602 Section B selector and calculation records', () => {

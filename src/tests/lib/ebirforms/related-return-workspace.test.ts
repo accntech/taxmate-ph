@@ -1,6 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 
+import { getEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
+import { serializeLegacyXml } from '$lib/legacy/xml';
+
 const quarter = 'frm1601EQ:optQuarter';
 const year = 'frm1601EQ:txtYear';
 const amended = 'frm1601EQ:optAmendedReturn';
@@ -11,6 +14,7 @@ beforeEach(async () => {
 		getItem: (key: string) => storage.get(key) ?? null,
 		setItem: (key: string, value: string) => storage.set(key, value)
 	});
+	vi.stubGlobal('window', {});
 	vi.stubGlobal('navigator', { locks: { request: async (_name: string, callback: () => unknown) => callback() } });
 	workspace.profiles = [{ ...initialProfile }];
 	workspace.discardReturnChanges();
@@ -176,6 +180,15 @@ it('reviews current receipt records by quarter on a submitted 1604-E without cha
 	const annual = workspace.createReturn(initialProfile.id, '1604Ev2018')!;
 	workspace.updateFormValues({ 'frm1604e:txtYear': '2025' });
 	expect(await workspace.saveActiveReturn()).toBe(true);
+	const draft = workspace.createdReturns.find(record => record.id === annual)!;
+	expect(workspace.recordedExternalFilings).toHaveLength(3);
+	expect(await workspace.missingAnnualPaymentQuarters({ ...draft, values: { ...draft.values, 'frm1604e:txtSched1TaxWithheld1': '', 'frm1604e:txtSched1Penalties1': '' } })).toEqual([1]);
+	expect(await workspace.missingAnnualPaymentQuarters({ ...draft, values: { ...draft.values, 'frm1604e:txtSched1TaxWithheld1': '1000' } })).toEqual([]);
+	const compensation = await workspace.annualCompensationRemittanceReview({
+		formCode: '1604C', returnPeriod: '2025', values: {}, tin: '123456789', branch: '00000'
+	}, [initialProfile]);
+	expect(compensation).toHaveLength(12);
+	expect(compensation[0]).toMatchObject({ month: 1, receipts: [] });
 	expect(await workspace.recordExternalSubmission(annual, 'efps', '2026-02-15T09:15:00')).toBe(true);
 	expect(workspace.openReturn(annual)).toBe(true);
 	const before = { ...workspace.formValues };
@@ -188,4 +201,71 @@ it('reviews current receipt records by quarter on a submitted 1604-E without cha
 	]));
 	expect((await workspace.loadQuarterReceipts(2)).receipts).toEqual([]);
 	expect(workspace.formValues).toEqual(before);
+});
+
+it('keeps the editor and restart guard in sync through a profile correction and a bulk draft deletion', async () => {
+	const id = workspace.createReturn(initialProfile.id, '1601EQ')!;
+	expect(await workspace.saveActiveReturn()).toBe(true);
+	expect(workspace.suspendReturnForProfile(initialProfile.id, '1601EQ', id, '/return')).toBe(true);
+	expect(workspace.profileCorrectionReturnTo(initialProfile.id)).toBe('/return');
+	expect(workspace.resumeReturnAfterProfile(initialProfile.id, '1601EQ', '/return')).toBe(true);
+	workspace.updateFormValues({ [year]: '2023' });
+	expect(getEbirformsShellState()?.restartBlocked(true)).toBe(true);
+	expect(getEbirformsShellState()?.restartBlocked(false)).toBe(false);
+	expect(await workspace.deleteDrafts(initialProfile.id, [id])).toEqual([id]);
+	expect(workspace.activeReturnId).toBeNull();
+});
+
+it('imports revised 1701 activities, retains unrelated values and acknowledges the CPA notice', () => {
+	workspace.createReturn(initialProfile.id, '1701v2018');
+	workspace.updateFormValues({ 'frm1701:Pg3mTaxRegimeACT2': 'Special Rate', 'custom:note': 'retain' });
+	workspace.importBuffer = serializeLegacyXml({ 'frm1701:rdoPg3mExemptEX1': 'true', txtFinalFlag: '1' });
+	workspace.importLegacyXml();
+	expect(workspace.formValues['frm1701:Pg3mTaxRegimeTYPE']).toBe('Exempt');
+	expect(workspace.formValues['frm1701:Pg3mTaxRegimeACT2']).toBeUndefined();
+	expect(workspace.formValues['custom:note']).toBe('retain');
+	expect(workspace.finalFlag).toBe('1');
+	workspace.june1701CpaNoticeOpen = true;
+	workspace.acknowledgeJune1701CpaNotice();
+	expect(workspace.june1701CpaNoticeOpen).toBe(false);
+	expect(workspace.statusMessage).toContain('CPA certificate notice acknowledged');
+});
+
+it('uses the native receipt matched by upload ID and persists manual history confirmation for the selected period', async () => {
+	const event = { id: 'upload', formCode: '1601Cv2018', returnPeriod: '202501', tin: '123456789', branch: '00000',
+		submittedAt: 1740000000000, source: 'upload', amended: false };
+	const payment = { taxPaid: '234', penaltiesPaid: '0', paidOn: '2025-02-10', reference: 'BANK-234' };
+	const data = { version: 1, returns: [], archivedTaxpayerIds: [], nativePaymentReceipts: [
+		{ id: 'receipt', historyId: event.id, workingCopyId: 'work', formCode: event.formCode, payment }
+	] };
+	const invoke = vi.fn(async (command: string) => {
+		if (command === 'query_filing_history') return [event];
+		if (command === 'load_working_returns') return data;
+		if (command === 'load_app_settings') return {};
+		throw new Error(command);
+	});
+	vi.stubGlobal('isTauri', true);
+	vi.stubGlobal('window', { __TAURI_INTERNALS__: { invoke } });
+	try {
+		const review = await workspace.annualCompensationRemittanceReview({
+			formCode: '1604C', returnPeriod: '2025', values: {}, tin: event.tin, branch: event.branch
+		}, [initialProfile]);
+		expect(review[0].receipts).toContainEqual(expect.objectContaining({ reference: payment.reference, principal: 234 }));
+	} finally {
+		vi.stubGlobal('isTauri', false);
+		vi.stubGlobal('window', {});
+	}
+	const draft = workspace.createReturn(initialProfile.id, '1601EQ')!;
+	workspace.updateFormValues({ [year]: '2025', [quarter]: 'Q1' });
+	const read = localStorage.getItem;
+	localStorage.getItem = vi.fn().mockImplementationOnce(() => { throw new Error('History unavailable'); });
+	try {
+		const result = await workspace.refreshRelatedReturns(true);
+		expect(result?.amendment.status).toBe('unavailable');
+		workspace.confirmUnavailableFilingHistory();
+	} finally {
+		localStorage.getItem = read;
+	}
+	expect(await workspace.saveActiveReturn()).toBe(true);
+	expect(workspace.createdReturns.find(record => record.id === draft)?.filingReview?.historyUnavailableConfirmed).toBe(true);
 });

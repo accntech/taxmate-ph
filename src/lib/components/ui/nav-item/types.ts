@@ -1,4 +1,5 @@
 import type { IconComponent } from "../icon/base";
+export { isActivePath } from "../types";
 export type NavLeaf = {
   label: string;
   href: string;
@@ -17,9 +18,4 @@ export type NavigationItem = NavLeaf | NavParent;
 
 export function isParent(item: NavigationItem): item is NavParent {
   return "children" in item;
-}
-
-export function isActivePath(href: string, activePath: string): boolean {
-  if (href === "/") return activePath === href;
-  return activePath === href || activePath.startsWith(`${href}/`);
 }

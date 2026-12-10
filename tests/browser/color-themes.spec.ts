@@ -255,12 +255,16 @@ test('theme mode switches paint directly without color fades', async ({ page }) 
 	await page.goto('/settings');
 	for (const mode of ['Dark', 'Light', 'Dark']) {
 		await page.getByRole('radio', { name: mode, exact: true }).check();
-		const fadingColors = await page.evaluate(() => new Promise<string[]>(resolve => {
-			requestAnimationFrame(() => resolve(document.getAnimations()
-				.filter((animation): animation is CSSTransition => animation instanceof CSSTransition)
-				.map(animation => animation.transitionProperty)
-				.filter(property => /color|background|border|fill|stroke/.test(property))));
-		}));
+		const fadingColors = await page.evaluate(async () => {
+			await new Promise(requestAnimationFrame);
+			const properties: string[] = [];
+			for (const animation of document.getAnimations()) {
+				if (animation instanceof CSSTransition && /color|background|border|fill|stroke/.test(animation.transitionProperty)) {
+					properties.push(animation.transitionProperty);
+				}
+			}
+			return properties;
+		});
 		expect(fadingColors).toEqual([]);
 	}
 });

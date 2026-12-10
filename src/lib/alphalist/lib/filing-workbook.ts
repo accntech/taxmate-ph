@@ -1,4 +1,6 @@
-import type { Worksheet } from "minkexcel";
+import * as Effect from "effect/Effect";
+import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
+import type { Workbook, Worksheet } from "minkexcel";
 import { formatTinValue } from "$lib/components/ui/tin-input/tin";
 import lookups from "./bir-lookups.json";
 import { cents, formFor, type Entry, type Filing, type Profile, type Schedule } from "./domain";
@@ -288,93 +290,95 @@ function textValue(values: Entry["values"], key: string) {
   }
 }
 
-export async function buildFilingWorkbooks(
-  filing: Filing,
-  profile: Profile,
-  sources: Source[],
-  periodLabel: string,
-) {
-  const { Workbook, writeWorkbook } = await import("minkexcel");
-  const files: { name: string; bytes: Uint8Array }[] = [];
-  const tag = filing.form === "SAWT" ? `SAWT-${filing.sawtReturn}` : filing.form;
-  for (const schedule of formFor(filing).schedules) {
-    const records = sources.flatMap((source) =>
-      source.records
-        .filter((record) => record.schedule === schedule.id)
-        .map((record, index) => ({ values: record.values, month: source.filing.month, sequence: index + 1 })),
-    );
-    if (!records.length) continue;
-    records.sort((a, b) => a.sequence - b.sequence || a.month - b.month);
-    const workbook = new Workbook();
-    const sheet = workbook.addWorksheet(`Schedule ${schedule.id.slice(1)}`, {
-      views: [{ state: "frozen", ySplit: 11 }],
-    });
-    const columns =
-      filing.form === "1604C" ? compensationColumns(filing, schedule) : paymentColumns(filing, schedule);
-    writeHeaders(sheet, filing, profile, schedule, columns);
-    const totals = columns.map(() => 0n);
-    const firstRow = 13;
-    records.forEach(({ values, month, sequence }, rowIndex) => {
-      const row = sheet.getRow(firstRow + rowIndex);
-      row.font = reportFont;
-      row.alignment = { vertical: "middle" };
-      columns.forEach((column, columnIndex) => {
-        const cell = row.getCell(columnIndex + 1);
-        if (column.kind === "amount" || column.kind === "rate") {
-          const value =
-            column.month && column.month !== month
-              ? 0
-              : cents(values[column.key] || "0") + (column.add ? cents(values[column.add] || "0") : 0);
-          if (column.monthlyColumns) {
-            const references = column.monthlyColumns.map((monthColumn) => row.getCell(monthColumn).address);
-            cell.value = { formula: `SUM(${references.join(",")})`, result: value / 100 };
-          } else {
-            cell.value = value / 100;
-          }
-          cell.numFmt = moneyFormat;
-          totals[columnIndex] += BigInt(value);
-        } else if (column.kind === "date" && values[column.key]) {
-          cell.value = new Date(values[column.key] + "T00:00:00Z");
-          cell.numFmt = filing.form === "1604C" ? "dd/mm/yyyy" : "mm/dd/yyyy";
-        } else if (column.kind === "integer") {
-          cell.value = Number(values[column.key] || "0");
+function scheduleWorkbook(Writer: typeof Workbook, filing: Filing, profile: Profile, sources: Source[], schedule: Schedule) {
+  const records = sources.flatMap((source) =>
+    source.records
+      .filter((record) => record.schedule === schedule.id)
+      .map((record, index) => ({ values: record.values, month: source.filing.month, sequence: index + 1 })),
+  );
+  if (!records.length) return undefined;
+  records.sort((a, b) => a.sequence - b.sequence || a.month - b.month);
+  const workbook = new Writer();
+  const sheet = workbook.addWorksheet(`Schedule ${schedule.id.slice(1)}`, {
+    views: [{ state: "frozen", ySplit: 11 }],
+  });
+  const columns =
+    filing.form === "1604C" ? compensationColumns(filing, schedule) : paymentColumns(filing, schedule);
+  writeHeaders(sheet, filing, profile, schedule, columns);
+  const totals = columns.map(() => 0n);
+  const firstRow = 13;
+  records.forEach(({ values, month, sequence }, rowIndex) => {
+    const row = sheet.getRow(firstRow + rowIndex);
+    row.font = reportFont;
+    row.alignment = { vertical: "middle" };
+    columns.forEach((column, columnIndex) => {
+      const cell = row.getCell(columnIndex + 1);
+      if (column.kind === "amount" || column.kind === "rate") {
+        const value =
+          column.month && column.month !== month
+            ? 0
+            : cents(values[column.key] || "0") + (column.add ? cents(values[column.add] || "0") : 0);
+        if (column.monthlyColumns) {
+          const references = column.monthlyColumns.map((monthColumn) => row.getCell(monthColumn).address);
+          cell.value = { formula: `SUM(${references.join(",")})`, result: value / 100 };
         } else {
-          cell.value = column.key === "sequence" ? sequence : textValue(values, column.key);
-          if (column.key === "sequence") cell.alignment = { horizontal: "center", vertical: "middle" };
-          if (typeof cell.value === "string" && column.width && cell.value.length > column.width) {
-            cell.alignment = { wrapText: true, vertical: "middle" };
-            const lines = Math.ceil(cell.value.length / (column.width * 0.85));
-            row.height = Math.min(409, Math.max(row.height ?? 15, lines * 13));
-          }
+          cell.value = value / 100;
         }
-      });
-    });
-    const totalRow = firstRow + records.length + 1;
-    sheet.getCell(totalRow, 1).value = "Grand Total :";
-    sheet.getCell(totalRow, 1).font = headingFont;
-    columns.forEach((column, index) => {
-      if (column.kind !== "amount") return;
-      const letter = sheet.getColumn(index + 1).letter;
-      const total = Number(totals[index]);
-      if (
-        !Number.isSafeInteger(total) ||
-        BigInt(Math.round(Number((total / 100).toPrecision(15)) * 100)) !== totals[index]
-      ) {
-        throw new Error(
-          `Schedule ${schedule.id.slice(1)} total for ${column.label} exceeds Excel's numeric precision.`,
-        );
+        cell.numFmt = moneyFormat;
+        totals[columnIndex] += BigInt(value);
+      } else if (column.kind === "date" && values[column.key]) {
+        cell.value = new Date(values[column.key] + "T00:00:00Z");
+        cell.numFmt = filing.form === "1604C" ? "dd/mm/yyyy" : "mm/dd/yyyy";
+      } else if (column.kind === "integer") {
+        cell.value = Number(values[column.key] || "0");
+      } else {
+        cell.value = column.key === "sequence" ? sequence : textValue(values, column.key);
+        if (column.key === "sequence") cell.alignment = { horizontal: "center", vertical: "middle" };
+        if (typeof cell.value === "string" && column.width && cell.value.length > column.width) {
+          cell.alignment = { wrapText: true, vertical: "middle" };
+          const lines = Math.ceil(cell.value.length / (column.width * 0.85));
+          row.height = Math.min(409, Math.max(row.height ?? 15, lines * 13));
+        }
       }
-      const cell = sheet.getCell(totalRow, index + 1);
-      cell.value = { formula: `SUM(${letter}${firstRow}:${letter}${totalRow - 2})`, result: total / 100 };
-      cell.font = headingFont;
-      cell.numFmt = moneyFormat;
-      cell.border = { top: { style: "thin" }, bottom: { style: "double" } };
     });
-    sheet.getCell(totalRow + 2, 1).value = "END OF REPORT";
-    files.push({
-      name: `${tag}-${periodLabel}-schedule-${schedule.id.slice(1)}.xlsx`,
-      bytes: await writeWorkbook(workbook),
-    });
-  }
-  return files;
+  });
+  const totalRow = firstRow + records.length + 1;
+  sheet.getCell(totalRow, 1).value = "Grand Total :";
+  sheet.getCell(totalRow, 1).font = headingFont;
+  columns.forEach((column, index) => {
+    if (column.kind !== "amount") return;
+    const letter = sheet.getColumn(index + 1).letter;
+    const total = Number(totals[index]);
+    if (
+      !Number.isSafeInteger(total) ||
+      BigInt(Math.round(Number((total / 100).toPrecision(15)) * 100)) !== totals[index]
+    ) {
+      throw new Error(
+        `Schedule ${schedule.id.slice(1)} total for ${column.label} exceeds Excel's numeric precision.`,
+      );
+    }
+    const cell = sheet.getCell(totalRow, index + 1);
+    cell.value = { formula: `SUM(${letter}${firstRow}:${letter}${totalRow - 2})`, result: total / 100 };
+    cell.font = headingFont;
+    cell.numFmt = moneyFormat;
+    cell.border = { top: { style: "thin" }, bottom: { style: "double" } };
+  });
+  sheet.getCell(totalRow + 2, 1).value = "END OF REPORT";
+  return workbook;
+}
+
+export function buildFilingWorkbooks(filing: Filing, profile: Profile, sources: Source[], periodLabel: string) {
+  return runPromiseWithCause(Effect.gen(function* () {
+    const { Workbook, writeWorkbook } = yield* Effect.tryPromise(() => import("minkexcel"));
+    const files: { name: string; bytes: Uint8Array }[] = [];
+    const tag = filing.form === "SAWT" ? `SAWT-${filing.sawtReturn}` : filing.form;
+    for (const schedule of formFor(filing).schedules) {
+      const workbook = yield* Effect.try(() => scheduleWorkbook(Workbook, filing, profile, sources, schedule));
+      if (workbook) {
+        const bytes = yield* Effect.tryPromise(() => writeWorkbook(workbook));
+        files.push({ name: `${tag}-${periodLabel}-schedule-${schedule.id.slice(1)}.xlsx`, bytes });
+      }
+    }
+    return files;
+  }));
 }

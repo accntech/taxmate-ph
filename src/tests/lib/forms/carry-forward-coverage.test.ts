@@ -2,17 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { getFormDefinition, listForms } from '$lib/forms';
 import { getReturnAmended } from '$lib/forms/form-runtime';
 
-const coverageModules = import.meta.glob('$lib/forms/carry-forward/coverage.ts');
-
-async function loadCoverage() {
- const load = Object.values(coverageModules)[0];
- expect(load, 'a carry-forward coverage manifest exists').toBeDefined();
- return await load!() as typeof import('$lib/forms/carry-forward/coverage');
-}
+import { carryForwardCoverage, projectFilingIdentity, getCarryForwardRule, projectCarryForwardValues } from '$lib/forms/carry-forward/coverage';
 
 describe('carry-forward coverage', () => {
- it('gives every selectable revision an explicit coverage decision', async () => {
-  const { carryForwardCoverage } = await loadCoverage();
+ it('gives every selectable revision an explicit coverage decision', () => {
   expect(Object.keys(carryForwardCoverage).sort()).toEqual(listForms().map(form => form.code).sort());
   for (const [code, rule] of Object.entries(carryForwardCoverage)) {
    const form = getFormDefinition(code)!;
@@ -29,15 +22,13 @@ describe('carry-forward coverage', () => {
   }
  });
 
- it('captures the 0619F tax type separately from the filing month', async () => {
-  const { projectFilingIdentity } = await loadCoverage();
+ it('captures the 0619F tax type separately from the filing month', () => {
   const field = 'frm0619F:txtTaxTypeCode';
   expect(projectFilingIdentity('0619F', { [field]: 'WB' })).toEqual({ [field]: 'WB' });
   expect(projectFilingIdentity('0619F', { [field]: 'WF' })).toEqual({ [field]: 'WF' });
  });
 
- it('uses the immediately preceding cumulative income at the same 1701Q regime', async () => {
-  const { getCarryForwardRule, projectCarryForwardValues } = await loadCoverage();
+ it('uses the immediately preceding cumulative income at the same 1701Q regime', () => {
   const rule = getCarryForwardRule('1701Qv2018')!;
   const target = {
    'frm1701q:txtYear': '2025', 'frm1701q:DateQuarter': '3',
@@ -57,8 +48,7 @@ describe('carry-forward coverage', () => {
   expect(rule.getAmounts?.({ ...target, 'frm1701q:optATC': 'II012' }, source)).toEqual([]);
  });
 
- it('retains a graduated loss and keeps spouse amounts separate', async () => {
-  const { getCarryForwardRule } = await loadCoverage();
+ it('retains a graduated loss and keeps spouse amounts separate', () => {
   const rule = getCarryForwardRule('1701Qv2018')!;
   const target = {
    'frm1701q:txtYear': '2025', 'frm1701q:DateQuarter': '2',
@@ -79,8 +69,7 @@ describe('carry-forward coverage', () => {
 });
 
 describe('verified filing amount mappings', () => {
- it('carries an elected expanded withholding over-remittance within one calendar year', async () => {
-  const { getCarryForwardRule } = await loadCoverage();
+ it('carries an elected expanded withholding over-remittance within one calendar year', () => {
   const rule = getCarryForwardRule('1601EQ')!;
   const original = {
    'frm1601EQ:txtYear': '2025', 'frm1601EQ:optQuarter': 'Q2',
@@ -96,8 +85,7 @@ describe('verified filing amount mappings', () => {
   ]);
  });
 
- it('uses excess input VAT instead of total credits when 2550Q rolls into the next year', async () => {
-  const { getCarryForwardRule } = await loadCoverage();
+ it('uses excess input VAT instead of total credits when 2550Q rolls into the next year', () => {
   const rule = getCarryForwardRule('2550Qv2024')!;
   const mode = { 'frm2550qv2024:optAmend': 'Y', 'frm2550qv2024:OptShortPrd': 'N' };
   const next = { ...mode, 'frm2550qv2024:OptQuarter': '1', 'frm2550qv2024:RtnPeriodFromNo4': '2026-01-01' };
@@ -112,8 +100,7 @@ describe('verified filing amount mappings', () => {
   expect(rule.getAmounts?.({ ...next, 'frm2550qv2024:OptShortPrd': 'Y' }, source)).toEqual([]);
  });
 
- it('matches VAT fiscal quarters by exact adjacent dates', async () => {
-  const { getCarryForwardRule } = await loadCoverage();
+ it('matches VAT fiscal quarters by exact adjacent dates', () => {
   const rule = getCarryForwardRule('2550Qv2024')!;
   const mode = { 'frm2550qv2024:optAmend': 'N', 'frm2550qv2024:OptShortPrd': 'N' };
   const next = {
@@ -132,8 +119,7 @@ describe('verified filing amount mappings', () => {
   expect(rule.getAmounts?.(next, { ...source, 'frm2550qv2024:RtnPeriodToNo4': '2025-01-30' })).toEqual([]);
  });
 
- it('carries cumulative legacy 1701Q taxable income rather than current-quarter receipts', async () => {
-  const { getCarryForwardRule } = await loadCoverage();
+ it('carries cumulative legacy 1701Q taxable income rather than current-quarter receipts', () => {
   const rule = getCarryForwardRule('1701Q')!;
   const target = {
    'frm1701q:txtYear': '2017', 'frm1701q:DateQuarter': '2', 'frm1701q:optATC20': 'II012',
@@ -144,8 +130,7 @@ describe('verified filing amount mappings', () => {
   ]);
  });
 
- it('carries the applicable prior corporate income where the fiscal year end and regime match', async () => {
-  const { getCarryForwardRule, projectFilingIdentity } = await loadCoverage();
+ it('carries the applicable prior corporate income where the fiscal year end and regime match', () => {
   const rule = getCarryForwardRule('1702Qv2018C')!;
   const target = {
    'frm1702q:txtYrEndYear': '2026', 'frm1702q:rbYrEndMonth': '11', 'frm1702q:rbQuarter': '2',
@@ -165,8 +150,7 @@ describe('annual individual withholding carry-forward', () => {
   ['1701v2018', 'frm1701:txtPg1I1Year', 'frm1701:rdoPg1I3ShortPeriod', 'No', 'frm1701:txtPg4IPart7_3A'],
   ['1701A', 'frm1701A:txtYear', 'frm1701A:optShortPeriod', 'N', 'frm1701A:txt59A'],
   ['1701MS', 'frm1701MS:txtYearNo1', 'frm1701MS:txtReturnPeriod', 'N', 'frm1701MS:txtCreditableTaxNo3a']
- ])('%s uses Q3 cumulative creditable withholding and excludes quarterly payments', async (code, year, shortField, no, targetField) => {
-  const { getCarryForwardRule, projectCarryForwardValues } = await loadCoverage();
+ ])('%s uses Q3 cumulative creditable withholding and excludes quarterly payments', (code, year, shortField, no, targetField) => {
   const rule = getCarryForwardRule(code)!;
   const target = { [year]: '2025', [shortField]: no };
   const source = projectCarryForwardValues('1701Qv2018', {
@@ -181,4 +165,15 @@ describe('annual individual withholding carry-forward', () => {
   ]);
   expect(rule.getAmounts?.({ ...target, [shortField]: 'Y' }, source)).toEqual([]);
  });
+});
+
+it('resolves preceding quarterly income sources only for eligible periods', () => {
+ const individual = carryForwardCoverage['1701Q'].getAmountSources!;
+ const corporate = carryForwardCoverage['1702Qv2018C'].getAmountSources!;
+ expect(individual({ 'frm1701q:txtYear': '2024', 'frm1701q:DateQuarter': '3' })).toEqual([
+  { formCode: '1701Q', returnPeriod: '2024Q2', predecessorPeriods: ['2024Q1'] }
+ ]);
+ const values = { 'frm1702q:txtYrEndYear': '2024', 'frm1702q:rbQuarter': '2', 'frm1702q:rbForClndrFscl': 'C' };
+ expect(corporate(values)).toEqual([{ formCode: '1702Qv2018C', returnPeriod: '2024Q1', predecessorPeriods: [] }]);
+ expect(corporate({ ...values, 'frm1702q:rbForClndrFscl': 'F', 'frm1702q:rbYrEndMonth': '13' })).toEqual([]);
 });

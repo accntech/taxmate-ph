@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { eventDate, graduatedTax, scheduleCount, scheduleField, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
 import { moneyValue, type Values } from '$lib/forms/business-tax/types';
 import type { SubmissionRecord } from './business-tax-submission-rows';
@@ -115,7 +116,6 @@ export function serializeLegacyEstateSubmission(values: Values) {
 	records.push(['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 
 	const separator = '\t\n            ';
-	const body = records.map(([key, value]) => `<div>${key}=${value}${key}=</div>${separator}`).join('');
 	return { formCode, returnPeriod: month + day + year + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${separator}${body}${separator}All Rights Reserved BIR 2012.0` };
+		xml: formatSubmissionRecords(records, separator, '2012.0') };
 }

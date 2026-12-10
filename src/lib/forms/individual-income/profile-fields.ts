@@ -199,11 +199,7 @@ export function incomeIncludesSpouse(code: string, values: Record<string, string
 		// Older imported drafts may contain the filing choice without its prerequisite fields.
 		if ((civil && civil !== 'Married') || (income && income !== prerequisite.hasIncome)) return false;
 	}
-	if (filing) return values[prefix + filing[0]] === filing[1];
-	return values['income:useSavedSpouse'] === 'Y' || incomeSpouseFieldIds(code).some(id => {
-		const value = values[id]?.trim();
-		return value && !/^0+$/.test(value);
-	});
+	return filing !== undefined && values[prefix + filing[0]] === filing[1];
 }
 
 export function incomePersonalValues(code: string, profile: TaxpayerProfile, values: Record<string, string>) {

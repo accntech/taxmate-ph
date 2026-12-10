@@ -1,3 +1,5 @@
+import * as Either from 'effect/Either';
+
 import { corporateBackgroundRows, isRegisteredInformationRow } from './editor/background-layout';
 import { corporateDateIso } from './dates';
 import { corporateOwnerRequired, corporateOwnerSelection, corporateRecordSection, ownerListLabel } from './editor/editor-lists';
@@ -318,6 +320,47 @@ export function corporateFieldRequired(form: CorporateForm, field: CorporateFiel
 	return field.kind === 'text' && /^(?:description|legal basis)$/i.test(field.label ?? '') && amountEntered;
 }
 
+type CorporateFieldIssue =
+	| 'Required.'
+	| 'Enter a valid TIN and branch code.'
+	| 'Enter a value greater than zero.'
+	| 'Choose a valid option.'
+	| 'Enter a valid amount.'
+	| 'Enter a whole number.'
+	| 'Enter a percentage between 0 and 100.'
+	| 'Enter a valid TIN.'
+	| 'Enter a valid RDO code.';
+
+function validateCorporateField(
+	form: CorporateForm,
+	row: CorporateRow,
+	field: CorporateField,
+	values: CorporateValues
+): Either.Either<void, CorporateFieldIssue> {
+	const value = values[field.id]?.trim() ?? '';
+	const required = corporateFieldRequired(form, field, values, row);
+	if (!value) return required ? Either.left('Required.') : Either.right(undefined);
+
+	if (row.list === ownerListLabel && /tin[1-4]$/i.test(field.id)) {
+		const valid = (field.id.endsWith('4') ? /^\d{3,5}$/ : /^\d{3}$/).test(value);
+		if (!valid) return Either.left('Enter a valid TIN and branch code.');
+	}
+	if (corporateOwnerRequired(form.code, row, field, values) && (field.kind === 'money' || field.kind === 'percent')
+		&& !(Number(normalizeCurrencyInput(value, true)) > 0))
+		return Either.left('Enter a value greater than zero.');
+	if (field.options && !field.options.some(option => option.value === value))
+		return Either.left('Choose a valid option.');
+	if (field.kind === 'money' && normalizeCurrencyInput(value, true) === null)
+		return Either.left('Enter a valid amount.');
+	if (field.kind === 'integer' && !/^\d+$/.test(value)) return Either.left('Enter a whole number.');
+	if (field.kind === 'percent' && (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) > 100))
+		return Either.left('Enter a percentage between 0 and 100.');
+	if (field.profileKey && /^tin[123]$/.test(field.profileKey) && !/^\d{3}$/.test(value))
+		return Either.left('Enter a valid TIN.');
+	if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) return Either.left('Enter a valid RDO code.');
+	return Either.right(undefined);
+}
+
 export function validateCorporateIncome(form: CorporateForm, values: CorporateValues): CorporateValues {
 	const errors = form.validate?.(values) ?? {};
 	const pages = corporateEditorPages(form, values);
@@ -331,25 +374,8 @@ export function validateCorporateIncome(form: CorporateForm, values: CorporateVa
 	}
 	for (const page of pages) for (const section of page.sections) for (const row of section.rows) for (const field of row.fields) {
 		if (form.fieldApplies && !form.fieldApplies(field.id, values)) continue;
-		const value = values[field.id]?.trim() ?? '';
-		if (corporateFieldRequired(form, field, values, row) && !value) errors[field.id] ??= 'Required.';
-		if (!value) continue;
-		if (row.list === ownerListLabel && /tin[1-4]$/i.test(field.id)) {
-			const valid = (field.id.endsWith('4') ? /^\d{3,5}$/ : /^\d{3}$/).test(value);
-			if (!valid) errors[field.id] ??= 'Enter a valid TIN and branch code.';
-		}
-		if (corporateOwnerRequired(form.code, row, field, values) && (field.kind === 'money' || field.kind === 'percent')
-			&& !(Number(normalizeCurrencyInput(value, true)) > 0)) errors[field.id] ??= 'Enter a value greater than zero.';
-		if (field.options && !field.options.some(option => option.value === value)) errors[field.id] ??= 'Choose a valid option.';
-		if (field.kind === 'money' && normalizeCurrencyInput(value, true) === null) {
-			errors[field.id] ??= 'Enter a valid amount.';
-		}
-		if (field.kind === 'integer' && !/^\d+$/.test(value)) errors[field.id] ??= 'Enter a whole number.';
-		if (field.kind === 'percent' && (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) > 100)) {
-			errors[field.id] ??= 'Enter a percentage between 0 and 100.';
-		}
-		if (field.profileKey && /^tin[123]$/.test(field.profileKey) && !/^\d{3}$/.test(value)) errors[field.id] ??= 'Enter a valid TIN.';
-		if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) errors[field.id] ??= 'Enter a valid RDO code.';
+		const validation = validateCorporateField(form, row, field, values);
+		if (Either.isLeft(validation)) errors[field.id] ??= validation.left;
 	}
 	const email = corporateProfileField(form, 'email');
 	if (email) {

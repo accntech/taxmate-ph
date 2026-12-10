@@ -35,7 +35,7 @@ test('the native UI agent opens a taxpayer and saves a new 0605 through the edit
 	await expect(request(page, { method: 'act', target: 'Submit', action: 'press' })).resolves.toMatchObject({ ok: false });
 	await press('Save draft');
 	await expect(page).toHaveURL(`/ebirforms/taxpayers/${taxpayerId}/forms`);
-	const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'BIR Form 0605', exact: true }) });
+	const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: /^Edit BIR Form 0605,/ }) });
 	await expect(row.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
 	const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns);
 	expect(records).toMatchObject([{ formCode: '0605', taxpayerId, status: 'Draft' }]);
@@ -71,7 +71,7 @@ test('the UI agent updates the latest saved 0605 draft across table pages', asyn
 			more: 3
 		}
 	});
-	await expect(query('final-0605')).resolves.toMatchObject({ result: { controls: [] } });
+	await expect(query('draft final-0605')).resolves.toMatchObject({ result: { controls: [] } });
 	await expect(query('archived-0605')).resolves.toMatchObject({ result: { controls: [] } });
 	const result = await query('0605 draft') as { result: { controls: { target: string }[] } };
 	expect(result.result.controls[0].target).toBe(target);
@@ -98,7 +98,7 @@ test('the UI agent updates the latest saved 0605 draft across table pages', asyn
 	});
 	await expect(act('Save draft', 'press')).resolves.toMatchObject({ ok: true });
 	await expect(page).toHaveURL(`/ebirforms/taxpayers/${taxpayerId}/forms`);
-	await expect.poll(() => query('latest-0605')).toMatchObject({
+	await expect.poll(() => query('draft latest-0605')).toMatchObject({
 		result: { controls: [{ target, amountDue: '500.00' }] }
 	});
 	await expect(act(target, 'press')).resolves.toMatchObject({ ok: true });
@@ -126,9 +126,9 @@ test('the UI agent can search and navigate ordinary controls while deletion requ
 		result: { controls: [{ target: 'Search tax returns', actions: ['set_value'], value: '' }] }
 	});
 	await expect(act('Search tax returns', 'set_value', { value: 'nonexistent' })).resolves.toMatchObject({ ok: true });
-	await expect(page.getByRole('cell', { name: 'BIR Form 1601EQ', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Edit BIR Form 1601EQ, 2026Q2', exact: true })).toHaveCount(0);
 	await expect(act('Search tax returns', 'set_value', { value: '' })).resolves.toMatchObject({ ok: true });
-	await expect(page.getByRole('cell', { name: 'BIR Form 1601EQ', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Edit BIR Form 1601EQ, 2026Q2', exact: true })).toBeVisible();
 
 	await expect(act('More actions for BIR Form 1601EQ, 2026Q2', 'press')).resolves.toMatchObject({ ok: true });
 	await expect(query('Delete…')).resolves.toMatchObject({ result: { controls: [{ target: 'Delete…', actions: ['press'] }] } });
@@ -141,7 +141,7 @@ test('the UI agent can search and navigate ordinary controls while deletion requ
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.getByRole('button', { name: 'Delete return', exact: true }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByRole('cell', { name: 'BIR Form 1601EQ', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Edit BIR Form 1601EQ, 2026Q2', exact: true })).toHaveCount(0);
 });
 
 test('the UI agent reorders line items and leaves removal to the user', async ({ page }) => {
@@ -191,8 +191,8 @@ test('the agent bridge is off by default and its desktop setting requires a dire
 	await expect(setting).toHaveAttribute('aria-checked', 'true');
 	await expect.poll(async () => (await thumb.boundingBox())?.x).toBeGreaterThan(offPosition);
 	await page.reload();
+	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'uiAgentReady')), { timeout: 15000 }).toBe(true);
 	await expect(setting).toHaveAttribute('aria-checked', 'true');
-	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'uiAgentReady'))).toBe(true);
 	await expect(request(page, { method: 'query', text: 'Enable agent bridge' })).resolves.toMatchObject({
 		result: { controls: [{ actions: [], requiresUserConsent: true }] }
 	});
@@ -337,7 +337,7 @@ test('bulk draft deletion is previewed and confirmed only through the agent', as
 	expect(await readIds()).toEqual(original);
 
 	const stale = await prepare();
-	await expect(press('← Back to taxpayers')).resolves.toMatchObject({ ok: true });
+	await expect(press('Forms')).resolves.toMatchObject({ ok: true });
 	await expect(page.getByRole('link', { name: 'Example Services Corporation', exact: true })).toBeVisible();
 	await expect(press('Example Services Corporation')).resolves.toMatchObject({ ok: true });
 	await expect(page.getByRole('searchbox', { name: 'Search tax returns' })).toBeVisible();
@@ -357,4 +357,25 @@ test('bulk draft deletion is previewed and confirmed only through the agent', as
 	expect(await readIds()).toEqual(['changed', 'other', 'archived']);
 	await expect(query('Delete all drafts')).resolves.toMatchObject({ result: { controls: [] } });
 	await expect(trigger).toHaveCount(0);
+});
+
+test('the agent lists and selects only enabled native options', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, [], { uiAgent: true });
+	await page.goto('/');
+	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'uiAgentReady')), { timeout: 15000 }).toBe(true);
+	const target = 'Test filing period';
+	await page.evaluate(label => {
+		const select = document.createElement('select');
+		select.setAttribute('aria-label', label);
+		select.innerHTML = '<option value="one">First</option><option value="two">Second</option><option value="three" disabled>Third</option><optgroup disabled><option value="four">Fourth</option></optgroup>';
+		document.body.prepend(select);
+	}, target);
+	await expect(request(page, { method: 'query', text: target })).resolves.toMatchObject({
+		result: { controls: [{ target, options: [{ value: 'one', label: 'First' }, { value: 'two', label: 'Second' }] }] }
+	});
+	for (const value of ['three', 'four']) {
+		await expect(request(page, { method: 'act', target, action: 'select', args: { value } })).resolves.toMatchObject({ ok: false });
+	}
+	await expect(request(page, { method: 'act', target, action: 'select', args: { value: 'two' } })).resolves.toMatchObject({ ok: true });
+	await expect(page.getByRole('combobox', { name: target })).toHaveValue('two');
 });

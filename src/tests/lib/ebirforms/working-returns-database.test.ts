@@ -5,9 +5,11 @@ vi.mock('$lib/tauri/working-returns', () => ({ createWorkingReturnsClient: () =>
 import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 const empty = {version: 1, returns: [], archivedTaxpayerIds: []};
 let original: string;
+const writeBackup = vi.fn();
 beforeEach(() => {
  original = JSON.stringify(empty);
- vi.stubGlobal('localStorage', { getItem: () => original, setItem: () => { throw new Error('Migration backup must remain unchanged'); } });
+ writeBackup.mockClear();
+ vi.stubGlobal('localStorage', { getItem: () => original, setItem: writeBackup });
  load.mockReset().mockResolvedValue(null);
  save.mockReset().mockResolvedValue(undefined);
  saveOne.mockReset().mockResolvedValue(undefined);
@@ -20,6 +22,7 @@ it('migrates only an uninitialized database and retains legacy storage', async (
  expect(await workspace.loadCreatedReturns()).toBe(true);
  expect(save).toHaveBeenCalledWith(empty, { revisions: [], archivedTaxpayerIds: [] });
  expect(original).toBe(JSON.stringify(empty));
+ expect(writeBackup).not.toHaveBeenCalled();
  load.mockResolvedValue(empty);
  save.mockClear();
  expect(await workspace.loadCreatedReturns()).toBe(true);

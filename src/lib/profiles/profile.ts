@@ -1,3 +1,6 @@
+import * as Clock from 'effect/Clock';
+import * as Effect from 'effect/Effect';
+
 import { isProfileRdoCode } from './rdo-codes';
 import { hasValidLegacyTinChecksum } from './legacy-tin-check';
 
@@ -87,7 +90,7 @@ function isValidBirthDate(value: string): boolean {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false;
 	const date = new Date(`${value}T00:00:00Z`);
 	if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return false;
-	const today = new Date();
+	const today = new Date(Effect.runSync(Clock.currentTimeMillis));
 	const todayInUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 	return date.getTime() <= todayInUtc;
 }
@@ -112,9 +115,7 @@ export function validateTaxpayerProfile(
 	if (!profile.taxpayerName.trim()) {
 		errors.taxpayerName = 'Enter the taxpayer name.';
 	}
-	const partsValid =
-		[profile.tin1, profile.tin2, profile.tin3].every((part) => /^\d{3}$/.test(part)) &&
-		/^\d{3,5}$/.test(profile.branchCode);
+	const partsValid = hasTinParts(profile);
 	const rawValid =
 		rawTin === undefined || (/^[\d\s-]+$/.test(rawTin) && /^\d{12,14}$/.test(rawTin.replace(/\D/g, '')));
 	if (!partsValid || !rawValid) {
@@ -205,12 +206,7 @@ export function formatFiveDigitBranchCode(value: string): string {
 }
 
 export function normalizeTinParts(parts: TinParts): string {
-	return [
-		padPart(parts.tin1, 3),
-		padPart(parts.tin2, 3),
-		padPart(parts.tin3, 3),
-		padPart(parts.branchCode, 5)
-	].join('');
+	return normalizeTinNumber(parts) + padPart(parts.branchCode, 5);
 }
 
 export function normalizeTinNumber(parts: Pick<TinParts, 'tin1' | 'tin2' | 'tin3'>): string {
@@ -246,16 +242,18 @@ export function buildReturnFilename(input: ReturnFilenameInput): string {
 	return `${normalizeTinParts(input)}-${input.formCode}-${input.returnPeriod}${version}.xml`;
 }
 
+function hasTinParts(parts: TinParts): boolean {
+	return [parts.tin1, parts.tin2, parts.tin3].every(part => /^\d{3}$/.test(part)) &&
+		/^\d{3,5}$/.test(parts.branchCode);
+}
+
 export function findMatchingTaxpayerProfile(
 	profiles: readonly TaxpayerProfile[],
 	input: TaxpayerProfileInput & { id?: string }
 ): TaxpayerProfile | undefined {
 	const normalizedId = normalizeTinParts(input);
-	const matches = profiles.filter((item) =>
-		[item.tin1, item.tin2, item.tin3].every((part) => /^\d{3}$/.test(part)) &&
-		/^\d{3,5}$/.test(item.branchCode) && normalizeTinParts(item) === normalizedId
-	);
-	return matches.find((item) => item.id === input.id) ?? matches[0];
+	const matches = profiles.filter(item => hasTinParts(item) && normalizeTinParts(item) === normalizedId);
+	return matches.find(item => item.id === input.id) ?? matches[0];
 }
 
 export function upsertTaxpayerProfile(

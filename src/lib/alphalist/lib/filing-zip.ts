@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
 import type { CertificateKind } from "./certificate-options";
 import { datFilename, exportDat } from "./dat";
 import { filingLabel, type Entry, type Filing, type Profile, type Workspace } from "./domain";
@@ -19,7 +21,7 @@ export async function recipientCertificate(filing: Filing, profile: Profile, wor
   };
 }
 
-export async function buildFilingZip(filing: Filing, workspace: Workspace) {
+function filingDocuments(filing: Filing, workspace: Workspace) {
   const profile = workspace.profiles.find(profile => profile.id === filing.profileId);
   if (!profile) throw new Error("The filing has no withholding agent.");
   if (!canUseDat(filing)) throw new Error("Open Import and set the SAWT return form before generating files.");
@@ -43,18 +45,26 @@ export async function buildFilingZip(filing: Filing, workspace: Workspace) {
   const tag = filing.sawtReturn || filing.form;
   const tin = profile.tin + profile.branch;
   const date = `${period.label}${filing.amended ? "-amended" : ""}`;
-  const [{ CFB }, { buildFilingWorkbooks }] = await Promise.all([import("xlsx"), import("./filing-workbook")]);
-  const workbooks = await buildFilingWorkbooks(filing, profile, sources, date);
-  const archive = CFB.utils.cfb_new();
-  const encoder = new TextEncoder();
-  for (const { name, content } of files) {
-    CFB.utils.cfb_add(archive, `alphalist-output/DAT Files/${name}`, encoder.encode(content));
-  }
-  for (const { name, bytes } of workbooks) {
-    CFB.utils.cfb_add(archive, `alphalist-output/${name}`, bytes);
-  }
-  return {
-    name: `alphalist-${tag}-${tin}-${date}.zip`,
-    bytes: new Uint8Array(CFB.write(archive, { fileType: "zip", type: "array", compression: true })),
-  };
+  return { profile, sources, files, date, name: `alphalist-${tag}-${tin}-${date}.zip` };
+}
+
+export function buildFilingZip(filing: Filing, workspace: Workspace) {
+  return runPromiseWithCause(Effect.gen(function* () {
+    const { profile, sources, files, date, name } = yield* Effect.try(() => filingDocuments(filing, workspace));
+    const [{ CFB }, { buildFilingWorkbooks }] = yield* Effect.tryPromise(() =>
+      Promise.all([import("xlsx"), import("./filing-workbook")])
+    );
+    const workbooks = yield* Effect.tryPromise(() => buildFilingWorkbooks(filing, profile, sources, date));
+    return yield* Effect.try(() => {
+      const archive = CFB.utils.cfb_new();
+      const encoder = new TextEncoder();
+      for (const { name, content } of files) {
+        CFB.utils.cfb_add(archive, `alphalist-output/DAT Files/${name}`, encoder.encode(content));
+      }
+      for (const { name, bytes } of workbooks) {
+        CFB.utils.cfb_add(archive, `alphalist-output/${name}`, bytes);
+      }
+      return { name, bytes: new Uint8Array(CFB.write(archive, { fileType: "zip", type: "array", compression: true })) };
+    });
+  }));
 }

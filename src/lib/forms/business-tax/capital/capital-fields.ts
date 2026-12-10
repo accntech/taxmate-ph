@@ -2,7 +2,7 @@ import {
 	amount, calendarDate, choice, count, disposition, grid, months, option, profile, repeating,
 	section, textField, tinFields, total, yesNo, type Field, type Section, type Values
 } from '../percentage/percentage-fields';
-import { maxBusinessTaxRows, moneyString, moneyValue, type BusinessTaxSection } from '../types';
+import { isBusinessTaxIsoDate, maxBusinessTaxRows, moneyString, moneyValue, type BusinessTaxSection } from '../types';
 import { todayInManila } from '../vat/vat-fields';
 
 export type FieldId = (name: string) => string;
@@ -158,8 +158,7 @@ export function addPastDateError(errors: Values, values: Values, id: string, fir
 }
 
 export function validIsoDate(value: string) {
-	const [year, month, day, ...extra] = value.split('-');
-	return !extra.length && !!month && !!day && calendarDate(year, month, day) === value;
+	return isBusinessTaxIsoDate(value);
 }
 
 export function endOfMonth(year: string, month: string) {

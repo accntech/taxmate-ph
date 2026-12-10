@@ -12,7 +12,6 @@ const { page } = vi.hoisted(() => ({
  }
 }));
 vi.mock('$app/state', () => ({ page }));
-vi.mock('$lib/ebirforms/ebirforms-workspace.svelte', () => ({ ebirformsWorkspace: { profiles: [] } }));
 import Layout from '../../routes/+layout.svelte';
 const children = createRawSnippet(() => ({ render: () => '<div>Page content</div>' }));
 

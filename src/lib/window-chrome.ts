@@ -1,4 +1,6 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invokePromise as invoke } from "$lib/tauri/effect-invoke";
+import { constUndefined } from "effect/Function";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface WindowChrome {
@@ -27,7 +29,7 @@ async function startWindowsChrome(): Promise<() => void> {
     !isTauri() ||
     document.documentElement.dataset.tauriPlatform !== "windows"
   ) {
-    return () => {};
+    return constUndefined;
   }
   const generation = ++lifecycleGeneration;
   const root = document.documentElement;
@@ -113,7 +115,7 @@ async function startWindowsChrome(): Promise<() => void> {
     if (active && root.hasAttribute("data-windows-titlebar")) {
       // WebView2 consumes client mouse movement that the native caption needs
       // to clear hover. Notify only on entry, rather than on every movement.
-      void invoke("window_chrome_pointer_enter").catch(() => undefined);
+      void invoke("window_chrome_pointer_enter").catch(constUndefined);
     }
   }
 
@@ -150,7 +152,7 @@ async function startWindowsChrome(): Promise<() => void> {
     )
       return;
     cancelDrag();
-    void appWindow.startDragging().catch(() => undefined);
+    void appWindow.startDragging().catch(constUndefined);
   }
 
   const themeObserver = new MutationObserver(() => {
@@ -206,13 +208,13 @@ async function startWindowsChrome(): Promise<() => void> {
           return invoke("window_chrome_sync", { dark, fullscreen: true });
         }
       })
-      .catch(() => undefined);
+      .catch(constUndefined);
   };
 }
 
 /** Owns native appearance listeners for the lifetime of the app shell. */
 export function startWindowChrome(): () => void {
-  if (!isTauri()) return () => {};
+  if (!isTauri()) return constUndefined;
   const root = document.documentElement;
   const appWindow = getCurrentWindow();
   let active = true;
@@ -256,7 +258,7 @@ export function startWindowChrome(): () => void {
         const chrome = await invoke<WindowChrome>("window_chrome_sync", {
           dark: root.dataset.theme === "dark",
           fullscreen: false,
-        }).catch(() => undefined);
+        }).catch(constUndefined);
         if (!active) return;
         linuxCaption = chrome?.extended === true;
         root.toggleAttribute("data-linux-titlebar", linuxCaption);

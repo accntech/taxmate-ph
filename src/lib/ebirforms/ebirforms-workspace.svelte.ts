@@ -1,3 +1,4 @@
+import * as Effect from 'effect/Effect';
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
 import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
 import { withRevisedVatPeriod } from '$lib/forms/business-tax/vat/vat-revised';
@@ -599,10 +600,23 @@ class EbirformsWorkspace {
 		}
 	}
 
+	#writeWorkingCopies(write: () => Promise<void>): Promise<boolean> {
+		this.isPersisting = true;
+		return Effect.runPromise(Effect.tryPromise(write).pipe(
+			Effect.match({
+				onSuccess: () => true,
+				onFailure: error => {
+					this.statusMessage = `Changes were not saved: ${formatSubmissionError(error.cause)}`;
+					return false;
+				}
+			}),
+			Effect.ensuring(Effect.sync(() => { this.isPersisting = false; }))
+		));
+	}
+
 	async #persistWorkingCopies(returns: CreatedReturn[], archivedTaxpayerIds = this.archivedTaxpayerIds, externalFiling?: ExternalFilingEvent, nativeReceipt?: NativePaymentReceipt): Promise<boolean> {
 		if (this.isPersisting || this.#workingCopiesLoad || this.#workingCopiesLoadFailed || (!this.#workingCopiesLoaded && !await this.loadCreatedReturns())) return false;
-		this.isPersisting = true;
-		try {
+		return this.#writeWorkingCopies(async () => {
 			const data = { version: 1 as const, returns: JSON.parse(JSON.stringify(returns)) as CreatedReturn[], archivedTaxpayerIds: [...archivedTaxpayerIds],
 				...(externalFiling ? { externalFilings: [externalFiling] } : {}),
 				...(nativeReceipt ? { nativePaymentReceipts: [nativeReceipt] } : {}) };
@@ -616,11 +630,7 @@ class EbirformsWorkspace {
 			this.archivedTaxpayerIds = archivedTaxpayerIds;
 			if (externalFiling) this.#externalFilings = [...this.#externalFilings, externalFiling];
 			if (nativeReceipt) this.#nativePaymentReceipts = [...this.#nativePaymentReceipts, nativeReceipt];
-			return true;
-		} catch (error) {
-			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
-			return false;
-		} finally { this.isPersisting = false; }
+		});
 	}
 
 	async #persistEditorReturn(record: CreatedReturn, previous: CreatedReturn | null, index: number): Promise<boolean> {
@@ -629,16 +639,11 @@ class EbirformsWorkspace {
 			return this.#persistWorkingCopies(returns);
 		}
 		if (!this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) return false;
-		this.isPersisting = true;
-		try {
+		return this.#writeWorkingCopies(async () => {
 			await createWorkingReturnsClient().saveOne(record, previous);
 			if (index < 0) this.createdReturns.push(record);
 			else this.createdReturns[index] = record;
-			return true;
-		} catch (error) {
-			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
-			return false;
-		} finally { this.isPersisting = false; }
+		});
 	}
 
 	createReturn(taxpayerId: string, formCode: string): string | null {
@@ -913,21 +918,20 @@ class EbirformsWorkspace {
 		return true;
 	}
 
-	async archiveReturn(id: string): Promise<boolean> {
-		const record = this.#returnForLifecycleChange(id);
-		if (!record) return false;
-		const archived = { ...record, archived: true, updatedAt: Date.now() };
-		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? archived : item))) return false;
-		this.statusMessage = 'Form archived. The saved return has been retained.';
-		return true;
+	archiveReturn(id: string): Promise<boolean> {
+		return this.#setReturnArchived(id, true);
 	}
 
-	async restoreReturn(id: string): Promise<boolean> {
+	restoreReturn(id: string): Promise<boolean> {
+		return this.#setReturnArchived(id, false);
+	}
+
+	async #setReturnArchived(id: string, archived: boolean): Promise<boolean> {
 		const record = this.#returnForLifecycleChange(id);
 		if (!record) return false;
-		const restored = { ...record, archived: false, updatedAt: Date.now() };
-		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? restored : item))) return false;
-		this.statusMessage = 'Form restored.';
+		const updated = { ...record, archived, updatedAt: Date.now() };
+		if (!await this.#persistWorkingCopies(this.createdReturns.map(item => item.id === id ? updated : item))) return false;
+		this.statusMessage = archived ? 'Form archived. The saved return has been retained.' : 'Form restored.';
 		return true;
 	}
 

@@ -4,10 +4,10 @@ export type NumberInputOptions = { min?: number; max?: number; decimal?: boolean
 export function numberInputError(value: string, { min, max, decimal = false }: NumberInputOptions = {}): string {
 	if (!value) return '';
 	const pattern = decimal ? /^-?\d+(?:\.\d+)?$/ : /^-?\d+$/;
-	if (!pattern.test(value) || !Number.isFinite(Number(value))) {
+	const number = pattern.test(value) ? Number(value) : NaN;
+	if (!Number.isFinite(number)) {
 		return decimal ? 'Enter a valid number.' : 'Enter a whole number.';
 	}
-	const number = Number(value);
 	if (min !== undefined && number < min) return `Enter a number of ${min} or more.`;
 	if (max !== undefined && number > max) return `Enter a number of ${max} or less.`;
 	return '';

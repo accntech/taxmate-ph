@@ -1,5 +1,7 @@
+import * as Effect from 'effect/Effect';
 import { parseWorkspace, profileSchema, type Profile, type Workspace } from '$lib/alphalist/lib/domain';
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { normalizeTinParts, type TaxpayerProfile } from './profile';
 
@@ -54,15 +56,32 @@ export function reliefOwner(p: TaxpayerProfile, previous?: ReliefOwner): ReliefO
 	};
 }
 
-export async function saveAlphaTaxpayer(p: Profile): Promise<string> {
-	const client = createProfileStoreClient();
-	const existing = (await client.load()).find(item => item.id === p.id || normalizeTinParts(item) === identity(p.tin, p.branch));
-	if (existing && normalizeTinParts(existing) !== identity(p.tin, p.branch)) throw new Error('Change the taxpayer TIN or branch in the shared Taxpayers screen.');
-	const addressUnchanged = existing && [existing.address, existing.address2].filter(Boolean).join(', ') === p.address;
-	const next = { ...(existing ?? blank(p.tin, p.branch)), taxpayerName: p.name,
-		rdoCode: p.rdo, address: addressUnchanged ? existing.address : p.address, address2: addressUnchanged ? existing.address2 : '', contactNumber: p.phone, taxpayerClassification: p.classification };
-	await client.save(next);
-	return next.id;
+function findAlphaTaxpayer(profiles: TaxpayerProfile[], profile: Profile) {
+	const profileIdentity = identity(profile.tin, profile.branch);
+	return profiles.find(item => item.id === profile.id || normalizeTinParts(item) === profileIdentity);
+}
+
+export function saveAlphaTaxpayer(p: Profile): Promise<string> {
+	return runPromiseWithCause(saveAlphaTaxpayerEffect(p));
+}
+
+function saveAlphaTaxpayerEffect(p: Profile) {
+	return Effect.gen(function* () {
+		const client = yield* Effect.try(createProfileStoreClient);
+		const profiles = yield* Effect.tryPromise(() => client.load());
+		const next = yield* Effect.try(() => {
+			const existing = findAlphaTaxpayer(profiles, p);
+			if (existing && normalizeTinParts(existing) !== identity(p.tin, p.branch)) {
+				throw new Error('Change the taxpayer TIN or branch in the shared Taxpayers screen.');
+			}
+			const addressUnchanged = existing && [existing.address, existing.address2].filter(Boolean).join(', ') === p.address;
+			return { ...(existing ?? blank(p.tin, p.branch)), taxpayerName: p.name,
+				rdoCode: p.rdo, address: addressUnchanged ? existing.address : p.address, address2: addressUnchanged ? existing.address2 : '',
+				contactNumber: p.phone, taxpayerClassification: p.classification };
+		});
+		yield* Effect.tryPromise(() => client.save(next));
+		return next.id;
+	});
 }
 
 export function reliefTaxpayerProfile(p: ReliefOwner): TaxpayerProfile {
@@ -81,19 +100,29 @@ function matchReliefTaxpayer(owner: ReliefOwner, profiles: TaxpayerProfile[]): T
 
 // Imports retain filing ownership by remapping source IDs to the shared taxpayer ID.
 // Existing shared details win over backup snapshots.
-export async function linkAlphalist(data: Workspace, importing = false): Promise<Workspace> {
-	const client = createProfileStoreClient();
-	let profiles = await client.load();
-	const mapping = new Map<string, string>();
-	for (const p of data.profiles) {
-		let found = profiles.find(item => item.id === p.id || normalizeTinParts(item) === identity(p.tin, p.branch));
-		if (!found && importing) {
-			await saveAlphaTaxpayer(p);
-			profiles = await client.load();
-			found = profiles.find(item => normalizeTinParts(item) === identity(p.tin, p.branch));
+export function linkAlphalist(data: Workspace, importing = false): Promise<Workspace> {
+	return runPromiseWithCause(Effect.gen(function* () {
+		const client = yield* Effect.try(createProfileStoreClient);
+		const loadProfiles = Effect.tryPromise(() => client.load());
+		let profiles = yield* loadProfiles;
+		const mapping = new Map<string, string>();
+		for (const p of data.profiles) {
+			let found = yield* Effect.try(() => findAlphaTaxpayer(profiles, p));
+			if (!found && importing) {
+				yield* saveAlphaTaxpayerEffect(p);
+				profiles = yield* loadProfiles;
+				found = yield* Effect.try(() => {
+					const profileIdentity = identity(p.tin, p.branch);
+					return profiles.find(item => normalizeTinParts(item) === profileIdentity);
+				});
+			}
+			if (found) mapping.set(p.id, found.id);
 		}
-		if (found) mapping.set(p.id, found.id);
-	}
+		return yield* Effect.try(() => remapAlphaProfiles(data, profiles, mapping));
+	}));
+}
+
+function remapAlphaProfiles(data: Workspace, profiles: TaxpayerProfile[], mapping: ReadonlyMap<string, string>): Workspace {
 	const linked = profiles.map(p => alphaProfile(p, data.profiles.find(old => mapping.get(old.id) === p.id)));
 	// Retain orphan snapshots for existing filings; deleting a profile never deletes its filings.
 	for (const p of data.profiles) if (!mapping.has(p.id) && data.filings.some(f => f.profileId === p.id)) linked.push(p);
@@ -111,8 +140,12 @@ export function alphaSnapshot(data: Workspace): Workspace {
 	return parseWorkspace(JSON.stringify({ ...data, profiles }));
 }
 
-export async function linkRelief(data: ReliefWorkspace, profiles?: TaxpayerProfile[]): Promise<ReliefWorkspace> {
-	profiles ??= await createProfileStoreClient().load();
+export function linkRelief(data: ReliefWorkspace, profiles?: TaxpayerProfile[]): Promise<ReliefWorkspace> {
+	const read = profiles == null ? Effect.tryPromise(() => createProfileStoreClient().load()) : Effect.succeed(profiles);
+	return runPromiseWithCause(Effect.flatMap(read, shared => Effect.try(() => remapReliefProfiles(data, shared))));
+}
+
+function remapReliefProfiles(data: ReliefWorkspace, profiles: TaxpayerProfile[]): ReliefWorkspace {
 	const mapping = new Map<string, string>();
 	for (const p of data.owners) {
 		const found = matchReliefTaxpayer(p, profiles);

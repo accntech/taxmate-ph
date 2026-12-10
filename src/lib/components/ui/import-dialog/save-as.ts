@@ -1,16 +1,21 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+
 type Producer = () => Promise<Uint8Array | ArrayBuffer | Blob>;
 
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export async function saveAs(
+export function saveAs(
 	filename: string,
 	mimeType: string,
 	_description: string,
 	produce: Producer
 ): Promise<boolean> {
-	const blob = toBlob(await produce(), mimeType);
-	saveBlob(blob, filename);
-	return true;
+	return runPromiseWithCause(Effect.gen(function* () {
+		const data = yield* Effect.tryPromise(() => produce());
+		yield* Effect.try(() => saveBlob(toBlob(data, mimeType), filename));
+		return true;
+	}));
 }
 
 export function saveBlob(blob: Blob, filename: string): void {

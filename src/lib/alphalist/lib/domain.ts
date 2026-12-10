@@ -1,3 +1,4 @@
+import * as Option from "effect/Option";
 import { z } from "zod";
 import { isFourCharacterRdoCode } from "$lib/profiles/rdo-codes";
 import catalog from "./catalog.json";
@@ -123,6 +124,7 @@ export function cents(value: string): number {
   const [whole, fraction = ""] = value.split(".");
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
+export const optionalCents = Option.liftThrowable(cents);
 export const decimal = (n: number) => (n / 100).toFixed(2);
 export const currency = (n: number) =>
   new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
@@ -168,13 +170,9 @@ export function issues(entry: Entry, filing: Filing, fieldErrors?: Record<string
     const value = v[f.key] || "";
     if (value.length > f.maxLength) add(`${f.label} is too long.`, f.key);
     if (f.type === "amount" && value) {
-      try {
-        const n = cents(value);
-        if (f.key === "tax_rate" && n > 10000)
-          add("Tax rate must not exceed 100%.", f.key);
-      } catch {
-        add(`${f.label}: enter a non-negative amount with up to 2 decimals.`, f.key);
-      }
+      const amount = optionalCents(value);
+      if (Option.isNone(amount)) add(`${f.label}: enter a non-negative amount with up to 2 decimals.`, f.key);
+      else if (f.key === "tax_rate" && amount.value > 10000) add("Tax rate must not exceed 100%.", f.key);
     }
     if (
       f.type === "date" &&
@@ -191,12 +189,8 @@ export function issues(entry: Entry, filing: Filing, fieldErrors?: Record<string
   )
     add("ATC must have two letters and three digits.", "atc_code");
   if (schema.fields.some((f) => f.key === "income_payment")) {
-    try {
-      if (cents(v.income_payment || "0") === 0)
-        add("Income payment must be greater than zero.", "income_payment");
-    } catch {
-      /* field error above */
-    }
+    if (Option.getOrUndefined(optionalCents(v.income_payment || "0")) === 0)
+      add("Income payment must be greater than zero.", "income_payment");
   }
   if (
     v.employment_from &&
@@ -219,13 +213,7 @@ export function totals(entries: Entry[]) {
     tax = 0;
   for (const e of entries) {
     const v = e.values;
-    const amount = (k: string) => {
-      try {
-        return cents(v[k] || "0");
-      } catch {
-        return 0;
-      }
-    };
+    const amount = (key: string) => Option.getOrUndefined(optionalCents(v[key] || "0")) ?? 0;
     income +=
       v.income_payment !== undefined
         ? amount("income_payment")

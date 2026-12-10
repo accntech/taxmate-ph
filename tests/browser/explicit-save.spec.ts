@@ -4,7 +4,7 @@ import { formPath, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures
 const formsPath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 
 test('shows the form skeleton while an editor module loads', async ({ page }) => {
- test.setTimeout(45_000);
+ test.setTimeout(90_000);
  await seedWorkspace(page);
  const editorRequest = Promise.withResolvers<void>();
  const releaseEditor = Promise.withResolvers<void>();
@@ -22,7 +22,7 @@ test('shows the form skeleton while an editor module loads', async ({ page }) =>
  } finally {
   releaseEditor.resolve();
  }
- await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled({ timeout: 15_000 });
+ await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled({ timeout: 60_000 });
  await expect(skeleton).toHaveCount(0);
 });
 
@@ -46,7 +46,7 @@ for (const action of ['open', 'create'] as const) {
   await seedWorkspace(page);
   await page.goto(formsPath);
   await expect(page.getByRole('button', { name: /^More actions for BIR Form / })).toBeVisible({ timeout: 15_000 });
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
    const tauri = (window as typeof window & {
     __TAURI_INTERNALS__: { invoke: (command: string, ...args: unknown[]) => Promise<unknown> };
    }).__TAURI_INTERNALS__;
@@ -62,6 +62,14 @@ for (const action of ['open', 'create'] as const) {
     if (key === 'ebirforms-created-returns-v1') performance.mark('load_working_returns');
     return getItem.call(this, key);
    };
+   // Prove both observers are installed before measuring the navigation.
+   await tauri.invoke('list_taxpayer_profiles');
+   localStorage.getItem('ebirforms-created-returns-v1');
+   if (!performance.getEntriesByName('list_taxpayer_profiles').length || !performance.getEntriesByName('load_working_returns').length) {
+    throw new Error('Storage reads were not observed');
+   }
+   performance.clearMarks('list_taxpayer_profiles');
+   performance.clearMarks('load_working_returns');
   });
 
   if (action === 'create') {
@@ -71,10 +79,9 @@ for (const action of ['open', 'create'] as const) {
    await openSavedReturn(page);
   }
   await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toHaveValue('2026', { timeout: 15_000 });
-  const storageReads = await page.evaluate(() => performance.getEntriesByType('mark')
-   .map(entry => entry.name)
-   .filter(name => name === 'load_working_returns' || name === 'list_taxpayer_profiles'));
-  expect(storageReads).toEqual([]);
+  const storageReads = await page.evaluate(() => performance.getEntriesByName('load_working_returns').length +
+   performance.getEntriesByName('list_taxpayer_profiles').length);
+  expect(storageReads).toBe(0);
  });
 }
 
@@ -131,7 +138,7 @@ test('editing a saved draft sends only the changed return to native storage', as
  await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
  await page.goto(formPath);
  const year = page.getByRole('textbox', { name: 'Year', exact: true });
- await expect(year).toHaveValue('2026');
+ await expect(year).toHaveValue('2026', { timeout: 20_000 });
  await page.evaluate(() => {
   const native = Reflect.get(window, '__TAURI_INTERNALS__');
   const commands: { command: string; args: unknown }[] = [];

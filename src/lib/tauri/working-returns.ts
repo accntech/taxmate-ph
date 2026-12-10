@@ -1,6 +1,10 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import * as Effect from 'effect/Effect';
+
+import { runPromisePreservingError } from '$lib/effect/run-promise';
 import type { CreatedReturn, CreatedReturnsData, DraftDeletion } from '$lib/ebirforms/created-returns';
 import { loadNativeAppSettings } from './app-settings';
+import { createEffectTransport, invokeEffect } from './effect-invoke';
 
 export type WorkingReturnsBaseline = {
 	revisions: [string, number, string | null][];
@@ -8,16 +12,22 @@ export type WorkingReturnsBaseline = {
 };
 
 export function createWorkingReturnsClient(call: typeof invoke = invoke) {
+	const send = createEffectTransport(call);
 	return {
 		load: async () => {
-			if (call === invoke && isTauri()) await loadNativeAppSettings();
-			return call<CreatedReturnsData | null>('load_working_returns');
+			if (call !== invoke || !isTauri()) return send<CreatedReturnsData | null>('load_working_returns');
+			const preflight = Effect.tryPromise({
+				try: loadNativeAppSettings,
+				catch: cause => ({ _tag: 'AppSettingsPreflightFailure' as const, cause })
+			});
+			const load = invokeEffect<CreatedReturnsData | null, 'load_working_returns'>('load_working_returns');
+			return runPromisePreservingError(Effect.mapError(Effect.zipRight(preflight, load), failure => failure.cause));
 		},
 		save: (data: CreatedReturnsData, baseline?: WorkingReturnsBaseline) =>
-			call<void>('save_working_returns', baseline ? { data, baseline } : { data }),
+			send<void>('save_working_returns', baseline ? { data, baseline } : { data }),
 		saveOne: (record: CreatedReturn, previous: CreatedReturn | null) =>
-			call<void>('save_working_return', { record, previous }),
+			send<void>('save_working_return', { record, previous }),
 		deleteDrafts: (taxpayerId: string, confirmedIds: string[]) =>
-			call<DraftDeletion>('delete_draft_working_returns', { taxpayerId, confirmedIds })
+			send<DraftDeletion>('delete_draft_working_returns', { taxpayerId, confirmedIds })
 	};
 }

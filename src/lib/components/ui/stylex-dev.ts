@@ -1,3 +1,6 @@
+import * as Clock from 'effect/Clock';
+import * as Effect from 'effect/Effect';
+
 export function refreshDevStylesheet(initial: HTMLLinkElement) {
 	const hot = import.meta.hot;
 	if (!hot) return;
@@ -8,7 +11,7 @@ export function refreshDevStylesheet(initial: HTMLLinkElement) {
 	function refresh() {
 		pending?.remove();
 		const url = new URL(initial.href);
-		url.searchParams.set('t', String(Date.now()));
+		url.searchParams.set('t', String(Effect.runSync(Clock.currentTimeMillis)));
 		const next = document.createElement('link');
 		next.rel = 'stylesheet';
 		next.href = url.href;

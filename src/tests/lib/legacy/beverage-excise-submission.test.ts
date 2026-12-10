@@ -97,6 +97,19 @@ describe('January 2018 Form 2200-S legacy RDO submission', () => {
 		}), clock)).toThrow(/tax relief/i);
 	});
 
+	it('rejects a repeated additional ATC at the same rate', () => {
+		const additional = {
+			atc: 'other', otherAtc: 'XB110', otherDescription: 'Other beverage',
+			otherUnit: 'Per litre', rateOverride: '7.5', volume: '4'
+		};
+		const overrides = Object.fromEntries([4, 5].flatMap(row =>
+			Object.entries(additional).map(([name, value]) => [`frm2200S:schedule1:${row}:${name}`, value])
+		));
+		expect(() => serializeBeverageExciseSubmission(draft({
+			...overrides, 'frm2200S:schedule1:count': '5'
+		}), clock)).toThrow(/row 5 needs a unique/);
+	});
+
 	it('uses the date and disabled Schedule 1 fields for prepayment and similar schemes', () => {
 		expect(() => serializeBeverageExciseSubmission(draft({
 			'frm2200S:paymentManner': 'deposit', 'frm2200S:taxPayment': '1500'

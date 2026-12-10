@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import fieldsByForm from '$lib/forms/business-tax/packaged-data/packaged-excise-fields.json';
 import { businessTaxRowCount, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
@@ -221,10 +222,9 @@ export function serializeTobaccoExciseSubmission(values: Values) {
 		['ebirOnlineConfirmUsername', ''], ['ebirOnlineUsername', ''], ['ebirOnlineSecret', ''], ['driveSelectTPExport', '0']);
 
 	const tab = '\n\t\t\t';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {
 		formCode,
 		returnPeriod: month + day + year + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, tab, '2012.0')
 	};
 }

@@ -45,7 +45,7 @@ function useSchedule(
 	page: string,
 	makeFields: (id: (field: string) => string) => BusinessTaxField[],
 	calculateRow: (values: Values, id: (field: string) => string) => number,
-	validateRow: (values: Values, id: (field: string) => string, errors: Values) => void,
+	validateRow: ((values: Values, id: (field: string) => string, errors: Values) => void) | undefined,
 	drawer: Drawer,
 	description?: string,
 	max?: number,
@@ -83,7 +83,7 @@ function useSchedule(
 			return moneyValue(values[sumKey]);
 		},
 		validate(values, errors) {
-			if (!active(values)) return;
+			if (!validateRow || !active(values)) return;
 			for (const index of indices(values)) validateRow(values, scope(index), errors);
 		},
 		hasEntries,
@@ -361,7 +361,7 @@ function useCosmetics(options: ScheduleOptions) {
 			values[id('amountBilled')] = moneyString(Math.round(taxableForVat + exemptFromVat + due + vat));
 			return writeDue(values, id, due);
 		},
-		() => {},
+		undefined,
 		{
 			itemLabel: 'procedure entry',
 			emptyMessage: 'No procedure entries. Add the applicable counts and receipts.',

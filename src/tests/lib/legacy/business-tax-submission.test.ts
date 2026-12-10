@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { serializeBusinessTaxSubmission } from '$lib/legacy/business-tax-submission';
 import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
+import { legacyVatAtcs } from '$lib/forms/business-tax/vat/vat-legacy';
 
 const revisionCases = [
 	['2550M', 'frm2550m:', 'txtTIN1', 'RtnYear', 'txtYear', '', '', ''],
@@ -99,6 +100,33 @@ describe('business tax installer submission', () => {
 		expect(() => serializeLegacySubmission('2552v2018', {
 			...revisedStock, 'frm2552:txtPg2Pt5Sch1Date1': '2025-07-01'
 		})).toThrow(/manual filing/i);
+	});
+
+	it.each([
+		['stockSummaryRows', 'frm2552:txtPg2P4I6TransClass', 'Part IV'],
+		['stockExemptRows', 'frm2552:txtPg2Pt6Seller6', 'Part VI']
+	])('rejects a populated sixth row in %s', (count, field, section) => {
+		expect(() => serializeLegacySubmission('2552v2018', {
+			...revisedStock, [count]: '6', [field]: 'SIXTH ROW'
+		})).toThrow(`supports up to five Form 2552 entries in ${section}`);
+	});
+
+	it('emits a populated legacy VAT ATC schedule and percentage tax credit row', () => {
+		const vatPrefix = 'frm2550q:';
+		const atc = legacyVatAtcs(true)[0].value;
+		const vat = serializeBusinessTaxSubmission('2550Q', {
+			[vatPrefix + 'txtYear']: '2023', [vatPrefix + 'RtnMonth']: '03', [vatPrefix + 'OptQuarter']: '1',
+			'taxmate:vat:legacy:1:count': '1', [vatPrefix + 'txtAtcCde1']: atc,
+			[vatPrefix + 'txtAmountSales1']: '1060.00', [vatPrefix + 'txtOutputTax1']: '127.20'
+		});
+		expect(vat?.xml).toContain(record(vatPrefix + 'txtAtcCde1', atc));
+		expect(vat?.xml).toContain(record(vatPrefix + 'txtAmountSales1', '1060.00'));
+		const percentage = serializeBusinessTaxSubmission('2551M', {
+			'frm2551m:ReturnMonth': '01', 'frm2551m:txtNo3Year': '2017',
+			'percentageCreditRows': '1', 'frm2551m:txtNameOfWithAgent1': 'PAYOR'
+		});
+		expect(percentage?.xml).toContain(record('frm2551m:txtNameOfWithAgent0', 'PAYOR'));
+		expect(percentage?.xml).toContain(record('frm2551m:txtTaxWithheld0', '0.00'));
 	});
 
 	it.each([

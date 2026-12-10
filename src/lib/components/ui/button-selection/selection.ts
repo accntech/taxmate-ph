@@ -1,3 +1,6 @@
+import { findFirstIndex } from 'effect/Array';
+import { isNone } from 'effect/Option';
+
 type Option<T extends string> = { value: T };
 
 type SelectionDecision<T extends string> =
@@ -26,22 +29,15 @@ export function getSelectionDecision<T extends string>({
 }: SelectionDecisionInput<T>): SelectionDecision<T> {
 	if (nextValue === value) return { kind: 'ignore' };
 
-	const nextIdx = options.findIndex((option) => option.value === nextValue);
-	if (nextIdx < 0) return { kind: 'ignore' };
+	const next = findFirstIndex(options, option => option.value === nextValue);
+	if (isNone(next)) return { kind: 'ignore' };
 
-	if (reduceMotion || currentIdx < 0) {
-		return {
-			kind: 'snap',
-			value: nextValue,
-			nextIdx,
-			fromIdx: nextIdx
-		};
-	}
-
+	const nextIdx = next.value;
+	const snap = reduceMotion || currentIdx < 0;
 	return {
-		kind: 'stretch',
+		kind: snap ? 'snap' : 'stretch',
 		value: nextValue,
 		nextIdx,
-		fromIdx: currentIdx
+		fromIdx: snap ? nextIdx : currentIdx
 	};
 }

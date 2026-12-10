@@ -10,7 +10,7 @@ import { businessTaxFormNumber, getBusinessTaxForm } from '$lib/forms/business-t
 import { calculateReturn } from '$lib/forms/form-runtime';
 import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 import { arimoFontFaceCss } from './arimo-font';
-import { buildPrintHtml, formatReportFormNumber } from './html';
+import { buildPrintHtml, formatReportFormNumber, replaceLegacyAssetUrls } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
 import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
@@ -24,7 +24,7 @@ async function embedAssets(surface: HTMLElement, styles: string): Promise<{ asse
 		const source = image.getAttribute('src')!;
 		if (assets[source]) image.setAttribute('src', assets[source]);
 	}
-	return { assets, styles: Object.entries(assets).reduce((css, [source, embedded]) => css.replaceAll(source, embedded), styles) };
+	return { assets, styles: replaceLegacyAssetUrls(styles, assets) };
 }
 
 async function waitForLayout(surface: HTMLElement): Promise<void> {

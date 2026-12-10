@@ -1,4 +1,5 @@
 import { get1601EQATCs } from '$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs';
+import { formatSubmissionRecords } from './submission-envelope';
 
 // Serialize the RDO copy separately from the escaped draft format in xml.ts.
 export function serialize1601EQSubmissionXml(values: Record<string, string>): string {
@@ -62,7 +63,5 @@ export function serialize1601EQSubmissionXml(values: Record<string, string>): st
 		records.push([id, '']);
 	}
 	const tab = '\n            ';
-	return "<?xml version='1.0'?>" + tab + records.map(([id, value]) =>
-		`<div>${id}=${value}${id}=</div>${tab}`
-	).join('') + tab + 'All Rights Reserved BIR 2012.0';
+	return formatSubmissionRecords(records, tab, '2012.0');
 }

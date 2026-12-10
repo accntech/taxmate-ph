@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit, profileLoad } = vi.hoisted(() => ({ submit: vi.fn(), profileLoad: vi.fn() }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: (error: unknown) => String(error) }));
-vi.mock('$lib/tauri/submission', () => ({ createSubmissionClient: () => submit, formatSubmissionError: (error: unknown) => String(error) }));
+vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: String }));
+vi.mock('$lib/tauri/submission', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
 import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 import { settings } from '$lib/settings.svelte';
 
@@ -159,7 +159,7 @@ describe('working copy lifecycle', () => {
   await workspace.loadCreatedReturns();
   const id = await validReturn();
   const key = 'ebirforms-created-returns-v1';
-  const write = vi.fn((name: string, value: string) => saved.set(name, value));
+  const write = vi.fn();
   vi.stubGlobal('localStorage', { getItem: (name: string) => saved.get(name) ?? null, setItem: write });
   const uploadedAt = Date.now();
   submit.mockImplementation(async () => {

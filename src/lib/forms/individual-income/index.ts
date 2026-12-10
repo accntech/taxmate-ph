@@ -1,3 +1,5 @@
+import * as Either from 'effect/Either';
+
 import { normalizeCurrencyInput, roundWholePeso, type CurrencyDecimals } from '$lib/components/ui/currency-input/currency';
 import { formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
 import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '../../profiles/profile';
@@ -430,6 +432,22 @@ export function exportJuneActivityFields(form: IncomeForm, draft: Values, output
 	return exported;
 }
 
+const incomeFieldNumber = /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?%?$/;
+const incomeFieldNumberMessage = 'Enter a number with up to two decimal places.';
+type IncomeFieldIssue =
+	| typeof incomeFieldNumberMessage
+	| 'Enter a currency amount with up to two decimal places.'
+	| 'Select one of the available values.';
+
+function validateIncomeField(form: IncomeForm, field: FormField, value: string): Either.Either<void, IncomeFieldIssue> {
+	if (field.type === 'number' && !incomeFieldNumber.test(value)) return Either.left(incomeFieldNumberMessage);
+	if (form.quarter && value.endsWith('%') && isIncomeAmount(form, field.id))
+		return Either.left('Enter a currency amount with up to two decimal places.');
+	if (field.options && !field.options.includes(value) && field.id !== form.identity.rdoCode)
+		return Either.left('Select one of the available values.');
+	return Either.right(undefined);
+}
+
 export function validateIndividualIncome(form: IncomeForm, values: Values): Values {
 	const errors = rules[form.code as IncomeCode].validate(form.code, roundIncomeAmounts(form, values), values);
 	const filing = annualFilingFields[form.code];
@@ -466,9 +484,8 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 		if (form.code === '1700v2018' && !revised1700FieldApplies(field.id, values)) continue;
 		const value = values[field.id]?.trim();
 		if (!value) continue;
-		if (field.type === 'number' && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?%?$/.test(value)) errors[field.id] ??= 'Enter a number with up to two decimal places.';
-		if (form.quarter && value.endsWith('%') && isIncomeAmount(form, field.id)) errors[field.id] ??= 'Enter a currency amount with up to two decimal places.';
-		if (field.options && !field.options.includes(value) && field.id !== rdo) errors[field.id] ??= 'Select one of the available values.';
+		const fieldResult = validateIncomeField(form, field, value);
+		if (Either.isLeft(fieldResult)) errors[field.id] ??= fieldResult.left;
 		if (/Spouse.*RDO|RDOCodeb$|txt7RDOCode$/i.test(field.id)) {
 			if (isPackagedRdoCode(value)) delete errors[field.id];
 			else if (value !== '000') errors[field.id] = 'Enter a valid spouse RDO code.';
@@ -486,8 +503,8 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 					const date = parseIso(source ? formatIso(Number(source[3]), Number(source[1]), Number(source[2])) : value);
 					if (!date || date.y < 1800) errors[id] ??= 'Enter a valid date.';
 				}
-				if (value && (field.kind === 'money' || field.kind === 'number') && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?%?$/.test(value)) {
-					errors[id] ??= 'Enter a number with up to two decimal places.';
+				if (value && (field.kind === 'money' || field.kind === 'number') && !incomeFieldNumber.test(value)) {
+					errors[id] ??= incomeFieldNumberMessage;
 				}
 			}
 		}

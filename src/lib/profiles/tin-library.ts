@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { readSuiteWorkspace, readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
 import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import type { Workspace } from '$lib/alphalist/lib/domain';
@@ -43,35 +45,55 @@ export function collectTinEntries(alpha: Workspace | null, relief: ReliefWorkspa
 type TinLibrarySources = { alpha?: Workspace; relief?: ReliefWorkspace; profiles?: readonly TaxpayerProfile[] };
 export type TinLibraryBaseline = { entries: TinEntry[]; revision: string };
 
-export async function loadTinLibrary(overrides: TinLibrarySources = {}): Promise<TinEntry[]> {
-	return (await loadTinLibrarySnapshot(overrides)).entries;
+export function loadTinLibrary(overrides: TinLibrarySources = {}): Promise<TinEntry[]> {
+	return runPromiseWithCause(Effect.map(readTinLibrary(overrides), snapshot => snapshot.entries));
 }
 
-export async function loadTinLibrarySnapshot(overrides: TinLibrarySources = {}) {
-	const [alpha, relief, { data: manual, revision }, profiles] = await Promise.all([
-		overrides.alpha ?? readSuiteWorkspace<Workspace>('alphalist'),
-		overrides.relief ?? readSuiteWorkspace<ReliefWorkspace>('vat-relief'),
-		readSuiteWorkspaceSnapshot<unknown>('tin-library'), overrides.profiles ?? createProfileStoreClient().load()
-	]);
-	const custom = z.array(entrySchema).parse(manual ?? []);
-	const taxpayers: TinEntry[] = profiles.map(p => {
-		const names = p.taxpayerName.split(',').map(value => value.trim());
-		return { ...blankTinEntry(), id: p.id, tin: p.tin1 + p.tin2 + p.tin3, branch: p.branchCode,
-			name: p.taxpayerClassification === 'I' ? '' : p.taxpayerName,
-			lastName: p.taxpayerClassification === 'I' ? names[0] ?? '' : '', firstName: p.taxpayerClassification === 'I' ? names[1] ?? '' : '', middleName: p.taxpayerClassification === 'I' ? names[2] ?? '' : '',
-			address: p.address, address2: p.address2, sources: ['Taxpayers'] };
+export function loadTinLibrarySnapshot(overrides: TinLibrarySources = {}) {
+	return runPromiseWithCause(readTinLibrary(overrides));
+}
+
+function readTinLibrary(overrides: TinLibrarySources) {
+	return Effect.gen(function* () {
+		const [alpha, relief, { data: manual, revision }, profiles] = yield* Effect.tryPromise(() => Promise.all([
+			overrides.alpha ?? readSuiteWorkspace<Workspace>('alphalist'),
+			overrides.relief ?? readSuiteWorkspace<ReliefWorkspace>('vat-relief'),
+			readSuiteWorkspaceSnapshot<unknown>('tin-library'),
+			overrides.profiles ?? createProfileStoreClient().load()
+		]));
+		return yield* Effect.try(() => {
+			const custom = z.array(entrySchema).parse(manual ?? []);
+			return {
+				entries: collectTinEntries(alpha, relief, [...profiles.map(profileTinEntry), ...custom]),
+				baseline: { entries: custom, revision }
+			};
+		});
 	});
+}
+
+function profileTinEntry(profile: TaxpayerProfile): TinEntry {
+	const individual = profile.taxpayerClassification === 'I';
+	const [lastName = '', firstName = '', middleName = ''] = profile.taxpayerName.split(',').map(value => value.trim());
 	return {
-		entries: collectTinEntries(alpha, relief, [...taxpayers, ...custom]),
-		baseline: { entries: custom, revision }
+		...blankTinEntry(),
+		id: profile.id, tin: profile.tin1 + profile.tin2 + profile.tin3, branch: profile.branchCode,
+		name: individual ? '' : profile.taxpayerName,
+		lastName: individual ? lastName : '', firstName: individual ? firstName : '', middleName: individual ? middleName : '',
+		address: profile.address, address2: profile.address2, sources: ['Taxpayers']
 	};
 }
 
-export async function saveTinEntry(input: TinEntry, baseline: TinLibraryBaseline): Promise<void> {
-	const entry = entrySchema.parse({ ...input, id: tinKey(input.tin, input.branch), branch: input.branch.padStart(5, '0'), sources: ['TIN Library'] });
-	if (!tinName(entry).trim() || entry.tin === '000000000') throw new Error('Enter a name and a nonzero nine-digit TIN.');
-	const updated = [...baseline.entries.filter(item => item.id !== entry.id), entry];
-	await writeSuiteWorkspace('tin-library', updated, baseline.revision);
+export function saveTinEntry(input: TinEntry, baseline: TinLibraryBaseline): Promise<void> {
+	return runPromiseWithCause(Effect.asVoid(Effect.gen(function* () {
+		const updated = yield* Effect.try(() => {
+			const entry = entrySchema.parse({
+				...input, id: tinKey(input.tin, input.branch), branch: input.branch.padStart(5, '0'), sources: ['TIN Library']
+			});
+			if (!tinName(entry).trim() || entry.tin === '000000000') throw new Error('Enter a name and a nonzero nine-digit TIN.');
+			return [...baseline.entries.filter(item => item.id !== entry.id), entry];
+		});
+		return yield* Effect.tryPromise(() => writeSuiteWorkspace('tin-library', updated, baseline.revision));
+	})));
 }
 
 export function alphaRecipients(entries: TinEntry[]): Workspace['recipients'] {

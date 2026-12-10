@@ -1,12 +1,16 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
 
 export const ebirformsListData = 'taxmate:ebirforms-list';
 
-export async function loadEbirformsList() {
-	// A hover can start this load. The destination page applies the profile result when it receives the data.
-	const [profileResult, storageReady] = await Promise.all([
+export function loadEbirformsList() {
+	// Hover preloads read both sources. The destination page applies the result.
+	const reads = Effect.tryPromise(() => Promise.all([
 		workspace.readTaxpayerProfiles(),
 		workspace.ensureWorkingCopiesLoaded()
-	]);
-	return { profileResult, storageReady, storageError: storageReady ? '' : workspace.statusMessage };
+	]));
+	return runPromiseWithCause(Effect.map(reads, ([profileResult, storageReady]) => ({
+		profileResult, storageReady, storageError: storageReady ? '' : workspace.statusMessage
+	})));
 }

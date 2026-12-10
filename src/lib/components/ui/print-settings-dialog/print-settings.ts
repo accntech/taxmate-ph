@@ -1,4 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
+import * as Effect from "effect/Effect";
+import * as Either from "effect/Either";
+import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
 import {
   LEGACY_PRINT_SETTINGS_KEY,
   loadNativeAppSettings,
@@ -32,12 +35,18 @@ function getKeys(settingsKey?: string) {
 }
 
 function parseSettings(raw: string | null | undefined): Partial<PrintSettings> | null {
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed !== null && typeof parsed === "object" ? parsed as Partial<PrintSettings> : null;
-  } catch {
-    return null;
-  }
+  const parsed: unknown = Either.getOrNull(Either.try(() => raw ? JSON.parse(raw) : null));
+  if (parsed === null || typeof parsed !== "object") return null;
+  const { paperSize, margin, orientation } = parsed as Record<string, unknown>;
+  return {
+    paperSize: allowedOption(PAPER_SIZES, paperSize),
+    margin: allowedOption(MARGINS, margin),
+    orientation: allowedOption(ORIENTATIONS, orientation),
+  };
+}
+
+function allowedOption<T extends string>(options: readonly T[], value: unknown): T | undefined {
+  return options.find(option => option === value);
 }
 
 function readSettings(settingsKey?: string): Partial<PrintSettings> | null {
@@ -69,12 +78,7 @@ export function hasPrintSettings(settingsKey: string): boolean {
 }
 
 function isCompletePrintSettings(saved: Partial<PrintSettings> | null) {
-  return (
-    !!saved &&
-    PAPER_SIZES.includes(saved.paperSize as PaperSize) &&
-    MARGINS.includes(saved.margin as Margin) &&
-    ORIENTATIONS.includes(saved.orientation as Orientation)
-  );
+  return Boolean(saved?.paperSize && saved.margin && saved.orientation);
 }
 
 export function loadPrintSettings(settingsKey?: string): PrintSettings {
@@ -83,28 +87,24 @@ export function loadPrintSettings(settingsKey?: string): PrintSettings {
 
 function withPrintDefaults(saved: Partial<PrintSettings> | null): PrintSettings {
   return {
-    paperSize: PAPER_SIZES.includes(saved?.paperSize as PaperSize)
-      ? saved!.paperSize!
-      : DEFAULT_PRINT_SETTINGS.paperSize,
-    margin: MARGINS.includes(saved?.margin as Margin)
-      ? saved!.margin!
-      : DEFAULT_PRINT_SETTINGS.margin,
-    orientation: ORIENTATIONS.includes(saved?.orientation as Orientation)
-      ? saved!.orientation!
-      : DEFAULT_PRINT_SETTINGS.orientation,
+    paperSize: saved?.paperSize ?? DEFAULT_PRINT_SETTINGS.paperSize,
+    margin: saved?.margin ?? DEFAULT_PRINT_SETTINGS.margin,
+    orientation: saved?.orientation ?? DEFAULT_PRINT_SETTINGS.orientation,
   };
 }
 
-export async function readPrintProfile(settingsKey?: string) {
-  let saved: Partial<PrintSettings> | null;
-  if (isTauri()) {
-    const stored = await loadNativeAppSettings();
-    const [key, legacyKey] = getKeys(settingsKey);
-    saved = parseSettings(stored[key] ?? stored[legacyKey]);
-  } else {
-    saved = readSettings(settingsKey);
-  }
-  return { settings: withPrintDefaults(saved), complete: isCompletePrintSettings(saved) };
+export function readPrintProfile(settingsKey?: string) {
+  return runPromiseWithCause(Effect.gen(function* () {
+    let saved: Partial<PrintSettings> | null;
+    if (yield* Effect.try(isTauri)) {
+      const stored = yield* Effect.tryPromise(() => loadNativeAppSettings());
+      const [key, legacyKey] = getKeys(settingsKey);
+      saved = parseSettings(stored[key] ?? stored[legacyKey]);
+    } else {
+      saved = readSettings(settingsKey);
+    }
+    return { settings: withPrintDefaults(saved), complete: isCompletePrintSettings(saved) };
+  }));
 }
 
 export function savePrintSettings(

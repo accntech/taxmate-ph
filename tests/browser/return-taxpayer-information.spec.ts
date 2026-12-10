@@ -21,69 +21,77 @@ const taxpayerLabels: Partial<Record<string, string[]>> = {
 	'1701MS': ['6 TIN and branch code', '7 RDO code', '8 Taxpayer name', '9 Email address', '10 Contact number']
 };
 
-test('all supported returns show their taxpayer information', async ({ page }) => {
-	test.setTimeout(120_000);
-	await page.routeWebSocket('**/*', socket => socket.close());
-	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Tax workspaces', exact: true })).toBeVisible({ timeout: 15_000 });
-	// Vite handles the form catalog's JSON imports in the browser.
-	const forms = await page.evaluate(async () => {
-		const root = '/src/lib/forms';
-		const { listForms } = await import(`${root}/index.ts`) as typeof import('../../src/lib/forms');
-		const { getWithholdingPaperLayout } = await import(`${root}/withholding/withholding-paper-layout.ts`) as typeof import('../../src/lib/forms/withholding/withholding-paper-layout');
-		return listForms().filter(form => form.status === 'ready').map(({ code, category }) => ({
-			code,
-			corporate: category === 'Corporate Income Tax',
-			taxpayer: category === 'Withholding Tax' && !['1601EQ', '0619E', '0619F'].includes(code)
-				? getWithholdingPaperLayout(code).taxpayer
-				: null
-		}));
-	});
-	expect(forms.length).toBeGreaterThan(0);
-	const registeredName = 'Example Services Corporation, Operations, North Division';
-	const registeredAddress = '123 Example Street, Example City, Building 2';
-	await seedWorkspace(page, 'light', 'loaded', {
-		...profile, taxpayerName2: 'Operations', taxpayerName3: 'North Division', address3: 'Building 2'
-	}, forms.map(({ code }) => ({
-		...draft, id: `info-${code}`, formCode: code
-	})));
-	for (const form of forms) {
-		await test.step(form.code, async () => {
-			await page.goto(returnPath(form.code));
-			const information = form.corporate
-				? page.getByRole('region', { name: /background information/i })
-				: page.getByRole('region', { name: 'Taxpayer information', exact: true });
-			await expect(information).toBeVisible({ timeout: 15_000 });
-			await expect(information.getByRole('link', { name: 'Edit taxpayer information' })).toHaveAttribute('href', `/ebirforms/taxpayers/${taxpayerId}/edit`);
-			if (form.corporate) {
-				for (const [label, value] of [
-					['TIN and branch code', '001-234-563-00008'],
-					['RDO code', '040'],
-					['Registered name', registeredName],
-					['Registered address', registeredAddress]
-				]) {
-					await expect(information.getByRole('status', { name: label, exact: true })).toContainText(value);
-				}
-				return;
-			}
-			const contact = form.code === '1701MS'
-				? ['example@example.com', '09171234567']
-				: [registeredAddress];
-			for (const value of [registeredName, '001-234-563-00008', '040', ...contact]) {
-				await expect(information).toContainText(value);
-			}
-			const labels = taxpayerLabels[form.code];
-			if (labels) await expect(information.locator('dt')).toHaveText(labels);
-			else if (form.taxpayer) {
-				await expect(information.getByText(`${form.taxpayer.tin} TIN and branch code`, { exact: true })).toBeVisible();
-				await expect(information.getByText(`${form.taxpayer.rdoCode} RDO code`, { exact: true })).toBeVisible();
-			} else {
-				await expect(information.getByText(/TIN and branch code$/).first()).toBeVisible();
-				await expect(information.getByText(/RDO code$/)).toBeVisible();
-			}
+const ownGroups = new Set(['Withholding Tax', 'Individual Income Tax', 'Corporate Income Tax', 'Excise Tax']);
+for (const group of [...ownGroups, 'Other returns']) {
+	test(`all supported returns show their taxpayer information · ${group}`, async ({ page }) => {
+		test.setTimeout(60_000);
+		await page.routeWebSocket('**/*', socket => socket.close());
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Tax workspaces', exact: true })).toBeVisible({ timeout: 15_000 });
+		// Vite handles the form catalog's JSON imports in the browser.
+		const supported = await page.evaluate(async () => {
+			const root = '/src/lib/forms';
+			const { listForms } = await import(`${root}/index.ts`) as typeof import('../../src/lib/forms');
+			const { getWithholdingPaperLayout } = await import(`${root}/withholding/withholding-paper-layout.ts`) as typeof import('../../src/lib/forms/withholding/withholding-paper-layout');
+			return listForms().filter(form => form.status === 'ready').map(({ code, category }) => ({
+				code, category,
+				corporate: category === 'Corporate Income Tax',
+				taxpayer: category === 'Withholding Tax' && !['1601EQ', '0619E', '0619F'].includes(code)
+					? getWithholdingPaperLayout(code).taxpayer
+					: null
+			}));
 		});
-	}
-});
+		const forms = supported.filter(form => group === 'Other returns' ? !ownGroups.has(form.category) : form.category === group);
+		expect(forms.length).toBeGreaterThan(0);
+		test.setTimeout(60_000 + forms.length * 5_000);
+		const registeredName = 'Example Services Corporation, Operations, North Division';
+		const registeredAddress = '123 Example Street, Example City, Building 2';
+		await seedWorkspace(page, 'light', 'loaded', {
+			...profile, taxpayerName2: 'Operations', taxpayerName3: 'North Division', address3: 'Building 2'
+		}, forms.map(({ code }) => ({
+			...draft, id: `info-${code}`, formCode: code
+		})));
+		for (const form of forms) {
+			await test.step(form.code, async () => {
+				await page.goto(returnPath(form.code));
+				const information = form.corporate
+					? page.getByRole('region', { name: /background information/i })
+					: page.getByRole('region', { name: 'Taxpayer information', exact: true });
+				await expect(information).toBeVisible({ timeout: 30_000 });
+				await expect(information.getByRole('link', { name: 'Edit taxpayer information' })).toHaveAttribute('href', `/ebirforms/taxpayers/${taxpayerId}/edit`);
+				if (form.corporate) {
+					for (const [label, value] of [
+						['TIN and branch code', '001-234-563-00008'],
+						['RDO code', '040'],
+						['Registered name', registeredName],
+						['Registered address', registeredAddress]
+					]) {
+						await expect(information.getByRole('status', { name: label, exact: true })).toContainText(value);
+					}
+					return;
+				}
+				// Form 1801 collects the executor's address separately from the estate identity.
+				const contact = form.code === '1801' ? [] : form.code === '1801v2018' || form.code === '1701MS'
+					? ['example@example.com', '09171234567']
+					: [registeredAddress];
+				const propertyRdo = form.code === '2000OTv2018';
+				if (propertyRdo) await expect(information.getByRole('textbox', { name: /RDO of property location/i })).toHaveValue('');
+				for (const value of [registeredName, '001-234-563-00008', ...(propertyRdo ? [] : ['040']), ...contact]) {
+					await expect(information).toContainText(value);
+				}
+				const labels = taxpayerLabels[form.code];
+				if (labels) await expect(information.locator('dt')).toHaveText(labels);
+				else if (form.taxpayer) {
+					await expect(information.getByText(`${form.taxpayer.tin} TIN and branch code`, { exact: true })).toBeVisible();
+					await expect(information.getByText(`${form.taxpayer.rdoCode} RDO code`, { exact: true })).toBeVisible();
+				} else {
+					await expect(information.getByText(/TIN and branch code$/).first()).toBeVisible();
+					if (!propertyRdo) await expect(information.getByText(/RDO code$/)).toBeVisible();
+				}
+			});
+		}
+	});
+}
 
 test('1601-EQ displays five branch digits on a reopened submitted return', async ({ page }) => {
 	await seedWorkspace(page, 'dark', 'loaded', {}, [{

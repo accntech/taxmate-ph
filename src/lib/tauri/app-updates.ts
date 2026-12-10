@@ -1,12 +1,12 @@
-import { invoke } from '@tauri-apps/api/core';
+import { runMaintenanceCommand } from './maintenance-commands';
 
 export type AppUpdateChannel = 'desktop' | 'android';
 export type AndroidUpdate = { version: string; url: string };
 
 export function getAppUpdateChannel() {
-	return invoke<AppUpdateChannel | null>('app_update_channel');
+	return runMaintenanceCommand('app_update_channel');
 }
 
 export function checkAndroidUpdate() {
-	return invoke<AndroidUpdate | null>('check_android_update');
+	return runMaintenanceCommand('check_android_update');
 }

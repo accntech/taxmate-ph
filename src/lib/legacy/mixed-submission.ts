@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { mixedHasActivities } from '$lib/forms/corporate-income/mixed/attachments';
 import definitions from './mixed-submission-controls.json';
 
@@ -133,7 +134,7 @@ export function serializeMixedSubmission(code: string, values: Values):
 	const separator = template.separator;
 	const body = records.map(([id, value]) => {
 		const subtotal = subtotals.get(id);
-		return `<div>${id}=${subtotal === undefined ? value : Math.trunc(subtotal)}${id}=</div>`;
+		return formatSubmissionRecord(id, subtotal === undefined ? value : Math.trunc(subtotal));
 	}).join(separator);
 	return {
 		formCode: code,

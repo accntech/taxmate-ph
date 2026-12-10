@@ -1,3 +1,6 @@
+import * as Effect from 'effect/Effect';
+import * as Either from 'effect/Either';
+
 import { getReturnPeriod } from '$lib/forms/form-runtime';
 import { serializeAlcoholExciseSubmission } from './alcohol-excise-submission';
 import { serializeAnnualStockSubmission } from './annual-stock-submission';
@@ -28,7 +31,13 @@ import { serializeTobaccoExciseSubmission } from './tobacco-excise-submission';
 import { serializeWithholdingSubmission, supportsWithholdingSubmission } from './withholding-submission';
 import { serializeVatPercentageSubmission, supportsVatPercentageSubmission } from './vat-percentage-submission';
 
-type RevisionEncoder = (values: Record<string, string>) => { xml: string; formCode: string; returnPeriod: string } | undefined;
+type SubmissionValues = Record<string, string>;
+type SubmissionPayload = { xml: string; formCode: string; returnPeriod: string };
+type RevisionEncoder = (values: SubmissionValues) => SubmissionPayload | undefined;
+type SubmissionFamily = {
+	supports: (code: string) => boolean;
+	encode: (code: string, values: SubmissionValues) => SubmissionPayload | undefined;
+};
 
 const revisionEncoders = new Map<string, RevisionEncoder>([
 	['1704', serializeIaetSubmission],
@@ -55,14 +64,22 @@ const revisionEncoders = new Map<string, RevisionEncoder>([
 	['2200Tv2020', serializeTobaccoExciseSubmission]
 ]);
 
+const submissionFamilies = [
+	{ supports: supportsDocumentarySubmission, encode: serializeDocumentarySubmission },
+	{ supports: supportsWithholdingSubmission, encode: serializeWithholdingSubmission },
+	{ supports: supportsVatPercentageSubmission, encode: serializeVatPercentageSubmission },
+	{ supports: supportsIndividualSubmission, encode: serializeIndividualSubmission },
+	{ supports: supportsCorporateSubmission, encode: serializeCorporateSubmission },
+	{ supports: supportsMixedSubmission, encode: serializeMixedSubmission },
+	{ supports: supportsBusinessTaxSubmission, encode: serializeBusinessTaxSubmission }
+] satisfies readonly SubmissionFamily[];
+
 export function supportsLegacySubmission(code: string): boolean {
 	return code === '1601EQ' || revisionEncoders.has(code)
-		|| supportsWithholdingSubmission(code) || supportsVatPercentageSubmission(code)
-		|| supportsIndividualSubmission(code) || supportsCorporateSubmission(code) || supportsMixedSubmission(code)
-		|| supportsBusinessTaxSubmission(code) || supportsDocumentarySubmission(code);
+		|| submissionFamilies.some(family => family.supports(code));
 }
 
-export function serializeLegacySubmission(code: string, values: Record<string, string>) {
+function encodeSubmission(code: string, values: SubmissionValues): SubmissionPayload | undefined {
 	if (code === '1601EQ') {
 		return {
 			xml: serialize1601EQSubmissionXml({ ...values, txtFinalFlag: '2' }),
@@ -72,11 +89,30 @@ export function serializeLegacySubmission(code: string, values: Record<string, s
 	}
 	const encodeRevision = revisionEncoders.get(code);
 	if (encodeRevision) return encodeRevision(values);
-	return serializeDocumentarySubmission(code, values)
-		?? serializeWithholdingSubmission(code, values)
-		?? serializeVatPercentageSubmission(code, values)
-		?? serializeIndividualSubmission(code, values)
-		?? serializeCorporateSubmission(code, values)
-		?? serializeMixedSubmission(code, values)
-		?? serializeBusinessTaxSubmission(code, values);
+	for (const family of submissionFamilies) {
+		const payload = family.encode(code, values);
+		if (payload !== undefined) return payload;
+	}
+}
+
+export type SubmissionEncodingFailure = {
+	_tag: 'SubmissionEncodingFailure';
+	formCode: string;
+	cause: unknown;
+};
+
+export function serializeLegacySubmissionEffect(
+	code: string,
+	values: SubmissionValues
+): Effect.Effect<SubmissionPayload | undefined, SubmissionEncodingFailure> {
+	return Effect.try({
+		try: () => encodeSubmission(code, values),
+		catch: cause => ({ _tag: 'SubmissionEncodingFailure', formCode: code, cause })
+	});
+}
+
+export function serializeLegacySubmission(code: string, values: SubmissionValues): SubmissionPayload | undefined {
+	const result = Effect.runSync(Effect.either(serializeLegacySubmissionEffect(code, values)));
+	if (Either.isLeft(result)) throw result.left.cause;
+	return result.right;
 }

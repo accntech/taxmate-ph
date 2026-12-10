@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { CFB, read, utils } from "xlsx";
 import { expect, it } from "vitest";
 import type { Entry, Filing, Profile, Workspace } from "./domain";
@@ -44,6 +45,20 @@ it("bundles the populated months of one QAP quarter with its Excel report", asyn
   expect(new TextDecoder().decode(CFB.find(archive, datPaths[0]).content)).toContain("07/2026,200.25,4.01");
   const reports = paths.filter(path => path.endsWith(".xlsx"));
   expect(reports).toEqual([expect.stringMatching(/\/alphalist-output\/[^/]+\.xlsx$/)]);
+  const contents = CFB.read(CFB.find(archive, reports[0]).content, { type: "array" });
+  const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+  expect({
+    dat: datPaths.map(path => digest(CFB.find(archive, path).content)),
+    worksheet: digest(CFB.find(contents, "sheet1.xml").content),
+  }).toMatchInlineSnapshot(`
+    {
+      "dat": [
+        "ef8447db67d49eb8d7ac313ff9314218d5d16827d56bbc6599a7ffa30d5e6b03",
+        "a800ce29224465b478d7f08655e18ccb7c74ed9d8dacc8e60fb245ca78f3cf49",
+      ],
+      "worksheet": "1e16f8faf34b056efad3207fdebfca57e4ded7c11e3fb7cc56f3379c54d93470",
+    }
+  `);
   const workbook = read(CFB.find(archive, reports[0]).content, { type: "array" });
   const rows = utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
   expect(rows.find(row => String(row[0]).startsWith("Grand Total"))).toEqual(expect.arrayContaining([350.25, 7.01]));

@@ -104,6 +104,9 @@ test('mobile filter sheet stays open over its own backdrop', async ({ page }) =>
   const trigger = page.getByRole('button', { name: 'Add filter', exact: true });
   await trigger.click();
   await expect(page.getByRole('dialog', { name: 'Add filter', exact: true })).toBeVisible();
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 });

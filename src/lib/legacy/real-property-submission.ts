@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
 import { counterpartyTinDigits, moneyValue } from '$lib/forms/business-tax/types';
@@ -169,12 +170,11 @@ export function serializeRealPropertySubmission(values: Record<string, string>) 
 	records.push(['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 
 	const tab = '\t\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {
 		formCode: '1706',
 		// Reserve version 1 for every amendment so it cannot replace the original
 		// copy. The native sender allocates a later version if one already exists.
 		returnPeriod: saleMonth + saleDay + saleYear + '_' + certificate + (field('amended') === 'Y' ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, tab, '2012.0')
 	};
 }

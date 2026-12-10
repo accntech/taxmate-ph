@@ -1,3 +1,5 @@
+import * as Either from 'effect/Either';
+
 import { formatCurrencyInput, normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
 import {
@@ -82,21 +84,53 @@ export function getWorkpaperDraftDefaults(code: string, values: Values): Values 
 		? [[field.id, field.defaultValue]] : []));
 }
 
+type BusinessTaxFieldError =
+	| 'Enter a value.'
+	| 'Enter a valid amount.'
+	| 'Enter a valid number.'
+	| 'Enter a whole number.'
+	| 'Enter a valid TIN.'
+	| 'Enter a valid branch code.'
+	| 'Enter a supported RDO code.'
+	| 'Choose an available option.'
+	| `Use at most ${number} characters.`;
+
+function validateBusinessTaxField(
+	field: BusinessTaxField,
+	values: Values
+): Either.Either<void, BusinessTaxFieldError> {
+	const value = values[field.id]?.trim() ?? '';
+	if (!value) {
+		return field.required && !field.editorDisabled?.(values)
+			? Either.left('Enter a value.')
+			: Either.right(undefined);
+	}
+	if (field.type === 'money' && normalizeCurrencyInput(value, !!field.allowNegative) === null)
+		return Either.left('Enter a valid amount.');
+	if (field.type === 'decimal' && !/^\d+(?:\.\d+)?$/.test(value))
+		return Either.left('Enter a valid number.');
+	if (field.type === 'number' && !/^\d+$/.test(value))
+		return Either.left('Enter a whole number.');
+	if (field.profileKey && ['tin1', 'tin2', 'tin3'].includes(field.profileKey) && !/^\d{3}$/.test(value))
+		return Either.left('Enter a valid TIN.');
+	if (field.profileKey === 'branchCode' && !/^\d{3,5}$/.test(value))
+		return Either.left('Enter a valid branch code.');
+	if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value))
+		return Either.left('Enter a supported RDO code.');
+	if (field.options && !field.options.some(option => option.value === value))
+		return Either.left('Choose an available option.');
+	if (field.maxLength && value.length > field.maxLength)
+		return Either.left<BusinessTaxFieldError>(`Use at most ${field.maxLength} characters.`);
+	return Either.right(undefined);
+}
+
 export function validateBusinessTax(form: BusinessTaxDefinition, values: Values): Values {
 	const calculated = form.calculate(values);
 	const errors: Values = {};
 	for (const field of visibleBusinessTaxEditorSections(form, calculated).flatMap(section => businessTaxSectionFields(section, calculated))) {
 		if (field.computed || field.visible?.(calculated) === false) continue;
-		const value = calculated[field.id]?.trim() ?? '';
-		if (!value && field.required && !field.editorDisabled?.(calculated)) errors[field.id] = 'Enter a value.';
-		else if (value && field.type === 'money' && normalizeCurrencyInput(value, !!field.allowNegative) === null) errors[field.id] = 'Enter a valid amount.';
-		else if (value && field.type === 'decimal' && !/^\d+(?:\.\d+)?$/.test(value)) errors[field.id] = 'Enter a valid number.';
-		else if (value && field.type === 'number' && !/^\d+$/.test(value)) errors[field.id] = 'Enter a whole number.';
-		else if (value && field.profileKey && ['tin1', 'tin2', 'tin3'].includes(field.profileKey) && !/^\d{3}$/.test(value)) errors[field.id] = 'Enter a valid TIN.';
-		else if (value && field.profileKey === 'branchCode' && !/^\d{3,5}$/.test(value)) errors[field.id] = 'Enter a valid branch code.';
-		else if (value && field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) errors[field.id] = 'Enter a supported RDO code.';
-		else if (value && field.options && !field.options.some(option => option.value === value)) errors[field.id] = 'Choose an available option.';
-		else if (value && field.maxLength && value.length > field.maxLength) errors[field.id] = `Use at most ${field.maxLength} characters.`;
+		const validation = validateBusinessTaxField(field, calculated);
+		if (Either.isLeft(validation)) errors[field.id] = validation.left;
 	}
 	const emailId = businessTaxProfileField(form, 'email') ?? 'txtEmail';
 	const emailError = taxpayerEmailError(calculated[emailId] ?? '', true);

@@ -1,3 +1,4 @@
+import * as Either from 'effect/Either';
 export type TableSearchRow = { id: string; [key: string]: string | number };
 
 export function matchesRecord(
@@ -38,35 +39,29 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** Discard obsolete fields instead of letting older view settings hide new columns. */
 export function restoreTableView(raw: string, schema: ViewSchema): TableViewState | null {
- try {
+ return Either.getOrNull(Either.try(() => {
   const parsed: unknown = JSON.parse(raw);
   if (!isObject(parsed) || parsed.version !== 1 || typeof parsed.query !== 'string'
    || !isObject(parsed.applied) || !Array.isArray(parsed.hidden) || typeof parsed.compact !== 'boolean'
    || typeof parsed.sortKey !== 'string' || !['ascending', 'descending'].includes(String(parsed.sortDirection))) return null;
   const applied: Record<string, string[]> = {};
-  if (isObject(parsed.applied)) {
-   for (const filter of schema.filters) {
+  for (const filter of schema.filters) {
     const values = parsed.applied[filter.key];
     if (!Array.isArray(values)) continue;
     applied[filter.key] = [...new Set(values.filter((value): value is string => typeof value === 'string' && filter.options.some(option => option.value === value)))];
-   }
   }
-  const hidden = Array.isArray(parsed.hidden)
-   ? [...new Set(parsed.hidden.filter((key): key is string => typeof key === 'string' && schema.columns.some(column => column.key === key && !column.locked)))]
-   : [];
+  const hidden = [...new Set(parsed.hidden.filter((key): key is string => typeof key === 'string' && schema.columns.some(column => column.key === key && !column.locked)))];
   return {
-   query: typeof parsed.query === 'string' ? parsed.query : '',
+   query: parsed.query,
    applied,
    hidden,
-   compact: parsed.compact === true,
-   sortKey: typeof parsed.sortKey === 'string' && schema.columns.some(column => column.key === parsed.sortKey) ? parsed.sortKey : '',
+   compact: parsed.compact,
+   sortKey: schema.columns.some(column => column.key === parsed.sortKey) ? parsed.sortKey : '',
    sortDirection: parsed.sortDirection === 'descending' ? 'descending' : 'ascending',
    page: typeof parsed.page === 'number' && Number.isSafeInteger(parsed.page) && parsed.page > 0 ? parsed.page : 1,
    pageSize: typeof parsed.pageSize === 'number' && [12, 24, 48].includes(parsed.pageSize) ? parsed.pageSize : 12
-  };
- } catch {
-  return null;
- }
+  } satisfies TableViewState;
+ }));
 }
 
 export function loadTableView(storage: TableViewStorage, key: string, schema: ViewSchema): TableViewState | null {

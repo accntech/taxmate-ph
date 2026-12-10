@@ -1,6 +1,9 @@
-import { Channel, invoke } from '@tauri-apps/api/core'
+import { invokePromise as invoke } from './effect-invoke'
+import { Channel } from '@tauri-apps/api/core'
 
 import type { PrintPaperSize } from '$lib/printing/profiles'
+
+export { formatNativeError as formatPdfExportError } from './format-native-error'
 
 export type PdfExportRequest = {
 	jobId?: string
@@ -50,27 +53,6 @@ export function createPdfExportClient(
 		request,
 		...(onProgress ? { onProgress: new Channel<PdfExportProgress>(onProgress) } : {})
 	})
-}
-
-export function formatPdfExportError(error: unknown): string {
-	if (isPdfExportError(error)) {
-		return error.logPath ? `${error.message} Log: ${error.logPath}` : error.message
-	}
-
-	if (error instanceof Error) {
-		return error.message
-	}
-
-	return String(error)
-}
-
-function isPdfExportError(error: unknown): error is PdfExportError {
-	return (
-		typeof error === 'object' &&
-		error !== null &&
-		'message' in error &&
-		typeof (error as { message: unknown }).message === 'string'
-	)
 }
 
 export function cancelPdfExport(jobId: string): Promise<boolean> {

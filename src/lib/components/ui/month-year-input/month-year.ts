@@ -10,8 +10,6 @@ export function monthNumber(index: number) {
 export function splitMonthYear(value: string, fixedMonth: string) {
 	const compact = value.replace(/\s/g, '');
 	if (fixedMonth) return { month: fixedMonth, year: compact };
-	const slash = /^([0-9]{0,2})\/([0-9]*)$/.exec(compact);
-	const digits = /^([0-9]{0,2})([0-9]*)$/.exec(compact);
-	const parts = slash ?? digits;
+	const parts = /^([0-9]{0,2})\/([0-9]*)$/.exec(compact) ?? /^([0-9]{0,2})([0-9]*)$/.exec(compact);
 	return { month: parts?.[1] ?? '', year: parts?.[2] ?? '' };
 }

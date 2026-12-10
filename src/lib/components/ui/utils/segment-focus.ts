@@ -1,3 +1,6 @@
+import { get } from 'effect/Array';
+import { isSome } from 'effect/Option';
+
 export function createSegmentFocus<TSegment extends string>(
 	order: readonly TSegment[],
 	elFor: (segment: TSegment) => HTMLElement | undefined
@@ -6,14 +9,17 @@ export function createSegmentFocus<TSegment extends string>(
 		elFor(segment)?.focus();
 	}
 
+	function focusAdjacent(segment: TSegment, offset: number) {
+		const adjacent = get(order, order.indexOf(segment) + offset);
+		if (isSome(adjacent)) focus(adjacent.value);
+	}
+
 	function advanceFrom(segment: TSegment) {
-		const index = order.indexOf(segment);
-		if (index < order.length - 1) focus(order[index + 1]);
+		focusAdjacent(segment, 1);
 	}
 
 	function retreatFrom(segment: TSegment) {
-		const index = order.indexOf(segment);
-		if (index > 0) focus(order[index - 1]);
+		focusAdjacent(segment, -1);
 	}
 
 	return { focus, advanceFrom, retreatFrom };

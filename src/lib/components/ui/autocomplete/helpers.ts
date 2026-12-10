@@ -1,14 +1,15 @@
+import { shouldCloseForPointerTarget, type PointerContainer } from '../select/helpers';
+
 type PointerContainers = {
-	container: { contains: (target: Node) => boolean } | null;
-	popover: { contains: (target: Node) => boolean } | null;
+	container: PointerContainer | null;
+	popover: PointerContainer | null;
 };
 
 export function shouldCloseForAutocompletePointerTarget(
 	target: Node | null,
 	containers: PointerContainers
 ) {
-	if (!target) return false;
-	return !containers.container?.contains(target) && !containers.popover?.contains(target);
+	return shouldCloseForPointerTarget(target, [containers.container, containers.popover]);
 }
 
 export function shouldShowAutocompleteDropdown(value: string) {

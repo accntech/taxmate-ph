@@ -1,3 +1,4 @@
+import * as Record from 'effect/Record';
 import { resolve } from '$app/paths';
 
 export const vatDirectoryData = 'taxmate:vat-relief-directory';
@@ -12,7 +13,7 @@ const listingTypes = {
 type ListingKind = keyof typeof listingTypes;
 
 export function vatListingKind(listingType: string) {
-	return Object.keys(listingTypes).find(kind => listingTypes[kind as ListingKind] === listingType) as ListingKind | undefined;
+	return Record.keys(listingTypes).find(kind => listingTypes[kind] === listingType);
 }
 
 export function vatListingsHref(id: string) {

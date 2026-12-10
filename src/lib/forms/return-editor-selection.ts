@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { getBusinessTaxForm } from './business-tax';
 import { getCorporateIncomeForm } from './corporate-income';
 import Form0605Editor from './form-0605/form-0605-editor.svelte';
@@ -6,23 +8,26 @@ import Form1601EQ from './withholding/form-1601-eq/form-1601-eq.svelte';
 import { getIndividualIncomeForm } from './individual-income';
 import { getWithholdingDefinition } from './withholding/withholding-definitions';
 
+function loadEditor<K extends string, F extends object, C>(kind: K, fields: F, module: Promise<{ default: C }>) {
+	return runPromiseWithCause(Effect.map(Effect.tryPromise(() => module), ({ default: Component }) => ({
+		kind, ...fields, Component
+	})));
+}
+
 export function selectReturnEditor(code: string) {
 	const businessTaxForm = getBusinessTaxForm(code);
 	if (businessTaxForm) {
-		return import('./business-tax/editor/business-tax-editor.svelte')
-			.then(({ default: Component }) => ({ kind: 'business-tax' as const, form: businessTaxForm, Component }));
+		return loadEditor('business-tax', { form: businessTaxForm }, import('./business-tax/editor/business-tax-editor.svelte'));
 	}
 
 	const corporateForm = getCorporateIncomeForm(code);
 	if (corporateForm) {
-		return import('./corporate-income/editor/corporate-editor.svelte')
-			.then(({ default: Component }) => ({ kind: 'corporate' as const, form: corporateForm, Component }));
+		return loadEditor('corporate', { form: corporateForm }, import('./corporate-income/editor/corporate-editor.svelte'));
 	}
 
 	const incomeForm = getIndividualIncomeForm(code);
 	if (incomeForm) {
-		return import('./individual-income/editor/income-editor.svelte')
-			.then(({ default: Component }) => ({ kind: 'income' as const, form: incomeForm, Component }));
+		return loadEditor('income', { form: incomeForm }, import('./individual-income/editor/income-editor.svelte'));
 	}
 
 	switch (code) {
@@ -37,8 +42,7 @@ export function selectReturnEditor(code: string) {
 
 	const definition = getWithholdingDefinition(code);
 	if (definition) {
-		return import('./withholding/withholding-editor.svelte')
-			.then(({ default: Component }) => ({ kind: 'withholding' as const, definition, Component }));
+		return loadEditor('withholding', { definition }, import('./withholding/withholding-editor.svelte'));
 	}
 
 	return null;

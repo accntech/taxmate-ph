@@ -1,6 +1,9 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import * as Effect from 'effect/Effect';
 
+import { runPromisePreservingError } from '$lib/effect/run-promise';
 import type { TaxpayerProfile } from '$lib/profiles/profile';
+import { createEffectTransport } from './effect-invoke';
 
 export type SavedTaxpayerProfile = TaxpayerProfile;
 
@@ -19,44 +22,64 @@ export type ProfileStoreClient = {
 	delete: (id: string) => Promise<void>;
 };
 
+type ProfilePersistenceFailure = {
+	source: 'browser';
+	cause: unknown;
+};
+
+function runProfileOperation<A>(operation: Effect.Effect<A, ProfilePersistenceFailure>): Promise<A> {
+	return runPromisePreservingError(Effect.mapError(operation, failure => failure.cause));
+}
+
+function browserOperation<A>(operation: () => A) {
+	return Effect.try({
+		try: operation,
+		catch: (cause): ProfilePersistenceFailure => ({ source: 'browser', cause })
+	});
+}
+
+function createBrowserProfileStore(): ProfileStoreClient {
+	const key = 'taxmate.taxpayer-profiles.v1';
+	const load = browserOperation((): SavedTaxpayerProfile[] => {
+		const data: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+		if (!Array.isArray(data)) throw new Error('Saved taxpayer profiles could not be read.');
+		return data;
+	});
+
+	function update(change: (profiles: SavedTaxpayerProfile[]) => SavedTaxpayerProfile[]) {
+		return Effect.flatMap(load, profiles =>
+			browserOperation(() => localStorage.setItem(key, JSON.stringify(change(profiles))))
+		);
+	}
+
+	return {
+		load: () => runProfileOperation(load),
+		save: profile => runProfileOperation(Effect.as(
+			update(profiles => profiles.filter(item => item.id !== profile.id).concat(profile)),
+			{ profile, path: 'browser storage' }
+		)),
+		delete: id => runProfileOperation(update(profiles => profiles.filter(item => item.id !== id)))
+	};
+}
+
 export function createProfileStoreClient(
 	call: typeof invoke = invoke
 ): ProfileStoreClient {
 	const hasNativeBridge = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 	if (call === invoke && !isTauri() && !hasNativeBridge && typeof localStorage !== 'undefined') {
-		const key = 'taxmate.taxpayer-profiles.v1';
-		const load = (): SavedTaxpayerProfile[] => {
-			const data: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-			if (!Array.isArray(data)) throw new Error('Saved taxpayer profiles could not be read.');
-			return data;
-		};
-		return {
-			load: async () => load(),
-			save: async profile => {
-				const profiles = load().filter(item => item.id !== profile.id).concat(profile);
-				localStorage.setItem(key, JSON.stringify(profiles));
-				return { profile, path: 'browser storage' };
-			},
-			delete: async id => localStorage.setItem(key, JSON.stringify(load().filter(item => item.id !== id)))
-		};
+		return createBrowserProfileStore();
 	}
+
+	const send = createEffectTransport(call);
 	return {
-		save: (profile) => call<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile }),
-		load: () => call<SavedTaxpayerProfile[]>('list_taxpayer_profiles'),
-		delete: (id) => call<void>('delete_taxpayer_profile', { id })
+		save: profile => send<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile }),
+		load: () => send<SavedTaxpayerProfile[]>('list_taxpayer_profiles'),
+		delete: id => send<void>('delete_taxpayer_profile', { id })
 	};
 }
 
 export function formatProfileStoreError(error: unknown): string {
-	if (isProfileStoreError(error)) {
-		return error.message;
-	}
-
-	if (error instanceof Error) {
-		return error.message;
-	}
-
-	return String(error);
+	return isProfileStoreError(error) || error instanceof Error ? error.message : String(error);
 }
 
 function isProfileStoreError(error: unknown): error is ProfileStoreError {
@@ -64,6 +87,6 @@ function isProfileStoreError(error: unknown): error is ProfileStoreError {
 		typeof error === 'object' &&
 		error !== null &&
 		'message' in error &&
-		typeof (error as { message: unknown }).message === 'string'
+		typeof error.message === 'string'
 	);
 }

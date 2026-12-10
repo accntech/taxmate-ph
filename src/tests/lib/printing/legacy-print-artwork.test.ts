@@ -50,3 +50,35 @@ it('rejects a bundled URL serving a non-image response', async () => {
 		'Could not load the legacy print image'
 	);
 });
+
+it('checks the complete allowlist before any fetch and preserves transport rejection', async () => {
+	await expect(loadLegacyPrintArtwork([legacyImage, 'unexpected'])).rejects.toThrow('Unrecognized legacy print image unexpected');
+	expect(fetch).not.toHaveBeenCalled();
+	const cause = new Error('offline');
+	fetch.mockRejectedValue(cause);
+	await expect(loadLegacyPrintArtwork([legacyImage])).rejects.toBe(cause);
+});
+
+it('reports missing artwork and the original FileReader error', async () => {
+	fetch.mockResolvedValueOnce(new Response(null, { status: 404 }));
+	await expect(loadLegacyPrintArtwork([legacyImage])).rejects.toThrow('Could not load the legacy print image');
+	const cause = new Error('decode');
+	vi.stubGlobal('FileReader', class {
+		error = cause;
+		onerror?: () => void;
+		readAsDataURL() { this.onerror?.(); }
+	});
+	fetch.mockResolvedValueOnce(new Response(new Blob([], { type: 'image/jpeg' })));
+	await expect(loadLegacyPrintArtwork([legacyImage])).rejects.toBe(cause);
+});
+
+it('starts distinct reads together and returns results in source order', async () => {
+	const [first, second] = Object.keys(artworkPaths);
+	let finish!: (response: Response) => void;
+	fetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+	fetch.mockResolvedValueOnce(new Response(new Blob([], { type: 'image/gif' })));
+	const pending = loadLegacyPrintArtwork([first, second]);
+	expect(fetch.mock.calls.map(([source]) => source)).toEqual([first, second]);
+	finish(new Response(new Blob([], { type: 'image/png' })));
+	expect(Object.keys(await pending)).toEqual([first, second]);
+});

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { openSavedReturn, seedWorkspace, taxpayerId } from './fixtures';
 
 test('tax returns search uses the standard field focus halo', async ({ page }) => {
 	await seedWorkspace(page, 'dark');
@@ -57,7 +57,7 @@ test('forms storyboard supports cancel, create, open, and back navigation', asyn
 	await expect(page.getByRole('heading', { name: /^Quarterly Remittance Return/ })).toBeVisible();
 	await page.getByRole('link', { name: '← Back to forms', exact: true }).click();
 	await expect(page.getByRole('row')).toHaveCount(2);
-	await page.locator('a[href*="review-return"]').filter({ hasText: 'Edit' }).click();
+	await openSavedReturn(page);
 	await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toHaveValue('2026');
 	await page.getByRole('link', { name: '← Back to forms', exact: true }).click();
 	await page.getByRole('link', { name: '← Back to taxpayers', exact: true }).click();

@@ -11,7 +11,8 @@ const options = [
 const classOptions = options.filter(option => /^\d{4}$/.test(option.value));
 
 export function psicClassCode(code = '') {
-	return /^\d{4,5}$/.test(code.trim()) ? code.trim().slice(0, 4) : '';
+	const normalized = code.trim();
+	return /^\d{4,5}$/.test(normalized) ? normalized.slice(0, 4) : '';
 }
 
 export function psicOptionsForCode(code?: string, classesOnly = false) {

@@ -1,3 +1,4 @@
+import { loadPdfTemplate } from "./pdf-template";
 import form2304 from "./certificate-templates/2304.pdf?url";
 import form2306 from "./certificate-templates/2306.pdf?url";
 import form2307 from "./certificate-templates/2307.pdf?url";
@@ -11,9 +12,6 @@ const templates: Record<CertificateKind, string> = {
   "2316": form2316,
 };
 
-export async function certificateTemplate(kind: CertificateKind) {
-  const response = await fetch(templates[kind]);
-  if (!response.ok)
-    throw new Error(`Form ${kind} template could not be opened.`);
-  return response.arrayBuffer();
+export function certificateTemplate(kind: CertificateKind) {
+  return loadPdfTemplate(templates[kind], `Form ${kind} template could not be opened.`);
 }

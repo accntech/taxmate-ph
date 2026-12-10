@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import type { PdfExportRequest } from '../../../src/lib/tauri/pdf-export';
 import { writeFile } from 'node:fs/promises';
+import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
+import { runPromiseWithCause } from '../../../src/lib/effect/run-promise-with-cause';
 
 /** Capture the exact report sent by Print PDF, then render it in Chromium. */
 export async function printSavedReturn(page: Page, formCode: string, path: string, generate?: () => Promise<void>): Promise<Page> {
@@ -34,10 +37,15 @@ export async function printSavedReturn(page: Page, formCode: string, path: strin
 	const html = await page.evaluate(() => (window as Window & { returnPdfReport?: string }).returnPdfReport);
 	if (!html) throw new Error(`Print PDF returned no print report for ${formCode}`);
 	if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') await writeFile(`${path}.html`, html);
-	const printed = await page.context().newPage();
-	await printed.setContent(html);
-	await printed.emulateMedia({ media: 'print' });
-	await printed.evaluate(() => document.fonts.ready);
-	await printed.pdf({ path, preferCSSPageSize: true, printBackground: true });
-	return printed;
+	return runPromiseWithCause(Effect.acquireUseRelease(
+		Effect.tryPromise(() => page.context().newPage()),
+		printed => Effect.tryPromise(async () => {
+			await printed.setContent(html);
+			await printed.emulateMedia({ media: 'print' });
+			await printed.evaluate(() => document.fonts.ready);
+			await printed.pdf({ path, preferCSSPageSize: true, printBackground: true });
+			return printed;
+		}),
+		(printed, exit) => Exit.isSuccess(exit) ? Effect.void : Effect.ignore(Effect.tryPromise(() => printed.close()))
+	));
 }

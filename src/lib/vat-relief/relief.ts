@@ -109,9 +109,13 @@ export function validateVatRate(rate: string) {
   return rateHundredths;
 }
 
+function taxableBase(kind: ListingKind, values: FieldValues) {
+  return lists[kind].base.reduce((sum, key) => sum + cents(values[key]), 0n);
+}
+
 export function calculateVat(kind: ListingKind, values: FieldValues, rate: string) {
   const rateHundredths = validateVatRate(rate);
-  const base = lists[kind].base.reduce((total, key) => total + cents(values[key]), 0n);
+  const base = taxableBase(kind, values);
   return decimal(roundRatio(base * rateHundredths, 10000n));
 }
 
@@ -144,7 +148,7 @@ export function relatedVatAmount(kind: ListingKind, editedField: string, values:
 export function totals(kind: ListingKind, rows: readonly ReliefRow[]) {
   const result = { base: 0n, net: 0n, vat: 0n, exempt: 0n, zero: 0n };
   for (const row of rows) {
-    const base = lists[kind].base.reduce((sum, key) => sum + cents(row[key]), 0n);
+    const base = taxableBase(kind, row);
     const exempt = cents(row.exempt);
     const zero = cents(row.zero);
     result.base += base;

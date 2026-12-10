@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 import { fiscalQuarterMonths, monthEndDate } from './fiscal-period';
 import { buildLibroWorkbook } from './libro-workbook';
@@ -65,7 +67,7 @@ function monthlyDat(owner: ReliefRow, month: string, kind: LibroKind, data: Reli
 	return [header, ...details, ''].join('\n');
 }
 
-export async function buildLibroVatZip(workspace: ReliefWorkspace, owner: ReliefOwner, year: string, quarter: string) {
+function quarterFiles(workspace: ReliefWorkspace, owner: ReliefOwner, year: string, quarter: string) {
 	const profile = cleanDatOwner(owner);
 	const months = fiscalQuarterMonths(year, quarter, Number(profile.start));
 	const files = [];
@@ -81,15 +83,26 @@ export async function buildLibroVatZip(workspace: ReliefWorkspace, owner: Relief
 		}
 	}
 	if (!files.length) throw new Error('No sales or purchases entries for this quarter.');
-	const [{ CFB }, workbook] = await Promise.all([import('xlsx'), buildLibroWorkbook(files, months[0], months[2])]);
-	const archive = CFB.utils.cfb_new();
-	const encoder = new TextEncoder();
-	for (const { name, content } of files) {
-		CFB.utils.cfb_add(archive, `vat-relief-output/DAT Files/${name}`, encoder.encode(content));
-	}
-	CFB.utils.cfb_add(archive, `vat-relief-output/${workbook.name}`, workbook.bytes);
-	return {
-		name: `vat-relief-${months[0]}-${months[2]}.zip`,
-		bytes: new Uint8Array(CFB.write(archive, { fileType: 'zip', type: 'array', compression: true }))
-	};
+	return { files, firstMonth: months[0], lastMonth: months[2] };
+}
+
+export function buildLibroVatZip(workspace: ReliefWorkspace, owner: ReliefOwner, year: string, quarter: string) {
+	return runPromiseWithCause(Effect.gen(function* () {
+		const { files, firstMonth, lastMonth } = yield* Effect.try(() => quarterFiles(workspace, owner, year, quarter));
+		const [{ CFB }, workbook] = yield* Effect.tryPromise(() => Promise.all([
+			import('xlsx'), buildLibroWorkbook(files, firstMonth, lastMonth)
+		]));
+		return yield* Effect.try(() => {
+			const archive = CFB.utils.cfb_new();
+			const encoder = new TextEncoder();
+			for (const { name, content } of files) {
+				CFB.utils.cfb_add(archive, `vat-relief-output/DAT Files/${name}`, encoder.encode(content));
+			}
+			CFB.utils.cfb_add(archive, `vat-relief-output/${workbook.name}`, workbook.bytes);
+			return {
+				name: `vat-relief-${firstMonth}-${lastMonth}.zip`,
+				bytes: new Uint8Array(CFB.write(archive, { fileType: 'zip', type: 'array', compression: true }))
+			};
+		});
+	}));
 }

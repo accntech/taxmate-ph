@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { revisedDocumentaryOnce } from '$lib/forms/business-tax/documentary-stamp/documentary-stamp-once';
 import { businessTaxRowCount, counterpartyTinDigits, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import type { SubmissionRecord } from './business-tax-submission-rows';
@@ -113,10 +114,9 @@ export function serializeDocumentaryOnceSubmission(values: Values) {
 	text('txtLineBus');
 
 	const separator = '    \n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${separator}`).join('');
 	return {
 		formCode,
 		returnPeriod: transactionDate.replaceAll('/', '') + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${separator}${body}${separator}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, separator, '2012.0')
 	};
 }

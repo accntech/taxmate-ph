@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { legacyPetroleumRates } from '$lib/forms/business-tax/excise/excise-products';
 import { businessTaxRowCount, moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
@@ -188,9 +189,8 @@ export function serializePetroleumExciseSubmission(values: Values, now = new Dat
 		['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 
 	const tab = '\t\n            ';
-	const body = rows.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {
-		xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2012.0`,
+		xml: formatSubmissionRecords(rows, tab, '2012.0'),
 		formCode,
 		returnPeriod: month + day + year + filingClock.format(now).replaceAll(':', '')
 	};

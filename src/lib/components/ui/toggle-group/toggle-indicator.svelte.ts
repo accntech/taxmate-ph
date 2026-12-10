@@ -1,3 +1,4 @@
+import * as Option from "effect/Option";
 import { onMount } from "svelte";
 
 export function createToggleIndicator(
@@ -26,17 +27,17 @@ export function createToggleIndicator(
   }
 
   // fallow-ignore-next-line complexity
-  function rectFor(index: number): { left: number; width: number } | null {
+  function rectFor(index: number): Option.Option<{ left: number; width: number }> {
     const container = getContainer();
     const btn = getButton(index);
-    if (!btn || !container) return null;
+    if (!btn || !container) return Option.none();
     let left = 0;
     let node: HTMLElement | null = btn;
     while (node && node !== container) {
       left += node.offsetLeft;
       node = node.offsetParent as HTMLElement | null;
     }
-    return { left, width: btn.offsetWidth };
+    return Option.some({ left, width: btn.offsetWidth });
   }
 
   function setPill(left: number, width: number) {
@@ -45,19 +46,16 @@ export function createToggleIndicator(
   }
 
   function jumpToSelected() {
-    const r = rectFor(getSelectedIndex());
+    const rect = Option.getOrElse(rectFor(getSelectedIndex()), () => ({ left: 0, width: 0 }));
     indicator.transition = "none";
-    if (!r) {
-      setPill(0, 0);
-      return;
-    }
-    setPill(r.left, r.width);
+    setPill(rect.left, rect.width);
   }
 
   function animateTo(index: number) {
     cancelMotion();
-    const next = rectFor(index);
-    if (!next) return;
+    const measurement = rectFor(index);
+    if (Option.isNone(measurement)) return;
+    const next = measurement.value;
 
     const hasPrev = indicator.width > 0;
     if (reduceMotion || !hasPrev) {

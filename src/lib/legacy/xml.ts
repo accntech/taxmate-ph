@@ -1,3 +1,5 @@
+import { formatSubmissionRecord } from './submission-envelope';
+
 const xmlDeclaration = '<?xml version=\'1.0\'?>'
 const legacyFooter = 'All Rights Reserved BIR 2012.0'
 
@@ -23,7 +25,7 @@ export function serializeLegacyXml(fields: Record<string, string | boolean | num
 			const escapedId = escapeXmlText(id)
 			const escapedValue = escapeXmlText(String(value))
 
-			return `<div>${escapedId}=${escapedValue}${escapedId}=</div>`
+			return formatSubmissionRecord(escapedId, escapedValue)
 		})
 		.join('')
 

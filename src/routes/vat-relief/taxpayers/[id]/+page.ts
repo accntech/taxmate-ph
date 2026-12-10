@@ -1,6 +1,4 @@
 import type { PageLoad } from './$types';
-import type { ReliefOwner } from '$lib/profiles/linked-taxpayers';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
 import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage';
 
 export const load: PageLoad = async ({ params, depends }) => {
@@ -8,8 +6,8 @@ export const load: PageLoad = async ({ params, depends }) => {
 	try {
 		const { workspace, profiles } = await loadWorkspaceWithProfiles();
 		return {
-			profile: (profiles as TaxpayerProfile[]).find(profile => profile.id === params.id),
-			owner: (workspace.owners as ReliefOwner[]).find(owner => owner.id === params.id),
+			profile: profiles.find(profile => profile.id === params.id),
+			owner: workspace.owners.find(owner => owner.id === params.id),
 			profileError: null
 		};
 	} catch (cause) {

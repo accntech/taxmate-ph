@@ -38,7 +38,7 @@ export function parseTimeValue(value: string | null | undefined): ParsedTimeValu
 
 	const hour24 = Number(match[1]);
 	return {
-		hour12: pad2(hour24 % 12 === 0 ? 12 : hour24 % 12),
+		hour12: pad2(hour24 % 12 || 12),
 		minute: match[2],
 		period: hour24 >= 12 ? 'PM' : 'AM'
 	};
@@ -49,9 +49,9 @@ export function formatTimeValue(
 	minute: string | null,
 	period: Period | null
 ): string | null {
-	if ([hour12, minute, period].includes(null)) return null;
+	if (hour12 === null || minute === null || period === null) return null;
 
-	const hour24 = (Number(hour12) % 12) + periodHourOffset[period!];
+	const hour24 = (Number(hour12) % 12) + periodHourOffset[period];
 	return `${pad2(hour24)}:${pad2(Number(minute))}`;
 }
 

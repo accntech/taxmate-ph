@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { iaetForm } from '$lib/forms/business-tax/capital/capital-iaet';
 import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 
@@ -92,10 +93,9 @@ export function serializeIaetSubmission(values: Record<string, string>) {
 	for (const id of ['ebirOnlineConfirmUsername', 'ebirOnlineUsername', 'ebirOnlineSecret']) records.push([id, '']);
 	records.push(['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 	const tab = '\t\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {
 		formCode: '1704',
 		returnPeriod: month + year + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, tab, '2012.0')
 	};
 }

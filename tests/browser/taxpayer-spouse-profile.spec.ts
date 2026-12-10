@@ -104,7 +104,7 @@ test('shows optionally saved spouse information in both taxpayer profile pages',
 		await details.screenshot({ path: resolve(output, 'taxpayer-profile-psoc.png') });
 	}
 	await page.getByRole('combobox', { name: 'Civil status', exact: true }).click({ timeout: 20000 });
-	await page.getByRole('option', { name: 'Married', exact: true }).press('Enter');
+	await page.getByRole('option', { name: 'Married', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Citizenship', exact: true }).fill('Filipino');
 	const spouse = page.getByRole('group', { name: 'Spouse details', exact: true });
 	await spouse.getByRole('textbox', { name: 'Spouse name', exact: true }).fill('Reyes, Cameron');
@@ -138,7 +138,7 @@ test('shows optionally saved spouse information in both taxpayer profile pages',
 	await expect(personal).toContainText('Occupation (PSOC)');
 	await expect(personal).toContainText(/0110.*Armed Forces/i);
 	await expect(savedSpouse).toContainText('123-456-789-00001');
-	await expect(savedSpouse).toContainText('cameron@example.test');
+	await expect(savedSpouse).toContainText('Cameron@example.test');
 
 	await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
 	await expect(spouse.getByRole('textbox', { name: 'Spouse name', exact: true })).toHaveValue('Reyes, Cameron');

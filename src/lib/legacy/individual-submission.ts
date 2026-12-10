@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import individualControls from './individual-submission-controls.json';
 
 type Values = Record<string, string>;
@@ -87,7 +88,7 @@ export function serializeIndividualSubmission(code: string, values: Values): Ind
 	if (!supportsIndividualSubmission(code)) return;
 	const spec = specs[code];
 	const records: string[] = [];
-	const add = (id: string, value: string | boolean) => records.push(`<div>${id}=${value}${id}=</div>`);
+	const add = (id: string, value: string | boolean) => records.push(formatSubmissionRecord(id, value));
 	const attachments = /^EX(\d+),SP(\d+)$/.exec(values['frm1701:txtAttachmentTypes'] ?? '');
 	const nativeAttachmentIds = Object.keys(values).flatMap(id => {
 		const suffix = /(?:EX|SP)[1-9]\d*$/.exec(id)?.[0];

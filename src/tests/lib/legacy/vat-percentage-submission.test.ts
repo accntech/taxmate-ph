@@ -46,4 +46,17 @@ describe('1600-PT and 1600-VT installer submission copies', () => {
 			[p + 'dtSched:txtFullname6']: 'Additional Payee'
 		})).toThrow(/five payee rows/);
 	});
+
+	it('falls back to the catalog ATC when a saved row lacks an exact rate', () => {
+		const code = '1600PTv2018';
+		const p = 'frm1600PT:';
+		const option = getWithholdingAtcs(code, 'G')[0];
+		const result = serializeVatPercentageSubmission(code, {
+			[p + 'txtYear']: '2025', [p + 'txtMonth']: '10', [p + 'optCategory']: 'G',
+			[p + 'optWithheld']: 'Y', [p + 'txtAtcCode1']: option.code,
+			[p + 'txtTaxRate1']: '-1', [p + 'txtTaxBase1']: '100.00'
+		});
+		expect(result?.xml).toContain(record(p + 'txtAtcCd1', option.code));
+		expect(result?.xml).toContain(record(p + 'txtPg1P2TaxBase1', '100.00'));
+	});
 });

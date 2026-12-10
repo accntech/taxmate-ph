@@ -127,3 +127,13 @@ describe('annual payee import', () => {
     expect(applyAnnualPayeeImport(destination, modified)).toBe(modified);
   });
 });
+
+it('reports a changed source rate once for the stale annual row', () => {
+  const jan = source(1);
+  const amounts = { income_payment: '100.00', actual_amt_wthld: '2.00', tax_rate: '2.00' };
+  const saved = applyAnnualPayeeImport(destination, workspace([jan], [row(jan, 'D1', amounts)]));
+  const changed = { ...saved, entries: saved.entries.map(entry => entry.filingId === jan.id
+    ? { ...entry, values: { ...entry.values, actual_amt_wthld: '3.00', tax_rate: '3.00' } }
+    : entry) };
+  expect(annualPayeeImport(destination, changed)).toMatchObject({ rows: [], updates: [], conflicts: 1 });
+});

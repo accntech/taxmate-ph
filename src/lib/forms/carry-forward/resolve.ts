@@ -126,8 +126,7 @@ function currentFilings(events: readonly FilingEvent[]): FilingEvent[] {
 	return events.filter(event => !superseded.has(event.id));
 }
 
-function latestCandidates(events: readonly FilingEvent[]): FilingEvent[] {
-	const heads = currentFilings(events);
+function latestCandidates(heads: FilingEvent[]): FilingEvent[] {
 	const amendments = heads.filter(event => event.amended);
 	if (!amendments.length) return heads;
 	if (!amendments.every(reliableTime)) return amendments;
@@ -145,11 +144,15 @@ export function taxpayerFilings(context: FilingContext, history: readonly Filing
 		&& !selection.excludeEventIds?.includes(event.id)).sort((a, b) => a.id.localeCompare(b.id));
 }
 
+function onlyFiling(events: readonly FilingEvent[]): FilingEvent | undefined {
+	return events.length === 1 ? events[0] : undefined;
+}
+
 export function filingsForPeriod(events: readonly FilingEvent[], code: string, period: string, values: Record<string,string>): FiledPeriod {
 	const matches = events.filter(event => event.formCode === code && periodMatch(event, code, period, values) !== 'no');
 	const heads = currentFilings(matches);
 	const latest = latestCandidates(heads);
-	return { events: heads, latest: latest.length === 1 ? latest[0] : undefined };
+	return { events: heads, latest: onlyFiling(latest) };
 }
 
 export function resolveRelatedReturns(context: FilingContext, history: readonly FilingEvent[] | null, rule?: ResolverRule, selection: FilingSelection = {}): CarryForwardResult {
@@ -171,9 +174,9 @@ export function resolveRelatedReturns(context: FilingContext, history: readonly 
 			return identityMatch(event, context, fields, periodStatus);
 		};
 		const matches = events.filter(event => matchSource(event, request.returnPeriod) !== 'no');
-		const candidates = latestCandidates(matches);
+		const candidates = latestCandidates(currentFilings(matches));
 		const chosen = candidates.filter(event => selection.selectedEventIds?.includes(event.id));
-		const source = candidates.length === 1 ? candidates[0] : chosen.length === 1 ? chosen[0] : undefined;
+		const source = onlyFiling(candidates) ?? onlyFiling(chosen);
 		if (!source) {
 			const reason = matches.length ? 'Review the filing order before choosing a source.' : `No submitted ${request.formCode} was found for ${request.returnPeriod}.`;
 			result.review.push({ reason, sourceIds: matches.map(event => event.id), candidateIds: candidates.map(event => event.id) });

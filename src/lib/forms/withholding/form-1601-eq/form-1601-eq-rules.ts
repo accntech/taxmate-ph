@@ -41,7 +41,8 @@ function paymentApplies(values: Record<string, string>, name: string): boolean {
 export function calculate1601EQ(values: Record<string, string>): Record<string, string> {
 	const result = { ...values };
 	let withheldCents = 0;
-	const withheld = text(values, 'optTaxesWithheld') === 'Y';
+	const choice = text(values, 'optTaxesWithheld');
+	const withheld = choice === 'Y';
 	for (const row of form1601EQRows) {
 		const active = withheld && text(values, `txtATC${row}`) !== '';
 		const rate = active ? get1601EQRate(text(values, `txtATC${row}`), text(values, 'optCategory'), Number(text(values, 'txtYear'))) : undefined;
@@ -54,7 +55,7 @@ export function calculate1601EQ(values: Record<string, string>): Record<string, 
 		const rowCents = active
 			? cents(numeric(values[id(`txtTaxBase${row}`)]) * numeric(rate) / 100)
 			: 0;
-		if (text(values, 'optTaxesWithheld') === 'N') {
+		if (choice === 'N') {
 			result[id(`txtATC${row}`)] = '';
 			result[id(`txtTaxBase${row}`)] = '';
 			result[id(`txtTaxRate${row}`)] = '';

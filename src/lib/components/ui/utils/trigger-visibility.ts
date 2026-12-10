@@ -1,3 +1,5 @@
+import { findFirst } from 'effect/Array';
+import { exists } from 'effect/Option';
 import { ACTIVE_MODAL_SELECTOR } from '../dialog/active-modal';
 
 /** Whether some part of an anchor is visible, including clipping and sticky overlays. */
@@ -41,8 +43,8 @@ function triggerIsVisible(trigger: HTMLElement, panel: HTMLElement, backdrop?: H
     [left + insetX, bottom - insetY],
     [right - insetX, bottom - insetY],
   ].some(([x, y]) => {
-    const hit = document.elementsFromPoint(x, y).find(element => !panel.contains(element) && !backdrop?.contains(element));
-    return !!hit && trigger.contains(hit);
+    const hit = findFirst(document.elementsFromPoint(x, y), element => !panel.contains(element) && !backdrop?.contains(element));
+    return exists(hit, element => trigger.contains(element));
   });
 }
 

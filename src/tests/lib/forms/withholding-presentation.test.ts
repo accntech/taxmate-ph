@@ -1,5 +1,5 @@
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import WithholdingEditor from '$lib/forms/withholding/withholding-editor.svelte';
 import type { WithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
 import { getWithholdingDefinition, withholdingDefinitions, withholdingRowCountKey } from '$lib/forms/withholding/withholding-definitions';
@@ -32,7 +32,7 @@ const values = { 'frm1601E:txtYear': '2026', 'frm1601E:txtTaxpayerName': 'Sample
 
 function renderEditor(definition: WithholdingDefinition, values: Record<string, string>, errors: Record<string, string> = {}) {
 	return render(WithholdingEditor, {
-		props: { definition, values, errors, profile: initialProfile, taxpayerHref: '/taxpayer/edit', onvaluechange: () => {} }
+		props: { definition, values, errors, profile: initialProfile, taxpayerHref: '/taxpayer/edit', onvaluechange: vi.fn() }
 	}).body;
 }
 

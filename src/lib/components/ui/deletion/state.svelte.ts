@@ -1,6 +1,8 @@
+import * as Effect from "effect/Effect";
 import { getContext, setContext, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { runPromisePreservingError } from "$lib/effect/run-promise";
 
 export type DeletionStatusValue = "deleting" | "deleted" | "unconfirmed";
 
@@ -102,18 +104,19 @@ export function createDeletionState(
       async run<Result>(action: () => Result | Promise<Result>) {
         if (used) throw new Error("Deletion lease already used.");
         used = true;
-        try {
-          const result = await (options.publish
-            ? options.publish(action)
-            : action());
-          complete(targets, refreshFailed(result));
-          return result;
-        } catch (error) {
+        const publish = Effect.tryPromise({
+          try: () => Promise.resolve(options.publish ? options.publish(action) : action()),
+          catch: (error) => error,
+        });
+        const updateOnSuccess = Effect.tap(publish, (result) => Effect.try({
+          try: () => complete(targets, refreshFailed(result)),
+          catch: (error) => error,
+        }));
+        return runPromisePreservingError(Effect.tapError(updateOnSuccess, (error) => Effect.sync(() => {
           if (outcomeUncertain(error)) {
             for (const id of targets) records.set(id, "unconfirmed");
           } else fail(targets);
-          throw error;
-        }
+        })));
       },
     };
   }

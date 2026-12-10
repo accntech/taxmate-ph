@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves codes, descriptions and year-specific rates for "" 1`] = `"233e6838edfc039fbd37f870ce7a0942ecfca5f0d4e6e64658c96752724886cf"`;
+
+exports[`preserves codes, descriptions and year-specific rates for "__proto__" 1`] = `"233e6838edfc039fbd37f870ce7a0942ecfca5f0d4e6e64658c96752724886cf"`;
+
+exports[`preserves codes, descriptions and year-specific rates for "G" 1`] = `"3cdd7f70e828b3b577981a6cae0e4c17e83dc9783a7f120c0146b3b3465a6ecd"`;
+
+exports[`preserves codes, descriptions and year-specific rates for "P" 1`] = `"67835e066d20d3ca3a1ffd7704c8004d3e9a20cfdee79e74f1f67531857d13e1"`;
+
+exports[`preserves codes, descriptions and year-specific rates for "constructor" 1`] = `"233e6838edfc039fbd37f870ce7a0942ecfca5f0d4e6e64658c96752724886cf"`;

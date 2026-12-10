@@ -1,3 +1,4 @@
+import { loadPrintTemplate } from './print-template';
 import { businessTaxDisplayValue, businessTaxSectionFields } from '..';
 import { loadScheduleTemplates } from './packaged-schedule-print';
 import { fillStructuredExciseSchedules } from './packaged-structured-excise-print';
@@ -237,8 +238,7 @@ export async function renderPackagedTaxPaper(
 ): Promise<void> {
 	const load = templates[`./packaged-print-templates/${form.code.toLowerCase()}.html`];
 	if (!load) throw new Error(`No packaged eBIRForms layout is available for ${form.code}.`);
-	const template = document.createElement('template');
-	template.innerHTML = await load();
+	const template = await loadPrintTemplate(load, 'packaged-paper', form.code);
 	surface.append(template.content);
 	prepareStockDeclaration(surface, form.code, values);
 

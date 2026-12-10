@@ -1,3 +1,5 @@
+import { pick } from 'effect/Struct';
+
 export type SuiteAppStatus = 'active' | 'placeholder';
 
 export type SuiteApp = {
@@ -24,40 +26,7 @@ export type FieldKitStep = {
 	description: string;
 };
 
-const suiteApps: SuiteApp[] = [
-	{
-		id: 'ebirforms',
-		name: 'eBIRForms',
-		description: 'Create, save, submit, and print BIR forms by taxpayer.',
-		href: '/ebirforms/taxpayers',
-		status: 'active'
-	},
-	{
-		id: 'vat-relief',
-		name: 'VAT Relief',
-		description: 'Prepare VAT listings and export DAT files by taxpayer.',
-		href: '/vat-relief',
-		status: 'active'
-	},
-	{
-		id: 'alphalist',
-		name: 'Alphalist',
-		description: 'Withholding tax alphalist preparation workspace.',
-		href: '/alphalist',
-		status: 'active'
-	}
-];
-
-const suiteNavItems: SuiteNavItem[] = [
-	{
-		id: 'home',
-		name: 'Suite',
-		shortName: 'Home',
-		stepLabel: 'Start',
-		description: 'Choose a compliance workspace.',
-		href: '/',
-		status: 'home'
-	},
+const workspaces: (SuiteApp & SuiteNavItem)[] = [
 	{
 		id: 'ebirforms',
 		name: 'eBIRForms',
@@ -87,7 +56,20 @@ const suiteNavItems: SuiteNavItem[] = [
 	}
 ];
 
-suiteNavItems.push({ id: 'tin-library', name: 'TIN Library', shortName: 'TINs', stepLabel: 'Directory', description: 'Shared taxpayer and counterparty TINs.', href: '/tin-library', status: 'active' });
+const suiteApps: SuiteApp[] = workspaces.map(app => pick(app, 'id', 'name', 'description', 'href', 'status'));
+const suiteNavItems: SuiteNavItem[] = [
+	{
+		id: 'home',
+		name: 'Suite',
+		shortName: 'Home',
+		stepLabel: 'Start',
+		description: 'Choose a compliance workspace.',
+		href: '/',
+		status: 'home'
+	},
+	...workspaces,
+	{ id: 'tin-library', name: 'TIN Library', shortName: 'TINs', stepLabel: 'Directory', description: 'Shared taxpayer and counterparty TINs.', href: '/tin-library', status: 'active' }
+];
 
 const fieldKitSteps: FieldKitStep[] = [
 	{ id: 'profile', label: 'Profile', description: 'Select or create the taxpayer record.' },

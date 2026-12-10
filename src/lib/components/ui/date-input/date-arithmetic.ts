@@ -6,28 +6,14 @@ export function daysInMonth(year: number, month: number): number {
 	return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function parseIsoMatch(s: string): DateParts | null {
-	const match = ISO_SHAPE.exec(s);
-	if (!match) return null;
-
-	return {
-		y: Number(match[1]),
-		m: Number(match[2]),
-		d: Number(match[3])
-	};
-}
-
-function isValidDatePart({ y, m, d }: DateParts): boolean {
-	return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m);
-}
-
 export function parseIso(s: string): DateParts | null {
 	if (typeof s !== 'string') return null;
-
-	const parts = parseIsoMatch(s);
-	if (!parts || !isValidDatePart(parts)) return null;
-
-	return parts;
+	const match = ISO_SHAPE.exec(s);
+	if (!match) return null;
+	const y = Number(match[1]);
+	const m = Number(match[2]);
+	const d = Number(match[3]);
+	return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m) ? { y, m, d } : null;
 }
 
 export function formatIso(y: number, m: number, d: number): string {

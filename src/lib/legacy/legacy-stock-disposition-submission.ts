@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { graduatedShareTax, validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
 import { counterpartyTinDigits, moneyValue } from '$lib/forms/business-tax/types';
@@ -156,11 +157,10 @@ export function serializeLegacyStockDispositionSubmission(values: Record<string,
 		['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 
 	const tab = '\t\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	return {
 		formCode: '1707',
 		// Reserving V1 avoids overwriting the original. Native allocates later versions.
 		returnPeriod: month + day + year + '_' + buyerFileTin + (field('amended') === 'Y' ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, tab, '2012.0')
 	};
 }

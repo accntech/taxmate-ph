@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { legacyDocumentaryMonthly } from '$lib/forms/business-tax/documentary-stamp/documentary-stamp-monthly';
 import { counterpartyTinDigits, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import type { SubmissionRecord } from './business-tax-submission-rows';
@@ -99,11 +100,10 @@ export function serializeLegacyDocumentarySubmission(values: Values, now = new D
 	records.push(['txtEmail', values.txtEmail ?? ''], ['driveSelectTPExport', '0']);
 
 	const separator = '\t\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>${separator}`).join('');
 	const time = timestamp.formatToParts(now).filter(part => part.type !== 'literal').map(part => part.value).join('');
 	return {
 		formCode: '2000',
 		returnPeriod: month + day + year + time,
-		xml: `<?xml version='1.0'?>${separator}${body}${separator}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, separator, '2012.0')
 	};
 }

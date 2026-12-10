@@ -108,6 +108,8 @@ describe("certificate worksheets", () => {
       },
     });
     if (!result) throw new Error("No certificate preview.");
+    const duplicate = previewCertificateWorksheet(annual, profile, workbook("Form 2316 and payroll", [employee]), result.entries);
+    expect(duplicate).toMatchObject({ errors: [], entries: [], willSkipDuplicate: 1 });
     const datProfile = { ...profile, branch: "0000" };
     const published = exportDat(annual, datProfile, result.entries);
     const roundTrip = importDat(annual, datProfile, published);

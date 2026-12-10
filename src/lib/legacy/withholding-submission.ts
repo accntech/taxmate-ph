@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding/withholding-definitions';
 import { taxTypeOptions } from '$lib/forms/form-0605/tax-types';
 import { monthlyRemittanceDueDate } from '$lib/forms/withholding/withholding-rules';
@@ -128,7 +129,7 @@ export function serializeWithholdingSubmission(
 	};
 	const assign = (name: string, value: WireValue) => { sourceRecords[prefix + name] = value; };
 	let returnPeriod = field('txtYear');
-	let radioSource: (name: string) => string | undefined = () => undefined;
+	let radioSource: ((name: string) => string | undefined) | undefined;
 	const generated: Record<string, [string, WireValue][]> = {};
 
 	if (code === '0619E' || code === '0619F') {
@@ -483,18 +484,18 @@ export function serializeWithholdingSubmission(
 		};
 	}
 
-	const records = layout.controls.flatMap(([id, initial = '', option]) => {
+	const records = layout.controls.flatMap<[string, WireValue]>(([id, initial = '', option]) => {
 		if (id in generated) return generated[id];
 		const value = sourceRecords[id] ?? (
 			typeof initial === 'boolean'
-				? radioValue(radioSource(id.startsWith(prefix) ? id.slice(prefix.length) : id), option, initial)
+				? radioValue(radioSource?.(id.startsWith(prefix) ? id.slice(prefix.length) : id), option, initial)
 				: sourceText(id, initial)
 		);
 		return [[id, value]];
 	});
 	const { separator, footer } = layout;
 	const xml = "<?xml version='1.0'?>" + separator + records.map(([id, value]) =>
-		`<div>${id}=${value}${id}=</div>${separator}`
+		formatSubmissionRecord(id, value) + separator
 	).join('') + separator + footer;
 	return { xml, returnPeriod, formCode: code };
 }

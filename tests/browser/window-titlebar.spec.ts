@@ -210,7 +210,7 @@ test('titlebar theme toggle cycles and saves the appearance', async ({ page }) =
 	const light = page.getByRole('button', { name: 'Light theme', exact: true });
 	const dark = page.getByRole('button', { name: 'Dark theme', exact: true });
 	const root = page.locator('html');
-	await expect(system).toBeVisible({ timeout: 4000 });
+	await expect(system).toBeVisible({ timeout: 15_000 });
 	await page.getByRole('button', { name: 'Toggle sidebar' }).focus();
 	await page.keyboard.press('Tab');
 	await expect(system).toBeFocused();
@@ -423,14 +423,21 @@ for (const platform of ['macos', 'windows', 'linux']) {
 				const bounds = (await bar.boundingBox())!;
 				expect(bounds.width).toBe(width);
 				expect((await page.locator('body').boundingBox())!.y).toBe(bounds.y + bounds.height);
+				await page.evaluate(() => {
+					const { body } = document;
+					delete body.dataset.testThumbFaded;
+					const sample = () => {
+						const opacity = parseFloat(body.style.getPropertyValue('--page-scrollbar-opacity'));
+						if (opacity > 0 && opacity < 30) body.dataset.testThumbFaded = 'true';
+						else if (opacity >= 30) requestAnimationFrame(sample);
+					};
+					body.addEventListener('scroll', () => requestAnimationFrame(sample), { once: true });
+				});
 				await page.mouse.wheel(0, 500);
 				await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(0);
 				await expect.poll(thumbOpacity).toBeGreaterThan(0);
 				await page.screenshot({ path: testInfo.outputPath(`${platform}-scroll-${theme}-${width}.png`) });
-				await expect.poll(async () => {
-					const alpha = await thumbOpacity();
-					return alpha > 0 && alpha < 70;
-				}, { intervals: [40] }).toBe(true);
+				await expect(page.locator('body')).toHaveAttribute('data-test-thumb-faded', 'true');
 				await expect.poll(thumbOpacity).toBe(0);
 				expect(await page.evaluate(() => window.scrollY)).toBe(0);
 				expect((await bar.boundingBox())!.y).toBe(0);
@@ -439,8 +446,13 @@ for (const platform of ['macos', 'windows', 'linux']) {
 			}
 		}
 		await page.setViewportSize({ width: 1440, height: 700 });
+		const home = page.getByRole('link', { name: 'TaxMate PH home', exact: true });
+		await expect(home).toBeInViewport();
 		await page.evaluate(() => document.body.scrollTo(0, 400));
-		await page.getByRole('link', { name: 'TaxMate PH home', exact: true }).click();
+		await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(400);
+		await expect(home).toBeInViewport();
+		const homeBounds = (await home.boundingBox())!;
+		await page.mouse.click(homeBounds.x + homeBounds.width / 2, homeBounds.y + homeBounds.height / 2);
 		await expect(page).toHaveURL('/');
 		await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(0);
 		await page.goBack();

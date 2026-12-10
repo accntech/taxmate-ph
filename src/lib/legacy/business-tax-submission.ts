@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { businessTaxSubmissionControls, type BusinessTaxControl } from './business-tax-submission-controls';
 import { businessTaxReplacedControls, businessTaxSubmissionRows, type SubmissionRecord } from './business-tax-submission-rows';
 import { formatInstallerDate, formatRevisedStockValue, prepareStockSubmission } from './stock-submission';
@@ -118,7 +119,7 @@ export function serializeBusinessTaxSubmission(code: string, draft: Values, now 
 	const filed = code === '2550Qv2024' ? `<dateFiled>${filedDate(now)}</dateFiled>\n` : '';
 	const body = records.map(([id, value]) => {
 		const output = code === '2552v2018' && typeof value === 'string' ? formatRevisedStockValue(id, value) : value;
-		return `<div>${id}=${output}${id}=</div>${lineEnd}`;
+		return formatSubmissionRecord(id, output) + lineEnd;
 	}).join('');
 	return {
 		xml: `<?xml version='1.0'?>${tab}${body}${tab}${footer}${filed}`,

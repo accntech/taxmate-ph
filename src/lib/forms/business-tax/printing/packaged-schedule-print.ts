@@ -1,3 +1,4 @@
+import { loadPrintTemplate } from './print-template';
 import type { BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { moneyValue } from '../types';
 import { alignPackagedSchedule } from './packaged-schedule-grid';
@@ -12,8 +13,7 @@ const sourceHtml = import.meta.glob<string>('./packaged-schedule-templates/*.htm
 export async function loadScheduleTemplates(code: string): Promise<ScheduleTemplates> {
 	const load = sourceHtml[`./packaged-schedule-templates/${code.toLowerCase()}.html`];
 	if (!load) return new Map();
-	const documentFragment = document.createElement('template');
-	documentFragment.innerHTML = await load();
+	const documentFragment = await loadPrintTemplate(load, 'schedule', code);
 	const templates: ScheduleTemplates = new Map();
 	for (const fragment of documentFragment.content.querySelectorAll<HTMLTemplateElement>('template[data-section][data-band]')) {
 		if (!fragment.content.querySelector('table')) throw new Error(`Missing eBIRForms schedule table for Form ${code}.`);

@@ -130,6 +130,12 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
     }
     const annualRemittances = reviewAnnualWithholdingReceipts(context, [quarterPayment(1, "100.00"), quarterPayment(2, "80.00")]);
     expect(annualRemittances.map(({ status }) => status)).toEqual(["reconciled", "review", "unavailable", "unavailable"]);
+    const fourQuarters = reviewAnnualWithholdingReceipts(context, [1, 2, 3, 4].map(q => quarterPayment(q, "100.00")));
+    const full = await buildReturnPdf(await template("1604E"), "1604E", filing, profile, { filings: [filing], entries: [] },
+      { prefill: false, annualRemittances: fourQuarters });
+    const fullForm = (await PDFDocument.load(full)).getForm();
+    expect(fullForm.getTextField("1601-EQ quarter total tax withheld").getText()).toBe("400.00");
+    expect(fullForm.getTextField("1601-EQ quarter total penalties").getText()).toBe("22.00");
     const options = { prefill: false, annualRemittances };
     const bytes = await buildReturnPdf(
       await template("1604E"), "1604E", filing, profile, { filings: [filing], entries: [] }, options,

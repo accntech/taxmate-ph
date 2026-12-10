@@ -49,7 +49,7 @@ for (const theme of ['light', 'dark']) {
 			await expect(input).toBeFocused();
 			await expect(input).toHaveCSS('box-shadow', 'none');
 			const frame = input.locator('..');
-			await frame.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
+			await frame.evaluate(element => Promise.allSettled(element.getAnimations().map(animation => animation.finished)));
 			await expect(frame).not.toHaveCSS('box-shadow', 'none');
 			const bounds = await frame.boundingBox();
 			if (bounds) await page.screenshot({
@@ -60,10 +60,10 @@ for (const theme of ['light', 'dark']) {
 		const invalid = page.getByRole('textbox', { name: 'Email', exact: true });
 		const frame = invalid.locator('..');
 		await invalid.blur();
-		await frame.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
+		await frame.evaluate(element => Promise.allSettled(element.getAnimations().map(animation => animation.finished)));
 		const restingErrorShadow = await frame.evaluate(element => getComputedStyle(element).boxShadow);
 		await invalid.focus();
-		await frame.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))));
+		await frame.evaluate(element => Promise.allSettled(element.getAnimations().map(animation => animation.finished)));
 		await expect(frame).not.toHaveCSS('box-shadow', restingErrorShadow);
 	});
 }

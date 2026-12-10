@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { invoke } from '@tauri-apps/api/core';
+import { invokePromise as invoke } from '$lib/tauri/effect-invoke';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { createAgent } from '@ui-sdk/svelte/agent';
 import { tick } from 'svelte';

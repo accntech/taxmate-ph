@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { corporateFields, getCorporateIncomeForm } from '$lib/forms/corporate-income';
 import { quarterlyCreditRowCount } from '$lib/forms/corporate-income/quarterly/extra-credits';
 import controls from './corporate-submission-controls.json';
@@ -96,7 +97,7 @@ export function serializeCorporateSubmission(code: string, values: SubmissionVal
 	}
 
 	const separator = revised ? '\n        ' : '\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>`).join(separator);
+	const body = records.map(([id, value]) => formatSubmissionRecord(id, value)).join(separator);
 	return {
 		xml: `<?xml version='1.0'?>${separator}${body}${separator}${separator}All Rights Reserved BIR 2012.0`,
 		returnPeriod: `${year}Q${quarter}`,
@@ -203,7 +204,7 @@ function serializeAnnualCorporate(code: string, values: SubmissionValues):
 	}
 
 	const separator = '\n            ';
-	const body = records.map(([id, value]) => `<div>${id}=${value}${id}=</div>`).join(separator);
+	const body = records.map(([id, value]) => formatSubmissionRecord(id, value)).join(separator);
 	return {
 		xml: `<?xml version='1.0'?>${separator}${body}${separator}${separator}All Rights Reserved BIR 2014.0`,
 		returnPeriod: month + year,

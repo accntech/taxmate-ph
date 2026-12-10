@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { SawtReturnRow } from '$lib/forms/sawt-return-rows';
+import { createEffectTransport, invokePromise } from './effect-invoke';
 
 export type SubmittedReturn = {
 	id: string;
@@ -22,13 +23,14 @@ export type ReturnHistoryClient = {
 };
 
 export function createReturnHistoryClient(call: typeof invoke = invoke): ReturnHistoryClient {
+	const send = createEffectTransport(call);
 	return {
-		loadStored: () => call<SubmittedReturn[]>('list_submitted_returns', { sqliteOnly: true })
+		loadStored: () => send<SubmittedReturn[]>('list_submitted_returns', { sqliteOnly: true })
 	};
 }
 
 export function readFiledReturnXml(id: string) {
-	return invoke<{ filename: string; xml: string }>('read_filed_return_xml', { id });
+	return invokePromise<{ filename: string; xml: string }>('read_filed_return_xml', { id });
 }
 
 export type FilingSnapshot = {
@@ -67,8 +69,9 @@ export type FilingHistoryClient = {
 };
 
 export function createFilingHistoryClient(call: typeof invoke = invoke): FilingHistoryClient {
+	const send = createEffectTransport(call);
 	return {
-		load: (query, sqliteOnly) => call<FilingHistoryEvent[]>('query_filing_history',
+		load: (query, sqliteOnly) => send<FilingHistoryEvent[]>('query_filing_history',
 			sqliteOnly ? { query, sqliteOnly } : { query })
 	};
 }

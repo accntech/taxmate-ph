@@ -141,7 +141,10 @@ test('desktop sidebar keeps its links and icon positions through a toggle', asyn
 	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
 	const logo = page.getByRole('link', { name: 'TaxMate PH home' }).locator('img');
 	const sidebar = page.getByRole('complementary', { name: 'Primary' });
-	const original = await sidebar.locator('a').elementHandles();
+	const links = sidebar.getByRole('link');
+	await expect(links.first()).toBeVisible();
+	const original = await links.elementHandles();
+	expect(original.length).toBeGreaterThan(0);
 	const start = (await logo.boundingBox())!.x;
 
 	const positions = await toggle.evaluate(async button => {

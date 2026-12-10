@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
 import { toast } from '$lib/components/ui/toaster';
 import { vatListingHref, vatListingsHref } from './routes';
@@ -227,19 +229,22 @@ function createListingHref(month: string, kind: string) {
   return vatListingHref(taxpayerId, month, kind, true);
 }
 
+function whileBusy<A>(action: () => Promise<A>) {
+  state.busy = true;
+  const release = Effect.sync(() => { state.busy = false; });
+  return runPromiseWithCause(Effect.ensuring(Effect.tryPromise(action), release));
+}
+
 async function downloadQuarter(year: string, quarter: string) {
   if (state.busy) return false;
-  state.busy = true;
-  try {
+  return whileBusy(async () => {
     const latest = await loadWorkspace();
     const taxpayer = latest.owners.find(({ id }) => id === taxpayerId);
     if (!taxpayer) throw new Error('This taxpayer is no longer available.');
     if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
     const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
     return await saveDocument(name, bytes);
-  } finally {
-    state.busy = false;
-  }
+  });
 }
 
 async function updateEntry(values: Record<string, string>, existing?: ListingEntry) {
@@ -256,15 +261,12 @@ async function saveEntry(values: Record<string, string>, editId?: string) {
   if (state.loading || state.busy || state.loadError || !listing || routeError || data.archived) return;
   const existing = editId === undefined ? undefined : data.rows.find(row => row.id === editId);
   if (editId !== undefined && !existing) throw new Error('This entry is no longer available to edit.');
-  state.busy = true;
-  try {
+  return whileBusy(async () => {
     cleanOwner(requireOwner());
     const id = await updateEntry(values, existing);
     render();
     return id;
-  } finally {
-    state.busy = false;
-  }
+  });
 }
 
 async function importEntries(rows: Record<string, string>[]) {
@@ -272,17 +274,14 @@ async function importEntries(rows: Record<string, string>[]) {
   if (disposed || state.loading || state.busy || state.loadError || !listing || routeError || data.archived) {
     throw new Error('This listing is unavailable for import.');
   }
-  state.busy = true;
-  try {
+  return whileBusy(async () => {
     cleanOwner(requireOwner());
     const imported = rows.map(row => ({ ...row, id: crypto.randomUUID() }));
     await saveMonth(selectedKey(), { ...data, rows: [...data.rows, ...imported] });
     state.query = '';
     dismissRestoredEntry();
     render();
-  } finally {
-    state.busy = false;
-  }
+  });
 }
 
 function focusHeading() {

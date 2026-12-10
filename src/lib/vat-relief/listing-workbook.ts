@@ -1,3 +1,4 @@
+import * as Either from 'effect/Either';
 import { read, SSF, utils, write, type CellObject } from 'xlsx';
 import type { ImportDialogPreview } from '$lib/components/ui/import-dialog';
 import type { ListingField, ListingKind } from './listing-view';
@@ -109,12 +110,11 @@ export function previewListingWorkbook(kind: ListingKind, ownerTin: string, byte
 	const sheetName = lists[kind].title;
 	if (bytes.byteLength > 32 * 1024 * 1024) return workbookError(1, 'Workbook', 'Choose a file of 32 MB or less.');
 	const columns = columnsFor(kind);
-	let workbook;
-	try {
-		workbook = read(bytes, { type: 'array', sheets: sheetName, sheetRows: maxRows + 1, cellHTML: false, cellFormula: true });
-	} catch {
-		return workbookError(1, 'Workbook', 'Choose a readable Excel workbook.');
-	}
+	const parsed = Either.try(() =>
+		read(bytes, { type: 'array', sheets: sheetName, sheetRows: maxRows + 1, cellHTML: false, cellFormula: true })
+	);
+	if (Either.isLeft(parsed)) return workbookError(1, 'Workbook', 'Choose a readable Excel workbook.');
+	const workbook = parsed.right;
 
 	const sheet = workbook.Sheets[sheetName];
 	if (!sheet?.['!ref']) return workbookError(1, 'Worksheet', `Use the ${sheetName} sheet from the blank template.`);

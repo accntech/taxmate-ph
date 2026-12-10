@@ -9,10 +9,8 @@ export type ScrollFadeState = {
 	bottom: 'off' | 'on';
 };
 
-const fadeStates = ['off', 'on'] as const;
-
 function fadeState(active: boolean): ScrollFadeState['top'] {
-	return fadeStates[Number(active) as 0 | 1];
+	return active ? 'on' : 'off';
 }
 
 export function getScrollFadeState({
@@ -21,10 +19,10 @@ export function getScrollFadeState({
 	clientHeight
 }: ScrollFadeMetrics): ScrollFadeState {
 	const max = scrollHeight - clientHeight;
-	const canScroll = Number(max > 1);
+	const canScroll = max > 1;
 
 	return {
-		top: fadeState(Boolean(canScroll * Number(scrollTop > 1))),
-		bottom: fadeState(Boolean(canScroll * Number(scrollTop < max - 1)))
+		top: fadeState(canScroll && scrollTop > 1),
+		bottom: fadeState(canScroll && scrollTop < max - 1)
 	};
 }

@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import * as Effect from 'effect/Effect';
+import * as Either from 'effect/Either';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listForms } from '$lib/forms';
 import { createInitialFormValues, ebirformsWorkspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
 import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
 import { getIndividualIncomeForm } from '$lib/forms/individual-income';
 import { getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
 import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
-import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
+import { serializeLegacySubmission, serializeLegacySubmissionEffect, supportsLegacySubmission } from '$lib/legacy/submission-payload';
+import baseline from './fixtures/submission-payload-sha256.json';
 
 const availableForms = listForms().filter(form => form.status === 'ready');
 
@@ -158,6 +162,40 @@ businessTaxPeriods['1707'] = renameFixture('1707v2021', '1707', {
 });
 
 describe('direct eBIRForms submission coverage', () => {
+	beforeEach(() => vi.useFakeTimers({ now: new Date(baseline.clock), toFake: ['Date'] }));
+	afterEach(() => vi.useRealTimers());
+
+	it('preserves the absence of an unsupported payload', () => {
+		expect(serializeLegacySubmission('unsupported', {})).toBeUndefined();
+	});
+
+	it('preserves the original thrown value when the encoder cannot read a field', () => {
+		const failure = new Error('cannot read field');
+		const values = new Proxy({}, { ownKeys: () => { throw failure; } });
+		let thrown: unknown;
+		try {
+			serializeLegacySubmission('1601EQ', values);
+		} catch (error) {
+			thrown = error;
+		}
+		expect(thrown).toBe(failure);
+	});
+
+	it('defers encoding until run and tags the original serialization failure', () => {
+		const failure = new Error('cannot read field');
+		const ownKeys = vi.fn(() => { throw failure; });
+		const program = serializeLegacySubmissionEffect('1601EQ', new Proxy({}, { ownKeys }));
+
+		expect(ownKeys).not.toHaveBeenCalled();
+		const result = Effect.runSync(Effect.either(program));
+		expect(ownKeys).toHaveBeenCalledOnce();
+		expect(Either.isLeft(result)).toBe(true);
+		if (Either.isLeft(result)) {
+			expect(result.left).toEqual({ _tag: 'SubmissionEncodingFailure', formCode: '1601EQ', cause: failure });
+			expect(result.left.cause).toBe(failure);
+		}
+	});
+
 	it('enables the normal submission action and builds an installer package for historical Form 1704', () => {
 		expect(ebirformsWorkspace.canSubmitReturn('1704')).toBe(true);
 		const values = getReturnExportValues('1704', businessTaxPeriods['1704']);
@@ -230,6 +268,8 @@ describe('direct eBIRForms submission coverage', () => {
 			: code === '1707' ? /^03042017_45612398700002$/ : code === '2552' ? /^06302025_LSE$/ : /^[A-Z\d]+$/i;
 		expect(payload?.returnPeriod).toMatch(period);
 		expect(payload?.xml).toMatch(/<div>[^=]+=382[^=]+=<\/div>/);
+		const original = (baseline.forms as Record<string, string[]>)[code];
+		expect([payload?.returnPeriod, createHash('sha256').update(payload?.xml ?? '').digest('hex')]).toEqual(original);
 	});
 
 	it('keeps forms outside the TaxMate catalog out of the legacy sender', () => {

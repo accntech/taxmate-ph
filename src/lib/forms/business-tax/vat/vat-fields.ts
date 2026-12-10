@@ -1,4 +1,4 @@
-import { businessTaxQuarterOptions, businessTaxContinuationRows, businessTaxRowCount, moneyString, moneyValue, type BusinessTaxAmountLayout, type BusinessTaxDefinition, type BusinessTaxField, type BusinessTaxSection, type Values } from '../types';
+import { businessTaxQuarterOptions, businessTaxContinuationRows, businessTaxRowCount, isBusinessTaxIsoDate, moneyString, moneyValue, type BusinessTaxAmountLayout, type BusinessTaxDefinition, type BusinessTaxField, type BusinessTaxSection, type Values } from '../types';
 
 export const yesNo = [{ value: 'Y', label: 'Yes' }, { value: 'N', label: 'No' }];
 export const months = [
@@ -197,9 +197,7 @@ function rejectFutureDate(date: string, id: string, errors: Values) {
 }
 
 export function validDate(value: string | undefined): boolean {
-	if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-	const date = new Date(value + 'T00:00:00Z');
-	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+	return isBusinessTaxIsoDate(value);
 }
 
 export function vatIdentity(prefix: string, items: {

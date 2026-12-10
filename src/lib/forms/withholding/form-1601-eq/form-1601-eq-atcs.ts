@@ -1,3 +1,5 @@
+import { groupBy } from 'effect/Array';
+
 /** Local Form 1601-EQ ATC catalogue. Verify rate applicability before filing. */
 type ATCRecord = { code: string; description: string; rate: string; category: string };
 const records: readonly ATCRecord[] = [
@@ -212,12 +214,15 @@ const records: readonly ATCRecord[] = [
 
 export const malformed1601EQATCs = ['WI240', 'WI341', 'WC212', 'WC213'] as const;
 
+// Keep the packaged order and the first match for duplicate codes within a category.
+const categories = new Map(Object.entries(groupBy(records, record => record.category)));
+
 function selectedRecord(code: string, category: string): ATCRecord | undefined {
-	return records.find((record) => record.code === code && record.category === category);
+	return categories.get(category)?.find(record => record.code === code);
 }
 
 export function get1601EQATCs(category: string): readonly string[] {
-	return records.filter((record) => record.category === category).map((record) => record.code);
+	return categories.get(category)?.map(record => record.code) ?? [];
 }
 
 export function get1601EQATCDescription(code: string, category: string): string {

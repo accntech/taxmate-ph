@@ -17,6 +17,10 @@ export type FilterDescriptor = {
   searchPlaceholder?: string;
 };
 
+function cloneFilterValue(value: FilterValue | undefined): FilterValue {
+  return Array.isArray(value) ? [...value] : (value ?? null);
+}
+
 /** Each opening starts a separate draft; changing it never mutates applied values. */
 export function cloneFilterValues(
   descriptors: FilterDescriptor[],
@@ -24,8 +28,7 @@ export function cloneFilterValues(
 ): Record<string, FilterValue> {
   const next: Record<string, FilterValue> = {};
   for (const descriptor of descriptors) {
-    const value = values[descriptor.id];
-    next[descriptor.id] = Array.isArray(value) ? [...value] : (value ?? null);
+    next[descriptor.id] = cloneFilterValue(values[descriptor.id]);
   }
   return next;
 }
@@ -47,6 +50,5 @@ export function filterPatch(
   descriptor: FilterDescriptor,
   picked: Record<string, FilterValue>,
 ): Record<string, FilterValue> {
-  const value = picked[descriptor.id] ?? null;
-  return { [descriptor.id]: Array.isArray(value) ? [...value] : value };
+  return { [descriptor.id]: cloneFilterValue(picked[descriptor.id]) };
 }

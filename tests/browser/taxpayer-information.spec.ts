@@ -6,7 +6,7 @@ test('business, PSIC and both classifications are saved and edited in taxpayer i
   id: 'profile-0605', taxpayerId, formCode: '0605', returnPeriod: '20250131', status: 'Draft',
   updatedAt: 1794441600000, finalFlag: '0',
   values: { 'frm0605:txtLineBus': 'Old services', 'frm0605:txtClassification': 'I' }
- }], { persistProfile: true });
+ }], { persistProfile: true, persistReturns: true });
  const editPath = `/ebirforms/taxpayers/${taxpayerId}/edit`;
  await page.goto(editPath);
  const psic = page.getByRole('combobox', { name: 'PSIC code', exact: true });
@@ -38,7 +38,8 @@ test('business, PSIC and both classifications are saved and edited in taxpayer i
  await expect(page.getByRole('combobox', { name: 'Taxpayer classification', exact: true })).toHaveCount(0);
  await expect(page.locator('summary').filter({hasText:'Taxpayer details'})).toHaveCount(0);
  await page.getByRole('button', {name:'Save draft',exact:true}).click();
- const values = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns.find((record: {id:string}) => record.id==='profile-0605').values);
- expect(values['frm0605:txtLineBus']).toBe('Accounting and advisory services');
- expect(values['frm0605:txtClassification']).toBe('N');
+ await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns.find((record: {id:string}) => record.id==='profile-0605').values)).toMatchObject({
+  'frm0605:txtLineBus': 'Accounting and advisory services',
+  'frm0605:txtClassification': 'N'
+ });
 });

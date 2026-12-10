@@ -4,6 +4,7 @@ import { corporateAttachmentInstances, corporateFields } from '..';
 import { legacyMixedRateLabel, legacyMixedSpecialRate } from '../mixed/atc';
 import { corporateContinuationRowsPerPage as rowsPerPage } from '../continuation-pagination';
 import type { CorporateForm, CorporateSection, CorporateValues } from '../types';
+import { loadPrintTemplate } from '../../shared/print-template';
 
 import branchCodeStyles from '$lib/printing/branch-code-boxes.css?raw';
 import sharedPrintStyles from '../../shared/withholding-print.css?raw';
@@ -80,8 +81,7 @@ function appendContinuation(surface: HTMLElement, section: CorporateSection, val
 export async function renderCorporatePaper(surface: HTMLElement, form: CorporateForm, values: CorporateValues): Promise<void> {
 	const load = templates[`./templates/form-${form.code.toLowerCase()}.html`];
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
-	const template = document.createElement('template');
-	template.innerHTML = await load();
+	const template = await loadPrintTemplate(load, 'corporate-paper', form.code);
 	const fields = corporateFields(form);
 	const definitions = new Map(fields.map(field => [field.id, field]));
 	const byChoiceId = new Map(fields.flatMap(field => field.options

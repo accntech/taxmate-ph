@@ -44,8 +44,7 @@ test('reload waits for StyleX before showing the app', async ({ page }) => {
 	await expect(navigation).toHaveCSS('display', 'grid', { timeout: 15_000 });
 	await expect(page.locator('html')).toHaveAttribute('data-first-nav-display', 'grid');
 
-	let releaseStyles = () => {};
-	const stylesReady = new Promise<void>(resolve => { releaseStyles = resolve; });
+	const { promise: stylesReady, resolve: releaseStyles } = Promise.withResolvers<void>();
 	const isStyleX = (url: URL) => url.pathname === '/virtual:stylex.css';
 	await page.route(isStyleX, async route => {
 		await stylesReady;

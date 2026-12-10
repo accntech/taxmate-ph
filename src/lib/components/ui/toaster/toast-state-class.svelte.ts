@@ -1,3 +1,6 @@
+import { partition } from "effect/Array";
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
 import {
   MAX_VISIBLE_TOASTS,
   TOAST_DURATIONS,
@@ -8,6 +11,8 @@ import {
 } from "./toast-types.js";
 
 type LegacyToastVariant = "normal" | "info" | "success" | "warning" | "danger";
+
+const currentTime = () => Effect.runSync(Clock.currentTimeMillis);
 
 function pageKey(url: Pick<URL, "pathname" | "search"> | undefined) {
   return url ? url.pathname + url.search : "";
@@ -71,7 +76,7 @@ export class ToastState {
   }
 
   #remove(shouldRemove: (item: ToastItem) => boolean) {
-    const removed = this.items.filter(shouldRemove);
+    const [remaining, removed] = partition(this.items, shouldRemove);
     if (removed.length === 0) return;
     const previousVisibleIds = new Set(
       this.visibleItems.map((item) => item.id),
@@ -80,7 +85,7 @@ export class ToastState {
       this.#clearTimer(id);
       this.#pauseReasons.delete(id);
     }
-    this.items = this.items.filter((item) => !shouldRemove(item));
+    this.items = remaining;
 
     for (const item of this.visibleItems) {
       if (!previousVisibleIds.has(item.id)) this.#activate(item);
@@ -98,8 +103,8 @@ export class ToastState {
     this.#pauseReasons.set(id, reasons);
     if (!wasRunning) return;
 
-    const startedAt = this.#startedAt.get(id) ?? Date.now();
-    const remaining = Math.max(0, item.remaining - (Date.now() - startedAt));
+    const startedAt = this.#startedAt.get(id) ?? currentTime();
+    const remaining = Math.max(0, item.remaining - (currentTime() - startedAt));
     this.#clearTimer(id);
     this.#update(id, { remaining, paused: true });
   }
@@ -143,7 +148,7 @@ export class ToastState {
   #schedule(item: ToastItem) {
     if (item.remaining === null || item.paused) return;
     this.#clearTimer(item.id);
-    this.#startedAt.set(item.id, Date.now());
+    this.#startedAt.set(item.id, currentTime());
     this.#timers.set(
       item.id,
       setTimeout(() => this.dismiss(item.id), item.remaining),

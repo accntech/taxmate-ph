@@ -123,8 +123,9 @@ export function getReturnAmount(code: string, values: Record<string, string>): s
  if (corporate) return corporate.amount ? values[corporate.amount] || '0.00' : undefined;
  const businessTax = getBusinessTaxForm(code);
  if (businessTax) return values[businessTax.amount] || '0.00';
- if (getWithholdingDefinition(code)?.period === 'year') return undefined;
- const field = code === '1601EQ' ? 'frm1601EQ:txtTotalAmountDue' : getWithholdingDefinition(code)?.totalField;
+ const withholding = getWithholdingDefinition(code);
+ if (withholding?.period === 'year') return undefined;
+ const field = code === '1601EQ' ? 'frm1601EQ:txtTotalAmountDue' : withholding?.totalField;
  return field ? values[field] || '0.00' : '0.00';
 }
 export function getReturnTin(code: string, values: Record<string, string>, profile: TaxpayerProfile): Pick<TaxpayerProfile, 'tin1'|'tin2'|'tin3'|'branchCode'> {
@@ -133,16 +134,15 @@ export function getReturnTin(code: string, values: Record<string, string>, profi
   tin1: values[income.identity.tin1!] || profile.tin1, tin2: values[income.identity.tin2!] || profile.tin2,
   tin3: values[income.identity.tin3!] || profile.tin3, branchCode: values[income.identity.branchCode!] || profile.branchCode
  };
+ type TinKey = 'tin1' | 'tin2' | 'tin3' | 'branchCode';
+ function fromFields(field: (key: TinKey) => string | undefined) {
+  const part = (key: TinKey) => values[field(key) ?? ''] || profile[key];
+  return { tin1: part('tin1'), tin2: part('tin2'), tin3: part('tin3'), branchCode: part('branchCode') };
+ }
  const corporate = getCorporateIncomeForm(code);
- if (corporate) {
-  const part = (key: 'tin1' | 'tin2' | 'tin3' | 'branchCode') => values[corporateProfileField(corporate, key) ?? ''] || profile[key];
-  return { tin1: part('tin1'), tin2: part('tin2'), tin3: part('tin3'), branchCode: part('branchCode') };
- }
+ if (corporate) return fromFields(key => corporateProfileField(corporate, key));
  const businessTax = getBusinessTaxForm(code);
- if (businessTax) {
-  const part = (key: 'tin1' | 'tin2' | 'tin3' | 'branchCode') => values[businessTaxProfileField(businessTax, key) ?? ''] || profile[key];
-  return { tin1: part('tin1'), tin2: part('tin2'), tin3: part('tin3'), branchCode: part('branchCode') };
- }
+ if (businessTax) return fromFields(key => businessTaxProfileField(businessTax, key));
  const prefix = code === '1601EQ' ? 'frm1601EQ:' : getWithholdingDefinition(code)?.prefix || '';
  return { tin1: values[`${prefix}txtTIN1`] || profile.tin1, tin2: values[`${prefix}txtTIN2`] || profile.tin2,
   tin3: values[`${prefix}txtTIN3`] || profile.tin3, branchCode: values[`${prefix}txtBranchCode`] || profile.branchCode };

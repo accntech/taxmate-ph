@@ -132,6 +132,12 @@ export function businessTaxRowCount(values: Values, countKey: string, initial: n
 	return Number.isSafeInteger(count) ? Math.max(initial, Math.min(count, max)) : initial;
 }
 
+export function isBusinessTaxIsoDate(value: string | undefined): value is string {
+	if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	const date = new Date(value + 'T00:00:00Z');
+	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export function counterpartyTinDigits(value: string | undefined): string {
 	const tin = value?.trim() ?? '';
 	if (/^\d{9}(?:\d{3}|\d{5})?$/.test(tin)) return tin;

@@ -34,15 +34,12 @@ export function matchingTypeaheadIndex<TOption extends SelectOptionLike>(
 	start: number
 ): number {
 	const lowerQuery = query.toLowerCase();
-	const match = Array.from(
-		{ length: options.length },
-		(_, step) => (start + step + 1) % options.length
-	).find((index) => {
+	for (let step = 0; step < options.length; step++) {
+		const index = (start + step + 1) % options.length;
 		const option = options[index];
-		return !option.disabled && option.label.toLowerCase().startsWith(lowerQuery);
-	});
-
-	return match ?? -1;
+		if (!option.disabled && option.label.toLowerCase().startsWith(lowerQuery)) return index;
+	}
+	return -1;
 }
 
 export function shouldCloseForPointerTarget(

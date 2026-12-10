@@ -48,3 +48,17 @@ describe('linked SAWT records', () => {
     expect(result.workspace.entries).toMatchObject([{ id: surviving.id, values: { atc_code: 'WV010', actual_amt_wthld: '30.00' } }]);
   });
 });
+
+it('adopts a matched standalone claim, refreshes its linked amount and preserves it after clearing the return', () => {
+  const filing = { ...details, id: 'manual' };
+  const entry = { id: 'existing', filingId: filing.id, schedule: 'D1', values: row.values };
+  const workspace = { ...emptyWorkspace(), filings: [filing], entries: [entry] };
+  const adopted = mergeRelatedSawt(workspace, details, '2550Q', [row], true, 'source');
+  expect(adopted.filing.linkedSawtSourceId).toBe('source');
+  expect(adopted.workspace.entries[0].sawtSource?.adopted).toBe(true);
+  const changed = { ...row, values: { ...row.values, actual_amt_wthld: '23.00' } };
+  const updated = mergeRelatedSawt(adopted.workspace, details, '2550Q', [changed], true, 'source');
+  expect(updated.workspace.entries).toMatchObject([{ id: entry.id, values: { actual_amt_wthld: '23.00' } }]);
+  const cleared = mergeRelatedSawt(updated.workspace, details, '2550Q', [], true, 'source');
+  expect(cleared.workspace.entries).toEqual([{ ...entry, values: changed.values }]);
+});

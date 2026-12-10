@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { annualStockForms } from '$lib/forms/business-tax/capital/capital-stock-annual';
 import { graduatedShareTax, validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
@@ -230,7 +231,7 @@ export function serializeAnnualStockSubmission(values: Record<string, string>, c
 
 	const tab = '    \n                ';
 	const body = records.map(([id, value]) =>
-		`<div>${id}=${typeof value === 'string' ? value.toUpperCase() : value}${id}=</div>${tab}`).join('');
+		formatSubmissionRecord(id, typeof value === 'string' ? value.toUpperCase() : value) + tab).join('');
 	return {
 		formCode: code,
 		// Reserve the first amended filename for the native next-version allocator.

@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { beverages } from '$lib/forms/business-tax/excise/excise-products';
 import { businessTaxRowCount, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
@@ -182,7 +183,6 @@ export function serializeBeverageExciseSubmission(values: Values, now = new Date
 		['ebirOnlineConfirmUsername', ''], ['ebirOnlineUsername', ''], ['ebirOnlineSecret', ''], ['driveSelectTPExport', '0']);
 
 	const tab = '\t\n            ';
-	const body = rows.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
 	const returnPeriod = month + day + year + filingDate.hour + filingDate.minute + filingDate.second;
-	return { xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2014.0`, formCode, returnPeriod };
+	return { xml: formatSubmissionRecords(rows, tab, '2014.0'), formCode, returnPeriod };
 }

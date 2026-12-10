@@ -1,3 +1,6 @@
+import type { Workbook } from 'minkexcel';
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { monthEndDate } from './fiscal-period';
 
 const currencyFormat = '###,###,###,##0.00';
@@ -23,9 +26,7 @@ function datCents(value: string) {
 	return negative ? -magnitude : magnitude;
 }
 
-export async function buildLibroWorkbook(files: { content: string }[], firstMonth: string, lastMonth: string) {
-	const { Workbook, writeWorkbook } = await import('minkexcel');
-	const workbook = new Workbook();
+function populateWorkbook(workbook: Workbook, files: { content: string }[]) {
 	const owner = fields(files[0].content.split('\n', 1)[0]);
 	for (const source of ['S', 'P']) {
 		const sales = source === 'S';
@@ -101,6 +102,22 @@ export async function buildLibroWorkbook(files: { content: string }[], firstMont
 		footer.value = 'END OF REPORT';
 		footer.font = { size: 10 };
 	}
-	const date = (month: string) => monthEndDate(month).replaceAll('/', '');
-	return { name: `${date(firstMonth)}-${date(lastMonth)}.xlsx`, bytes: await writeWorkbook(workbook) };
+}
+
+function workbookDate(month: string) {
+	return monthEndDate(month).replaceAll('/', '');
+}
+
+export function buildLibroWorkbook(files: { content: string }[], firstMonth: string, lastMonth: string) {
+	return runPromiseWithCause(Effect.gen(function* () {
+		const { Workbook, writeWorkbook } = yield* Effect.tryPromise(() => import('minkexcel'));
+		const workbook = yield* Effect.try(() => {
+			const book = new Workbook();
+			populateWorkbook(book, files);
+			return book;
+		});
+		const name = `${workbookDate(firstMonth)}-${workbookDate(lastMonth)}.xlsx`;
+		const bytes = yield* Effect.tryPromise(() => writeWorkbook(workbook));
+		return { name, bytes };
+	}));
 }

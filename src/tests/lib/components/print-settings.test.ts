@@ -137,3 +137,27 @@ describe("print settings storage", () => {
     expect(Array.from(storage)).toEqual([["taxmate-print-settings", JSON.stringify(saved)]]);
   });
 });
+
+it("preserves a valid field in malformed preferences and distinguishes a complete profile", async () => {
+  const storage = useStorage([
+    ["pcsti-print-settings:partial", '{"paperSize":"Letter","margin":0,"orientation":"landscape"}'],
+    ["pcsti-print-settings:invalid", '{broken'],
+  ]);
+  expect(await readPrintProfile("partial")).toEqual({
+    settings: { paperSize: "Letter", margin: "Normal", orientation: "landscape" },
+    complete: false,
+  });
+  expect(storage.get("taxmate-print-settings:partial")).toBe('{"paperSize":"Letter","margin":0,"orientation":"landscape"}');
+  expect(loadPrintSettings("invalid")).toEqual({ paperSize: "A4", margin: "Normal", orientation: "portrait" });
+  expect(storage.has("taxmate-print-settings:invalid")).toBe(false);
+});
+
+it("preserves native profile read rejection and does not retry the command", async () => {
+  native.enabled = true;
+  const failure = { message: "read failed" };
+  native.invoke.mockRejectedValueOnce(failure);
+  await expect(reloadNativeAppSettings()).rejects.toBe(failure);
+  native.invoke.mockRejectedValueOnce(failure);
+  await expect(readPrintProfile("1701Qv2018")).rejects.toBe(failure);
+  expect(native.invoke).toHaveBeenCalledTimes(2);
+});

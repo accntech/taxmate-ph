@@ -1,6 +1,8 @@
-import { invoke } from '@tauri-apps/api/core'
+import { invokePromise as invoke } from './effect-invoke'
 import type { FilingSnapshot } from './return-history'
 import type { BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config'
+
+export { formatNativeError as formatSubmissionError } from './format-native-error'
 
 export type SubmissionMode = 'dry_run' | 'legacy_sftp'
 
@@ -129,25 +131,4 @@ export function createSubmissionClient(
 	call: typeof invoke<SubmissionReceipt> = invoke<SubmissionReceipt>
 ): SubmitReturn {
 	return (request) => call('submit_return', { request })
-}
-
-export function formatSubmissionError(error: unknown): string {
-	if (isSubmissionError(error)) {
-		return error.logPath ? `${error.message} Log: ${error.logPath}` : error.message
-	}
-
-	if (error instanceof Error) {
-		return error.message
-	}
-
-	return String(error)
-}
-
-function isSubmissionError(error: unknown): error is SubmissionError {
-	return (
-		typeof error === 'object' &&
-		error !== null &&
-		'message' in error &&
-		typeof (error as { message: unknown }).message === 'string'
-	)
 }

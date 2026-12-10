@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { businessTaxRowCount, moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
 import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
 import type { SubmissionRecord } from './business-tax-submission-rows';
@@ -141,6 +142,5 @@ export function serializeCosmeticExciseSubmission(values: Values) {
 		['ebirOnlineConfirmUsername', ''], ['ebirOnlineUsername', ''], ['ebirOnlineSecret', '']);
 
 	const tab = '    \n            ';
-	const body = rows.map(([id, value]) => `<div>${id}=${value}${id}=</div>${tab}`).join('');
-	return { xml: `<?xml version='1.0'?>${tab}${body}${tab}All Rights Reserved BIR 2014.0`, formCode, returnPeriod: month + day + year };
+	return { xml: formatSubmissionRecords(rows, tab, '2014.0'), formCode, returnPeriod: month + day + year };
 }

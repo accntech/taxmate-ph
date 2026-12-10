@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openDesignSystemFixture, seedWorkspace } from './fixtures';
+import { openDesignSystemFixture, seedWorkspace, taxpayerId } from './fixtures';
 
 test('toggle group moves focus with arrows and selects only on activation', async ({ page }) => {
 	await seedWorkspace(page);
@@ -46,3 +46,25 @@ for (const theme of ['light', 'dark']) {
 		await expect(toggle).toHaveCSS('background-color', unpressedBackground);
 	});
 }
+
+test('row-density indicator snaps to the active segment after reduced motion changes', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await seedWorkspace(page);
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+	const group = page.getByRole('group', { name: 'Row density', exact: true });
+	const compact = group.getByRole('button', { name: 'Compact rows', exact: true });
+	const comfortable = group.getByRole('button', { name: 'Comfortable rows', exact: true });
+	const marker = group.locator('div[aria-hidden="true"]');
+
+	await compact.click();
+	await comfortable.click();
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(comfortable).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(() => marker.evaluate(node => (node as HTMLElement).style.transition)).toBe('none');
+	await expect.poll(async () => {
+		const [markerBox, buttonBox] = await Promise.all([marker.boundingBox(), comfortable.boundingBox()]);
+		return markerBox && buttonBox
+			? Math.max(Math.abs(markerBox.x - buttonBox.x), Math.abs(markerBox.width - buttonBox.width))
+			: Infinity;
+	}).toBeLessThanOrEqual(1);
+});

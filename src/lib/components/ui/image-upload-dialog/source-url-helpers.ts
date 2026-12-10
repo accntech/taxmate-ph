@@ -1,30 +1,21 @@
+import * as Either from 'effect/Either';
+
 export type ImageResponseDetails = {
 	ok: boolean;
 	status: number;
 	contentType: string;
 };
 
-export function validateImageResponse(
-	response: ImageResponseDetails,
-	formats: string[]
-): string | null {
-	if (!response.ok) return `Failed to fetch image (${response.status})`;
-
-	const format = imageFormat(response.contentType);
-	if (!format) return 'URL does not point to an image';
-
-	return isAllowedImageFormat(format, formats)
-		? null
-		: `Unsupported format. Allowed: ${formats.join(', ')}`;
+export function imageResponseFormat(response: ImageResponseDetails, formats: readonly string[]) {
+	if (!response.ok) return Either.left(`Failed to fetch image (${response.status})`);
+	const mime = response.contentType;
+	const format = mime.startsWith('image/') ? mime.slice(6).split(';', 1)[0].trim() : '';
+	if (!format) return Either.left('URL does not point to an image');
+	if (formats.includes(format) || (format === 'jpeg' && formats.includes('jpg'))) return Either.right(format);
+	return Either.left(`Unsupported format. Allowed: ${formats.join(', ')}`);
 }
 
-function imageFormat(contentType: string): string | null {
-	if (!contentType.startsWith('image/')) return null;
-
-	return contentType.replace('image/', '').split(';')[0]!.trim();
-}
-
-function isAllowedImageFormat(format: string, formats: string[]): boolean {
-	const normalized = format === 'jpeg' ? 'jpg' : format;
-	return formats.includes(normalized) || formats.includes(format);
+export function validateImageResponse(response: ImageResponseDetails, formats: string[]): string | null {
+	const result = imageResponseFormat(response, formats);
+	return Either.isLeft(result) ? result.left : null;
 }

@@ -1,3 +1,4 @@
+import { formatSubmissionRecords } from './submission-envelope';
 import { scheduleCount, scheduleField, eventDate, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
 import { counterpartyTinDigits, type Values } from '$lib/forms/business-tax/types';
 import { formatInstallerDate } from './stock-submission';
@@ -107,10 +108,9 @@ export function serializeDonorSubmission(values: Values) {
 	text('txtLineBus');
 
 	const separator = '    \n            ';
-	const body = records.map(([control, value]) => `<div>${control}=${value}${control}=</div>${separator}`).join('');
 	return {
 		formCode,
 		returnPeriod: month + day + year + (amended ? 'V1' : ''),
-		xml: `<?xml version='1.0'?>${separator}${body}${separator}All Rights Reserved BIR 2012.0`
+		xml: formatSubmissionRecords(records, separator, '2012.0')
 	};
 }

@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invokePromise as invoke } from './effect-invoke';
 
 export type AgentBridgeStatus = {
 	enabled: boolean;

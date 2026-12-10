@@ -1,6 +1,8 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import { cleanOwner, freshWorkspace, parseBackup } from './relief';
 
 import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
@@ -8,24 +10,32 @@ import { createProfileStoreClient } from '$lib/tauri/profile-store';
 import { linkRelief, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
 export const desktop = isTauri();
 
-export async function loadWorkspace() {
-  const { workspace } = await loadWorkspaceWithProfiles();
-  return workspace;
+function readWorkspaceWithProfiles() {
+  return Effect.gen(function* () {
+    const { data, revision } = yield* Effect.tryPromise(() => readSuiteWorkspaceSnapshot<unknown>('vat-relief'));
+    const workspace = yield* Effect.try(() => data ? parseBackup(JSON.stringify(data)) : freshWorkspace());
+    const profiles = yield* Effect.tryPromise(() => createProfileStoreClient().load());
+    const linked = yield* Effect.tryPromise(() => linkRelief(workspace, profiles));
+    return { workspace: linked, profiles, revision };
+  });
 }
 
-export async function loadWorkspaceWithProfiles() {
-  const { data, revision } = await readSuiteWorkspaceSnapshot<unknown>('vat-relief');
-  const workspace = data ? parseBackup(JSON.stringify(data)) : freshWorkspace();
-  const profiles = await createProfileStoreClient().load();
-  return { workspace: await linkRelief(workspace, profiles), profiles, revision };
+export function loadWorkspace() {
+  return runPromiseWithCause(Effect.map(readWorkspaceWithProfiles(), ({ workspace }) => workspace));
 }
 
-export async function saveWorkspace(workspace: ReliefWorkspace, revision: string) {
-  const linked = await linkRelief(workspace);
-  const snapshot = snapshotWorkspace(linked);
-  await writeSuiteWorkspace('vat-relief', snapshot, revision);
-  // Compare later edits with the same normalized listing rows a reload would return.
-  Object.assign(workspace, linked, { months: snapshot.months });
+export function loadWorkspaceWithProfiles() {
+  return runPromiseWithCause(readWorkspaceWithProfiles());
+}
+
+export function saveWorkspace(workspace: ReliefWorkspace, revision: string) {
+  return runPromiseWithCause(Effect.gen(function* () {
+    const linked = yield* Effect.tryPromise(() => linkRelief(workspace));
+    const snapshot = yield* Effect.try(() => snapshotWorkspace(linked));
+    yield* Effect.tryPromise(() => writeSuiteWorkspace('vat-relief', snapshot, revision));
+    // Use the normalized listing rows a reload would return.
+    yield* Effect.try(() => { Object.assign(workspace, linked, { months: snapshot.months }); });
+  }));
 }
 
 // Incomplete shared profiles remain selectable for correction, but do not make
@@ -38,15 +48,7 @@ function snapshotWorkspace(workspace: ReliefWorkspace) {
   return parseBackup(JSON.stringify({ ...workspace, owners }));
 }
 
-export async function saveDocument(filename: string, value: string | Uint8Array) {
-  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
-  if (desktop) {
-    const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase();
-    const path = await save({ defaultPath: filename, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
-    if (!path) return false;
-    await writeFile(path, bytes);
-    return true;
-  }
+function downloadDocument(filename: string, bytes: Uint8Array) {
   const link = document.createElement('a');
   const url = URL.createObjectURL(new Blob([bytes]));
   link.href = url;
@@ -54,6 +56,20 @@ export async function saveDocument(filename: string, value: string | Uint8Array)
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
+}
+
+export function saveDocument(filename: string, value: string | Uint8Array) {
+  return runPromiseWithCause(Effect.gen(function* () {
+    const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+    if (!desktop) return yield* Effect.try(() => downloadDocument(filename, bytes));
+    const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase();
+    const path = yield* Effect.tryPromise(() =>
+      save({ defaultPath: filename, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] })
+    );
+    if (!path) return false;
+    yield* Effect.tryPromise(() => writeFile(path, bytes));
+    return true;
+  }));
 }
 
 export function printReport() {

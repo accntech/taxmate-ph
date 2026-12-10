@@ -1,5 +1,5 @@
 import type { BusinessTaxField as Field, BusinessTaxSection as Section, Values } from '../types';
-import { businessTaxRowCount as rowCount, moneyString, moneyValue } from '../types';
+import { businessTaxRowCount as rowCount, isBusinessTaxIsoDate, moneyString, moneyValue } from '../types';
 export { rowCount };
 
 export type { Field, Section, Values };
@@ -61,8 +61,7 @@ export const sum = (values: Values, keys: string[]) => keys.reduce((result, id) 
 export function calendarDate(year: string, month: string, day: string) {
 	if (!/^\d{4}$/.test(year) || !/^\d{1,2}$/.test(month) || !/^\d{1,2}$/.test(day)) return '';
 	const iso = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
-	const stamp = Date.parse(iso + 'T00:00:00Z');
-	return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === iso ? iso : '';
+	return isBusinessTaxIsoDate(iso) ? iso : '';
 }
 export function quarterEnd(values: Values, year: string, month: string, qtr: string) {
 	const day = calendarDate(values[year] ?? '', values[month] ?? '', '01');

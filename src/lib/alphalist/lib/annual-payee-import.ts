@@ -1,4 +1,5 @@
-import { cents, decimal, formFor, issues, uid, type Entry, type Filing, type Workspace } from './domain';
+import * as Option from 'effect/Option';
+import { cents, optionalCents, decimal, formFor, issues, uid, type Entry, type Filing, type Workspace } from './domain';
 
 type ScheduleMapping = {
   schedule: string;
@@ -30,11 +31,7 @@ function identity({ schedule, values }: Row) {
 }
 
 function amount(value: string | undefined) {
-  try {
-    return cents(value ?? '');
-  } catch {
-    return undefined;
-  }
+  return Option.getOrUndefined(optionalCents(value ?? ''));
 }
 
 function discriminator(values: Row['values'], mapping: ScheduleMapping) {

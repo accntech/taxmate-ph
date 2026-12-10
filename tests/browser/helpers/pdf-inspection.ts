@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { Device, Matrix, PDFDocument, Rect, type ColorSpace, type Path, type Point } from 'mupdf';
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '../../../src/lib/effect/run-promise-with-cause';
+import { Device, Matrix, PDFDocument, Rect, type ColorSpace, type Path, type PDFPage, type Point, type StructuredText } from 'mupdf';
 
 export interface PdfBox {
 	x0: number;
@@ -88,81 +90,97 @@ export function findPdfText(page: PdfInspectionPage, phrase: string): PdfText[] 
 	});
 }
 
-export async function inspectPdf(source: Uint8Array | string): Promise<PdfInspectionPage[]> {
-	const document = new PDFDocument(typeof source === 'string' ? readFileSync(source) : source);
+function withPdfResource<R extends { destroy(): void }, A>(resource: R, read: (resource: R) => A): A {
 	try {
-		return Array.from({ length: document.countPages() }, (_, index) => {
-			const page = document.loadPage(index);
-			const [x0, y0, x1, y1] = page.getBounds();
-			const drawings: PdfDrawing[] = [];
-			const images: PdfBox[] = [];
-			const text: PdfText[] = [];
-			const words: PdfText[] = [];
-			const lines: PdfText[][] = [];
-			const device = new Device({
-				fillPath(path, _evenOdd, matrix, space, color) {
-					const shape = describeDrawing(path, matrix);
-					if (shape) drawings.push({ ...shape, fill: rgb(space, color), stroke: null });
-				},
-				strokePath(path, _stroke, matrix, space, color) {
-					const shape = describeDrawing(path, matrix);
-					if (!shape) return;
-					const previous = drawings.at(-1);
-					const stroke = rgb(space, color);
-					if (previous?.fill && !previous.stroke && previous.segmentCount === shape.segmentCount
-						&& previous.x0 === shape.x0 && previous.y0 === shape.y0 && previous.x1 === shape.x1 && previous.y1 === shape.y1) {
-						previous.stroke = stroke;
-					} else {
-						drawings.push({ ...shape, fill: null, stroke });
-					}
-				},
-				fillImage(_image, matrix) {
-					images.push(fromRect(Rect.transform([0, 0, 1, 1], matrix)));
-				}
-			});
-			const structured = page.toStructuredText('');
-			try {
-				page.run(device, Matrix.identity);
-				device.close();
-				let line: PdfText[] = [];
-				let word: PdfText[] = [];
-				let span: PdfText[] = [];
-				let fontName = '';
-				structured.walk({
-					beginLine() { line = []; },
-					onChar(character, _origin, font, size, quad) {
-						const glyph = { ...box([[quad[0], quad[1]], [quad[2], quad[3]], [quad[4], quad[5]], [quad[6], quad[7]]]), text: character, size };
-						line.push(glyph);
-						if (/\s/.test(character)) {
-							if (word.length) words.push(combineText(word));
-							word = [];
-						} else {
-							word.push(glyph);
-						}
-						const name = font.getName();
-						if (span.length && (name !== fontName || size !== span[0].size)) {
-							text.push(combineText(span));
-							span = [];
-						}
-						span.push(glyph);
-						fontName = name;
-					},
-					endLine() {
-						if (line.length) lines.push(line);
-						if (word.length) words.push(combineText(word));
-						if (span.length) text.push(combineText(span));
-						word = [];
-						span = [];
-					}
-				});
-			} finally {
-				structured.destroy();
-				device.destroy();
-				page.destroy();
-			}
-			return { width: x1 - x0, height: y1 - y0, drawings, images, text, words, lines };
-		});
+		return read(resource);
 	} finally {
-		document.destroy();
+		resource.destroy();
 	}
+}
+
+function drawingDevice(drawings: PdfDrawing[], images: PdfBox[]): Device {
+	return new Device({
+		fillPath(path, _evenOdd, matrix, space, color) {
+			const shape = describeDrawing(path, matrix);
+			if (shape) drawings.push({ ...shape, fill: rgb(space, color), stroke: null });
+		},
+		strokePath(path, _stroke, matrix, space, color) {
+			const shape = describeDrawing(path, matrix);
+			if (!shape) return;
+			const previous = drawings.at(-1);
+			const stroke = rgb(space, color);
+			if (previous?.fill && !previous.stroke && previous.segmentCount === shape.segmentCount
+				&& previous.x0 === shape.x0 && previous.y0 === shape.y0 && previous.x1 === shape.x1 && previous.y1 === shape.y1) {
+				previous.stroke = stroke;
+			} else {
+				drawings.push({ ...shape, fill: null, stroke });
+			}
+		},
+		fillImage(_image, matrix) {
+			images.push(fromRect(Rect.transform([0, 0, 1, 1], matrix)));
+		}
+	});
+}
+
+function readText(structured: StructuredText) {
+	const text: PdfText[] = [];
+	const words: PdfText[] = [];
+	const lines: PdfText[][] = [];
+	let line: PdfText[] = [];
+	let word: PdfText[] = [];
+	let span: PdfText[] = [];
+	let fontName = '';
+	structured.walk({
+		beginLine() { line = []; },
+		onChar(character, _origin, font, size, quad) {
+			const glyph = { ...box([[quad[0], quad[1]], [quad[2], quad[3]], [quad[4], quad[5]], [quad[6], quad[7]]]), text: character, size };
+			line.push(glyph);
+			if (/\s/.test(character)) {
+				if (word.length) words.push(combineText(word));
+				word = [];
+			} else {
+				word.push(glyph);
+			}
+			const name = font.getName();
+			if (span.length && (name !== fontName || size !== span[0].size)) {
+				text.push(combineText(span));
+				span = [];
+			}
+			span.push(glyph);
+			fontName = name;
+		},
+		endLine() {
+			if (line.length) lines.push(line);
+			if (word.length) words.push(combineText(word));
+			if (span.length) text.push(combineText(span));
+			word = [];
+			span = [];
+		}
+	});
+	return { text, words, lines };
+}
+
+function inspectPage(page: PDFPage): PdfInspectionPage {
+	const [x0, y0, x1, y1] = page.getBounds();
+	const drawings: PdfDrawing[] = [];
+	const images: PdfBox[] = [];
+	withPdfResource(drawingDevice(drawings, images), device => {
+		try {
+			page.run(device, Matrix.identity);
+		} finally {
+			device.close();
+		}
+	});
+	const contents = withPdfResource(page.toStructuredText(''), readText);
+	return { width: x1 - x0, height: y1 - y0, drawings, images, ...contents };
+}
+
+export function inspectPdf(source: Uint8Array | string): Promise<PdfInspectionPage[]> {
+	return runPromiseWithCause(Effect.try(() => {
+		const bytes = typeof source === 'string' ? readFileSync(source) : source;
+		return withPdfResource(new PDFDocument(bytes), document => Array.from(
+			{ length: document.countPages() },
+			(_, index) => withPdfResource(document.loadPage(index), inspectPage)
+		));
+	}));
 }

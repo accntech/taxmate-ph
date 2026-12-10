@@ -1,3 +1,5 @@
+import * as Effect from 'effect/Effect';
+import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
 import type { FilingHistoryEvent } from '$lib/tauri/return-history';
 import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
 import { parseIso } from '$lib/components/ui/date-input/date-arithmetic';
@@ -217,40 +219,43 @@ function mergeNativePaymentReceipts(current: CreatedReturnsData, incoming: Creat
  return { receipts: [...merged.values()], recorded: merged.size > persisted.length };
 }
 
-export async function saveBrowserWorkingReturns(data: CreatedReturnsData): Promise<void> {
- const locks = typeof window === 'undefined' ? undefined : navigator.locks;
- const write = () => {
-  const current = loadCreatedReturnsData();
-  const merged = new Map((current.externalFilings ?? []).map(event => [event.id, event]));
-  const updated = new Set<string>();
-  for (const event of data.externalFilings ?? []) {
-   const existing = merged.get(event.id);
-   if (existing) {
-    if (JSON.stringify(existing) !== JSON.stringify(event)) throw new Error('Conflicting external filing record. Reload saved forms.');
-    continue;
-   }
-   const prior = [...merged.values()].findLast(filing => filing.workingCopyId === event.workingCopyId);
-   if (current.returns.find(record => record.id === event.workingCopyId)?.updatedAt !== event.previousUpdatedAt ||
-    prior?.id !== event.supersedesId) {
-    throw new Error('The working copy changed. Reload before recording the filing.');
-   }
-   merged.set(event.id, event);
-   updated.add(event.workingCopyId);
+function mergeBrowserWorkingReturns(current: CreatedReturnsData, data: CreatedReturnsData, locked: boolean): CreatedReturnsData {
+ const merged = new Map((current.externalFilings ?? []).map(event => [event.id, event]));
+ const updated = new Set<string>();
+ for (const event of data.externalFilings ?? []) {
+  const existing = merged.get(event.id);
+  if (existing) {
+   if (JSON.stringify(existing) !== JSON.stringify(event)) throw new Error('Conflicting external filing record. Reload saved forms.');
+   continue;
   }
-  for (const record of current.returns) {
-   if (!locks || !record.submissionChannel || !record.submittedAt || updated.has(record.id)) continue;
-   const next = data.returns.find(item => item.id === record.id);
-   if (!next || next.submissionChannel !== record.submissionChannel || next.submittedAt !== record.submittedAt) {
-    throw new Error('A filing was recorded in another window. Reload saved forms before saving changes.');
-   }
+  const prior = [...merged.values()].findLast(filing => filing.workingCopyId === event.workingCopyId);
+  if (current.returns.find(record => record.id === event.workingCopyId)?.updatedAt !== event.previousUpdatedAt ||
+   prior?.id !== event.supersedesId) {
+   throw new Error('The working copy changed. Reload before recording the filing.');
   }
-  const { receipts, recorded } = mergeNativePaymentReceipts(current, data);
-  saveCreatedReturnsData({
+  merged.set(event.id, event);
+  updated.add(event.workingCopyId);
+ }
+ for (const record of current.returns) {
+  if (!locked || !record.submissionChannel || !record.submittedAt || updated.has(record.id)) continue;
+  const next = data.returns.find(item => item.id === record.id);
+  if (!next || next.submissionChannel !== record.submissionChannel || next.submittedAt !== record.submittedAt) {
+   throw new Error('A filing was recorded in another window. Reload saved forms before saving changes.');
+  }
+ }
+ const { receipts, recorded } = mergeNativePaymentReceipts(current, data);
+ return {
    ...(recorded ? { ...data, returns: current.returns, archivedTaxpayerIds: current.archivedTaxpayerIds } : data),
    ...(merged.size && { externalFilings: [...merged.values()] }),
    ...(receipts.length && { nativePaymentReceipts: receipts })
-  });
  };
- if (locks) await locks.request(storageKey, write);
- else write();
+}
+
+export function saveBrowserWorkingReturns(data: CreatedReturnsData): Promise<void> {
+ return runPromiseWithCause(Effect.tryPromise(async () => {
+  const locks = typeof window === 'undefined' ? undefined : navigator.locks;
+  const write = () => saveCreatedReturnsData(mergeBrowserWorkingReturns(loadCreatedReturnsData(), data, !!locks));
+  if (locks) await locks.request(storageKey, write);
+  else write();
+ }));
 }

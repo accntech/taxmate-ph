@@ -1,3 +1,5 @@
+import { groupBy } from 'effect/Array';
+
 import type { CalendarDay } from "./types";
 
 import { JANUARY } from "./months/january";
@@ -39,11 +41,10 @@ export const CALENDAR_DATA: CalendarDay[] = [
 ];
 
 // Accountech stores July 30 in two records. Keep both sets of deadlines.
-export const CALENDAR_MAP = new Map<string, CalendarDay>();
-for (const { date, deadlines } of CALENDAR_DATA) {
-	const day = CALENDAR_MAP.get(date);
-	CALENDAR_MAP.set(date, {
+const daysByDate = groupBy(CALENDAR_DATA, ({ date }) => date);
+export const CALENDAR_MAP = new Map<string, CalendarDay>(
+	Object.entries(daysByDate).map(([date, days]) => [
 		date,
-		deadlines: day ? [...day.deadlines, ...deadlines] : deadlines
-	});
-}
+		{ date, deadlines: days.length === 1 ? days[0].deadlines : days.flatMap(day => day.deadlines) }
+	])
+);

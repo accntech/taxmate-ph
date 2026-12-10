@@ -2,7 +2,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { Document } from "mupdf";
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { read, utils, write } from "xlsx";
 import { buildCertificate, compensationCertificate } from "./certificate-pdf";
 import {
@@ -10,6 +10,8 @@ import {
   importLegacyProfiles,
   importLegacyRecipients,
 } from "./legacy-dbf";
+import { recipientCertificate } from "./filing-zip";
+import { filingDetails } from "./filed-returns";
 import { calculateCompensationTotals } from "./payroll";
 import { exportWorksheet, importWorksheet } from "./worksheets";
 import { filingFieldKeys, forms, type Entry, type Filing, type Profile } from "./domain";
@@ -282,7 +284,9 @@ describe("Legacy migration and Excel worksheets", () => {
       [...fields, ["birth_date", "D", 8], ["address1", "C", 30]],
       [row, row],
     );
-    expect(importLegacyRecipients(people, [])).toMatchObject([
+    const imported = importLegacyRecipients(people, []);
+    expect(importLegacyRecipients(people, imported)).toEqual([]);
+    expect(imported).toMatchObject([
       {
         values: {
           certificate_birth_date: "1990-02-15",
@@ -328,4 +332,30 @@ describe("Legacy migration and Excel worksheets", () => {
     }
     expect(importWorksheet(filing, exportWorksheet(filing, []))).toEqual([]);
   });
+});
+
+it("renders the individual withholding agent and template metadata on a named recipient certificate", async () => {
+  const source = await readFile(new URL("./certificate-templates/2304.pdf", import.meta.url));
+  const agent = { ...employer, classification: "I" as const, lastName: "Payor", firstName: "Alicia" };
+  const entry = mockEntry(withholding, "D2", { atc_code: "II110", income_payment: "1234.56" });
+  const recipient = { id: "recipient", values: { ...entry.values, certificate_address: "Ortigas" } };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => source }));
+  try {
+    const result = await recipientCertificate(withholding, agent, { recipients: [recipient] }, "2304", entry);
+    expect(result.name).toBe("2304-2025-012345678-023456789-0002.pdf");
+    const text = Document.openDocument(result.content, "application/pdf").loadPage(0).toStructuredText("").asText();
+    expect(text).toContain("Payor");
+    expect(text).toContain("Alicia");
+    const form = (await PDFDocument.load(result.content)).getForm();
+    expect(form.getTextField("Payee Registered Address").getText()).toBe("Ortigas");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("reports row issues by worksheet row and resolves fiscal quarter ends in filed returns", () => {
+  const invalid = mockEntry(withholding, "D1", { tin: "invalid" });
+  expect(() => importWorksheet(withholding, exportWorksheet(withholding, [invalid]))).toThrow(/Worksheet row 2:/);
+  expect(filingDetails({ formCode: "1601EQ", returnPeriod: "2025Q1 (FY 6-2025)", amended: false }, employer.id))
+    .toMatchObject({ year: 2024, month: 9, profileId: employer.id });
 });

@@ -1,3 +1,6 @@
+import * as Clock from 'effect/Clock';
+import * as Effect from 'effect/Effect';
+
 export type DatePreset = 'today' | 'yesterday' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth';
 
 export const DATE_PRESETS: { key: DatePreset; label: string }[] = [
@@ -22,18 +25,15 @@ function toIsoDate(date: Date): string {
 	return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
-function startOfLocalDay(date: Date): Date {
-	return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 function dayOffset(base: Date, offset: number): Date {
 	return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
 }
 
 function getPresetDates(preset: DatePreset, today: Date): { from: Date; to: Date } {
+	const yesterday = dayOffset(today, -1);
 	const ranges: Record<DatePreset, { from: Date; to: Date }> = {
 		today: { from: today, to: today },
-		yesterday: { from: dayOffset(today, -1), to: dayOffset(today, -1) },
+		yesterday: { from: yesterday, to: yesterday },
 		last7: { from: dayOffset(today, -6), to: today },
 		last30: { from: dayOffset(today, -29), to: today },
 		thisMonth: { from: new Date(today.getFullYear(), today.getMonth(), 1), to: today },
@@ -45,8 +45,8 @@ function getPresetDates(preset: DatePreset, today: Date): { from: Date; to: Date
 	return ranges[preset];
 }
 
-export function getDatePresetRange(preset: DatePreset, baseDate = new Date()): DateRange {
-	const { from, to } = getPresetDates(preset, startOfLocalDay(baseDate));
+export function getDatePresetRange(preset: DatePreset, baseDate = new Date(Effect.runSync(Clock.currentTimeMillis))): DateRange {
+	const { from, to } = getPresetDates(preset, dayOffset(baseDate, 0));
 	return { from: toIsoDate(from), to: toIsoDate(to) };
 }
 

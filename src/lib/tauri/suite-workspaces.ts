@@ -1,39 +1,109 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import * as Effect from 'effect/Effect';
+
+import { runPromisePreservingError } from '$lib/effect/run-promise';
 
 export type WorkspaceKind = 'alphalist' | 'vat-relief' | 'tin-library';
 export type WorkspaceSnapshot<T> = { data: T | null; revision: string };
-const keys: Record<WorkspaceKind, string> = {
-	'alphalist': 'taxmate.alphalist.v1',
-	'vat-relief': 'taxmate.vat-relief.v1',
-	'tin-library': 'taxmate.tin-library.v1'
-};
-const commands = {
-	alphalist: ['alphalist_load_workspace', 'alphalist_save_workspace'],
-	'vat-relief': ['relief_load_workspace', 'relief_save_workspace'],
-	'tin-library': ['load_tin_library', 'save_tin_library']
+const workspaces = {
+	alphalist: {
+		key: 'taxmate.alphalist.v1',
+		load: 'alphalist_load_workspace',
+		save: 'alphalist_save_workspace',
+		payloadField: 'data'
+	},
+	'vat-relief': {
+		key: 'taxmate.vat-relief.v1',
+		load: 'relief_load_workspace',
+		save: 'relief_save_workspace',
+		payloadField: 'workspace'
+	},
+	'tin-library': {
+		key: 'taxmate.tin-library.v1',
+		load: 'load_tin_library',
+		save: 'save_tin_library',
+		payloadField: 'data'
+	}
 } as const;
 
-export async function readSuiteWorkspace<T>(kind: WorkspaceKind): Promise<T | null> {
-	return (await readSuiteWorkspaceSnapshot<T>(kind)).data;
+type WorkspaceFailure = {
+	operation: 'detect-platform' | 'read' | 'serialize' | 'write';
+	cause: unknown;
+};
+
+function workspaceFailure(operation: WorkspaceFailure['operation']) {
+	return (cause: unknown): WorkspaceFailure => ({ operation, cause });
 }
 
-export async function readSuiteWorkspaceSnapshot<T>(kind: WorkspaceKind): Promise<WorkspaceSnapshot<T>> {
-	if (isTauri()) return invoke<WorkspaceSnapshot<T>>(commands[kind][0]);
-	const revision = localStorage.getItem(keys[kind]) ?? 'null';
-	return { data: JSON.parse(revision), revision };
+function runWorkspaceEffect<A>(program: Effect.Effect<A, WorkspaceFailure>): Promise<A> {
+	return runPromisePreservingError(Effect.mapError(program, failure => failure.cause));
 }
 
-export async function writeSuiteWorkspace(kind: WorkspaceKind, data: unknown, revision: string): Promise<string> {
-	const json = JSON.stringify(data);
-	if (new TextEncoder().encode(json).length > 32 * 1024 * 1024) throw new Error('Workspace exceeds 32 MB.');
-	if (isTauri()) return invoke<string>(commands[kind][1], kind === 'vat-relief' ? { workspace: data, revision } : { data, revision });
-	const key = keys[kind];
-	function write() {
+const detectPlatform = Effect.try({ try: isTauri, catch: workspaceFailure('detect-platform') });
+
+function readSnapshotEffect<T>(kind: WorkspaceKind) {
+	return Effect.gen(function* () {
+		const workspace = workspaces[kind];
+		if (yield* detectPlatform) {
+			return yield* Effect.tryPromise({
+				try: () => invoke<WorkspaceSnapshot<T>>(workspace.load),
+				catch: workspaceFailure('read')
+			});
+		}
+		return yield* Effect.try({
+			try: (): WorkspaceSnapshot<T> => {
+				const revision = localStorage.getItem(workspace.key) ?? 'null';
+				return { data: JSON.parse(revision), revision };
+			},
+			catch: workspaceFailure('read')
+		});
+	});
+}
+
+export function readSuiteWorkspace<T>(kind: WorkspaceKind): Promise<T | null> {
+	return runWorkspaceEffect(Effect.map(readSnapshotEffect<T>(kind), snapshot => snapshot.data));
+}
+
+export function readSuiteWorkspaceSnapshot<T>(kind: WorkspaceKind): Promise<WorkspaceSnapshot<T>> {
+	return runWorkspaceEffect(readSnapshotEffect<T>(kind));
+}
+
+function writeBrowserWorkspace(key: string, json: string, revision: string) {
+	function commit() {
 		if ((localStorage.getItem(key) ?? 'null') !== revision) {
 			throw new Error('This workspace changed elsewhere. Reload it before trying again.');
 		}
 		localStorage.setItem(key, json);
 		return json;
 	}
-	return navigator.locks ? navigator.locks.request(key, write) : write();
+	return Effect.tryPromise({
+		try: async () => {
+			const locks = navigator.locks;
+			return locks ? locks.request(key, commit) : commit();
+		},
+		catch: workspaceFailure('write')
+	});
+}
+
+export function writeSuiteWorkspace(kind: WorkspaceKind, data: unknown, revision: string): Promise<string> {
+	return runWorkspaceEffect(Effect.gen(function* () {
+		const json = yield* Effect.try({
+			try: () => {
+				const serialized = JSON.stringify(data);
+				if (new TextEncoder().encode(serialized).length > 32 * 1024 * 1024) {
+					throw new Error('Workspace exceeds 32 MB.');
+				}
+				return serialized;
+			},
+			catch: workspaceFailure('serialize')
+		});
+		const workspace = workspaces[kind];
+		if (yield* detectPlatform) {
+			return yield* Effect.tryPromise({
+				try: () => invoke<string>(workspace.save, { [workspace.payloadField]: data, revision }),
+				catch: workspaceFailure('write')
+			});
+		}
+		return yield* writeBrowserWorkspace(workspace.key, json, revision);
+	}));
 }

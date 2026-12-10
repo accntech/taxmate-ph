@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
 import { stockTransactionForms } from '$lib/forms/business-tax/capital/capital-stock-transaction';
 import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
@@ -275,7 +276,7 @@ function serializeDisposition(code: Revision, values: Record<string, string>) {
 	const body = records.map(([id, value]) => {
 		const encoded = id === wire + 'ProfileEmailAddr' ? escape(String(value))
 			: typeof value === 'string' ? value.toUpperCase() : value;
-		return `<div>${id}=${encoded}${id}=</div>${tab}`;
+		return formatSubmissionRecord(id, encoded) + tab;
 	}).join('');
 	return {
 		formCode: code, returnPeriod: month + day + year + (amended === 'Y' ? 'V1' : ''),

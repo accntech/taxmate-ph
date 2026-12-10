@@ -1,11 +1,10 @@
+import { loadPdfTemplate } from "./pdf-template";
 import type { ReturnCode } from "./return-data";
 
 const templates = import.meta.glob<string>("./return-templates/*.pdf", {
   eager: true, import: "default", query: "?url",
 });
 
-export async function returnTemplate(code: ReturnCode) {
-  const result = await fetch(templates[`./return-templates/${code}.pdf`]);
-  if (!result.ok) throw new Error(`The official BIR ${code} template could not be loaded.`);
-  return result.arrayBuffer();
+export function returnTemplate(code: ReturnCode) {
+  return loadPdfTemplate(templates[`./return-templates/${code}.pdf`], `The official BIR ${code} template could not be loaded.`);
 }

@@ -206,6 +206,14 @@ test("saving a historical taxpayer returns to the taxpayer list and preserves it
 
 test("narrow agent list fits the registration identity and a horizontal pager", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    const extra = Array.from({ length: 12 }, (_, i) => ({
+      id: `extra-${i}`, taxpayerName: `Z TAXPAYER ${i}`, tin1: "900", tin2: "000",
+      tin3: String(i).padStart(3, "0"), branchCode: "00000", rdoCode: "039",
+      taxpayerClassification: "N", address: "", address2: "", zipCode: "", contactNumber: "", category: "P", email: "",
+    }));
+    localStorage.setItem("taxmate.taxpayer-profiles.v1", JSON.stringify(extra));
+  });
   await page.goto("/alphalist");
   const table = page.getByRole("region", { name: "Taxpayers table" });
   const toggleTable = page.getByRole("button", { name: "Show table view", exact: true });
@@ -220,8 +228,8 @@ test("narrow agent list fits the registration identity and a horizontal pager", 
   expect((await identifier.boundingBox())!.x + (await identifier.boundingBox())!.width)
     .toBeLessThanOrEqual((await table.boundingBox())!.x + (await table.boundingBox())!.width + 1);
   const controls = page.getByRole("navigation", { name: "Taxpayers pagination" });
-  const prev = controls.locator(".disabled-step").first();
-  const next = controls.locator(".disabled-step").last();
+  const prev = controls.locator(".disabled-step");
+  const next = controls.getByRole("button", { name: "Next page" });
   await expect(prev).toBeVisible();
   await expect(next).toBeVisible();
   expect(Math.abs((await prev.boundingBox())!.y - (await next.boundingBox())!.y)).toBeLessThan(3);

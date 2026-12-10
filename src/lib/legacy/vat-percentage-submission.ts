@@ -1,3 +1,4 @@
+import { formatSubmissionRecord } from './submission-envelope';
 import {
 	getWithholdingAtcs,
 	getWithholdingDefinition,
@@ -56,7 +57,7 @@ export function serializeVatPercentageSubmission(code: string, values: Values):
 	}
 
 	const records: string[] = [];
-	const add = (id: string, value: string | number | boolean) => records.push(`<div>${id}=${value}${id}=</div>`);
+	const add = (id: string, value: string | number | boolean) => records.push(formatSubmissionRecord(id, value));
 	const text = (id: string, value: string) => add(p + id, value.toUpperCase());
 	const money = (id: string, value: string) => add(p + id, currency(amountNumber(value), true));
 	const choice = (id: string, value: string) => {
