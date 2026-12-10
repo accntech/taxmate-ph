@@ -115,7 +115,7 @@ test('mobile browser keeps the theme, GitHub, and Ko-fi shortcuts in the header'
 	const sponsorTooltip = page.getByRole('tooltip', { name: 'Sponsor on Ko-fi', exact: true });
 	await expect(sponsorTooltip.locator('svg.solar-heart-bold[aria-hidden="true"] path[fill="currentColor"]')).toBeVisible();
 	await expect(sponsorTooltip).toBeInViewport({ ratio: 1 });
-	await expect(header.getByRole('button', { name: /^Notifications/ })).toHaveCount(0);
+	await expect(header.getByRole('button', { name: 'Notifications', exact: true })).toBeInViewport({ ratio: 1 });
 	await theme.click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await page.reload();
@@ -201,7 +201,10 @@ test('offers the Android APK download in the narrow notification panel', async (
 test('keeps update controls out of an unconfigured build', async ({ page }) => {
 	await stubUpdates(page, null);
 	await expect.poll(() => updateCalls(page)).toContain('app_update_channel');
-	await expect(page.getByRole('button', { name: /^Notifications/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+	const panel = page.getByRole('region', { name: 'Notifications' });
+	await expect(panel.getByText('BIR deadline data is unavailable for the next five days.')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Check for updates' })).toHaveCount(0);
 	expect(await updateCalls(page)).not.toContain('plugin:updater|check');
 });
 
@@ -266,4 +269,48 @@ test('mobile browser refreshes reminders at midnight in Manila without an update
 	await page.clock.resume();
 	await deadlines.getByRole('link', { name: /December 16.*Due in 5 days/ }).click();
 	await expect(page.getByRole('heading', { name: 'Wednesday, December 16' })).toBeVisible();
+});
+
+test('reminders disclose incomplete coverage starting five days before the calendar ends', async ({ page }) => {
+	const time = new Date('2026-12-26T15:59:00Z');
+	await page.clock.install({ time });
+	await page.clock.pauseAt(time);
+	await page.goto('/');
+	await page.getByRole('button', { name: /^Notifications.*BIR deadline/ }).click();
+	const deadlines = page.getByRole('region', { name: 'BIR deadlines' });
+	const notice = deadlines.getByText('The bundled BIR calendar covers only part of the next five days.');
+
+	await expect(deadlines.getByRole('link', { name: /December 31.*Due in 5 days/ })).toBeVisible();
+	await expect(notice).toBeHidden();
+	await page.clock.runFor(60_000);
+	await expect(deadlines.getByRole('link', { name: /December 31.*Due in 4 days/ })).toBeVisible();
+	await expect(notice).toBeVisible();
+});
+
+test('an open calendar and notification panel update when Manila enters an uncovered year', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 720 });
+	await page.emulateMedia({ colorScheme: 'dark' });
+	const time = new Date('2026-12-31T15:59:00Z');
+	await page.clock.install({ time });
+	await page.clock.pauseAt(time);
+	await page.goto('/');
+	const calendar = page.getByRole('region', { name: 'BIR Tax Calendar' });
+	const header = page.getByRole('banner', { name: 'Mobile navigation' });
+	const bell = header.getByRole('button', { name: /^Notifications/ });
+	await bell.click();
+	const panel = page.getByRole('region', { name: 'Notifications' });
+	const deadlines = panel.getByRole('region', { name: 'BIR deadlines' });
+
+	await expect(deadlines.getByRole('link', { name: /December 31.*Due today/ })).toBeVisible();
+	await expect(calendar.getByRole('button', { name: /December 31, 2026/ })).toHaveAttribute('aria-current', 'date');
+	await page.clock.runFor(60_000);
+	await expect(deadlines.getByText('BIR deadline data is unavailable for the next five days.')).toBeVisible();
+	await expect(deadlines.getByRole('link', { name: 'Official BIR reminders' })).toHaveAttribute('href', 'https://www.bir.gov.ph/Tax-Reminder');
+	await expect(deadlines.getByRole('link', { name: /December 31/ })).toHaveCount(0);
+	await expect(calendar.getByText('2027 deadlines are unavailable in this version of TaxMate PH.')).toBeVisible();
+	await expect(calendar.locator('[aria-current="date"]')).toHaveCount(0);
+	await panel.getByRole('button', { name: 'Close notifications' }).click();
+	await expect(bell).toBeFocused();
+	await bell.click();
+	await expect(panel).toBeVisible();
 });

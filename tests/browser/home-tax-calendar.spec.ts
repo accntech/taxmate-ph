@@ -38,6 +38,7 @@ test('Home labels the 2026 archive outside its supported year', async ({ page })
 	const calendar = page.getByRole('region', { name: 'BIR Tax Calendar' });
 
 	await expect(calendar.getByText(/2026 archive/)).toBeVisible();
+	await expect(calendar.getByText('2027 deadlines are unavailable in this version of TaxMate PH.')).toBeVisible();
 	await expect(calendar.getByRole('button', { name: 'Today', exact: true })).toBeHidden();
 	await expect(calendar.locator('[aria-current="date"]')).toHaveCount(0);
 });

@@ -15,6 +15,13 @@ import { DECEMBER } from "./months/december";
 
 export { HOLIDAYS, HOLIDAY_MAP } from "./holidays";
 
+export const BIR_TAX_REMINDER_URL = 'https://www.bir.gov.ph/Tax-Reminder';
+export const TAX_CALENDAR_YEAR = 2026;
+
+export function taxCalendarCovers(date: string) {
+	return date.startsWith(`${TAX_CALENDAR_YEAR}-`);
+}
+
 // Static 2026 schedule imported from Accountech’s tax calendar.
 export const CALENDAR_DATA: CalendarDay[] = [
   ...JANUARY,

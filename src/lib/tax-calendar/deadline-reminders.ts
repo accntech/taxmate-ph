@@ -1,4 +1,4 @@
-import { CALENDAR_MAP } from './index';
+import { CALENDAR_MAP, taxCalendarCovers } from './index';
 
 const dayMs = 24 * 60 * 60 * 1000;
 const reminderDays = 5;
@@ -14,19 +14,40 @@ export function manilaDate(now = new Date()) {
 	return `${parts.get('year')}-${parts.get('month')}-${parts.get('day')}`;
 }
 
-export function nextManilaMidnight(date: string) {
-	return Date.parse(`${date}T00:00:00+08:00`) + dayMs;
+export function watchManilaDate(onDate: (date: string) => void) {
+	let timer: ReturnType<typeof setTimeout>;
+	function refresh() {
+		clearTimeout(timer);
+		const now = new Date();
+		const date = manilaDate(now);
+		onDate(date);
+		const midnight = Date.parse(`${date}T00:00:00+08:00`) + dayMs;
+		timer = setTimeout(refresh, midnight - now.getTime());
+	}
+
+	window.addEventListener('focus', refresh);
+	document.addEventListener('visibilitychange', refresh);
+	refresh();
+	return () => {
+		clearTimeout(timer);
+		window.removeEventListener('focus', refresh);
+		document.removeEventListener('visibilitychange', refresh);
+	};
 }
 
-export function upcomingDeadlineDays(today: string) {
+export function upcomingDeadlineWindow(today: string) {
 	const start = Date.parse(today);
 	const days = [];
+	let coveredDays = 0;
 
 	for (let daysUntil = 0; daysUntil <= reminderDays; daysUntil++) {
 		const date = new Date(start + daysUntil * dayMs).toISOString().slice(0, 10);
+		if (!taxCalendarCovers(date)) continue;
+		coveredDays++;
 		const count = CALENDAR_MAP.get(date)?.deadlines.length ?? 0;
 		if (count) days.push({ date, daysUntil, count });
 	}
 
-	return days;
+	const coverage = coveredDays === 0 ? 'none' : coveredDays === reminderDays + 1 ? 'full' : 'partial';
+	return { days, coverage };
 }

@@ -2,7 +2,7 @@
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import ArrowLeft from '@solar-icons/svelte/category/arrows/Linear/AltArrowLeft.svelte';
 	import ArrowRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
@@ -10,12 +10,11 @@
 	import CalendarMark from '@solar-icons/svelte/category/time/Linear/CalendarMark.svelte';
 	import Magnifier from '@solar-icons/svelte/category/search/Linear/Magnifier.svelte';
 	import { Badge, Button, FilterMenu, Input } from '$lib/components/ui';
-	import { CALENDAR_MAP, HOLIDAY_MAP } from './index';
-	import { manilaDate } from './deadline-reminders';
+	import { BIR_TAX_REMINDER_URL, CALENDAR_MAP, HOLIDAY_MAP, TAX_CALENDAR_YEAR, taxCalendarCovers } from './index';
+	import { manilaDate, watchManilaDate } from './deadline-reminders';
 	import type { FilterDescriptor } from '$lib/components/ui/filter-menu';
 	import type { ActionType, TaxDeadline } from './types';
 
-	const year = 2026;
 	const actions: Record<ActionType, string> = {
 		SUBMISSION: 'Submission',
 		'e-FILING': 'e-Filing',
@@ -40,7 +39,7 @@
 	const fullDateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 
 	function dateAt(month: number, day: number) {
-		return new Date(Date.UTC(year, month, day));
+		return new Date(Date.UTC(TAX_CALENDAR_YEAR, month, day));
 	}
 
 	function isoDate(date: Date) {
@@ -49,11 +48,11 @@
 
 	function initialSelection(today: string) {
 		const requested = page.url.searchParams.get('date');
-		if (requested && /^2026-\d{2}-\d{2}$/.test(requested)) {
+		if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && taxCalendarCovers(requested)) {
 			const parsed = new Date(requested);
 			if (!Number.isNaN(parsed.getTime()) && isoDate(parsed) === requested) return requested;
 		}
-		return today.startsWith(`${year}-`) ? today : `${year}-01-01`;
+		return taxCalendarCovers(today) ? today : `${TAX_CALENDAR_YEAR}-01-01`;
 	}
 
 	let today = $state(manilaDate());
@@ -61,13 +60,15 @@
 	let query = $state('');
 	let selectedActions = $state<string[]>([]);
 
+	onMount(() => watchManilaDate(date => { today = date; }));
+
 	afterNavigate(({ to }) => {
 		today = manilaDate();
 		selectedDate = initialSelection(today);
 		if (to?.url.hash === '#tax-calendar-heading') clearFilters();
 	});
 
-	const currentYear = $derived(today.startsWith(`${year}-`));
+	const currentYearCovered = $derived(taxCalendarCovers(today));
 	const selected = $derived(new Date(selectedDate));
 	const month = $derived(selected.getUTCMonth());
 	const firstWeekday = $derived(dateAt(month, 1).getUTCDay());
@@ -116,7 +117,7 @@
 
 	function goToToday() {
 		today = manilaDate();
-		if (today.startsWith(`${year}-`)) selectDate(today);
+		if (taxCalendarCovers(today)) selectDate(today);
 	}
 
 	function clearFilters() {
@@ -134,9 +135,15 @@
 		<span class="calendar-icon" aria-hidden="true"><CalendarMark size={24} color="currentColor" /></span>
 		<div>
 			<h2 id="tax-calendar-heading" tabindex="-1">BIR Tax Calendar</h2>
-			<p>{currentYear ? '2026 filing, payment, and submission deadlines' : '2026 archive · Historical filing deadlines'}</p>
+			<p aria-live="polite">
+				{#if currentYearCovered}
+					{TAX_CALENDAR_YEAR} filing, payment, and submission deadlines
+				{:else}
+					{TAX_CALENDAR_YEAR} archive <span>· {today.slice(0, 4)} deadlines are unavailable in this version of TaxMate PH.</span>
+				{/if}
+			</p>
 		</div>
-		<a class="source-link" href="https://www.bir.gov.ph/Tax-Reminder" target="_blank" rel="noopener noreferrer">
+		<a class="source-link" href={BIR_TAX_REMINDER_URL} target="_blank" rel="noopener noreferrer">
 			Official BIR reminders <ArrowRightUp size={15} color="currentColor" aria-hidden="true" />
 		</a>
 	</header>
@@ -165,7 +172,7 @@
 					<p>{deadlineCount(monthTotal)} this month</p>
 				</div>
 				<div class="month-controls">
-					{#if currentYear}
+					{#if currentYearCovered}
 						<Button variant="secondary" size="sm" onclick={goToToday}>Today</Button>
 					{/if}
 					<Button variant="secondary" size="icon" aria-label="Previous month" disabled={month === 0}

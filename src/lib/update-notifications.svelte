@@ -8,7 +8,8 @@
 	import { check, type Update } from '@tauri-apps/plugin-updater';
 	import { Button } from '$lib/components/ui';
 	import { glyphs } from '$lib/components/ui/glyphs';
-	import { manilaDate, nextManilaMidnight, upcomingDeadlineDays } from '$lib/tax-calendar/deadline-reminders';
+	import { BIR_TAX_REMINDER_URL } from '$lib/tax-calendar';
+	import { manilaDate, upcomingDeadlineWindow, watchManilaDate } from '$lib/tax-calendar/deadline-reminders';
 	import { checkAndroidUpdate, getAppUpdateChannel, type AndroidUpdate, type AppUpdateChannel } from '$lib/tauri/app-updates';
 
 	type Phase = 'checking' | 'current' | 'check-error' | 'downloading' | 'download-error'
@@ -38,9 +39,11 @@
 	let percent = $state<number>();
 	let open = $state(false);
 	let today = $state(manilaDate());
-	let midnightTimer: ReturnType<typeof setTimeout>;
-	const deadlineDays = $derived(upcomingDeadlineDays(today));
+	const { days: deadlineDays, coverage } = $derived(upcomingDeadlineWindow(today));
 	const deadlineCount = $derived(deadlineDays.reduce((total, day) => total + day.count, 0));
+	const coverageNotice = $derived(coverage === 'partial'
+		? 'The bundled BIR calendar covers only part of the next five days.'
+		: coverage === 'none' ? 'BIR deadline data is unavailable for the next five days.' : '');
 	let active = false;
 	let interval: ReturnType<typeof setInterval> | undefined;
 	let update: Update | null = null;
@@ -60,23 +63,13 @@
 		deadlineCount && `${deadlineCount} BIR ${deadlineCount === 1 ? 'deadline' : 'deadlines'}`
 	].filter(Boolean).join(', '));
 
-	function refreshDeadlineDate() {
-		clearTimeout(midnightTimer);
-		const now = new Date();
-		today = manilaDate(now);
-		midnightTimer = setTimeout(refreshDeadlineDate, nextManilaMidnight(today) - now.getTime());
-	}
-
 	function dueLabel(daysUntil: number) {
 		if (daysUntil === 0) return 'Due today';
 		if (daysUntil === 1) return 'Due tomorrow';
 		return `Due in ${daysUntil} days`;
 	}
 
-	onMount(() => {
-		refreshDeadlineDate();
-		return () => clearTimeout(midnightTimer);
-	});
+	onMount(() => watchManilaDate(date => { today = date; }));
 
 	onMount(() => {
 		if (!isTauri()) return;
@@ -194,10 +187,9 @@
 	}
 </script>
 
-<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} onfocus={refreshDeadlineDate} />
-<svelte:document onvisibilitychange={refreshDeadlineDate} />
+<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} />
 
-{#if channel || deadlineCount || open}
+{#if channel || deadlineCount || coverageNotice || open}
 	<button
 		bind:this={trigger}
 		type="button"
@@ -275,23 +267,29 @@
 						{/if}
 					</div>
 				{/if}
-				{#if deadlineCount}
+				{#if deadlineCount || coverageNotice}
 					<section class="deadline-reminders" aria-labelledby={`${panelId}-deadlines`}>
 						<h3 id={`${panelId}-deadlines`}><glyphs.calendarDate size={16} color="currentColor" aria-hidden="true" /> BIR deadlines</h3>
-						<ul>
-							{#each deadlineDays as { date, daysUntil, count } (date)}
-								<li>
-									<a href={resolve(`/?date=${date}#tax-calendar-heading`)} onclick={() => (open = false)}>
-										<span>
-											<time datetime={date}>{deadlineDateFormat.format(new Date(date))}</time>
-											<span class="deadline-count">{count} {count === 1 ? 'deadline' : 'deadlines'}</span>
-										</span>
-										<span class="deadline-due" class:due-today={daysUntil === 0}>{dueLabel(daysUntil)}</span>
-										<glyphs.chevronRight size={14} color="currentColor" aria-hidden="true" />
-									</a>
-								</li>
-							{/each}
-						</ul>
+						{#if deadlineCount}
+							<ul>
+								{#each deadlineDays as { date, daysUntil, count } (date)}
+									<li>
+										<a href={resolve(`/?date=${date}#tax-calendar-heading`)} onclick={() => (open = false)}>
+											<span>
+												<time datetime={date}>{deadlineDateFormat.format(new Date(date))}</time>
+												<span class="deadline-count">{count} {count === 1 ? 'deadline' : 'deadlines'}</span>
+											</span>
+											<span class="deadline-due" class:due-today={daysUntil === 0}>{dueLabel(daysUntil)}</span>
+											<glyphs.chevronRight size={14} color="currentColor" aria-hidden="true" />
+										</a>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						{#if coverageNotice}
+							<p class="deadline-coverage" aria-live="polite">{coverageNotice}</p>
+							<a class="deadline-source" href={BIR_TAX_REMINDER_URL} target="_blank" rel="noopener noreferrer">Official BIR reminders</a>
+						{/if}
 					</section>
 				{:else if !channel}
 					<p class="deadline-count">No BIR deadlines due in the next five days.</p>
@@ -378,7 +376,7 @@
 		border-block-start: 1px solid var(--border-soft);
 	}
 
-	.deadline-reminders a {
+	.deadline-reminders li a {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
@@ -398,10 +396,12 @@
 		border-end-end-radius: var(--deadline-row-corner-radius);
 	}
 
-	.deadline-reminders a:hover { background: var(--bg-hover); }
+	.deadline-reminders li a:hover { background: var(--bg-hover); }
 	.deadline-reminders a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 	.deadline-reminders time { display: block; font-weight: 600; }
 	.deadline-count, .deadline-due { color: var(--fg-muted); font-size: 12px; }
+	.deadline-coverage { margin: 4px 4px 0; color: var(--fg-muted); font-size: 12px; }
+	.deadline-source { display: inline-block; margin: 4px; color: var(--accent); font-size: 12px; text-decoration: underline; }
 	.deadline-due.due-today {
 		padding: 2px 6px;
 		border-radius: var(--radius-field);
