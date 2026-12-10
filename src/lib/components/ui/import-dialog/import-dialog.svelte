@@ -27,6 +27,7 @@
     open: boolean;
     title: string;
     description?: string;
+    templateLabel?: string;
     duplicateNote?: string;
     otherFormats?: Snippet<[{ close: () => void }]>;
     formatImportLabel: (count: number) => string;
@@ -41,6 +42,7 @@
     open = $bindable(false),
     title,
     description,
+    templateLabel = "Download blank template",
     duplicateNote,
     otherFormats,
     formatImportLabel,
@@ -276,7 +278,7 @@
               class={[stylex.attrs([importDialog.actionIcon]).class]}
               aria-hidden="true"><SolarIcon icon={glyphs.download} /></span
             >
-            <span>Download blank template</span>
+            <span>{templateLabel}</span>
           {/if}
         </Button>
         {#if duplicateNote}

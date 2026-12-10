@@ -38,7 +38,7 @@ function fieldInstructions(form: string, schedule: Schedule, key: string) {
 }
 
 function sampleValues(filing: Filing): Record<string, string> {
-  const { form, year, month } = filing;
+  const { form, year, month, sawtReturn } = filing;
   const date = `${year}-${String(month).padStart(2, "0")}`;
   if (form === "1604C") return {
     tin: "001234567", branch_code: "0000", last_name: "Santos", first_name: "Ana",
@@ -46,8 +46,10 @@ function sampleValues(filing: Filing): Record<string, string> {
     tax_basic_sal: "250000.00", pres_total_comp: "250000.00", pres_nontax_gross_comp_income: "250000.00",
     gross_comp_income: "250000.00", net_taxable_comp_income: "250000.00", actual_amt_wthld: "0.00",
   };
-  const atc = form === "1600VT" ? "WV010" : form === "1600PT" ? "WB030" : form.endsWith("F") || form === "1601FQ" ? "WF010" : "WI010";
-  const rate = form === "1600PT" ? "3" : "5";
+  const vat = form === "1600VT" || (form === "SAWT" && sawtReturn?.startsWith("2550"));
+  const percentage = form === "1600PT" || (form === "SAWT" && (sawtReturn?.startsWith("2551") || sawtReturn === "2553"));
+  const atc = vat ? "WV010" : percentage ? "WB030" : form.endsWith("F") || form === "1601FQ" ? "WF010" : "WI010";
+  const rate = percentage ? "3" : "5";
   return {
     tin: "001234567", branch_code: "0000", registered_name: "Sample Business",
     atc_code: atc, income_payment: "20000.00", tax_rate: rate, actual_amt_wthld: rate === "3" ? "600.00" : "1000.00",
@@ -78,7 +80,6 @@ const formNotes: Record<string, string[][]> = {
   ],
   SAWT: [
     ["Withholding agent", "Use the details of the business or person who withheld the tax and issued the certificate."],
-    ["Return form", "If you see Set return form under Import, choose the return the SAWT belongs to before generating files."],
   ],
 };
 
@@ -100,6 +101,9 @@ export function filingWorkbookGuide(filing: Filing, dataSheet: string, labels: R
       ...schedules.map(schedule => [schedule.id, schedule.title]),
       ["Every row", "Enter a TIN, branch code and name. Use the ATC and a positive income payment wherever those columns apply."],
       ...formNotes[filing.form],
+      ...(filing.form === "SAWT" ? [["Return form", filing.sawtReturn
+        ? `Enter only withholding credits claimed on BIR Form ${filing.sawtReturn} for this filing period.`
+        : "Use Set return form under Import to complete this older filing before generating files."]] : []),
       [],
       ["Worked example using the first schedule"],
       ["Column", "What to enter", "Example only"],

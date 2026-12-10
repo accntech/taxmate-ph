@@ -48,6 +48,18 @@ it.each(forms.map(form => ({ id: form.id, schedules: form.schedules })))(
   },
 );
 
+it.each([
+  ['1701Q', 'WI010'],
+  ['2550Q', 'WV010'],
+  ['2551Q', 'WB030'],
+] as const)('uses a %s SAWT example that can be imported', (sawtReturn, atc) => {
+  const filing = { ...filingFor('SAWT'), sawtReturn };
+  const { text, bytes } = fillFromGuide(exportWorksheet(filing, []), 'Alphalist records');
+  expect(text).toContain(`BIR Form ${sawtReturn}`);
+  expect(previewWorksheet(filing, bytes))
+    .toMatchObject({ errors: [], entries: [{ values: { atc_code: atc } }] });
+});
+
 it("maps Form 2307 columns to source items and gives a working example", () => {
   const filing = filingFor("SAWT");
   const { text, bytes } = fillFromGuide(exportCertificateWorksheet(filing), "Form 2307 records");

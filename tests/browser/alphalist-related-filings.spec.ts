@@ -168,7 +168,7 @@ test('imports received 2307 detail into SAWT and skips the same workbook on retr
   const dialog = page.getByRole('dialog', { name: 'Import records' });
   const upload = async () => {
     await open.click();
-    await expect(dialog.getByRole('button', { name: 'Download 2307 template' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Download 2307 template' })).toHaveCount(0);
     await dialog.locator('input[type=file]').setInputFiles({
       name: '2307.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer
     });

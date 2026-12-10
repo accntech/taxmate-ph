@@ -643,9 +643,9 @@
     const { exportWorksheet } = await import("./lib/worksheets");
     await download(`${target.sawtReturn || target.form}-template.xlsx`, exportWorksheet(target, []));
   }
-  async function downloadCertificateTemplate(target: Filing, kind: '2307' | '2316') {
+  async function downloadPayrollTemplate(target: Filing) {
     const { exportCertificateWorksheet } = await import('./lib/certificate-import');
-    await download(`form-${kind}-import-template.xlsx`, exportCertificateWorksheet(target));
+    await download('form-2316-import-template.xlsx', exportCertificateWorksheet(target));
   }
   async function reviewAnnualRemittances(target: Filing) {
     const profile = agent(target);
@@ -704,7 +704,7 @@
     } as const;
   }
   async function setSawtReturn(value: string) {
-    if (!filing || filing.archived || busy) return;
+    if (!filing || filing.form !== 'SAWT' || filing.sawtReturn || filing.archived || busy) return;
     const code = sawtReturns.find((item) => item === value);
     if (!code) return;
     if (
@@ -1178,11 +1178,15 @@
 {#if screen === "detail" && filing && !filing.archived}
   {@const target = filing}
   {@const certificateKind = certificateImportKind(target)}
+  {@const hasPayrollTemplate = certificateKind === '2316'}
+  {@const sawtReturn = target.form === 'SAWT' ? target.sawtReturn : undefined}
+  {@const needsSawtSetup = target.form === 'SAWT' && !sawtReturn}
   {#key target.id}
     <ImportDialog
       bind:open={importDialogOpen}
       title="Import records"
       description={`Add recipients to ${target.form} · ${filingLabel(target)}. Reimporting the standard Alphalist workbook appends its records again.`}
+      templateLabel={sawtReturn ? `Download ${sawtReturn} SAWT template` : undefined}
       duplicateNote={certificateKind ? 'Certificate imports check for records already in this filing.' : undefined}
       formatImportLabel={count => `Import ${count} ${count === 1 ? 'record' : 'records'}`}
       downloadImportTemplate={() => downloadImportTemplate(target)}
@@ -1190,19 +1194,18 @@
       commitImport={input => commitExcelImport(target, input)}
     >
       {#snippet otherFormats({ close })}
-        {#if certificateKind || target.form === "SAWT"}
+        {#if hasPayrollTemplate || needsSawtSetup}
           <div class="alpha-inline-actions" role="group" aria-label="Import options">
-            {#if certificateKind}
-              <Button variant="ghost" size="sm" onclick={() => void action(() => downloadCertificateTemplate(target, certificateKind))}>
-                {certificateKind === '2316' ? 'Download 2316 / payroll template' : 'Download 2307 template'}
+            {#if hasPayrollTemplate}
+              <Button variant="ghost" size="sm" onclick={() => void action(() => downloadPayrollTemplate(target))}>
+                Download 2316 / payroll template
               </Button>
-            {/if}
-            {#if target.form === "SAWT"}
+            {:else}
               <Button variant="ghost" size="sm" onclick={() => {
                 close();
-                sawtReturnDraft = target.sawtReturn ?? "";
+                sawtReturnDraft = "";
                 void openModal("sawt-return");
-              }}>{target.sawtReturn ? "Change return form" : "Set return form"}</Button>
+              }}>Set return form</Button>
             {/if}
           </div>
         {/if}

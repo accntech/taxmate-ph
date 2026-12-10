@@ -1,7 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { read, utils } from 'xlsx';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
 const forms = `/ebirforms/taxpayers/${taxpayerId}/forms`;
+
+async function downloadSawtTemplate(page: Page, returnCode: string) {
+	await page.getByRole('button', { name: 'Import', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Import records', exact: true });
+	await expect(dialog.getByRole('button', { name: /^(Download 2307 template|(Change|Set) return form)$/ })).toHaveCount(0);
+	const pending = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: `Download ${returnCode} SAWT template`, exact: true }).click();
+	const download = await pending;
+	expect(download.suggestedFilename()).toBe(`${returnCode}-template.xlsx`);
+	const workbook = read(await readFile(await download.path()));
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	return utils.sheet_to_json<string[]>(workbook.Sheets.Instructions, { header: 1 });
+}
 
 test('opens one SAWT for a saved income return and keeps multiple entries across visits', async ({ page }) => {
 	const url = `${forms}/1701A?return=income`;
@@ -13,6 +29,9 @@ test('opens one SAWT for a saved income return and keeps multiple entries across
 	await page.goto(url);
 	await page.getByRole('button', { name: 'Open related SAWT', exact: true }).click({ timeout: 8_000 });
 	await expect(page.getByRole('heading', { name: 'Filing totals' })).toBeVisible();
+	const guide = await downloadSawtTemplate(page, '1701');
+	expect(guide.flat().join(' ')).toContain('BIR Form 1701');
+	expect(guide.some(row => row[0] === 'ATC' && row[2] === 'WI010')).toBe(true);
 	const destination = page.url();
 	for (const [name, tin, income] of [['First Client', '999002222', '10000'], ['Second Client', '999003333', '5000']]) {
 		await page.getByRole('link', { name: 'Add record', exact: true }).first().click();
@@ -65,6 +84,12 @@ test('carries two VAT credit rows into SAWT and preserves an existing matching r
 	await page.goto(url);
 	await page.getByRole('button', { name: 'Open related SAWT', exact: true }).click();
 	await expect(page).toHaveURL(/\/filings\/prior-sawt\?/);
+	const desktop = page.viewportSize()!;
+	await page.setViewportSize({ width: 390, height: 850 });
+	const guide = await downloadSawtTemplate(page, '2550Q');
+	await page.setViewportSize(desktop);
+	expect(guide.flat().join(' ')).toContain('BIR Form 2550Q');
+	expect(guide.some(row => row[0] === 'ATC' && row[2] === 'WV010')).toBe(true);
 	const table = page.getByRole('region', { name: 'Recipient records table' });
 	await expect(table.getByRole('link', { name: 'FIRST AGENCY', exact: true })).toHaveCount(1);
 	await expect(table.getByRole('link', { name: 'Second Agency', exact: true })).toHaveCount(1);

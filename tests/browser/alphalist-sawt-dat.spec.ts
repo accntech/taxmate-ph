@@ -65,7 +65,7 @@ test("SAWT keeps return setup in the Import dialog and generates DAT from Excel 
   await page.reload();
   await expect(page.getByText("2551Q · Mar 2026 · Original", { exact: true })).toBeVisible();
   await importer.click();
-  await expect(importDialog.getByRole("button", { name: "Change return form", exact: true })).toBeVisible();
+  await expect(importDialog.getByRole("button", { name: /^(Change|Set) return form$/ })).toHaveCount(0);
   const fixture = [
     'HSAWT,H2551Q,999001111,0004,"TEST COMPANY","","","",03/2026,039',
     'DSAWT,D2551Q,1,999002222,0005,"TEST SERVICES",,,,03/2026,,WI010,2.00,10000.00,200.00',
