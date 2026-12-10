@@ -23,8 +23,10 @@ export async function loadWorkspaceWithProfiles() {
 
 export async function saveWorkspace(workspace) {
   const linked = await linkRelief(workspace);
-  await writeSuiteWorkspace('vat-relief', snapshotWorkspace(linked));
-  Object.assign(workspace, linked);
+  const snapshot = snapshotWorkspace(linked);
+  await writeSuiteWorkspace('vat-relief', snapshot);
+  // Compare later edits with the same normalized listing rows a reload would return.
+  Object.assign(workspace, linked, { months: snapshot.months });
 }
 
 // Incomplete shared profiles remain selectable for correction, but do not make
