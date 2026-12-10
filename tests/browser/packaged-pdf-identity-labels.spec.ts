@@ -3,10 +3,20 @@ import { execFileSync } from 'node:child_process';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
+const printTaxpayer = {
+	tin1: taxpayerId.slice(0, 3),
+	tin2: taxpayerId.slice(3, 6),
+	tin3: taxpayerId.slice(6, 9),
+	branchCode: taxpayerId.slice(9),
+	taxpayerName: 'Example Services Corporation'
+};
+const { tin1, tin2, tin3, branchCode } = printTaxpayer;
+const printedTin = new RegExp([tin1, tin2, tin3, branchCode.padStart(5, '0')].join('[\\s/-]*'));
+
 async function printDraft(context: BrowserContext, code: string, values: Record<string, string>) {
 	const page = await context.newPage();
 	await page.routeWebSocket('**/*', socket => socket.close());
-	await seedWorkspace(page, 'light', 'loaded', {}, [{
+	await seedWorkspace(page, 'light', 'loaded', printTaxpayer, [{
 		id: 'print-review', taxpayerId, formCode: code, status: 'Draft', finalFlag: '0',
 		returnPeriod: '', updatedAt: 1794441600000, values
 	}]);
@@ -106,8 +116,8 @@ for (const [code, form, scheduleCount, returnDate, due, draft] of exciseCases) {
 		for (const sheet of pages.slice(0, scheduleCount)) {
 			expect(sheet).toContain(form);
 			const identity = sheet.slice(0, sheet.indexOf('Part V') > 0 ? sheet.indexOf('Part V') : 1600);
-			expect.soft(identity).toMatch(/Example Services Corporation/i);
-			expect.soft(identity).toMatch(/001[\s/-]*234[\s/-]*567[\s/-]*00008/);
+			expect.soft(identity).toContain(printTaxpayer.taxpayerName);
+			expect.soft(identity).toMatch(printedTin);
 		}
 		if (code === '2200Mv2018') {
 			const rateMatches = pages[0].match(/P\s*(?:50|100|150)\s*\/\s*MT/g) ?? [];

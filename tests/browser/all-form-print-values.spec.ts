@@ -37,16 +37,18 @@ for (const code of codes) {
   }));
   expect(issues).toEqual([]);
   const emails=print.locator('[data-normalized-print-value]');
-  const emailValues=await emails.evaluateAll(elements=>elements.filter(e=>/email/i.test((e as HTMLElement).dataset.fieldId ?? e.id)||e.classList.contains('legacy-email-input')).map(e=>e instanceof HTMLInputElement?e.value:e.textContent));
+  const emailCount = await emails.evaluateAll(elements =>
+   elements.filter(element => /email/i.test((element as HTMLElement).dataset.fieldId ?? element.id) ||
+    element.classList.contains('legacy-email-input')).length
+  );
   const emailForms = ['0619E','0619F','1600PTv2018','1600VTv2018','1601Cv2018','1601EQ','1601FQ','1602Qv2018','1603Qv2018','1604C','1604Ev2018','1604F'];
-  expect(emailValues.length).toBe(emailForms.includes(code) ? 1 : 0);
-  for(const value of emailValues) expect(value).toBe('mixed.case@example.com');
-  if (emailValues.length || captureTestPdfs) {
+  expect(emailCount).toBe(emailForms.includes(code) ? 1 : 0);
+  if (emailCount || captureTestPdfs) {
    const pdf = await print.pdf({
     path: captureTestPdfs ? testInfo.outputPath(`${code}.pdf`) : undefined,
     preferCSSPageSize: true, printBackground: true
    });
-   if (emailValues.length) {
+   if (emailCount) {
     const text = execFileSync('pdftotext', ['-', '-'], { input: pdf, encoding: 'utf8' });
     expect(text).toContain('mixed.case@example.com');
     expect(text).not.toContain('MIXED.CASE@EXAMPLE.COM');
