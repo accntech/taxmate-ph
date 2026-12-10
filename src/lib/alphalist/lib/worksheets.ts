@@ -7,6 +7,9 @@ import {
   type Filing,
 } from "./domain";
 import { filingWorksheetLabels, readWorksheetHeader } from "./worksheet-columns";
+import { filingWorkbookGuide } from "./filing-workbook-guide";
+
+const dataSheet = "Alphalist records";
 
 export function exportWorksheet(filing: Filing, entries: Entry[]) {
   const labels = filingWorksheetLabels(filing);
@@ -34,24 +37,9 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
       }
     }
     sheet["!ref"] = utils.encode_range({ r: 0, c: 0 }, { r: formattedRows, c: keys.length });
-    const instructions = utils.aoa_to_sheet([
-      [`Form ${filing.form} import instructions`],
-      ["Enter one recipient record per row starting at row 2 on Alphalist records."],
-      ["Keep the column names. Use Excel text format for TIN and branch code so leading zeros are retained."],
-      ["Enter dates as YYYY-MM-DD and amounts with up to two decimal places. Paste values in place of formulas."],
-      ["An import appends records. Importing the same workbook again creates duplicates."],
-      [],
-      ["Schedule", "Column"],
-      ...formFor(filing).schedules.flatMap(schedule =>
-        schedule.fields.map(field => [schedule.id, labels.get(field.key)]),
-      ),
-    ]);
-    instructions["!merges"] = Array.from({ length: 5 }, (_, row) =>
-      utils.decode_range(`A${row + 1}:B${row + 1}`));
-    instructions["!cols"] = [{ wch: 18 }, { wch: 82 }];
-    utils.book_append_sheet(workbook, instructions, "Instructions");
+    utils.book_append_sheet(workbook, filingWorkbookGuide(filing, dataSheet, labels), "Instructions");
   }
-  utils.book_append_sheet(workbook, sheet, "Alphalist records");
+  utils.book_append_sheet(workbook, sheet, dataSheet);
   const bytes: ArrayBuffer = write(workbook, {
     type: "array",
     bookType: "xlsx",
@@ -77,9 +65,9 @@ export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
     cellDates: true,
     cellFormula: true,
     cellHTML: false,
-    sheets: [0, "Alphalist records"],
+    sheets: [0, dataSheet],
   });
-  const sheet = workbook.Sheets["Alphalist records"] ?? workbook.Sheets[workbook.SheetNames[0]];
+  const sheet = workbook.Sheets[dataSheet] ?? workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet?.["!ref"])
     throw new Error("The workbook has no Alphalist records sheet.");
   const range = utils.decode_range(sheet["!fullref"] ?? sheet["!ref"]);

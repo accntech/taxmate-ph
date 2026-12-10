@@ -1,6 +1,7 @@
 import { read, utils, write } from "xlsx";
 import rates from "./bir-rates.json";
 import { certificateImportKind } from "./certificate-options";
+import { certificateWorkbookGuide } from "./certificate-workbook-guide";
 import { calculatedTax, cents, decimal, displayName, formFor, issues, uid, type Entry, type Filing, type Profile } from "./domain";
 import { calculateCompensationTotals } from "./payroll";
 import { sawtReferenceRate } from "./reference-rate";
@@ -71,32 +72,9 @@ export function exportCertificateWorksheet(filing: Filing): Uint8Array {
       sheet[utils.encode_cell({ r: row, c: col })] = { t: "s", v: "", z: "@" };
   }
   sheet["!ref"] = utils.encode_range({ r: 0, c: 0 }, { r: 250, c: labels.size - 1 });
-  const guide = utils.aoa_to_sheet([
-    ["Source worksheet", sheets[kind]],
-    ["Identifiers", "Keep TIN and branch as text to retain leading zeros."],
-    ["Dates and amounts", "Use YYYY-MM-DD for dates and paste amounts as values with up to two decimal places."],
-    ...(kind === "2307" ? [
-      ["Rows", "Add one row for each income tax ATC line from a received Form 2307. Exclude the totals row and business-tax rows."],
-      ["Payee", "Use the taxpayer receiving the credit (Form 2307 item 2)."],
-      ["Payor", "Use the withholding agent (Form 2307 items 6 and 7)."],
-      ["Period", "Use the covered dates from item 1. The whole line must fall within the destination filing period."],
-      ["Amounts", "Use the line's income payment total and actual tax withheld from Part III. Provide a verified rate when the ATC reference rate does not match."],
-      ["Repeat imports", "Matching saved financial lines are skipped one-for-one. Review existing lines before importing any corrections."],
-    ] : [
-      ["Rows", "Add one annual record per employee. Use the present employer (Form 2316 item 12) and the employee TIN (item 3)."],
-      ["Minimum wage earners", "Enter Y or N from Form 2316 item 11. Enter year and employment dates from items 1 and 2."],
-      ["Compensation", "Enter the present and previous employer totals and their component amounts. Use Form 2316 items 19–22 and Part IV-B plus payroll detail for previous employer components."],
-      ["Withholding", `Copy item 25A to ${labels.get("present_withheld_as_adjusted")}, item 25B to ${labels.get("prev_tax_wthld")}, and item 27 to ${labels.get("tax_credit_pera")}.`],
-      ["Payroll data", `Use payroll for ${labels.get("pres_tax_wthld")} (January–November), ${labels.get("amt_wthld_dec")}, and ${labels.get("over_wthld")}. Enter 0 if payroll confirms none.`],
-      ["Required totals", "Enter both employers’ taxable and non-taxable totals, previous withholding, and tax due (item 24). Use 0 for any confirmed zero amounts."],
-      ["Repeat imports", "A matching employee is skipped. Conflicting values require review of the existing employee."],
-      [],
-    ]),
-  ]);
-  guide["!cols"] = [{ wch: 38 }, { wch: 118 }];
   const workbook = utils.book_new();
+  utils.book_append_sheet(workbook, certificateWorkbookGuide(filing, kind, sheets[kind], labels), "Instructions");
   utils.book_append_sheet(workbook, sheet, sheets[kind]);
-  utils.book_append_sheet(workbook, guide, "Instructions");
   return new Uint8Array(write(workbook, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer);
 }
 
