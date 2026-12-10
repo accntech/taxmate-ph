@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getMenuPlacement, type Placement, type Side } from "./menu-placement";
   import type { ChangeDetails } from "@ui-sdk/core";
   import type { PopoverOpenChangeReason } from "@ui-sdk/core/popover";
   import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/svelte/popover";
@@ -10,8 +11,6 @@
   import { fade } from "svelte/transition";
   import { Tooltip } from "../tooltip";
 
-  type Side = "left" | "right";
-  type Placement = "bottom" | "top";
 
   type Props = {
     label: string;
@@ -43,9 +42,6 @@
     trigger,
     content,
   }: Props = $props();
-
-  const PANEL_PAD = 8;
-  const PANEL_GAP = 4;
 
   let placement = $state<Placement>("bottom");
   let sideOverride = $state<Side | null>(null);
@@ -140,52 +136,6 @@
     return placement === "top" ? 4 : -4;
   }
 
-  function pickPanelSide(
-    triggerRect: DOMRect,
-    panelWidth: number,
-    viewportWidth: number,
-  ): Side {
-    const sideFits = {
-      left: triggerRect.left + panelWidth <= viewportWidth - PANEL_PAD,
-      right: triggerRect.right - panelWidth >= PANEL_PAD,
-    };
-    const fallback = align === "left" ? "right" : "left";
-    return sideFits[align] || !sideFits[fallback] ? align : fallback;
-  }
-
-  function getPanelLeft(
-    triggerRect: DOMRect,
-    panelWidth: number,
-    side: Side,
-  ): number {
-    return side === "right" ? triggerRect.right - panelWidth : triggerRect.left;
-  }
-
-  function getPanelShift(
-    panelLeft: number,
-    panelWidth: number,
-    viewportWidth: number,
-  ): number {
-    const panelRight = panelLeft + panelWidth;
-    if (panelRight > viewportWidth - PANEL_PAD)
-      return viewportWidth - PANEL_PAD - panelRight;
-    if (panelLeft < PANEL_PAD) return PANEL_PAD - panelLeft;
-    return 0;
-  }
-
-  function pickPlacement(
-    triggerRect: DOMRect,
-    panelHeight: number,
-    viewportHeight: number,
-  ): Placement {
-    const spaceBelow =
-      viewportHeight - triggerRect.bottom - PANEL_GAP - PANEL_PAD;
-    const spaceAbove = triggerRect.top - PANEL_GAP - PANEL_PAD;
-    return spaceBelow < panelHeight && spaceAbove > spaceBelow
-      ? "top"
-      : "bottom";
-  }
-
   function popIn(_node: Element) {
     if (prefersReducedMotion()) {
       return {
@@ -240,33 +190,17 @@
     function adjust() {
       node.style.setProperty("--menu-shift-x", "0px");
       if (isMobileSheetActive() || !triggerBtn) return;
-      const triggerRect = triggerBtn.getBoundingClientRect();
-      const panelWidth = node.offsetWidth;
-      const nextSide = pickPanelSide(
-        triggerRect,
-        panelWidth,
-        window.innerWidth,
-      );
-      sideOverride = nextSide;
-      const left = getPanelLeft(triggerRect, panelWidth, nextSide);
-      const shift = getPanelShift(left, panelWidth, window.innerWidth);
-      node.style.setProperty("--menu-shift-x", `${shift}px`);
-      placement = pickPlacement(
-        triggerRect,
-        node.offsetHeight,
-        window.innerHeight,
-      );
+      const position = getMenuPlacement(triggerBtn.getBoundingClientRect(), node, window, align);
+      sideOverride = position.side;
+      placement = position.placement;
+      node.style.setProperty("--menu-shift-x", `${position.shift}px`);
       if (topLayer) {
-        const top =
-          placement === "top"
-            ? triggerRect.top - PANEL_GAP - node.offsetHeight
-            : triggerRect.bottom + PANEL_GAP;
         Object.assign(node.style, {
           position: "fixed",
           inset: "auto",
           margin: "0",
-          left: `${left + shift}px`,
-          top: `${Math.max(PANEL_PAD, top)}px`,
+          left: `${position.left}px`,
+          top: `${position.top}px`,
           translate: "none",
         });
       }
