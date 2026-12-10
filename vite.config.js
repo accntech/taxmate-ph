@@ -3,20 +3,28 @@ import { defineConfig } from 'vite';
 import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
 
 const host = process.env.TAURI_DEV_HOST;
-const developmentCaches = new Map([
-	['development', 'node_modules/.vite-taxmate'],
-	['browser-test', 'node_modules/.vite-browser-test']
-]);
+const desktopPort = 1420;
+
+/** @type {import('vite').Plugin} */
+const browserTestCache = {
+	name: 'taxmate-browser-test-cache',
+	config: ({ cacheDir, server }, { command, mode }) => {
+		if (command === 'serve' && mode === 'browser-test' && !cacheDir) {
+			// A second server must not rebuild the optimized modules a live test is using.
+			return { cacheDir: `node_modules/.vite-browser-test-${server?.port ?? desktopPort}` };
+		}
+	}
+};
 
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => ({
-	plugins: [sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
+	plugins: [browserTestCache, sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
 	// Give the desktop graph fresh URLs and keep Playwright's optimized files separate.
-	cacheDir: developmentCaches.get(mode),
+	cacheDir: mode === 'development' ? 'node_modules/.vite-taxmate' : undefined,
 	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
 	optimizeDeps: {
 		// New source imports can leave the lockfile unchanged. Rebuild before serving them.
-		force: developmentCaches.has(mode),
+		force: mode === 'development' || mode === 'browser-test',
 		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
 		include: ['minkexcel', 'pdf-lib', 'xlsx'],
 		entries: [
@@ -33,7 +41,7 @@ export default defineConfig(async ({ mode }) => ({
 	clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
 	server: {
-		port: 1420,
+		port: desktopPort,
 		strictPort: true,
 		host: host || false,
 		// Optimized importers must revalidate when Vite rebuilds their chunk graph.
