@@ -10,6 +10,7 @@
 	let {
 		open = $bindable(false),
 		onOpenChange,
+		onOpenChangeComplete,
 		size = 'md',
 		layout = 'default',
 		closedByBackdrop = true,
@@ -23,6 +24,7 @@
 	}: {
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		onOpenChangeComplete?: (open: boolean) => void;
 		size?: Size;
 		layout?: 'default' | 'command';
 		closedByBackdrop?: boolean;
@@ -52,6 +54,7 @@
 <SdkModal
 	bind:open
 	{onOpenChange}
+	{onOpenChangeComplete}
 	{closedByBackdrop}
 	{closedByEscape}
 	aria-labelledby={title ? titleId : undefined}

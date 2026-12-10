@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MenuRadioGroup, MenuRadioItem } from "@ui-sdk/svelte/menu";
   import { Icon as SolarIcon } from "../icon/base";
 
   import { glyphs } from "../glyphs";
@@ -51,10 +52,9 @@
     if (!loading) settled = { page, pageSize, total };
   });
 
-  function pickPageSize(next: PageSize, close: () => void) {
-    close();
-    if (next === pageSize) return;
-    onPageSizePick(next);
+  function pickPageSize(value: string) {
+    const next = Number(value) as PageSize;
+    if (next !== pageSize) onPageSizePick(next);
   }
 </script>
 
@@ -85,38 +85,34 @@
             aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
           >
         {/snippet}
-        {#snippet content({ close })}
-          {#each pageSizeOptions as option (option)}
-            <Button
-              type="button"
-              size="compact"
-              variant="ghost"
-              role="menuitemradio"
-              aria-checked={display.pageSize === option}
-              onclick={() => pickPageSize(option, close)}
-              sx={[
-                listPager.option,
-                display.pageSize === option
-                  ? listPager.selected
-                  : listPager.unselected,
-              ]}
-              class={[display.pageSize === option ? "" : ""]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <span>{option} per page</span>
-              <span class={[stylex.attrs(listPager.optionLabel).class]}>
-                {#if display.pageSize === option}
-                  <span
-                    data-icon
-                    class={[stylex.attrs([listPager.checkIcon]).class]}
-                    aria-hidden="true"
-                    ><SolarIcon icon={glyphs.checkCircle} /></span
+        {#snippet content()}
+          <MenuRadioGroup value={String(display.pageSize)} onValueChange={pickPageSize}>
+            {#each pageSizeOptions as option (option)}
+              <MenuRadioItem value={String(option)} closeOnSelect>
+                {#snippet render({ props })}
+                  <Button
+                    {...props}
+                    type="button"
+                    size="compact"
+                    variant="ghost"
+                    sx={[
+                      listPager.option,
+                      display.pageSize === option ? listPager.selected : listPager.unselected,
+                    ]}
                   >
-                {/if}
-              </span>
-            </Button>
-          {/each}
+                    <span>{option} per page</span>
+                    <span class={stylex.attrs(listPager.optionLabel).class}>
+                      {#if display.pageSize === option}
+                        <span data-icon class={stylex.attrs(listPager.checkIcon).class} aria-hidden="true">
+                          <SolarIcon icon={glyphs.checkCircle} />
+                        </span>
+                      {/if}
+                    </span>
+                  </Button>
+                {/snippet}
+              </MenuRadioItem>
+            {/each}
+          </MenuRadioGroup>
         {/snippet}
       </Menu>
     {/if}

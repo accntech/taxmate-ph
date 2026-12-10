@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { Dialog, DialogContent } from "@ui-sdk/svelte/dialog";
+  import { Dialog, DialogContent, type DialogInitialFocus } from "@ui-sdk/svelte/dialog";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
   let {
     open = $bindable(false),
     onOpenChange,
+    onOpenChangeComplete,
     closedByBackdrop = true,
     closedByEscape = true,
+    initialFocus = "content",
     children,
     ...attrs
   }: Pick<HTMLAttributes<HTMLElement>, "class" | "aria-label" | "aria-labelledby" | "aria-describedby"> & {
@@ -17,14 +19,17 @@
     "data-side"?: string;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
+    onOpenChangeComplete?: (open: boolean) => void;
     closedByBackdrop?: boolean;
     closedByEscape?: boolean;
+    initialFocus?: DialogInitialFocus;
     children?: Snippet;
   } = $props();
 </script>
 
 <Dialog
   bind:open
+  {onOpenChangeComplete}
   presentation="dialog"
   closeOnOutsidePress={closedByBackdrop}
   dismissible={closedByBackdrop || closedByEscape}
@@ -40,7 +45,7 @@
     }
   }}
 >
-  <DialogContent {...attrs} initialFocus="content" keepMounted>
+  <DialogContent {...attrs} {initialFocus} keepMounted>
     {#snippet render({ props })}
       <!-- Preserve the dialog element for nested overlays and existing focus targets. -->
       <dialog {...props} open={props.hidden == null || props.hidden === false} data-overlay-surface>

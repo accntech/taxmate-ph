@@ -156,7 +156,7 @@ test("SAWT fills ATC details and saves automatically calculated withholding", as
   await expect(savedWithheld).toHaveValue("500.00");
   await savedAtc.press("Enter");
   await atcSearch.fill("zz999");
-  await page.getByRole("button", { name: 'Use ATC "zz999"', exact: true }).click();
+  await page.getByRole("option", { name: 'Use ATC "zz999"', exact: true }).click();
   await expect(savedAtc).toContainText("ZZ999");
   await expect(savedNature).toHaveValue("");
   await savedNature.fill("Other services");
@@ -534,8 +534,8 @@ test("1601EQ filters recipient schedules from the table toolbar", async ({ page 
   await expect(addFilter).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Filter by schedule" })).toHaveCount(0);
   await addFilter.click();
-  await page.getByRole("menuitem", { name: "Schedule", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: /^D2/ }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("button", { name: "Schedule", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: /^D2/ }).click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(table.getByRole("link", { name: "TEST D1", exact: true })).toHaveCount(0);
   await expect(table.getByRole("link", { name: "TEST D2", exact: true })).toBeVisible();
@@ -553,9 +553,9 @@ test("1601EQ filters recipient schedules from the table toolbar", async ({ page 
   await expect(addRecord).toHaveAttribute("href", filing + "/records/new");
 
   await addFilter.click();
-  await page.getByRole("menuitem", { name: "Schedule", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: /^D1/ }).click();
-  await page.getByRole("menuitemcheckbox", { name: /^D2/ }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("button", { name: "Schedule", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: /^D1/ }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: /^D2/ }).click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(table.getByRole("link", { name: "TEST D1", exact: true })).toBeVisible();
   await expect(table.getByRole("link", { name: "TEST D2", exact: true })).toBeVisible();
@@ -791,10 +791,10 @@ for (const form of forms) {
     await expect(page.getByRole("button", { name: "More filing actions", exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Filter by schedule" })).toHaveCount(0);
     await page.getByRole("button", { name: "Add filter", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Schedule", exact: true }).click();
-    await expect(page.getByRole("menuitemcheckbox")).toHaveText(form.schedules.map(({ id, title }) => `${id} · ${title}`));
+    await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("button", { name: "Schedule", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox")).toHaveText(form.schedules.map(({ id, title }) => `${id} · ${title}`));
     const selectedSchedule = form.schedules.at(-1)!;
-    await page.getByRole("menuitemcheckbox", { name: `${selectedSchedule.id} · ${selectedSchedule.title}`, exact: true }).click();
+    await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: `${selectedSchedule.id} · ${selectedSchedule.title}`, exact: true }).click();
     await page.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(addRecord).toHaveAttribute("href", `/alphalist/filings/filing/records/new?schedule=${selectedSchedule.id}`);
     await page.getByRole("button", { name: "Clear Schedule filter", exact: true }).click();

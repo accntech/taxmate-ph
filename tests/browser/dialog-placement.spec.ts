@@ -42,9 +42,14 @@ for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
 		await page.goto('/ebirforms/taxpayers');
 		const actionsHeading = page.getByRole('columnheader', { name: 'Actions', exact: true });
 		const actions = page.getByRole('button', { name: 'More actions for Example Services Corporation' });
-		await expect(actionsHeading).toHaveText('', { timeout: 15_000 });
+		if (width === 390) {
+			await expect(page.getByRole('button', { name: 'Show table view', exact: true })).toBeVisible();
+			await expect(actionsHeading).toBeHidden();
+		} else {
+			await expect(actionsHeading).toHaveText('', { timeout: 15_000 });
+		}
 		await expect(actions.locator('svg').locator('..')).toHaveCSS('rotate', '90deg');
-		await expect(actions.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', '5.625px');
+		await expect(actions.locator('xpath=ancestor::td')).toHaveCSS('padding-inline-start', width === 390 ? '0px' : '5.625px');
 		const statusGap = await actions.evaluate(button => {
 			const status = button.closest('td')!.previousElementSibling!.firstElementChild!;
 			return button.getBoundingClientRect().left - status.getBoundingClientRect().right;

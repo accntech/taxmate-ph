@@ -86,15 +86,15 @@ test("filing lists show all categories without category tabs", async ({ page }) 
 
   const search = page.getByRole("searchbox", { name: "Search filings" });
   const addFilter = page.getByRole("button", { name: "Add filter", exact: true });
-  const groupFilter = page.getByRole("menuitem", { name: "Group", exact: true });
+  const groupFilter = page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("button", { name: "Group", exact: true });
   const clearGroup = page.getByRole("button", { name: "Clear Group filter", exact: true });
-  const filterOptions = page.getByRole("menuitemcheckbox");
+  const filterOptions = page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox");
   const applyFilter = page.getByRole("button", { name: "Apply", exact: true });
   await expect(addFilter).toBeVisible();
   await addFilter.click();
   await groupFilter.click();
   await expect(filterOptions).toHaveText(["MAP", "QAP", "SAWT", "Annual"]);
-  await page.getByRole("menuitemcheckbox", { name: "MAP", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "MAP", exact: true }).click();
   await applyFilter.click();
   await expect(mapFiling).toBeVisible();
   await expect(table.getByRole("link", { name: /^1601EQ/ })).toHaveCount(0);
@@ -141,19 +141,19 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(table.getByRole("row").nth(1).getByRole("cell", { name: "Annual", exact: true })).toBeVisible();
   await addFilter.click();
   await groupFilter.click();
-  await page.getByRole("menuitemcheckbox", { name: "SAWT", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Annual", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "SAWT", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "Annual", exact: true }).click();
   await applyFilter.click();
   await expect(table.getByRole("link", { name: /^SAWT ·/ })).toBeVisible();
   await expect(table.getByRole("link", { name: /^1604C ·/ })).toBeVisible();
   await expect(table.getByRole("link", { name: /^1601EQ ·/ })).toHaveCount(0);
 
   await addFilter.click();
-  const statusFilter = page.getByRole("menuitem", { name: "Status", exact: true });
+  const statusFilter = page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("button", { name: "Status", exact: true });
   await expect(statusFilter).toBeVisible();
   await statusFilter.click();
   await expect(filterOptions).toHaveText(["Original", "Amended", "Archived"]);
-  await page.getByRole("menuitemcheckbox", { name: "Amended", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "Amended", exact: true }).click();
   await applyFilter.click();
   await expect(table.getByRole("link", { name: /^1604C ·/ })).toBeVisible();
   await expect(table.getByRole("link", { name: /^SAWT ·/ })).toHaveCount(0);

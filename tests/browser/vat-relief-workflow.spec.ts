@@ -647,6 +647,7 @@ test('the VAT listings toolbar downloads a fiscal quarter across years as Libro 
 	expect(purchases.A20.v).toBe('END OF REPORT');
 	await expect(dialog).toBeHidden();
 	await expect(trigger).toBeFocused();
+	await expect(page.getByText('VAT Relief ZIP saved.', { exact: true })).toBeVisible();
 });
 
 test('a narrow VAT export dialog handles an empty quarter and restores keyboard focus', async ({ page }, testInfo) => {
@@ -807,8 +808,8 @@ test('VAT entries filter across pages and combine with search', async ({ page })
 	await expect(entries.getByText('Showing 13–24 of 50')).toBeVisible();
 
 	await entries.getByRole('button', { name: 'Add filter', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'VAT amount', exact: true }).click();
-	await page.getByRole('menuitemcheckbox', { name: 'With VAT', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('button', { name: 'VAT amount', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox', { name: 'With VAT', exact: true }).click();
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(entries.getByText('Showing 1–12 of 25')).toBeVisible();
 	await expect(entries.getByRole('button', { name: 'Clear VAT amount filter', exact: true })).toBeVisible();
@@ -816,15 +817,15 @@ test('VAT entries filter across pages and combine with search', async ({ page })
 	await expect(entries.getByText('Showing 13–24 of 25')).toBeVisible();
 
 	await entries.getByRole('button', { name: 'Add filter', exact: true }).click();
-	const customerFilter = page.getByRole('menuitem', { name: 'Customer', exact: true });
+	const customerFilter = page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('button', { name: 'Customer', exact: true });
 	await expect(customerFilter).toBeVisible();
 	await customerFilter.click();
 	const customerOptionsSearch = page.getByRole('searchbox', { name: 'Search Customer', exact: true });
 	await customerOptionsSearch.fill('49');
-	await expect(page.getByRole('menuitemcheckbox')).toHaveCount(1);
-	await page.getByRole('menuitemcheckbox', { name: 'LEDGER CUSTOMER 49', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox')).toHaveCount(1);
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox', { name: 'LEDGER CUSTOMER 49', exact: true }).click();
 	await customerOptionsSearch.fill('50');
-	await page.getByRole('menuitemcheckbox', { name: 'LEDGER CUSTOMER 50', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox', { name: 'LEDGER CUSTOMER 50', exact: true }).click();
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(entries.getByRole('button', { name: 'Clear Customer filter', exact: true })).toBeVisible();
 	await expect(entries.getByText('Showing 1–1 of 1')).toBeVisible();
@@ -1229,8 +1230,8 @@ test('VAT purchases identify suppliers and retain saved input VAT amounts in DAT
 	await expect(entries.getByRole('columnheader', { name: 'Supplier', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Input VAT split', exact: true })).toHaveCount(0);
 	await entries.getByRole('button', { name: 'Add filter', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'Supplier', exact: true }).click();
-	await page.getByRole('menuitemcheckbox', { name: 'PAPER COMPANY', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('button', { name: 'Supplier', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox', { name: 'PAPER COMPANY', exact: true }).click();
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(entries.getByRole('cell', { name: 'PAPER COMPANY', exact: true })).toBeVisible();
 	await expect(entries.getByRole('cell', { name: 'OFFICE COMPANY', exact: true })).toHaveCount(0);

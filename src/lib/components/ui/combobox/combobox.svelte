@@ -2,7 +2,6 @@
   import { glyphs } from "../glyphs";
 
   import { type Snippet } from "svelte";
-  import { type KeyboardListAction } from "../utils/keyboard-list";
 
   import { combobox as comboboxLayout } from "./combobox.styles";
   import { get as getStore } from "svelte/store";
@@ -24,8 +23,19 @@
 </script>
 
 <script lang="ts" generics="TValue extends string = string, TData = undefined">
-  import { Button as SdkButton } from "@ui-sdk/svelte/button";
-  import { Input as SdkInput } from "@ui-sdk/svelte/input";
+  import type { ChangeDetails } from "@ui-sdk/core";
+  import type { ComboboxOpenChangeReason } from "@ui-sdk/core/combobox";
+  import {
+    Combobox as SdkCombobox,
+    ComboboxClear,
+    ComboboxContent,
+    ComboboxCreate,
+    ComboboxInput,
+    ComboboxItem,
+    ComboboxList,
+    ComboboxTrigger,
+    createComboboxController,
+  } from "@ui-sdk/svelte/combobox";
   import CheckIcon from "@solar-icons/svelte-v2/linear/check";
   import AddIcon from "@solar-icons/svelte-v2/linear/add";
   import { Icon as SolarIcon } from "../icon/base";
@@ -38,20 +48,9 @@
   import fuzzysort from "fuzzysort";
   import SearchHighlight from "../search-highlight.svelte";
 
-  import { onMount, tick } from "svelte";
-  import { getPopoverPortalParent, place } from "../date-input/date-popover";
+  import { tick } from "svelte";
+  import { getPopoverPortalParent } from "../date-input/date-popover";
   import { watchTriggerVisibility } from "../utils/trigger-visibility";
-
-  import { keyboardListAction } from "../utils/keyboard-list";
-  import {
-    popoverIn,
-    popoverOut,
-    randomIdSuffix,
-  } from "../utils/popover-motion";
-
-  const popIn = popoverIn;
-  const popOut = popoverOut;
-  let instanceId = randomIdSuffix();
 
   import type { AriaAttributes } from "svelte/elements";
 
@@ -120,12 +119,10 @@
   let popoverEl = $state<HTMLDivElement | null>(null);
   let inputEl = $state<HTMLInputElement | null>(null);
   let listEl = $state<HTMLDivElement | null>(null);
-  let highlight = $state(0);
   let scrollTop = $state(0);
-
-  const listboxId = $derived(
-    id ? `${id}-listbox` : `combobox-listbox-${instanceId}`,
-  );
+  let pendingOpen = 0;
+  const controller = createComboboxController<TValue, boolean>();
+  const popupContainer = $derived(triggerEl ? getPopoverPortalParent(triggerEl, triggerEl.ownerDocument.body) : undefined);
 
   type MatchedOption = ComboboxOption<TValue, TData> & {
     labelIndexes: ReadonlyArray<number>;
@@ -200,11 +197,9 @@
     return rows;
   });
 
-  const optionIndices = $derived(
-    filteredFlat
-      .map((r, i) => (r.kind === "option" ? i : -1))
-      .filter((i) => i !== -1),
-  );
+  const sdkItems = $derived(filteredFlat.flatMap((row) =>
+    row.kind === "option" ? [{ value: row.option.value, label: row.option.label, disabled: row.option.disabled }] : []
+  ));
 
   const selectedLabels = $derived.by(() => {
     if (selectedSet.size === 0) return [];
@@ -227,8 +222,6 @@
   });
 
   const showCreate = $derived(typeof onCreate === "function" && trimmedQuery.length > 0 && !exactMatch);
-  const createIndex = $derived(showCreate ? filteredFlat.length : -1);
-  const closedOpenActions: KeyboardListAction[] = ["next", "select"];
 
   const viewportHeight = $derived(itemHeight * maxVisibleItems);
   const rowVirtualizer = createVirtualizer<HTMLDivElement, HTMLDivElement>({
@@ -269,271 +262,97 @@
   const canScrollUp = $derived(scrollTop > 0);
   const canScrollDown = $derived(totalHeight - scrollTop - ($rowVirtualizer.scrollRect?.height ?? viewportHeight) > 1);
 
-  let openRequest = 0;
-
-  async function toggleOpen() {
-    const request = ++openRequest;
-    if (disabled) return;
-    if (open) {
-      open = false;
+  function onOpenChange(next: boolean, details: ChangeDetails<ComboboxOpenChangeReason>) {
+    if (next) {
+      const dialog = triggerEl?.closest("dialog");
+      const motion = dialog?.getAnimations().filter(({ playState }) => playState === "running") ?? [];
+      if (dialog && motion.length) {
+        // The drawer moves its trigger without resizing it. Place the popup
+        // after the drawer transition finishes.
+        details.cancel();
+        const request = ++pendingOpen;
+        void Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
+          if (request === pendingOpen && dialog.open && triggerEl?.isConnected) controller.setOpen(true);
+        });
+        return;
+      }
+      query = "";
+      scrollTop = 0;
+      void tick().then(() => {
+        if (!open) return;
+        controller.setQuery("");
+        inputEl?.focus({ preventScroll: true });
+        const highlighted = controller.getHighlighted();
+        if (highlighted !== null) scrollToOption(highlighted, "center");
+      });
       return;
     }
 
-    // A drawer's transform moves the trigger without resizing it. Wait for
-    // that movement before placing and observing its fixed-position popup.
-    const dialog = triggerEl?.closest("dialog");
-    if (dialog) {
-      await Promise.all(dialog.getAnimations().map((animation) => animation.finished.catch(() => {})));
-      if (!dialog.hasAttribute("open") || request !== openRequest || !triggerEl?.isConnected) return;
+    pendingOpen++;
+    const { reason, event } = details;
+    if (reason === "escape-key" || reason === "item-press" || reason === "trigger-press" ||
+      (reason === "focus-out" && event instanceof KeyboardEvent && event.key === "Tab")) {
+      triggerEl?.focus({ preventScroll: true });
     }
-
-    query = "";
-    const selectedIndex = filteredFlat.findIndex(
-      (row) => row.kind === "option" && selectedSet.has(row.option.value),
-    );
-    const fallback = optionIndices[0] ?? (showCreate ? createIndex : 0);
-    highlight = selectedIndex >= 0 ? selectedIndex : fallback;
-    scrollTop = 0;
-    open = true;
-    focusInput();
-    tick().then(() => {
-      getStore(rowVirtualizer).scrollToIndex(highlight, { align: "center" });
-      scrollTop = listEl?.scrollTop ?? 0;
-    });
   }
 
-  async function focusInput() {
+  function scrollToOption(value: TValue, align: "auto" | "center" = "auto") {
+    const index = filteredFlat.findIndex((row) => row.kind === "option" && row.option.value === value);
+    if (index !== -1) getStore(rowVirtualizer).scrollToIndex(index, { align });
+  }
+
+  async function onHighlight(value: TValue | null) {
+    if (value === null) return;
     await tick();
-    inputEl?.focus({ preventScroll: true });
-    inputEl?.select();
-  }
-
-  function close() {
-    openRequest++;
-    open = false;
-    triggerEl?.focus();
-  }
-
-  function isOptionRow(i: number) {
-    return filteredFlat[i]?.kind === "option";
-  }
-
-  function nextHighlight(dir: 1 | -1, jump = 1): number {
-    const total = filteredFlat.length + (showCreate ? 1 : 0);
-    if (total === 0) return 0;
-    let i = highlight;
-    for (let step = 0; step < jump; step++) {
-      let attempts = 0;
-      do {
-        i = (i + dir + total) % total;
-        attempts++;
-      } while (attempts < total && i !== createIndex && !isOptionRow(i));
-    }
-    return i;
-  }
-
-  function ensureVisible(index: number) {
-    if (index === createIndex) return;
-    getStore(rowVirtualizer).scrollToIndex(index, { align: "auto" });
+    if (controller.getHighlighted() === value) scrollToOption(value);
   }
 
   function handleSearchInput() {
-    highlight = optionIndices[0] ?? (showCreate ? createIndex : 0);
     getStore(rowVirtualizer).scrollToOffset(0);
     scrollTop = 0;
+  }
+
+  function handleSearchKeydown(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") notifyReselection(controller.getHighlighted());
+    if (event.key === "Home" || event.key === "End") {
+      const eligible = sdkItems.filter((option) => !option.disabled);
+      const item = event.key === "Home" ? eligible[0] : eligible.at(-1);
+      if (!item) return;
+      event.preventDefault();
+      controller.highlight(item.value);
+    }
+  }
+
+  function notifyReselection(option: TValue | null) {
+    // Choosing the same code can reapply its default rate. The SDK emits a
+    // value-change notification only when the value changes.
+    if (!multiple && option !== null && option === value) onValueChange(option);
+  }
+
+  function handleTriggerKeydown(event: KeyboardEvent) {
+    if (canClear && (event.key === "Delete" || event.key === "Backspace")) {
+      event.preventDefault();
+      controller.clear();
+    }
+  }
+
+  function createOption(query: string) {
+    onCreate?.(query);
+    if (multiple) {
+      controller.close({ reason: "item-press" });
+    }
   }
 
   function measureRow(node: HTMLDivElement) {
     getStore(rowVirtualizer).measureElement(node);
   }
 
-  function triggerCreate() {
-    if (!onCreate || !trimmedQuery) return;
-    onCreate(trimmedQuery);
-    close();
-  }
-
-  function handleClosedKeydown(e: KeyboardEvent, action: KeyboardListAction) {
-    if (canClear && (e.key === "Delete" || e.key === "Backspace")) {
-      clearSelection(e);
-      return;
-    }
-    if (closedOpenActions.includes(action)) {
-      e.preventDefault();
-      toggleOpen();
-    }
-  }
-
-  function handleSelectKey(e: KeyboardEvent) {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    if (
-      showCreate &&
-      (highlight === createIndex || filteredFlat.length === 0)
-    ) {
-      triggerCreate();
-    } else {
-      commit(highlight);
-    }
-  }
-
-  function moveHighlight(index: number) {
-    highlight = index;
-    ensureVisible(highlight);
-  }
-
-  function handleStepMove(
-    e: KeyboardEvent,
-    action: KeyboardListAction,
-  ): boolean {
-    switch (action) {
-      case "next":
-        e.preventDefault();
-        moveHighlight(nextHighlight(1));
-        return true;
-      case "previous":
-        e.preventDefault();
-        moveHighlight(nextHighlight(-1));
-        return true;
-      default:
-        return false;
-    }
-  }
-
-  function handleEdgeMove(
-    e: KeyboardEvent,
-    action: KeyboardListAction,
-  ): boolean {
-    switch (action) {
-      case "first":
-        e.preventDefault();
-        moveHighlight(optionIndices[0] ?? 0);
-        return true;
-      case "last":
-        e.preventDefault();
-        moveHighlight(optionIndices[optionIndices.length - 1] ?? 0);
-        return true;
-      default:
-        return false;
-    }
-  }
-
-  function handlePageMove(
-    e: KeyboardEvent,
-    action: KeyboardListAction,
-  ): boolean {
-    switch (action) {
-      case "page-next":
-        e.preventDefault();
-        moveHighlight(nextHighlight(1, maxVisibleItems));
-        return true;
-      case "page-previous":
-        e.preventDefault();
-        moveHighlight(nextHighlight(-1, maxVisibleItems));
-        return true;
-      default:
-        return false;
-    }
-  }
-
-  function handleOpenAction(e: KeyboardEvent, action: KeyboardListAction) {
-    if (action === "close") {
-      e.preventDefault();
-      close();
-      return;
-    }
-    if (action === "select") {
-      handleSelectKey(e);
-      return;
-    }
-    handleStepMove(e, action) ||
-      handleEdgeMove(e, action) ||
-      handlePageMove(e, action);
-  }
-
-  function onKeydown(e: KeyboardEvent) {
-    if (open && e.key === "Tab") {
-      close();
-      return;
-    }
-    if (e.target === inputEl && e.key === " ") return;
-    const action = keyboardListAction(e.key);
-    if (!open) {
-      handleClosedKeydown(e, action);
-      return;
-    }
-    handleOpenAction(e, action);
-  }
-
-  function commit(index: number) {
-    const row = filteredFlat[index];
-    if (!row || row.kind !== "option" || row.option.disabled) return;
-    const v = row.option.value;
-    if (multiple) {
-      const set = new Set(selectedSet);
-      if (set.has(v)) set.delete(v);
-      else set.add(v);
-      onValueChange([...set]);
-    } else {
-      onValueChange(v);
-      close();
-    }
-  }
-
-  function onScroll(e: Event) {
-    scrollTop = (e.currentTarget as HTMLDivElement).scrollTop;
-  }
-
-  function reposition() {
-    if (!triggerEl || !popoverEl) return;
-    const anchor = triggerEl.getBoundingClientRect();
-    const previousWidth = popoverEl.style.width;
-    popoverEl.style.width = `${Math.min(popupWidth ?? anchor.width, window.innerWidth - 16)}px`;
-    if (wrapOptions && popoverEl.style.width !== previousWidth) getStore(rowVirtualizer).measure();
-    const next = place(anchor, popoverEl.getBoundingClientRect(), {
-      width: window.innerWidth, height: window.innerHeight,
-    });
-    popoverEl.style.top = `${next.top}px`;
-    popoverEl.style.left = `${next.left}px`;
-  }
-
-  function portal(node: HTMLElement) {
-    getPopoverPortalParent(triggerEl ?? undefined, document.body).appendChild(node);
-    queueMicrotask(() => {
-      if (!node.isConnected) return;
-      node.showPopover?.();
-      reposition();
-    });
-    return () => { node.remove(); };
-  }
-
   $effect(() => {
     if (!open || !triggerEl || !popoverEl) return;
-    reposition();
-    const stopWatching = watchTriggerVisibility(triggerEl, popoverEl, () => { open = false; });
-    window.addEventListener("scroll", reposition, true);
-    window.addEventListener("resize", reposition);
-    const observer = new ResizeObserver(reposition);
-    observer.observe(triggerEl);
-    observer.observe(popoverEl);
-    return () => {
-      stopWatching();
-      window.removeEventListener("scroll", reposition, true);
-      window.removeEventListener("resize", reposition);
-      observer.disconnect();
-    };
-  });
-
-  function onDocClick(e: MouseEvent) {
-    if (!open) return;
-    const t = e.target as Node;
-    if (popoverEl?.contains(t) || triggerEl?.contains(t)) return;
-    open = false;
-  }
-
-  onMount(() => {
-    document.addEventListener("click", onDocClick, true);
-    return () => document.removeEventListener("click", onDocClick, true);
+    return watchTriggerVisibility(triggerEl, popoverEl, () => {
+      controller.close({ reason: "focus-out" });
+    });
   });
 
   const triggerLabel = $derived.by(() => {
@@ -550,13 +369,6 @@
   );
 
   const canClear = $derived(clearable && !disabled && selectedSet.size > 0);
-
-  function clearSelection(e: MouseEvent | KeyboardEvent) {
-    e.stopPropagation();
-    e.preventDefault();
-    onValueChange(multiple ? [] : null);
-    triggerEl?.focus();
-  }
 </script>
 
 {#snippet highlightedText(text: string, indexes: ReadonlyArray<number> = [])}
@@ -569,357 +381,396 @@
   </span>
 {/snippet}
 
-<div
-  data-slot="combobox"
-  {...styleAttributes(
-    [comboboxLayout.positioningFrame, sx],
-    [klass].flat(Infinity).filter(Boolean).join(" "),
-  )}
+<SdkCombobox
+  {controller}
+  bind:open
+  bind:query
+  {value}
+  {multiple}
+  {disabled}
+  {onOpenChange}
+  {onHighlight}
+  onValueChange={(next, details) => {
+    // An emptied search does not clear the saved selection.
+    if (details.reason === "input-change") details.cancel();
+    else onValueChange(next);
+  }}
+  items={sdkItems}
+  filter={false}
+  autoHighlight="always"
+  keepQuery
+  modal={false}
 >
-  {#if name}
-    <input type="hidden" {name} value={hiddenValue} />
-  {/if}
-  <SdkButton
-    type="button"
-    {id}
-    {disabled}
-    onclick={toggleOpen}
-    onkeydown={onKeydown}
-    class={stylex.attrs(comboboxLayout.trigger).class}
+  <div
+    data-slot="combobox"
+    {...styleAttributes(
+      [comboboxLayout.positioningFrame, sx],
+      [klass].flat(Infinity).filter(Boolean).join(" "),
+    )}
   >
-    {#snippet render({ props })}
-      <button
-        bind:this={triggerEl}
-        {...props}
-        role="combobox"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        aria-controls={listboxId}
-        aria-disabled={disabled}
-        aria-required={ariaRequired}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || ariaInvalid || false}
-        aria-keyshortcuts={canClear ? "Delete Backspace" : undefined}
-        data-invalid={invalid ? "true" : undefined}
-      >
-        {#if triggerSnippet && selectedOption}
-          {@render triggerSnippet(selectedOption)}
-        {:else if selectedOption}
-          <span class={[stylex.attrs(comboboxLayout.selection).class]}>
-            {#if selectedOption.secondary}
-              <span class={[stylex.attrs(comboboxLayout.secondary).class, monospace === "secondary" && "font-mono"]}>
-                {selectedOption.secondary}
-              </span>
-            {/if}
-            <span class={[stylex.attrs(comboboxLayout.label, uppercaseLabels && comboboxLayout.uppercaseLabel).class, monospace === "label" && "font-mono"]}
-              >{selectedOption.label}</span
-            >
-            {#if selectedOption.badge}
-              {@render itemBadge(selectedOption.badge)}
-            {/if}
-          </span>
-        {:else}
-          <span
-            class={[
-              stylex.attrs(
-                comboboxLayout.label,
-                selectedLabels.length === 0 && comboboxLayout.placeholder,
-                selectedLabels.length > 0 && uppercaseLabels && comboboxLayout.uppercaseLabel,
-              ).class,
-            ]}
-          >
-            {triggerLabel}
-          </span>
-        {/if}
-        <span
-          data-icon
-          class={[
-            stylex.attrs(
-              [comboboxLayout.chevron],
-              canClear && comboboxLayout.clearButtonSpace,
-            ).class,
-          ]}
-          aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
-        >
-      </button>
-    {/snippet}
-  </SdkButton>
-
-  {#if canClear}
-    <SdkButton
-      type="button"
-      tabindex={-1}
-      aria-label="Clear selection"
-      onclick={clearSelection}
-      onkeydown={(e) => {
-        if (e.key === "Enter" || e.key === " ") clearSelection(e);
-      }}
-      class={[stylex.attrs(comboboxLayout.clearButton).class]}
+    {#if name}
+      <input type="hidden" {name} value={hiddenValue} />
+    {/if}
+    <ComboboxTrigger
+      {id}
+      onkeydown={handleTriggerKeydown}
+      class={stylex.attrs(comboboxLayout.trigger).class}
     >
-      <span
-        data-icon
-        class={[stylex.attrs([comboboxLayout.clearIcon]).class]}
-        aria-hidden="true"><SolarIcon icon={glyphs.closeCircle} /></span
-      >
-    </SdkButton>
-  {/if}
-
-  {#if open}
-    <div
-      {@attach portal}
-      bind:this={popoverEl}
-      popover="manual"
-      style="position: fixed; margin: 0; max-width: calc(100vw - 16px);"
-      class={[stylex.attrs(comboboxLayout.popup, wrapOptions && comboboxLayout.wrappingPopup).class]}
-      in:popIn
-      out:popOut
-    >
-      <div class={[stylex.attrs(comboboxLayout.searchRow).class]}>
-        <label class={[stylex.attrs(comboboxLayout.searchField).class]}>
-          <span
-            data-icon
-            class={[stylex.attrs([comboboxLayout.searchIcon]).class]}
-            aria-hidden="true"><SolarIcon icon={glyphs.search} /></span
-          >
-          <SdkInput
-            bind:value={query}
-            placeholder={searchPlaceholder}
-            class={[stylex.attrs(comboboxLayout.searchInput).class]}
-            oninput={handleSearchInput}
-            onkeydown={onKeydown}
-          >
-            {#snippet render({ props })}
-              <input bind:this={inputEl} {...props} />
-            {/snippet}
-          </SdkInput>
-        </label>
-      </div>
-      {#if filteredOptions.length === 0}
-        <div
-          class={[
-            stylex.attrs(
-              comboboxLayout.emptyMessage,
-              showCreate
-                ? comboboxLayout.emptyWithCreate
-                : comboboxLayout.emptyWithoutCreate,
-            ).class,
-          ]}
+      {#snippet render({ props })}
+        <button
+          bind:this={triggerEl}
+          {...props}
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-disabled={disabled}
+          aria-required={ariaRequired}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || ariaInvalid || false}
+          aria-keyshortcuts={canClear ? "Delete Backspace" : undefined}
+          data-invalid={invalid ? "true" : undefined}
         >
-          {emptyMessage}
-        </div>
-      {:else}
-        <div class={[stylex.attrs(comboboxLayout.positioningFrame, wrapOptions && comboboxLayout.wrappingOptionsFrame).class]}>
-          <div
-            bind:this={listEl}
-            id={listboxId}
-            role="listbox"
-            aria-multiselectable={multiple}
-            class={[stylex.attrs(comboboxLayout.options, wrapOptions && comboboxLayout.wrappingOptions).class]}
-            style:max-height="min({viewportHeight}px, calc(100dvh - 88px - {showCreate ? Math.min(itemHeight, 36) + 2 : 0}px))"
-            onscroll={onScroll}
-          >
-            <div
-              class={[stylex.attrs(comboboxLayout.spacer).class]}
-              style:height="{totalHeight}px"
-            >
-              {#each $rowVirtualizer.getVirtualItems() as virtualItem (virtualItem.key)}
-                {@const row = filteredFlat[virtualItem.index]}
-                {#if row}
-                  <div
-                    {@attach measureRow}
-                    data-index={virtualItem.index}
-                    class={[stylex.attrs(comboboxLayout.virtualRow).class]}
-                    style:transform="translateY({virtualItem.start}px)"
-                  >
-                    {#if row.kind === "header"}
-                      <div
-                        class={[stylex.attrs(comboboxLayout.groupHeader).class]}
-                      >
-                        {row.label}
-                      </div>
-                    {:else}
-                      {@const sel = selectedSet.has(row.option.value)}
-                      {@const hl = virtualItem.index === highlight}
-                      <div
-                        class={[stylex.attrs(comboboxLayout.groupBody).class]}
-                      >
-                        <SdkButton
-                          type="button"
-                          id={`${listboxId}-option-${row.position}`}
-                          role="option"
-                          aria-selected={sel}
-                          aria-disabled={row.option.disabled}
-                          aria-posinset={row.position + 1}
-                          aria-setsize={filteredOptions.length}
-                          disabled={row.option.disabled ?? undefined}
-                          onclick={() => commit(virtualItem.index)}
-                          onmouseenter={() => (highlight = virtualItem.index)}
-                          class={[
-                            stylex.attrs(
-                              comboboxLayout.option,
-                              wrapOptions && comboboxLayout.wrappingOption,
-                              hl ? comboboxLayout.highlighted : null,
-                            ).class,
-                          ]}
-                          style={wrapOptions ? `min-height: ${itemHeight}px` : `height: ${itemHeight}px`}
-                        >
-                          {#if multiple}
-                            <span
-                              class={[
-                                stylex.attrs(
-                                  comboboxLayout.checkbox,
-                                  sel
-                                    ? comboboxLayout.checked
-                                    : comboboxLayout.unchecked,
-                                ).class,
-                              ]}
-                              aria-hidden="true"
-                            >
-                              {#if sel}
-                                <CheckIcon
-                                  class={stylex.attrs(
-                                    comboboxLayout.checkboxIcon,
-                                  ).class}
-                                  strokeWidth="3"
-                                  aria-hidden="true"
-                                  focusable="false"
-                                />
-                              {/if}
-                            </span>
-                          {/if}
-                          {#if optionSnippet}
-                            {#snippet matchedText(field: "label" | "secondary" | "badge")}
-                              {@render highlightedText(row.option[field] ?? "", row.option[`${field}Indexes`])}
-                            {/snippet}
-                            {@render optionSnippet(row.option, matchedText)}
-                          {:else}
-                            <span
-                              class={[
-                                stylex.attrs(comboboxLayout.optionDetails)
-                                  .class,
-                              ]}
-                            >
-                              <span
-                                class={[
-                                  stylex.attrs(comboboxLayout.optionHeading)
-                                    .class,
-                                ]}
-                              >
-                                {#if row.option.secondary}
-                                  <span
-                                    class={[
-                                      stylex.attrs(comboboxLayout.secondary)
-                                        .class,
-                                      monospace === "secondary" && "font-mono",
-                                    ]}
-                                  >
-                                    {@render highlightedText(
-                                      row.option.secondary,
-                                      row.option.secondaryIndexes,
-                                    )}
-                                  </span>
-                                {/if}
-                                <span
-                                  class={[
-                                    stylex.attrs(comboboxLayout.optionLabel, uppercaseLabels && comboboxLayout.uppercaseLabel)
-                                      .class,
-                                    monospace === "label" && "font-mono",
-                                  ]}
-                                >
-                                  {@render highlightedText(
-                                    row.option.label,
-                                    row.option.labelIndexes,
-                                  )}
-                                </span>
-                              </span>
-                              {#if row.option.badge}
-                                {@render itemBadge(
-                                  row.option.badge,
-                                  row.option.badgeIndexes,
-                                )}
-                              {/if}
-                            </span>
-                          {/if}
-                          {#if !multiple && sel}
-                            <CheckIcon
-                              class={stylex.attrs(comboboxLayout.checkIcon)
-                                .class}
-                              strokeWidth="3"
-                              aria-hidden="true"
-                              focusable="false"
-                            />
-                          {/if}
-                        </SdkButton>
-                      </div>
-                    {/if}
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          </div>
-          <div
-            class={[stylex.attrs(comboboxLayout.scrollUpFade).class]}
-            data-show={canScrollUp || undefined}
-            aria-hidden="true"
-          >
-            <span
-              data-icon
-              class={[stylex.attrs([comboboxLayout.scrollIcon]).class]}
-              aria-hidden="true"><SolarIcon icon={glyphs.chevronUp} /></span
-            >
-          </div>
-          <div
-            class={[stylex.attrs(comboboxLayout.scrollDownFade).class]}
-            data-show={canScrollDown || undefined}
-            aria-hidden="true"
-          >
-            <span
-              data-icon
-              class={[stylex.attrs([comboboxLayout.scrollIcon]).class]}
-              aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
-            >
-          </div>
-        </div>
-      {/if}
-      {#if showCreate}
-        <div class={[stylex.attrs(comboboxLayout.createFooter, wrapOptions && comboboxLayout.wrappingCreateFooter).class]}>
-          <SdkButton
-            type="button"
-            onclick={triggerCreate}
-            onmouseenter={() => (highlight = createIndex)}
-            class={[
-              stylex.attrs(
-                comboboxLayout.createButton,
-                wrapOptions && comboboxLayout.wrappingOption,
-                highlight === createIndex && comboboxLayout.highlighted,
-              ).class,
-            ]}
-            style={wrapOptions ? `min-height: ${Math.min(itemHeight, 36)}px` : `height: ${Math.min(itemHeight, 36)}px`}
-          >
-            <span
-              class={[stylex.attrs(comboboxLayout.createBadge).class]}
-              aria-hidden="true"
-            >
-              <AddIcon
-                class={stylex.attrs(comboboxLayout.createIcon).class}
-                strokeWidth="3"
-                aria-hidden="true"
-                focusable="false"
-              />
-            </span>
-            <span class={[stylex.attrs(comboboxLayout.createLabel, wrapOptions && comboboxLayout.wrappingCreateLabel).class]}>
-              {#if trimmedQuery}
-                {createLabel ?? "Create"}
-                <span class={[stylex.attrs(comboboxLayout.createQuery).class]}
-                  >"{trimmedQuery}"</span
-                >
-              {:else}
-                {createLabel ?? "Create new"}
+          {#if triggerSnippet && selectedOption}
+            {@render triggerSnippet(selectedOption)}
+          {:else if selectedOption}
+            <span class={[stylex.attrs(comboboxLayout.selection).class]}>
+              {#if selectedOption.secondary}
+                <span class={[stylex.attrs(comboboxLayout.secondary).class, monospace === "secondary" && "font-mono"]}>
+                  {selectedOption.secondary}
+                </span>
+              {/if}
+              <span class={[stylex.attrs(comboboxLayout.label, uppercaseLabels && comboboxLayout.uppercaseLabel).class, monospace === "label" && "font-mono"]}
+                >{selectedOption.label}</span
+              >
+              {#if selectedOption.badge}
+                {@render itemBadge(selectedOption.badge)}
               {/if}
             </span>
-          </SdkButton>
+          {:else}
+            <span
+              class={[
+                stylex.attrs(
+                  comboboxLayout.label,
+                  selectedLabels.length === 0 && comboboxLayout.placeholder,
+                  selectedLabels.length > 0 && uppercaseLabels && comboboxLayout.uppercaseLabel,
+                ).class,
+              ]}
+            >
+              {triggerLabel}
+            </span>
+          {/if}
+          <span
+            data-icon
+            class={[
+              stylex.attrs(
+                [comboboxLayout.chevron],
+                canClear && comboboxLayout.clearButtonSpace,
+              ).class,
+            ]}
+            aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
+          >
+        </button>
+      {/snippet}
+    </ComboboxTrigger>
+
+    {#if canClear}
+      <ComboboxClear
+        type="button"
+        tabindex={-1}
+        aria-label="Clear selection"
+        onclick={() => triggerEl?.focus({ preventScroll: true })}
+        class={[stylex.attrs(comboboxLayout.clearButton).class]}
+      >
+        <span
+          data-icon
+          class={[stylex.attrs([comboboxLayout.clearIcon]).class]}
+          aria-hidden="true"><SolarIcon icon={glyphs.closeCircle} /></span
+        >
+      </ComboboxClear>
+    {/if}
+
+    <ComboboxContent
+      anchor={triggerEl ?? undefined}
+      container={popupContainer}
+      side="bottom"
+      align="start"
+      sideOffset={6}
+      collisionPadding={8}
+      style={`width: ${popupWidth === undefined ? "var(--anchor-width)" : `${popupWidth}px`};`}
+      class={["taxmate-combobox-popup", stylex.attrs(comboboxLayout.popup, wrapOptions && comboboxLayout.wrappingPopup).class]}
+    >
+      {#snippet render({ props })}
+        <div {...props} bind:this={popoverEl}>
+          <div class={[stylex.attrs(comboboxLayout.searchRow).class]}>
+            <label class={[stylex.attrs(comboboxLayout.searchField).class]}>
+              <span
+                data-icon
+                class={[stylex.attrs([comboboxLayout.searchIcon]).class]}
+                aria-hidden="true"><SolarIcon icon={glyphs.search} /></span
+              >
+              <ComboboxInput
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                aria-describedby={describedBy}
+                class={[stylex.attrs(comboboxLayout.searchInput).class]}
+                oninput={handleSearchInput}
+                onkeydown={handleSearchKeydown}
+              >
+                {#snippet render({ props })}
+                  <input
+                    {...props}
+                    bind:this={inputEl}
+                    aria-required={ariaRequired}
+                    aria-invalid={invalid || ariaInvalid || undefined}
+                  />
+                {/snippet}
+              </ComboboxInput>
+            </label>
+          </div>
+          {#if filteredOptions.length === 0}
+            <div
+              role="status"
+              class={[
+                stylex.attrs(
+                  comboboxLayout.emptyMessage,
+                  showCreate
+                    ? comboboxLayout.emptyWithCreate
+                    : comboboxLayout.emptyWithoutCreate,
+                ).class,
+              ]}
+            >
+              {emptyMessage}
+            </div>
+          {/if}
+          <ComboboxList>
+            {#if filteredOptions.length > 0}
+              <div class={[stylex.attrs(comboboxLayout.positioningFrame, wrapOptions && comboboxLayout.wrappingOptionsFrame).class]}>
+                <div
+                  bind:this={listEl}
+                  class={[stylex.attrs(comboboxLayout.options, wrapOptions && comboboxLayout.wrappingOptions).class]}
+                  style:max-height="min({viewportHeight}px, calc(var(--combobox-list-room, 100dvh) - 60px - {showCreate ? Math.min(itemHeight, 36) + 2 : 0}px))"
+                  onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+                >
+                  <div
+                    class={[stylex.attrs(comboboxLayout.spacer).class]}
+                    style:height="{totalHeight}px"
+                  >
+                    {#each $rowVirtualizer.getVirtualItems() as virtualItem (virtualItem.key)}
+                      {@const row = filteredFlat[virtualItem.index]}
+                      {#if row}
+                        <div
+                          {@attach measureRow}
+                          data-index={virtualItem.index}
+                          class={[stylex.attrs(comboboxLayout.virtualRow).class]}
+                          style:transform="translateY({virtualItem.start}px)"
+                        >
+                          {#if row.kind === "header"}
+                            <div
+                              class={[stylex.attrs(comboboxLayout.groupHeader).class]}
+                            >
+                              {row.label}
+                            </div>
+                          {:else}
+                            {@const sel = selectedSet.has(row.option.value)}
+                            <div
+                              class={[stylex.attrs(comboboxLayout.groupBody).class]}
+                            >
+                              <ComboboxItem
+                                value={row.option.value}
+                                label={row.option.label}
+                                disabled={row.option.disabled}
+                                index={row.position}
+                                onclick={() => !row.option.disabled && notifyReselection(row.option.value)}
+                                class={["taxmate-combobox-option", stylex.attrs(
+                                  comboboxLayout.option,
+                                  wrapOptions && comboboxLayout.wrappingOption,
+                                ).class]}
+                                style={wrapOptions ? `min-height: ${itemHeight}px` : `height: ${itemHeight}px`}
+                              >
+                                {#if multiple}
+                                  <span
+                                    class={[
+                                      stylex.attrs(
+                                        comboboxLayout.checkbox,
+                                        sel
+                                          ? comboboxLayout.checked
+                                          : comboboxLayout.unchecked,
+                                      ).class,
+                                    ]}
+                                    aria-hidden="true"
+                                  >
+                                    {#if sel}
+                                      <CheckIcon
+                                        class={stylex.attrs(
+                                          comboboxLayout.checkboxIcon,
+                                        ).class}
+                                        strokeWidth="3"
+                                        aria-hidden="true"
+                                        focusable="false"
+                                      />
+                                    {/if}
+                                  </span>
+                                {/if}
+                                {#if optionSnippet}
+                                  {#snippet matchedText(field: "label" | "secondary" | "badge")}
+                                    {@render highlightedText(row.option[field] ?? "", row.option[`${field}Indexes`])}
+                                  {/snippet}
+                                  {@render optionSnippet(row.option, matchedText)}
+                                {:else}
+                                  <span
+                                    class={[
+                                      stylex.attrs(comboboxLayout.optionDetails)
+                                        .class,
+                                    ]}
+                                  >
+                                    <span
+                                      class={[
+                                        stylex.attrs(comboboxLayout.optionHeading)
+                                          .class,
+                                      ]}
+                                    >
+                                      {#if row.option.secondary}
+                                        <span
+                                          class={[
+                                            stylex.attrs(comboboxLayout.secondary)
+                                              .class,
+                                            monospace === "secondary" && "font-mono",
+                                          ]}
+                                        >
+                                          {@render highlightedText(
+                                            row.option.secondary,
+                                            row.option.secondaryIndexes,
+                                          )}
+                                        </span>
+                                      {/if}
+                                      <span
+                                        class={[
+                                          stylex.attrs(comboboxLayout.optionLabel, uppercaseLabels && comboboxLayout.uppercaseLabel)
+                                            .class,
+                                          monospace === "label" && "font-mono",
+                                        ]}
+                                      >
+                                        {@render highlightedText(
+                                          row.option.label,
+                                          row.option.labelIndexes,
+                                        )}
+                                      </span>
+                                    </span>
+                                    {#if row.option.badge}
+                                      {@render itemBadge(
+                                        row.option.badge,
+                                        row.option.badgeIndexes,
+                                      )}
+                                    {/if}
+                                  </span>
+                                {/if}
+                                {#if !multiple && sel}
+                                  <CheckIcon
+                                    class={stylex.attrs(comboboxLayout.checkIcon)
+                                      .class}
+                                    strokeWidth="3"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                  />
+                                {/if}
+                              </ComboboxItem>
+                            </div>
+                          {/if}
+                        </div>
+                      {/if}
+                    {/each}
+                  </div>
+                </div>
+                <div
+                  class={[stylex.attrs(comboboxLayout.scrollUpFade).class]}
+                  data-show={canScrollUp || undefined}
+                  aria-hidden="true"
+                >
+                  <span
+                    data-icon
+                    class={[stylex.attrs([comboboxLayout.scrollIcon]).class]}
+                    aria-hidden="true"><SolarIcon icon={glyphs.chevronUp} /></span
+                  >
+                </div>
+                <div
+                  class={[stylex.attrs(comboboxLayout.scrollDownFade).class]}
+                  data-show={canScrollDown || undefined}
+                  aria-hidden="true"
+                >
+                  <span
+                    data-icon
+                    class={[stylex.attrs([comboboxLayout.scrollIcon]).class]}
+                    aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
+                  >
+                </div>
+              </div>
+            {/if}
+            {#if showCreate}
+              <div class={[stylex.attrs(comboboxLayout.createFooter, wrapOptions && comboboxLayout.wrappingCreateFooter).class]}>
+                <ComboboxCreate
+                  onCreate={createOption}
+                  class={["taxmate-combobox-option", stylex.attrs(
+                    comboboxLayout.createButton,
+                    wrapOptions && comboboxLayout.wrappingOption,
+                  ).class]}
+                  style={wrapOptions ? `min-height: ${Math.min(itemHeight, 36)}px` : `height: ${Math.min(itemHeight, 36)}px`}
+                >
+                  <span
+                    class={[stylex.attrs(comboboxLayout.createBadge).class]}
+                    aria-hidden="true"
+                  >
+                    <AddIcon
+                      class={stylex.attrs(comboboxLayout.createIcon).class}
+                      strokeWidth="3"
+                      aria-hidden="true"
+                      focusable="false"
+                    />
+                  </span>
+                  <span class={[stylex.attrs(comboboxLayout.createLabel, wrapOptions && comboboxLayout.wrappingCreateLabel).class]}>
+                    {#if trimmedQuery}
+                      {createLabel ?? "Create"}
+                      <span class={[stylex.attrs(comboboxLayout.createQuery).class]}
+                        >"{trimmedQuery}"</span
+                      >
+                    {:else}
+                      {createLabel ?? "Create new"}
+                    {/if}
+                  </span>
+                </ComboboxCreate>
+              </div>
+            {/if}
+          </ComboboxList>
         </div>
-      {/if}
-    </div>
-  {/if}
-</div>
+      {/snippet}
+    </ComboboxContent>
+  </div>
+</SdkCombobox>
+
+<style>
+  :global(.taxmate-combobox-popup[data-slot="combobox-content"]) {
+    --combobox-list-room: var(--available-height);
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    transform-origin: var(--transform-origin, top);
+    transition: opacity 180ms var(--ease-out), scale 180ms var(--ease-out);
+  }
+
+  :global(.taxmate-combobox-popup[data-slot="combobox-content"]:is([data-starting-style], [data-ending-style])) {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  :global(.taxmate-combobox-popup[data-slot="combobox-content"][data-ending-style]) {
+    pointer-events: none;
+    transition-duration: 120ms;
+  }
+
+  :global(.taxmate-combobox-option[data-highlighted]) {
+    background-color: var(--bg-hover);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.taxmate-combobox-popup[data-slot="combobox-content"]) {
+      transition: none;
+    }
+  }
+</style>

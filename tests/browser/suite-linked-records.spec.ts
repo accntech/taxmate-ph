@@ -80,8 +80,8 @@ test('TIN Library uses the shared taxpayer actions and combines TIN with branch'
 	await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 	await expect(row.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Add filter', exact: true }).click();
-	await page.getByRole('menuitem', { name: 'Status', exact: true }).click();
-	await page.getByRole('menuitemcheckbox', { name: 'Active', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('button', { name: 'Status', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Add filter', exact: true }).getByRole('checkbox', { name: 'Active', exact: true }).click();
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	await page.reload();

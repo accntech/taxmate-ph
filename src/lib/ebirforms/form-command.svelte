@@ -3,11 +3,11 @@
 	import * as stylex from '@stylexjs/stylex';
 	import fuzzysort from 'fuzzysort';
 	import { formCommand } from './form-command.styles';
-	import { tick } from 'svelte';
+	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
 	import type { FormSummary } from '$lib/forms';
 	import { Button } from '$lib/components/ui';
 	import { Badge } from '$lib/components/ui/badge';
-	import { InputControl } from '$lib/components/ui/input';
+	import CommandSearchInput from './command-search-input.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
 	import SearchHighlight from '$lib/components/ui/search-highlight.svelte';
@@ -37,9 +37,8 @@
 		disabled?: boolean;
 		onselect: (code: string) => void;
 	} = $props();
-	const uid = $props.id();
 	let query = $state('');
-	let activeCode = $state('');
+	let activeCode = $state<string | null>();
 	const orderedForms = $derived(forms.toSorted((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true })));
 	const matches = $derived.by(() => {
 		const search = normalizeSearch(query.trim());
@@ -85,47 +84,25 @@
 		return text.toLowerCase().replace(/([a-z0-9])[-‐‑–](?=[a-z0-9])/g, '$1');
 	}
 
-	function focusSearch(node: HTMLElement) {
-		void tick().then(() => { if (node.isConnected) node.focus(); });
-	}
 	function select(code: string) {
 		if (!disabled && available.some(form => form.code === code)) onselect(code);
 	}
-	function onkeydown(event: KeyboardEvent) {
-		if (event.isComposing) return;
-		if (event.key === 'Enter') {
-			event.preventDefault();
-			if (active) select(active.code);
-		} else if (['ArrowDown', 'ArrowUp'].includes(event.key) && available.length) {
-			event.preventDefault();
-			const index = available.findIndex(form => form.code === active?.code);
-			const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + available.length) % available.length;
-			activeCode = available[next].code;
-			void tick().then(() => document.getElementById(`${uid}-${activeCode}`)?.scrollIntoView({ block: 'nearest' }));
-		}
-	}
 </script>
 
-<div class={stylex.attrs(formCommand.root, formCommand.formPicker).class}>
+<Command
+	bind:query
+	bind:value={activeCode}
+	filter={false}
+	autoHighlight
+	loop
+	announcement={() => null}
+	onAction={select}
+	class={stylex.attrs(formCommand.root, formCommand.formPicker).class}
+>
 	<div class={stylex.attrs(formCommand.searchHeader).class}>
 		<div class={stylex.attrs(formCommand.searchField).class}>
 			<span class={stylex.attrs(formCommand.searchIcon).class}><Icon icon={glyphs.search} /></span>
-			<InputControl
-				{@attach focusSearch}
-				bind:value={query}
-				role="combobox"
-				aria-label="Search BIR forms"
-				aria-autocomplete="list"
-				aria-expanded="true"
-				aria-controls={`${uid}-results`}
-				aria-activedescendant={active ? `${uid}-${active.code}` : undefined}
-				placeholder="Search BIR forms…"
-				autocomplete="off"
-				class={stylex.attrs(formCommand.searchInput).class}
-				{disabled}
-				oninput={() => activeCode = ''}
-				{onkeydown}
-			/>
+			<CommandSearchInput label="Search BIR forms" placeholder="Search BIR forms…" {disabled} onescape={oncancel} />
 			<button type="button" aria-label="Close" onclick={oncancel} class={stylex.attrs(formCommand.close).class}>esc</button>
 		</div>
 	</div>
@@ -133,23 +110,22 @@
 		<span class={stylex.attrs(formCommand.heading).class}>Forms</span>
 		<span data-record-text class={stylex.attrs(formCommand.taxpayer).class} title={taxpayerName}>{taxpayerName}</span>
 	</div>
-	<div id={`${uid}-results`} role="listbox" aria-label="BIR forms" class={stylex.attrs(formCommand.results, formCommand.formResults).class}>
+	<CommandList aria-label="BIR forms" class={stylex.attrs(formCommand.results, formCommand.formResults).class}>
 		{#each matches as form (form.code)}
 			{@const typeColor = form.status === 'ready' ? formTypeColors.get(form.category) : undefined}
 			{@const notice = filingNotice(form)}
 			{@const selected = active?.code === form.code}
-			<button
-				id={`${uid}-${form.code}`}
+			<CommandItem
+				value={form.code}
 				data-taxmate-agent={`BIR Form ${form.code}`}
-				type="button"
-				role="option"
-				aria-selected={selected}
 				disabled={disabled || form.status !== 'ready'}
-				tabindex="-1"
-				onpointermove={() => { if (form.status === 'ready') activeCode = form.code; }}
-				onclick={() => select(form.code)}
 				class={stylex.attrs(formCommand.result, formCommand.formPickerOption).class}
 			>
+				{#snippet render({ props, children, state })}
+					<button {...props} type="button" tabindex="-1" disabled={disabled || form.status !== 'ready'}>
+						{@render children?.(state)}
+					</button>
+				{/snippet}
 				<span class={stylex.attrs(formCommand.resultTitle).class}>
 					<SearchHighlight text={formLabel} indexes={form.labelIndexes} />
 					<span class="font-mono"><SearchHighlight text={form.code} indexes={form.codeIndexes} /></span>
@@ -174,7 +150,7 @@
 				<span aria-hidden="true" class={stylex.attrs(formCommand.selectionMark).class}>
 					{#if selected}<Icon icon={glyphs.checkCircle} />{/if}
 				</span>
-			</button>
+			</CommandItem>
 		{/each}
 		{#if matches.length === 0}
 			<div class={stylex.attrs(formCommand.empty, formCommand.formEmpty).class}>
@@ -182,7 +158,7 @@
 				<p class={stylex.attrs(formCommand.hint).class}>Try another form number, title, or category.</p>
 			</div>
 		{/if}
-	</div>
+	</CommandList>
 	{#if status}<ErrorState variant="inline" description={status} />{/if}
 	<div class="taxmate-modal-footer taxmate-command-footer">
 		<div class={stylex.attrs(formCommand.footerStatus).class}>
@@ -194,7 +170,7 @@
 			<Button variant="secondary" size="sm" disabled={disabled || !active} onclick={() => { if (active) select(active.code); }}>Create return <kbd aria-hidden="true">↵</kbd></Button>
 		</div>
 	</div>
-</div>
+</Command>
 
 <style>
 	.colored-form-type > :global(.form-type-badge) {

@@ -35,8 +35,8 @@ describe('filter presentation', () => {
 	it('renders a labelled filter trigger without exposing staged choices before opening', () => {
 		const { body } = render(FilterMenu, { props: { descriptors: [status], values: { status: ['active'] }, onapply: () => {} } });
 		expect(body).toContain('aria-label="Add filter"');
-		expect(body).toContain('aria-haspopup="menu"');
-		expect(body).not.toContain('role="menuitemcheckbox"');
+		expect(body).toContain('aria-haspopup="dialog"');
+		expect(body).not.toContain('role="checkbox"');
 	});
 	it('keeps the applied filter value readable and its clear action named', () => {
 		const { body } = render(FilterChip, { props: { label: 'Status', value: 'Active', onclear: () => {} } });

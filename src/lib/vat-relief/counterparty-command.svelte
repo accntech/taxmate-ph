@@ -1,10 +1,10 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
-	import { tick } from 'svelte';
+	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
 	import { Button } from '$lib/components/ui';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
-	import { InputControl } from '$lib/components/ui/input';
+	import CommandSearchInput from '$lib/ebirforms/command-search-input.svelte';
 	import { formCommand } from '$lib/ebirforms/form-command.styles';
 	import { formatRecordLabel } from '$lib/settings.svelte';
 	import type { Counterparty } from './listing-view';
@@ -16,11 +16,11 @@
 		oncancel: () => void;
 	} = $props();
 
-	const uid = $props.id();
 	const searchLabel = $derived(`Search ${partyLabel}s`);
 	const listLabel = $derived(partyLabel[0].toUpperCase() + partyLabel.slice(1) + 's');
 	let query = $state('');
-	let activeId = $state('');
+	let activeId = $state<string | null>();
+	let list: HTMLDivElement;
 
 	const entries = $derived(counterparties.map((party) => {
 		const { registered, last, first, middle } = party.fields;
@@ -48,56 +48,27 @@
 			.trim();
 	}
 
-	function optionId(id: string) {
-		return `${uid}-${encodeURIComponent(id)}`;
-	}
-
-	function focusSearch(node: HTMLElement) {
-		void tick().then(() => { if (node.isConnected) node.focus(); });
-	}
-
-	function resetActiveResult() {
-		activeId = '';
-		document.getElementById(`${uid}-results`)?.scrollTo({ top: 0 });
-	}
-
-	async function handleSearchKey(event: KeyboardEvent) {
-		if (event.isComposing) return;
-		if (event.key === 'Enter') {
-			event.preventDefault();
-			if (active) onselect(active.party);
-			return;
-		}
-		if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || !results.length) return;
-		event.preventDefault();
-		const current = results.findIndex(({ party }) => party.id === active?.party.id);
-		const step = event.key === 'ArrowDown' ? 1 : -1;
-		const next = results[(current + step + results.length) % results.length];
-		activeId = next.party.id;
-		await tick();
-		document.getElementById(optionId(next.party.id))?.scrollIntoView({ block: 'nearest' });
+	function select(id: string) {
+		const entry = results.find(({ party }) => party.id === id);
+		if (entry) onselect(entry.party);
 	}
 </script>
 
-<div class={stylex.attrs(formCommand.root).class}>
+<Command
+	bind:query
+	bind:value={activeId}
+	filter={false}
+	autoHighlight
+	loop
+	announcement={() => null}
+	onQueryChange={() => list?.scrollTo({ top: 0 })}
+	onAction={select}
+	class={stylex.attrs(formCommand.root).class}
+>
 	<div class={stylex.attrs(formCommand.searchHeader).class}>
 		<div class={stylex.attrs(formCommand.searchField).class}>
 			<span class={stylex.attrs(formCommand.searchIcon).class} aria-hidden="true"><Icon icon={glyphs.search} /></span>
-			<InputControl
-				{@attach focusSearch}
-				bind:value={query}
-				role="combobox"
-				aria-label={searchLabel}
-				aria-autocomplete="list"
-				aria-expanded="true"
-				aria-controls={`${uid}-results`}
-				aria-activedescendant={active ? optionId(active.party.id) : undefined}
-				placeholder="Search by name or TIN"
-				autocomplete="off"
-				class={stylex.attrs(formCommand.searchInput).class}
-				oninput={resetActiveResult}
-				onkeydown={handleSearchKey}
-			/>
+			<CommandSearchInput label={searchLabel} placeholder="Search by name or TIN" onescape={oncancel} />
 			<button type="button" aria-label="Close" onclick={oncancel} class={stylex.attrs(formCommand.close).class}>esc</button>
 		</div>
 	</div>
@@ -107,21 +78,18 @@
 		<span>TIN / branch</span>
 	</div>
 
-	<div id={`${uid}-results`} role="listbox" aria-label={listLabel} class={stylex.attrs(formCommand.results).class}>
+	<CommandList aria-label={listLabel} class={stylex.attrs(formCommand.results).class}>
+		{#snippet render({ props, children, state })}
+			<div {...props} bind:this={list}>{@render children?.(state)}</div>
+		{/snippet}
 		{#each results as entry (entry.party.id)}
-			<button
-				id={optionId(entry.party.id)}
-				type="button"
-				role="option"
-				aria-selected={active?.party.id === entry.party.id}
-				tabindex="-1"
-				onpointermove={() => activeId = entry.party.id}
-				onclick={() => onselect(entry.party)}
-				class={stylex.attrs(formCommand.result, formCommand.formResult).class}
-			>
+			<CommandItem value={entry.party.id} class={stylex.attrs(formCommand.result, formCommand.formResult).class}>
+				{#snippet render({ props, children, state })}
+					<button {...props} type="button" tabindex="-1">{@render children?.(state)}</button>
+				{/snippet}
 				<span class={[stylex.attrs(formCommand.resultTitle).class, 'party-name']}>{entry.name}</span>
 				<span class="party-tin font-mono">{entry.party.identifier}</span>
-			</button>
+			</CommandItem>
 		{:else}
 			<div class={stylex.attrs(formCommand.empty, formCommand.formEmpty).class}>
 				<p class={stylex.attrs(formCommand.resultTitle).class}>
@@ -132,7 +100,7 @@
 				</p>
 			</div>
 		{/each}
-	</div>
+	</CommandList>
 
 	<div class="taxmate-modal-footer taxmate-command-footer">
 		<div class={stylex.attrs(formCommand.footerStatus).class}>
@@ -146,7 +114,7 @@
 			<Button variant="secondary" size="sm" disabled={!active} onclick={() => { if (active) onselect(active.party); }}>Select {partyLabel}</Button>
 		</div>
 	</div>
-</div>
+</Command>
 
 <style>
 	.party-name { overflow-wrap: anywhere; }

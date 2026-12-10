@@ -2,11 +2,13 @@
   import { getMenuPlacement, type Placement, type Side } from "./menu-placement";
   import type { ChangeDetails } from "@ui-sdk/core";
   import type { PopoverOpenChangeReason } from "@ui-sdk/core/popover";
+  import { Menu as SdkMenu, MenuContent, MenuTrigger, createMenuController } from "@ui-sdk/svelte/menu";
   import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/svelte/popover";
   import { menu as menuLayout } from "./menu.styles";
 
   import * as stylex from "@stylexjs/stylex";
   import type { Snippet } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { quartOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { Tooltip } from "../tooltip";
@@ -42,6 +44,10 @@
     trigger,
     content,
   }: Props = $props();
+
+  const controller = createMenuController();
+  const narrow = new MediaQuery("(max-width: 767px)");
+  const presentation = $derived(mobileSheet && narrow.current ? "sheet" : "popover");
 
   let placement = $state<Placement>("bottom");
   let sideOverride = $state<Side | null>(null);
@@ -102,15 +108,14 @@
   let triggerBtn: HTMLButtonElement | null = $state(null);
 
   function close() {
-    setOpen(false);
+    if (panelRole === "menu") controller.close();
+    else setOpen(false);
     triggerBtn?.focus();
   }
 
   function onPopoverChange(next: boolean, details: ChangeDetails<PopoverOpenChangeReason>) {
     if (
       (next && disabled) ||
-      details.reason === "focus-out" ||
-      details.reason === "window-blur" ||
       details.reason === "back" ||
       details.reason === "swipe" ||
       (details.reason === "outside-press" &&
@@ -237,59 +242,106 @@
   </PopoverTrigger>
 {/snippet}
 
-<Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
-  <div
-    bind:this={root}
-    class={[stylex.attrs(menuLayout.root, rootClass).class, "menu-root"]}
-  >
-    {#if tooltip}
-      <Tooltip label={tooltip}>
-        {@render triggerButton()}
-      </Tooltip>
-    {:else}
-      {@render triggerButton()}
-    {/if}
-    {#if open && mobileSheet}
-      <button
-        type="button"
-        class={[stylex.attrs(menuLayout.backdrop).class]}
-        aria-label="Close menu"
-        onclick={close}
-        transition:fade={{ duration: 150, easing: quartOut }}
-      ></button>
-    {/if}
-    {#if open}
-      <PopoverContent inline initialFocus="none" finalFocus="none" aria-label={panelRole === "dialog" ? label : undefined}>
+{#if panelRole === "menu"}
+  <SdkMenu bind:open {controller} {presentation} modal={presentation === "sheet"} onOpenChange={(next) => onopenchange?.(next)}>
+    <div class={[stylex.attrs(menuLayout.root, rootClass).class, "menu-root"]}>
+      {#snippet sdkTrigger()}
+        <MenuTrigger {disabled} aria-label={label} class={[stylex.attrs(menuLayout.trigger, triggerClass).class, "menu-trigger"]}>
+          {#snippet render({ props })}
+            <button {...props} bind:this={triggerBtn}>
+              {@render trigger({ open })}
+            </button>
+          {/snippet}
+        </MenuTrigger>
+      {/snippet}
+      {#if tooltip}
+        <Tooltip label={tooltip}>
+          {@render sdkTrigger()}
+        </Tooltip>
+      {:else}
+        {@render sdkTrigger()}
+      {/if}
+      <MenuContent aria-label={label} align={align === "left" ? "start" : "end"} sideOffset={4} collisionPadding={8}
+        class={[stylex.attrs(menuLayout.panel, panelClass).class, "menu-panel", "sdk-menu-panel"]}>
         {#snippet render({ props })}
-          <div
-            {...props}
-            popover={topLayer ? "manual" : undefined}
-            role={panelRole === "dialog" ? "dialog" : "menu"}
-            aria-label={panelRole === "dialog" ? label : undefined}
-            aria-hidden={disabled || !open}
-            inert={disabled || !open}
-            use:clampPanel
-            style="translate: var(--menu-shift-x, 0px) 0;"
-            data-placement={placement}
-            data-align={sideState}
-            data-mobile-sheet={mobileSheet ? "true" : undefined}
-            in:popIn
-            out:popOut
-            class={[
-              stylex.attrs(menuLayout.panel, originClass, positionClasses, panelClass)
-                .class,
-              "menu-panel",
-            ]}
-          >
+          <div {...props} inert={disabled || !open}>
             {@render content({ close })}
           </div>
         {/snippet}
-      </PopoverContent>
-    {/if}
-  </div>
-</Popover>
+      </MenuContent>
+    </div>
+  </SdkMenu>
+{:else}
+  <Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
+    <div
+      bind:this={root}
+      class={[stylex.attrs(menuLayout.root, rootClass).class, "menu-root"]}
+    >
+      {#if tooltip}
+        <Tooltip label={tooltip}>
+          {@render triggerButton()}
+        </Tooltip>
+      {:else}
+        {@render triggerButton()}
+      {/if}
+      {#if open && mobileSheet}
+        <button
+          type="button"
+          class={[stylex.attrs(menuLayout.backdrop).class]}
+          aria-label="Close menu"
+          onclick={close}
+          transition:fade={{ duration: 150, easing: quartOut }}
+        ></button>
+      {/if}
+      {#if open}
+        <PopoverContent inline initialFocus="first" finalFocus="none" aria-label={panelRole === "dialog" ? label : undefined}>
+          {#snippet render({ props })}
+            <div
+              {...props}
+              popover={topLayer ? "manual" : undefined}
+              role={panelRole === "dialog" ? "dialog" : "menu"}
+              aria-label={panelRole === "dialog" ? label : undefined}
+              aria-hidden={disabled || !open}
+              inert={disabled || !open}
+              use:clampPanel
+              style="translate: var(--menu-shift-x, 0px) 0;"
+              data-placement={placement}
+              data-align={sideState}
+              data-mobile-sheet={mobileSheet ? "true" : undefined}
+              in:popIn
+              out:popOut
+              class={[
+                stylex.attrs(menuLayout.panel, originClass, positionClasses, panelClass)
+                  .class,
+                "menu-panel",
+              ]}
+            >
+              {@render content({ close })}
+            </div>
+          {/snippet}
+        </PopoverContent>
+      {/if}
+    </div>
+  </Popover>
+{/if}
 
 <style>
+  .sdk-menu-panel {
+    opacity: 1;
+    scale: 1;
+    transform-origin: var(--transform-origin);
+    transition: opacity 160ms var(--ease-ui), scale 160ms var(--ease-ui);
+  }
+  .sdk-menu-panel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.97;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sdk-menu-panel {
+      transition: none;
+    }
+  }
+
   .menu-root {
     position: relative;
     display: inline-flex;

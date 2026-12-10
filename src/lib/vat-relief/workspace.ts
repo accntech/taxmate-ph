@@ -236,9 +236,7 @@ async function downloadQuarter(year: string, quarter: string) {
     if (!taxpayer) throw new Error('This taxpayer is no longer available.');
     if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
     const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
-    const saved = await saveDocument(name, bytes);
-    if (saved && !disposed) toast.success('VAT Relief ZIP saved.');
-    return saved;
+    return await saveDocument(name, bytes);
   } finally {
     state.busy = false;
   }

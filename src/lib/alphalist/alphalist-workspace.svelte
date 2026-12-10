@@ -24,6 +24,7 @@
   import { alphaFilingHref, alphaFilingsHref, alphaRecordHref } from './routes';
   import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import { toast } from '$lib/components/ui/toaster';
+  import SdkModal from '$lib/components/ui/dialog/sdk-modal.svelte';
   import { formatRecordLabel } from '$lib/settings.svelte';
   import { Badge, Button, ButtonLink, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
   import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
@@ -70,9 +71,9 @@
   // The workspace owns edits across Alphalist's child routes.
   const initial = untrack(() => initialWorkspace);
   let data = $state<Workspace>(initial.workspace ?? emptyWorkspace());
+  let workspaceRevision = initial.revision;
   let hiddenSawtFilingIds = $state.raw(initial.hiddenSawtFilingIds ?? []);
   const screen = $derived(route.data.alphaScreen);
-  let workspaceRevision = initial.revision;
   const activeProfile = $derived(route.params.id);
   const currentId = $derived(route.params.filingId);
   const recordId = $derived(route.params.recordId);
@@ -97,7 +98,7 @@
     error = $state("");
   let modal = $state(""),
     modalError = $state(""),
-    dialog = $state<HTMLDialogElement>();
+    modalForm = $state<HTMLFormElement>();
   const operation = $derived(modal || editor);
   let entryDraft = $state<Entry>(newEntry());
   let entryValues = $state<Record<string, string>>({}),
@@ -376,7 +377,6 @@
   }
   function closeModal() {
     if (busy) return;
-    dialog?.close();
     modal = "";
     modalError = "";
   }
@@ -384,9 +384,6 @@
     modal = kind;
     modalError = "";
     await tick();
-    dialog?.showModal();
-    if (kind === 'delete' || kind === 'annual-payees' || kind === 'annual-remittances')
-      dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
   async function commit(next: Workspace, message?: string) {
     if (loadFailed || workspaceRevision === undefined)
@@ -665,7 +662,7 @@
       modal = 'annual-remittances';
       modalError = '';
       await tick();
-      dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
+      modalForm?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
     } else await openModal('annual-remittances');
     try {
       const review = await loadAnnualRemittanceReview(target, profile);
@@ -1223,20 +1220,22 @@
     </ImportDialog>
   {/key}
 {/if}
-<dialog
+<SdkModal
   class={['taxmate-native-modal taxmate-modal-panel alphalist-dialog', { 'alpha-remittance-dialog': modal === 'annual-remittances' }]}
   aria-labelledby="alphalist-dialog-title"
   aria-describedby={modal === 'delete' ? 'alpha-delete-impact'
     : modal === 'archive-filing' ? 'alpha-archive-impact'
     : modal === 'annual-remittances' ? 'alpha-remittance-description' : undefined}
-  bind:this={dialog}
-  oncancel={(event) => {
-    if (busy) { event.preventDefault(); return; }
-    modal = "";
-    modalError = "";
+  open={!!modal}
+  closedByBackdrop={false}
+  closedByEscape={!busy}
+  initialFocus={modal === 'delete' || modal === 'annual-payees' || modal === 'annual-remittances'
+    ? '.taxmate-modal-cancel' : '.taxmate-modal-close'}
+  onOpenChange={(open) => {
+    if (!open) closeModal();
   }}
 >
-  <form data-record-editor onsubmit={saveOperation}>
+  <form bind:this={modalForm} data-record-editor onsubmit={saveOperation}>
     <div class="taxmate-modal-heading">
       <h2 id="alphalist-dialog-title" class="taxmate-modal-title">
         {modal === "archive-filing" ? "Archive filing?"
@@ -1449,7 +1448,7 @@
       {/if}
     </div>
   </form>
-</dialog>
+</SdkModal>
 {/if}
 
 </div></Page>

@@ -19,8 +19,8 @@ test('Home shows BIR deadlines for the selected date and filters individual entr
 	await calendar.getByRole('searchbox', { name: 'Search deadlines' }).fill('1601-C');
 	await expect(calendar.getByText('1601-C', { exact: true })).toHaveCount(2);
 	await calendar.getByRole('button', { name: 'All actions' }).click();
-	await page.getByRole('menuitem', { name: 'Deadline action' }).click();
-	await page.getByRole('menuitemcheckbox', { name: 'Submission', exact: true }).click();
+	await page.getByRole('dialog', { name: 'All actions', exact: true }).getByRole('button', { name: 'Deadline action' }).click();
+	await page.getByRole('dialog', { name: 'All actions', exact: true }).getByRole('checkbox', { name: 'Submission', exact: true }).click();
 	await page.getByRole('button', { name: 'Apply', exact: true }).click();
 	await expect(calendar.getByText('No deadlines match your filters.')).toBeVisible();
 	await expect(calendar.getByRole('button', { name: /^December 10, 2026/ })).toHaveAccessibleName(/0 matching deadlines/);

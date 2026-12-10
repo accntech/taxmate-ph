@@ -2,6 +2,7 @@
   lang="ts"
   generics="HiddenKey extends string, ItemKey extends string = HiddenKey"
 >
+  import { MenuCheckboxItem } from "@ui-sdk/svelte/menu";
   import { SvelteSet } from "svelte/reactivity";
   import Icon from "../icon/icon.svelte";
   import { glyphs } from "../icons";
@@ -48,18 +49,15 @@
   {#snippet content()}
     <div class="heading">Columns</div>
     {#each items as item (item.key)}
-      <button
-        type="button"
-        role="menuitemcheckbox"
-        aria-checked={isShown(item)}
-        disabled={item.fixed}
-        onclick={() => toggle(item)}
-        class="option"
-      >
-        <Checkbox checked={!!isShown(item)} />{item.label}{#if item.fixed}<span
-            class="locked-label">locked</span
-          >{/if}
-      </button>
+      <MenuCheckboxItem value={item.key} checked={isShown(item)} disabled={item.fixed} onCheckedChange={() => toggle(item)} class="option">
+        {#snippet render({ props })}
+          <button {...props} type="button">
+            <Checkbox checked={!!isShown(item)} />{item.label}{#if item.fixed}<span
+                class="locked-label">locked</span
+              >{/if}
+          </button>
+        {/snippet}
+      </MenuCheckboxItem>
     {/each}
   {/snippet}
 </Menu>
@@ -111,7 +109,7 @@
     border-color: color-mix(in oklch, var(--accent) 60%, var(--border));
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent);
   }
-  .option:disabled {
+  .option[aria-disabled="true"] {
     opacity: 0.6;
     cursor: default;
   }

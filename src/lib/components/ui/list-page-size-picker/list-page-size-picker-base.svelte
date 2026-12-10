@@ -1,4 +1,5 @@
 <script lang="ts" generics="Size extends number = 12 | 24 | 36">
+  import { MenuRadioGroup, MenuRadioItem } from "@ui-sdk/svelte/menu";
   import { Icon as SolarIcon } from "../icon/base";
 
   import { glyphs } from "../glyphs";
@@ -18,10 +19,9 @@
 
   let { size, onpick, options }: Props = $props();
 
-  function pick(next: Size | (typeof OPTIONS)[number], close: () => void) {
-    close();
-    if (next === size) return;
-    onpick(next as Size);
+  function pick(value: string) {
+    const next = Number(value) as Size;
+    if (next !== size) onpick(next);
   }
 </script>
 
@@ -39,33 +39,27 @@
       aria-hidden="true"><SolarIcon icon={glyphs.chevronDown} /></span
     >
   {/snippet}
-  {#snippet content({ close })}
-    {#each options ?? OPTIONS as option (option)}
-      <button
-        type="button"
-        role="menuitemradio"
-        aria-checked={size === option}
-        onclick={() => pick(option, close)}
-        class={[
-          stylex.attrs(
+  {#snippet content()}
+    <MenuRadioGroup value={String(size)} onValueChange={pick}>
+      {#each options ?? OPTIONS as option (option)}
+        <MenuRadioItem value={String(option)} closeOnSelect class={stylex.attrs(
             pageSizePicker.option,
-            size === option
-              ? pageSizePicker.selected
-              : pageSizePicker.unselected,
-          ).class,
-        ]}
-      >
-        <span>{option} per page</span>
-        <span class={[stylex.attrs(pageSizePicker.optionLabel).class]}>
-          {#if size === option}
-            <span
-              data-icon
-              class={[stylex.attrs([pageSizePicker.checkIcon]).class]}
-              aria-hidden="true"><SolarIcon icon={glyphs.checkCircle} /></span
-            >
-          {/if}
-        </span>
-      </button>
-    {/each}
+            size === option ? pageSizePicker.selected : pageSizePicker.unselected,
+          ).class}>
+          {#snippet render({ props })}
+            <button {...props} type="button">
+              <span>{option} per page</span>
+              <span class={stylex.attrs(pageSizePicker.optionLabel).class}>
+                {#if size === option}
+                  <span data-icon class={stylex.attrs(pageSizePicker.checkIcon).class} aria-hidden="true">
+                    <SolarIcon icon={glyphs.checkCircle} />
+                  </span>
+                {/if}
+              </span>
+            </button>
+          {/snippet}
+        </MenuRadioItem>
+      {/each}
+    </MenuRadioGroup>
   {/snippet}
 </Menu>

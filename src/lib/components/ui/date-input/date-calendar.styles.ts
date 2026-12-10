@@ -108,15 +108,17 @@ export const calendar = stylex.create({
     color: "var(--fg)",
   },
   days: {
-    display: "grid",
-    gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-    gap: "calc(var(--spacing) * 0.5)",
+    width: "100%",
+    tableLayout: "fixed",
+    borderCollapse: "separate",
+    borderSpacing: "calc(var(--spacing) * 0.5)",
     textAlign: "center",
     fontSize: "12px",
   },
   weekday: {
     paddingBlock: "var(--spacing)",
     fontSize: "11px",
+    fontWeight: "normal",
     color: "var(--fg-subtle)",
   },
   day: {
@@ -128,7 +130,7 @@ export const calendar = stylex.create({
     borderColor: {
       default: "transparent",
       ":focus-visible": "color-mix(in oklch,var(--accent) 60%,var(--border))",
-      ':is([data-selected="true"])': "var(--accent)",
+      ":is([data-selected])": "var(--accent)",
     },
     fontSize: "12.5px",
     transitionProperty: "background-color,border-color,color,box-shadow",
@@ -142,48 +144,48 @@ export const calendar = stylex.create({
       default: null,
       "@media (hover: hover)": {
         default: null,
-        ':hover:not([data-selected="true"]):not(:disabled)':
+        ":hover:not([data-selected], [data-disabled])":
           "color-mix(in oklch,var(--accent) 15%,var(--bg-hover))",
       },
-      ':is([data-selected="true"])': "var(--accent)",
+      ":is([data-selected])": "var(--accent)",
     },
     "--sx-shadow": {
       default: null,
       ":focus-visible":
         "0 0 0 3px var(--sx-shadow-color, color-mix(in oklch,var(--accent) 18%,transparent))",
-      ':is([data-selected="true"]:focus-visible)':
+      ":is([data-selected]:focus-visible)":
         "0 0 0 3px var(--sx-shadow-color, color-mix(in oklch,var(--accent) 35%,transparent))",
     },
     boxShadow: {
       default: null,
       ":focus-visible":
         "var(--sx-inset-shadow), var(--sx-inset-ring-shadow), var(--sx-ring-offset-shadow), var(--sx-ring-shadow), var(--sx-shadow)",
-      ':is([data-selected="true"]:focus-visible)':
+      ":is([data-selected]:focus-visible)":
         "var(--sx-inset-shadow), var(--sx-inset-ring-shadow), var(--sx-ring-offset-shadow), var(--sx-ring-shadow), var(--sx-shadow)",
-      ':is([data-today="true"])':
+      ":is([data-today])":
         "var(--sx-inset-shadow), var(--sx-inset-ring-shadow), var(--sx-ring-offset-shadow), var(--sx-ring-shadow), var(--sx-shadow)",
     },
     pointerEvents: {
       default: null,
-      ':is([data-disabled="true"])': "none",
+      ":is([data-disabled])": "none",
     },
     opacity: {
       default: null,
-      ':is([data-disabled="true"])': "50%",
+      ":is([data-disabled])": "50%",
     },
     color: {
       default: null,
-      ':is([data-outside-month="true"])': "var(--fg-subtle)",
-      ':is([data-selected="true"])': "var(--accent-fg)",
+      ":is([data-outside])": "var(--fg-subtle)",
+      ":is([data-selected])": "var(--accent-fg)",
     },
     "--sx-ring-shadow": {
       default: null,
-      ':is([data-today="true"])':
+      ":is([data-today])":
         "var(--sx-ring-inset,) 0 0 0 calc(1px + var(--sx-ring-offset-width)) var(--sx-ring-color, currentcolor)",
     },
     "--sx-ring-color": {
       default: null,
-      ':is([data-today="true"])':
+      ":is([data-today])":
         "color-mix(in oklab, var(--accent) 50%, transparent)",
     },
   },

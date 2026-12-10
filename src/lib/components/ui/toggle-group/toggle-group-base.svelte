@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends string">
-  import { Toggle } from "@ui-sdk/svelte/toggle";
+  import { Toggle, ToggleGroup } from "@ui-sdk/svelte/toggle";
   import { Icon as SolarIcon } from "../icon/base";
   import type { IconComponent } from "../icon/base";
 
@@ -62,10 +62,15 @@
   }
 </script>
 
-<div
-  bind:this={container}
+<ToggleGroup
+  value={[value]}
+  deselectable={false}
+  {disabled}
+  onValueChange={([next]) => {
+    const option = options.find((option) => option.value === next);
+    if (option) handleClick(option.value);
+  }}
   {id}
-  role="group"
   aria-describedby={describedBy}
   aria-label={ariaLabel}
   {...styleAttributes(
@@ -78,6 +83,9 @@
     [klass].flat(Infinity).filter(Boolean).join(" "),
   )}
 >
+  {#snippet render({ props, children, state })}
+    <div {...props} bind:this={container}>{@render children?.(state)}</div>
+  {/snippet}
   {#if variant === "outline"}
     <div
       aria-hidden="true"
@@ -92,14 +100,9 @@
     {@const pressed = value === opt.value}
     {#snippet segment()}
       <Toggle
+        value={opt.value}
         aria-label={opt.label}
-        {pressed}
         aria-describedby={describedBy}
-        {disabled}
-        onPressedChange={(next, details) => {
-          details.cancel();
-          if (next) handleClick(opt.value);
-        }}
         class={[
           stylex.attrs(
             toggleGroup.option,
@@ -139,4 +142,4 @@
       {@render segment()}
     </Tooltip>
   {/each}
-</div>
+</ToggleGroup>

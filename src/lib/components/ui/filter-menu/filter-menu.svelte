@@ -121,6 +121,7 @@
 
 <Menu
   {label}
+  panelRole="dialog"
   {align}
   {mobileSheet}
   panelClass="taxmate-filter-panel"
@@ -141,7 +142,6 @@
         <button
           {@attach rememberRootButton(descriptor.id)}
           type="button"
-          role="menuitem"
           class="root-item"
           onclick={() => void openFilter(descriptor.id)}
         >
@@ -198,7 +198,7 @@
           {#each visibleOptions as option (option.value)}
             <button
               type="button"
-              role="menuitemcheckbox"
+              role="checkbox"
               aria-checked={isPicked(activeDescriptor, option.value)}
               onclick={() => pick(activeDescriptor, option.value)}
               class={[

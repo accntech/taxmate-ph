@@ -103,7 +103,7 @@ test('mobile filter sheet stays open over its own backdrop', async ({ page }) =>
   await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
   const trigger = page.getByRole('button', { name: 'Add filter', exact: true });
   await trigger.click();
-  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add filter', exact: true })).toBeVisible();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 });

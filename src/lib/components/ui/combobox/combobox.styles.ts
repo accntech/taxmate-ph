@@ -244,9 +244,6 @@ export const combobox = stylex.create({
   groupBody: {
     paddingInline: "var(--spacing)",
   },
-  highlighted: {
-    backgroundColor: "var(--bg-hover)",
-  },
   checkbox: {
     display: "flex",
     width: "calc(var(--spacing) * 4)",
@@ -497,11 +494,11 @@ export const combobox = stylex.create({
     },
     cursor: {
       default: null,
-      ":disabled": "not-allowed",
+      ":is([data-disabled])": "not-allowed",
     },
     opacity: {
       default: null,
-      ":disabled": "50%",
+      ":is([data-disabled])": "50%",
     },
   },
   wrappingOption: {

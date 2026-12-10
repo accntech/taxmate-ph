@@ -15,6 +15,7 @@
     align = 'center',
     clamp = true,
     floating = false,
+    disabled = false,
     offset = '8px',
     sx,
     class: className = '',
@@ -26,6 +27,7 @@
     align?: Align;
     clamp?: boolean;
     floating?: boolean;
+    disabled?: boolean;
     offset?: string;
     sx?: stylex.StyleXStyles;
     class?: string;
@@ -33,6 +35,12 @@
   } = $props();
 
   let root = $state<HTMLSpanElement | null>(null);
+  let open = $state(false);
+
+  $effect(() => {
+    if (disabled) open = false;
+  });
+
   const gap = $derived(Number.isFinite(Number.parseFloat(offset)) ? Number.parseFloat(offset) : 8);
 
   // Existing callers supply their own controls inside a parameterless snippet.
@@ -108,13 +116,13 @@
   }
 </script>
 
-<Tooltip delay={0} closeDelay={0} closeOnPress={false} type="description">
+<Tooltip {disabled} bind:open delay={0} closeDelay={0} closeOnPress={false} type="description">
   <TooltipTrigger aria-label={label}>
     {#snippet render({ props })}
       <span
         {...props}
         bind:this={root}
-        {@attach describeChild}
+        {@attach disabled ? undefined : describeChild}
         {...styleAttributes(
           [floating ? tooltipLayout.floatingTrigger : tooltipLayout.trigger, sx],
           [className].flat(Infinity).filter(Boolean).join(' '),

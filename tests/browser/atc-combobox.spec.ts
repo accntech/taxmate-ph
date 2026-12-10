@@ -135,7 +135,7 @@ for (const width of [1440, 390]) {
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(400);
   await page.getByPlaceholder('Search code or income', { exact: true }).fill('ZZ999');
-  await expect(page.getByRole('button', { name: 'Use ATC "ZZ999"', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Use ATC "ZZ999"', exact: true })).toBeVisible();
   const customBounds = await popup.boundingBox();
   expect(customBounds!.y + customBounds!.height).toBeLessThanOrEqual(400);
  });
@@ -174,13 +174,13 @@ for (const width of [1440, 390]) {
   const atc = page.getByRole('combobox', { name: 'ATC', exact: true });
   await atc.click();
   const search = page.getByPlaceholder('Search code or income', { exact: true });
-  await expect(page.getByRole('button', { name: /^Use ATC/ })).toHaveCount(0);
+  await expect(page.getByRole('option', { name: /^Use ATC/ })).toHaveCount(0);
   await search.fill('   ');
-  await expect(page.getByRole('button', { name: /^Use ATC/ })).toHaveCount(0);
+  await expect(page.getByRole('option', { name: /^Use ATC/ })).toHaveCount(0);
   await search.press('Escape');
   await expect(atc).toHaveText('WI120');
   await atc.click();
   await search.fill('zz999');
-  await page.getByRole('button', { name: 'Use ATC "zz999"', exact: true }).click();
+  await page.getByRole('option', { name: 'Use ATC "zz999"', exact: true }).click();
   await expect(atc).toHaveText('ZZ999');
  });

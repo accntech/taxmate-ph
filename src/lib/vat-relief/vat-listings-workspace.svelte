@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
 	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
+	import { toast } from '$lib/components/ui/toaster';
 	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
 	import EntryPage from './entry-page.svelte';
 	import { fiscalPeriodForMonth, fiscalQuarterOptions, fiscalYearLabel } from './fiscal-period';
@@ -40,6 +41,7 @@
 	let creatingListing = $state(false);
 	let choosingQuarter = $state(false);
 	let generating = $state(false);
+	let quarterExportSaved = false;
 	let exportYear = $state('');
 	let exportQuarter = $state('');
 	let exportError = $state('');
@@ -223,12 +225,21 @@
 		generating = true;
 		exportError = '';
 		try {
-			if (await workspace.downloadQuarter(exportYear, exportQuarter)) choosingQuarter = false;
+			if (await workspace.downloadQuarter(exportYear, exportQuarter)) {
+				quarterExportSaved = true;
+				choosingQuarter = false;
+			}
 		} catch (error) {
 			exportError = error instanceof Error ? error.message : String(error);
 		} finally {
 			generating = false;
 		}
+	}
+
+	function reportQuarterExport(open: boolean) {
+		if (open || !quarterExportSaved) return;
+		quarterExportSaved = false;
+		toast.success('VAT Relief ZIP saved.');
 	}
 
 	async function downloadImportTemplate() {
@@ -336,6 +347,7 @@
 
 <Dialog
 	bind:open={choosingQuarter}
+	onOpenChangeComplete={reportQuarterExport}
 	size="lg"
 	title="Generate VAT Relief files"
 	description="Download the monthly Sales and Purchases DAT files and the Excel reconciliation workbook."

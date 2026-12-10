@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends string">
-	import { Toggle } from '@ui-sdk/svelte/toggle';
+	import { Toggle, ToggleGroup } from '@ui-sdk/svelte/toggle';
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './toggle-group-wrapper.styles';
 	type Option<TValue extends string> = {
@@ -34,8 +34,13 @@
 	}
 </script>
 
-<div
-	role="group"
+<ToggleGroup
+	value={[value]}
+	deselectable={false}
+	onValueChange={([next]) => {
+		const option = options.find(option => option.value === next);
+		if (option) select(option.value);
+	}}
 	aria-label={ariaLabel}
 	class={[
 		stylex.attrs(wrapperStyles.root, variant === 'outline' && wrapperStyles.outlined).class,
@@ -45,12 +50,8 @@
 	{#each options as option (option.value)}
 		{@const pressed = value === option.value}
 		<Toggle
+			value={option.value}
 			aria-label={option.label}
-			{pressed}
-			onPressedChange={(next, details) => {
-				details.cancel();
-				if (next) select(option.value);
-			}}
 			class={stylex.attrs(wrapperStyles.option, wrapperStyles.motion, wrapperStyles.focusBorder, wrapperStyles.focusHalo,
 				variant === 'outline' ? pressed ? wrapperStyles.pressedOutline : wrapperStyles.idleOutline : pressed ? wrapperStyles.pressedGhost : wrapperStyles.idleGhost
 			).class}
@@ -62,4 +63,4 @@
 			{/if}
 		</Toggle>
 	{/each}
-</div>
+</ToggleGroup>

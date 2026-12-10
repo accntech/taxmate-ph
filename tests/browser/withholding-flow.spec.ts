@@ -556,7 +556,7 @@ for (const width of [1440, 390]) {
   await atc.click();
   const search = page.getByPlaceholder('Search code or income', { exact: true });
   await search.fill('ZZ999');
-  await page.getByRole('button', { name: 'Use ATC "ZZ999"', exact: true }).click();
+  await page.getByRole('option', { name: 'Use ATC "ZZ999"', exact: true }).click();
   await expect(atc).toHaveText('ZZ999');
   await atc.click();
   await search.fill('FP010');

@@ -2,6 +2,7 @@
   lang="ts"
   generics="HiddenKey extends string, ItemKey extends string = HiddenKey"
 >
+  import { MenuCheckboxItem } from "@ui-sdk/svelte/menu";
   import { icons as columnsMenuIcons } from "./index.icons";
   import { Icon as SolarIcon } from "../icon/base";
 
@@ -59,22 +60,19 @@
   {#snippet content()}
     <div class={[stylex.attrs(columnsMenu.heading).class]}>Columns</div>
     {#each items as item (item.key)}
-      <button
-        type="button"
-        role="menuitemcheckbox"
-        aria-checked={isShown(item)}
-        disabled={item.fixed}
-        onclick={() => toggle(item)}
-        class={[stylex.attrs(columnsMenu.option).class]}
-      >
-        <Checkbox checked={isShown(item)} />
-        {item.label}
-        {#if item.fixed}
-          <span class={[stylex.attrs(columnsMenu.lockedLabel).class]}
-            >locked</span
-          >
-        {/if}
-      </button>
+      <MenuCheckboxItem value={item.key} checked={isShown(item)} disabled={item.fixed} onCheckedChange={() => toggle(item)} class={[stylex.attrs(columnsMenu.option).class]}>
+        {#snippet render({ props })}
+          <button {...props} type="button">
+            <Checkbox checked={isShown(item)} />
+            {item.label}
+            {#if item.fixed}
+              <span class={[stylex.attrs(columnsMenu.lockedLabel).class]}
+                >locked</span
+              >
+            {/if}
+          </button>
+        {/snippet}
+      </MenuCheckboxItem>
     {/each}
   {/snippet}
 </Menu>

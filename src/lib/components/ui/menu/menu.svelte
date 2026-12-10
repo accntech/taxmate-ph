@@ -2,9 +2,11 @@
   import { getMenuPlacement, PANEL_GAP, PANEL_PAD, type Placement, type Side } from "./menu-placement";
   import type { ChangeDetails } from "@ui-sdk/core";
   import type { PopoverOpenChangeReason } from "@ui-sdk/core/popover";
+  import { Menu as SdkMenu, MenuContent, MenuTrigger, createMenuController } from "@ui-sdk/svelte/menu";
   import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/svelte/popover";
 
-  import { tick, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { quartOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import { watchTriggerVisibility } from "$lib/components/ui/utils/trigger-visibility";
@@ -43,6 +45,10 @@
     content,
   }: Props = $props();
 
+  const menuController = createMenuController();
+  const narrow = new MediaQuery("(max-width: 767px)");
+  const presentation = $derived(mobileSheet && narrow.current ? "sheet" : "popover");
+
   let placement = $state<Placement>("bottom");
   let sideOverride = $state<Side | null>(null);
   let sideState = $derived(sideOverride ?? align);
@@ -59,7 +65,8 @@
   let triggerBtn: HTMLButtonElement | null = $state(null);
 
   function close() {
-    setOpen(false);
+    if (panelRole === "menu") menuController.close();
+    else setOpen(false);
     triggerBtn?.focus({ preventScroll: true });
   }
 
@@ -80,8 +87,6 @@
   function onPopoverChange(next: boolean, details: ChangeDetails<PopoverOpenChangeReason>) {
     if (
       (next && disabled) ||
-      details.reason === "focus-out" ||
-      details.reason === "window-blur" ||
       details.reason === "back" ||
       details.reason === "swipe" ||
       (details.reason === "outside-press" &&
@@ -93,30 +98,6 @@
     }
     if (details.reason === "escape-key") close();
     else setOpen(next);
-  }
-
-  function onKey(e: KeyboardEvent) {
-    if (!open) return;
-    if (!root?.contains(document.activeElement)) return;
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
-      const items = [
-        ...root.querySelectorAll<HTMLElement>(
-          ".menu-panel button:not([disabled]), .menu-panel input:not([disabled]), .menu-panel [role^='menuitem']:not([disabled])",
-        ),
-      ];
-      if (!items.length) return;
-      e.preventDefault();
-      const current = items.indexOf(document.activeElement as HTMLElement);
-      const next =
-        e.key === "Home"
-          ? 0
-          : e.key === "End"
-            ? items.length - 1
-            : e.key === "ArrowUp"
-              ? (current - 1 + items.length) % items.length
-              : (current + 1) % items.length;
-      items[next]?.focus({ preventScroll: true });
-    }
   }
 
   function isMobileSheetActive(): boolean {
@@ -178,21 +159,6 @@
       css: (t: number) =>
         `opacity: ${t}; transform: translateY(${(1 - t) * panelOffset()}px) scale(${0.97 + t * 0.03}); pointer-events: none;`,
     };
-  }
-
-  async function onTriggerKey(event: KeyboardEvent) {
-    if (!["ArrowDown", "ArrowUp"].includes(event.key) || disabled) return;
-    event.preventDefault();
-    // The trigger owns opening keys; the window handler owns keys inside the panel.
-    // Do not process the same Arrow key a second time while the opening state flushes.
-    event.stopPropagation();
-    setOpen(true);
-    await tick();
-    const items = root?.querySelectorAll<HTMLElement>(
-      ".menu-panel button:not([disabled]), .menu-panel input:not([disabled]), .menu-panel [role^='menuitem']:not([disabled])",
-    );
-    if (items?.length)
-      items[event.key === "ArrowUp" ? items.length - 1 : 0]?.focus({ preventScroll: true });
   }
 
   function clampPanel(node: HTMLElement) {
@@ -282,60 +248,86 @@
     const action = clampPanel(node);
     return () => action.destroy();
   }
+  $effect(() => {
+    if (!open || panelRole !== "menu" || presentation === "sheet" || !triggerBtn || !menuPanel) return;
+    return watchTriggerVisibility(triggerBtn, menuPanel, () => {
+      menuController.close({ reason: "focus-out" });
+    });
+  });
+  let menuPanel: HTMLDivElement | null = $state(null);
 </script>
 
-<svelte:window onkeydown={onKey} />
-
-<Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
-  <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
-    <PopoverTrigger
-      {disabled}
-      onkeydown={onTriggerKey}
-      aria-label={label}
-      title={tooltip}
-    >
-      {#snippet render({ props })}
-        <button {...props} aria-haspopup={panelRole} bind:this={triggerBtn} class={["menu-trigger", triggerClass]}>
-          {@render trigger({ open })}
-        </button>
-      {/snippet}
-    </PopoverTrigger>
-    {#if open && mobileSheet}
-      <button
-        type="button"
-        class="menu-backdrop"
-        aria-label="Close menu"
-        onclick={close}
-        transition:fade={{ duration: 150, easing: quartOut }}
-      ></button>
-    {/if}
-    {#if open}
-      <PopoverContent inline initialFocus="none" finalFocus="none" aria-label={label}>
+{#if panelRole === "menu"}
+  <SdkMenu bind:open controller={menuController} {presentation} modal={presentation === "sheet"} onOpenChange={(next) => onopenchange?.(next)}>
+    <div bind:this={root} class={["menu-root", rootClass]}>
+      <MenuTrigger {disabled} aria-label={label} title={tooltip} class={["menu-trigger", triggerClass]}>
         {#snippet render({ props })}
-          <div
-            {...props}
-            popover={topLayer ? "manual" : undefined}
-            role={panelRole}
-            aria-label={label}
-            aria-hidden={disabled || !open}
-            inert={disabled || !open}
-            {@attach attachPanel}
-            style="translate: var(--menu-shift-x, 0px) 0;"
-            data-placement={placement}
-            data-align={sideState}
-            data-mobile-sheet={mobileSheet ? "true" : undefined}
-            data-top-layer={topLayer ? "true" : undefined}
-            in:popIn
-            out:popOut
-            class={["menu-panel", panelClass]}
-          >
+          <button {...props} bind:this={triggerBtn}>
+            {@render trigger({ open })}
+          </button>
+        {/snippet}
+      </MenuTrigger>
+      <MenuContent aria-label={label} align={align === "left" ? "start" : "end"} sideOffset={PANEL_GAP}
+        collisionPadding={PANEL_PAD} class={["menu-panel", "sdk-menu-panel", panelClass]}>
+        {#snippet render({ props })}
+          <div {...props} bind:this={menuPanel} inert={disabled || !open}>
             {@render content({ close })}
           </div>
         {/snippet}
-      </PopoverContent>
-    {/if}
-  </div>
-</Popover>
+      </MenuContent>
+    </div>
+  </SdkMenu>
+{:else}
+  <Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
+    <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
+      <PopoverTrigger
+        {disabled}
+        aria-label={label}
+        title={tooltip}
+      >
+        {#snippet render({ props })}
+          <button {...props} aria-haspopup={panelRole} bind:this={triggerBtn} class={["menu-trigger", triggerClass]}>
+            {@render trigger({ open })}
+          </button>
+        {/snippet}
+      </PopoverTrigger>
+      {#if open && mobileSheet}
+        <button
+          type="button"
+          class="menu-backdrop"
+          aria-label="Close menu"
+          onclick={close}
+          transition:fade={{ duration: 150, easing: quartOut }}
+        ></button>
+      {/if}
+      {#if open}
+        <PopoverContent inline initialFocus="first" finalFocus="none" aria-label={label}>
+          {#snippet render({ props })}
+            <div
+              {...props}
+              popover={topLayer ? "manual" : undefined}
+              role={panelRole}
+              aria-label={label}
+              aria-hidden={disabled || !open}
+              inert={disabled || !open}
+              {@attach attachPanel}
+              style="translate: var(--menu-shift-x, 0px) 0;"
+              data-placement={placement}
+              data-align={sideState}
+              data-mobile-sheet={mobileSheet ? "true" : undefined}
+              data-top-layer={topLayer ? "true" : undefined}
+              in:popIn
+              out:popOut
+              class={["menu-panel", panelClass]}
+            >
+              {@render content({ close })}
+            </div>
+          {/snippet}
+        </PopoverContent>
+      {/if}
+    </div>
+  </Popover>
+{/if}
 
 <style>
   .menu-root {
@@ -396,6 +388,16 @@
     box-shadow: 0 18px 48px rgba(20, 22, 30, 0.1);
     max-width: calc(100vw - 16px);
   }
+  .sdk-menu-panel {
+    opacity: 1;
+    scale: 1;
+    transform-origin: var(--transform-origin);
+    transition: opacity 160ms var(--ease-ui), scale 160ms var(--ease-ui);
+  }
+  .sdk-menu-panel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.97;
+  }
   :global([data-theme="dark"]) .menu-panel {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   }
@@ -444,7 +446,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .menu-trigger {
+    .menu-trigger,
+    .sdk-menu-panel {
       transition: none;
     }
   }

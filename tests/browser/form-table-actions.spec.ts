@@ -302,7 +302,7 @@ for (const [channel, theme, width] of [['eFPS', 'light', 1440], ['Legacy eBIRFor
 		await dialog.getByRole('button', { name: 'Save submission' }).click();
 		await expect(dialog.getByRole('alert')).toContainText('future');
 		await calendarButton.click();
-		await calendar.locator('[data-iso="2026-11-28"]').click();
+		await calendar.getByRole('gridcell', { name: 'Saturday, November 28, 2026', exact: true }).click();
 		await expect(day).toHaveValue('28');
 		if (channel === 'eFPS') {
 			await page.evaluate(() => {

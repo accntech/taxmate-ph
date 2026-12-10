@@ -22,7 +22,7 @@ async function exercisePicker(page: Page, picker: Locator) {
  await picker.click();
  const search = page.getByPlaceholder('Search code or income', { exact: true });
  await expect(search).toBeFocused();
- await expect(page.getByRole('button', { name: /^Use ATC/ })).toHaveCount(0);
+ await expect(page.getByRole('option', { name: /^Use ATC/ })).toHaveCount(0);
  const firstOption = page.getByRole('option').first();
  await expect(firstOption).toBeVisible();
  await expect(firstOption).toHaveCSS('min-height', '44px');
@@ -31,23 +31,26 @@ async function exercisePicker(page: Page, picker: Locator) {
  await expect(page.getByRole('option').first()).toContainText(code);
  await search.press('Enter');
  await expect(picker).toHaveText(code);
- await expect(page.locator('[popover="manual"]')).toHaveCount(0);
+ await expect(picker).toHaveAttribute('aria-expanded', 'false');
+ await expect(search).toBeHidden();
  await picker.locator('..').getByRole('button', { name: 'Clear selection', exact: true }).click();
  await expect(picker).toHaveText('Choose ATC');
  await picker.click();
  await search.fill('   ');
- await expect(page.getByRole('button', { name: /^Use ATC/ })).toHaveCount(0);
+ await expect(page.getByRole('option', { name: /^Use ATC/ })).toHaveCount(0);
  await search.fill('zz999');
- const use = page.getByRole('button', { name: 'Use ATC "zz999"', exact: true });
+ const use = page.getByRole('option', { name: 'Use ATC "zz999"', exact: true });
  await expect(use).toHaveCSS('min-height', '36px');
  await use.click();
  await expect(picker).toHaveText('ZZ999');
- await expect(page.locator('[popover="manual"]')).toHaveCount(0);
+ await expect(picker).toHaveAttribute('aria-expanded', 'false');
+ await expect(search).toBeHidden();
  await picker.click();
  await search.press('Escape');
  await expect(picker).toBeFocused();
  await expect(picker).toHaveText('ZZ999');
- await expect(page.locator('[popover="manual"]')).toHaveCount(0);
+ await expect(picker).toHaveAttribute('aria-expanded', 'false');
+ await expect(search).toBeHidden();
 }
 
 for (const definition of atcForms) {
@@ -117,7 +120,8 @@ for (const category of ['P', 'G']) {
   await page.getByRole('combobox', { name: 'ATC', exact: true }).first().click();
   const search = page.getByPlaceholder('Search code or income', { exact: true });
   await search.fill('WI161');
-  await expect(page.getByRole('option', { name: /WI161/ })).toHaveCount(category === 'P' ? 1 : 0);
+  await expect(page.getByRole('option', { name: /^WI161\b/ })).toHaveCount(category === 'P' ? 1 : 0);
+  await expect(page.getByRole('option', { name: 'Use ATC "WI161"', exact: true })).toHaveCount(category === 'G' ? 1 : 0);
   await search.fill('WI440');
   await expect(page.getByRole('option', { name: /WI440/ })).toBeVisible();
   await search.fill('Not Applicable');

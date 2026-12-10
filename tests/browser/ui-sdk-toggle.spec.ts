@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { openDesignSystemFixture, seedWorkspace } from './fixtures';
 
+test('toggle group moves focus with arrows and selects only on activation', async ({ page }) => {
+	await seedWorkspace(page);
+	await openDesignSystemFixture(page);
+
+	const group = page.getByRole('group', { name: 'Row density', exact: true });
+	const compact = group.getByRole('button', { name: 'Compact', exact: true });
+	const comfortable = group.getByRole('button', { name: 'Comfortable', exact: true });
+	await compact.click();
+	await expect(compact).toHaveAttribute('aria-pressed', 'true');
+	await compact.press('ArrowRight');
+	await expect(comfortable).toBeFocused();
+	await expect(compact).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('Space');
+	await expect(comfortable).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('Tab');
+	await expect(compact).not.toBeFocused();
+	await expect(comfortable).not.toBeFocused();
+});
+
 for (const theme of ['light', 'dark']) {
 	test(`UI SDK toggle supports keyboard activation in ${theme} mode`, async ({ page, browserName }) => {
 		await seedWorkspace(page, theme);

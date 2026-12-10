@@ -1,4 +1,5 @@
 <script lang="ts" generics="Size extends number = 12 | 24 | 36">
+  import { MenuRadioGroup, MenuRadioItem } from "@ui-sdk/svelte/menu";
   import Menu from "../menu/menu.svelte";
   import Icon from "../icon/icon.svelte";
   import { glyphs } from "../icons";
@@ -9,9 +10,9 @@
     options,
   }: { size: number; onpick: (size: Size) => void; options?: readonly Size[] } =
     $props();
-  function pick(next: Size | (typeof OPTIONS)[number], close: () => void) {
-    close();
-    if (next !== size) onpick(next as Size);
+  function pick(value: string) {
+    const next = Number(value) as Size;
+    if (next !== size) onpick(next);
   }
 </script>
 
@@ -27,25 +28,25 @@
       ><Icon icon={glyphs.chevronDown} /></span
     >
   {/snippet}
-  {#snippet content({ close })}
-    {#each options ?? OPTIONS as option (option)}
-      <button
-        type="button"
-        role="menuitemradio"
-        aria-checked={size === option}
-        onclick={() => pick(option, close)}
-        class={["option", size === option ? "selected" : "unselected"]}
-      >
-        <span>{option} per page</span>
-        <span class="option-label"
-          >{#if size === option}<span
-              data-icon
-              class="check-icon"
-              aria-hidden="true"><Icon icon={glyphs.checkCircle} /></span
-            >{/if}</span
-        >
-      </button>
-    {/each}
+  {#snippet content()}
+    <MenuRadioGroup value={String(size)} onValueChange={pick}>
+      {#each options ?? OPTIONS as option (option)}
+        <MenuRadioItem value={String(option)} closeOnSelect class={["option", size === option ? "selected" : "unselected"]}>
+          {#snippet render({ props })}
+            <button {...props} type="button">
+              <span>{option} per page</span>
+              <span class="option-label">
+                {#if size === option}
+                  <span data-icon class="check-icon" aria-hidden="true">
+                    <Icon icon={glyphs.checkCircle} />
+                  </span>
+                {/if}
+              </span>
+            </button>
+          {/snippet}
+        </MenuRadioItem>
+      {/each}
+    </MenuRadioGroup>
   {/snippet}
 </Menu>
 
