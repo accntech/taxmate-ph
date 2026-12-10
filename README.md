@@ -30,6 +30,8 @@ bun install
 bun run tauri dev
 ```
 
+On macOS, the development runner uses a local Apple Development or Developer ID Application certificate, when available, to keep the same Keychain identity across rebuilds. The first signed development launch may ask for **Always Allow**. Without a signing certificate, macOS may ask again after a rebuild.
+
 Run `bun run check` for type checks and `bun run test:run` for unit tests.
 See [PDF renderer setup](src-tauri/binaries/README.md) and [release documentation](docs/app-updates.md) for contributor setup and publishing.
 
