@@ -216,6 +216,33 @@ function setPrintedValueSize(surface: HTMLElement, paperSize: PrintPaperSize): v
  }
 }
 
+/** Keep the full 0619-E registered name in Item 9 at the largest size that fits. */
+function fit0619ETaxpayerName(surface: HTMLElement): void {
+	const name = surface.querySelector<HTMLElement>('.withholding-print[data-form-code="0619E"] #txtTaxpayerName');
+	const address = surface.querySelector<HTMLElement>('.withholding-print[data-form-code="0619E"] .remittance-address');
+	if (!name || !address || name.scrollWidth <= name.clientWidth) return;
+
+	name.style.letterSpacing = 'normal';
+	if (name.scrollWidth <= name.clientWidth) return;
+	name.style.setProperty('white-space', 'normal', 'important');
+	name.style.overflowWrap = 'anywhere';
+	name.style.setProperty('text-wrap', 'balance');
+	name.style.setProperty('line-height', '1', 'important');
+
+	const lowerRule = address.getBoundingClientRect().top - 2;
+	const { top, bottom } = name.getBoundingClientRect();
+	if (lowerRule <= top || bottom <= lowerRule) return;
+	let smallest = 0;
+	let largest = parseFloat(getComputedStyle(name).fontSize);
+	while (largest - smallest > 0.05) {
+		const size = (smallest + largest) / 2;
+		name.style.setProperty('font-size', `${size}px`, 'important');
+		if (name.getBoundingClientRect().bottom <= lowerRule) smallest = size;
+		else largest = size;
+	}
+	name.style.setProperty('font-size', `${smallest}px`, 'important');
+}
+
 /** Join only the near-full-width sections to their original frame's inner edge. */
 function alignSourceSections(surface: HTMLElement): void {
  for (const frame of surface.querySelectorAll<HTMLElement>('#formPaper')) {
@@ -713,6 +740,7 @@ export async function buildReturnReport(
 		fitPages(surface, profile, status, title, definition.code, Boolean(businessTax), showHeaderFooter);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);
+		if (definition.code === '0619E') fit0619ETaxpayerName(surface);
 		if (income && !legacy1700) fitIncomePrintedValues(surface);
 		if (corporate) fitIncomePrintedValues(surface, '.corporate-source-sheet:not(.corporate-ocr) [data-corporate-field]');
 		if (corporate && paperSize === 'legal') expandLegalMixedSchedule(surface, mixedScheduleAllowance.legal);

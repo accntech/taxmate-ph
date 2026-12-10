@@ -13,14 +13,16 @@ for (const code of ['0619E', '0619F']) {
 				contentType: 'text/html', body: '<!doctype html><title>Remittance print test</title>'
 			}));
 			await page.goto('/__specialized-print-test');
-			const html = await page.evaluate(async ({ code, paper }) => {
+			const longName = 'Example Audit Services and International Technical Advisory, Research, Consulting, Logistics, Training and Business Process Management Corporation';
+			const taxpayerName = code === '0619E' ? longName : 'Harborview Trading And Services, Inc.';
+			const html = await page.evaluate(async ({ code, paper, taxpayerName }) => {
 				const base = '/src/lib';
 				const catalog = await import(`${base}/forms/index.ts`);
 				const rules = await import(`${base}/forms/withholding/withholding-rules.ts`);
 				const reports = await import(`${base}/printing/return-report.ts`);
 				const values = rules.createWithholdingValues(code, {
 					tin1: '123', tin2: '456', tin3: '789', branchCode: '0000', rdoCode: '047',
-					taxpayerName: 'Harborview Trading And Services, Inc.', address: '28 Narra Street, Barangay Bel-Air',
+					taxpayerName, address: '28 Narra Street, Barangay Bel-Air',
 					address2: 'Makati City, Metro Manila', zipCode: '1209', contactNumber: '0285550148',
 					category: 'P', email: 'accounts@harborview.example'
 				});
@@ -32,7 +34,7 @@ for (const code of ['0619E', '0619F']) {
 					...(code === '0619F' ? { 'frm0619F:txtTaxTypeCode': 'WF' } : {})
 				});
 				return reports.buildReturnReport(catalog.getFormDefinition(code), values, 'Finalized', paper);
-			}, { code, paper });
+			}, { code, paper, taxpayerName });
 			const print = await context.newPage();
 			await print.setContent(html);
 			await print.emulateMedia({ media: 'print' });
@@ -66,7 +68,7 @@ for (const code of ['0619E', '0619F']) {
 				return box.width > 300 && box.height > 500;
 			}).length);
 			expect(largeImages, 'the form frame and labels must not be a full-page image').toBe(0);
-			await expect(print.locator('[id="txtTaxpayerName"]')).toContainText('Harborview Trading And Services, Inc.');
+			await expect(print.locator('[id="txtTaxpayerName"]')).toContainText(taxpayerName);
 			await expect(print.locator('[id="txtTax14"]')).toHaveText('18,500');
 			await expect(print.locator('[id="txtTax14_2"]')).toHaveText('25');
 			const total = code === '0619E' ? 'txtTax18' : 'txtTax19';
@@ -88,6 +90,9 @@ for (const code of ['0619E', '0619F']) {
 			const info = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
 			expect(info.match(/^Pages:\s+(\d+)/m)?.[1]).toBe('1');
 			const text = execFileSync('pdftotext', [path, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+			if (code === '0619E') {
+				expect(text.replace(/\s+/g, '')).toContain(longName.toUpperCase().replace(/\s+/g, ''));
+			}
 			for (const label of ['Monthly Remittance Form', 'Details of Payment', 'Machine Validation/Revenue Official Receipt Details', 'BIR Data Privacy Policy']) {
 				expect(text).toContain(label);
 			}
