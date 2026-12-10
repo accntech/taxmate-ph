@@ -119,8 +119,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             alphalist::alphalist_load_workspace,
             alphalist::alphalist_save_workspace,
-            alphalist::alphalist_open_bir_validator,
-            alphalist::alphalist_legacy_template,
             #[cfg(target_os = "windows")]
             alphalist::accounts::alphalist_local_accounts,
             vat_relief::relief_load_workspace,

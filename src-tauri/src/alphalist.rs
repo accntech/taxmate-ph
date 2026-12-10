@@ -1,5 +1,5 @@
 use serde_json::Value;
-use std::{fs, path::Path, sync::Mutex};
+use std::{path::Path, sync::Mutex};
 use tauri::Manager;
 #[path = "workspace_store.rs"]
 pub(crate) mod store;
@@ -121,45 +121,10 @@ pub fn alphalist_save_workspace(
     })
 }
 
-#[tauri::command]
-pub fn alphalist_open_bir_validator() -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    {
-        let installation = Path::new(r"C:\BIRALPHA74");
-        let exe = installation.join("Alphalist Validation.exe");
-        if !exe.is_file() {
-            return Err("Install the BIR Alphalist Validation Module in C:\\BIRALPHA74 to open it from this app.".into());
-        }
-        std::process::Command::new(exe)
-            .current_dir(installation)
-            .spawn()
-            .map_err(|error| format!("Could not start the BIR validator: {error}"))?;
-        Ok(())
-    }
-    #[cfg(not(target_os = "windows"))]
-    Err("The original BIR validator requires Windows.".into())
-}
-
-#[tauri::command]
-pub fn alphalist_legacy_template(name: &str) -> Result<tauri::ipc::Response, String> {
-    let filename = match name {
-        "1600" => "1600.xlt",
-        "1601e" => "1601e.xlt",
-        "1601f" => "1601f.xlt",
-        "1604e" => "1604e.xlt",
-        "1604cf" => "1604cf.xlt",
-        _ => return Err("Unknown archived Alphalist template.".into()),
-    };
-    let path = Path::new(r"C:\BIRALPHA74\DATA\Templates").join(filename);
-    let bytes = fs::read(path).map_err(|error| {
-        format!("Could not read {filename} from the installed BIR templates: {error}")
-    })?;
-    Ok(tauri::ipc::Response::new(bytes))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn alphalist_sync_metadata_preserves_the_released_workspace_format() {
