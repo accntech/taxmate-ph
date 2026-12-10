@@ -1,7 +1,9 @@
+import { getOrThrowWith } from 'effect/Either';
+import { identity } from 'effect/Function';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import type { CheerioAPI } from 'cheerio';
-import { businessTax, openPackage, parseHtml, unsafeCss } from './import-packaged-source';
+import { businessTax, openPackage, unsafeCss } from './import-packaged-source';
 
 type Html = ReturnType<CheerioAPI>;
 type SourcePage = [root: Html, kind: string];
@@ -258,8 +260,7 @@ const artwork = new Map(Object.entries<string>(JSON.parse(readFileSync(registry,
 const files = new Map<string, Buffer | string>();
 
 for (const code of formArtworkDirs.keys()) {
-	const html = pkg.form(code);
-	const $ = parseHtml(html);
+	const { $ } = getOrThrowWith(pkg.parseForm(code), identity);
 	const document = $('<div>');
 	const pages = sourcePages($, code);
 	for (const [index, [original, kind]] of pages.entries()) {

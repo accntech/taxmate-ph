@@ -1,3 +1,5 @@
+import { getOrThrowWith } from 'effect/Either';
+import { identity } from 'effect/Function';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CheerioAPI } from 'cheerio';
@@ -271,8 +273,7 @@ for (const mapping of readdirSync(base).filter((name) => /^packaged-.*-schedules
 	const layoutsByCode: Record<string, Record<string, Layout>> = JSON.parse(readFileSync(join(base, mapping), 'utf8'));
 	for (const [code, layouts] of Object.entries(layoutsByCode)) {
 		if (!Object.keys(layouts).length) continue;
-		const html = pkg.form(code);
-		const $ = parseHtml(html);
+		const { html, $ } = getOrThrowWith(pkg.parseForm(code), identity);
 		const blocks: string[] = [];
 		for (const [key, layout] of Object.entries(layouts)) {
 			for (const [index, columns] of (layout.bands ?? [layout.columns]).entries()) {

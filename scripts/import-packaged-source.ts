@@ -1,3 +1,4 @@
+import * as Either from 'effect/Either';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -43,5 +44,11 @@ export function openPackage(script: string) {
 		return new TextDecoder('utf-8', { fatal: true }).decode(raw);
 	}
 
-	return { source, root, readVerified, form };
+	function parseForm(code: string) {
+		return Either.try(() => {
+			const html = form(code);
+			return { html, $: parseHtml(html) };
+		});
+	}
+	return { source, root, readVerified, form, parseForm };
 }

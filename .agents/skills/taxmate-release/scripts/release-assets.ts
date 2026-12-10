@@ -1,3 +1,4 @@
+import { runCommand } from "./run-command";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -148,9 +149,4 @@ async function main() {
   await verifyUpload(directory, published, input);
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-}
+await runCommand(main);

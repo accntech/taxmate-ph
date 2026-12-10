@@ -1,3 +1,4 @@
+import { runCommand } from "./run-command";
 import { chmod, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -58,11 +59,8 @@ async function sign(target: string) {
   }
 }
 
-try {
+await runCommand(async () => {
   const [target, ...extra] = Bun.argv.slice(2);
   if (!target || extra.length) throw new Error("Usage: bun sign-windows.ts <executable>");
   await sign(target);
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-}
+});

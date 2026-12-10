@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "moduleDetection": "force",
+    "noEmit": true,
+    "types": ["bun", "node"]
+  },
+  "include": ["scripts/**/*.ts", ".agents/skills/**/scripts/**/*.ts", "playwright.config.ts"]
+}

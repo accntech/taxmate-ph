@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -156,4 +157,5 @@ async function stageRuntime() {
   }
 }
 
-await stageRuntime();
+const result = await Effect.runPromise(Effect.either(Effect.tryPromise(stageRuntime)));
+if (result._tag === "Left") throw result.left.cause;

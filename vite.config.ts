@@ -1,8 +1,10 @@
+import * as Config from 'effect/Config';
+import * as Effect from 'effect/Effect';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
 
-const host = process.env.TAURI_DEV_HOST;
+const host = Effect.runSync(Config.string('TAURI_DEV_HOST').pipe(Config.withDefault('')));
 const desktopPort = 1420;
 
 const browserTestCache: Plugin = {
@@ -16,7 +18,7 @@ const browserTestCache: Plugin = {
 };
 
 // https://vite.dev/config/
-export default defineConfig(async ({ mode }) => ({
+export default defineConfig(({ mode }) => ({
 	plugins: [browserTestCache, sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
 	// Give the desktop graph fresh URLs and keep Playwright's optimized files separate.
 	cacheDir: mode === 'development' ? 'node_modules/.vite-taxmate' : undefined,
@@ -47,7 +49,8 @@ export default defineConfig(async ({ mode }) => ({
 		host: host || false,
 		// Optimized importers must revalidate when Vite rebuilds their chunk graph.
 		headers: { 'Cache-Control': 'no-cache' },
-		hmr: host
+		// Browser assertions own navigation, including while traces and route types are written.
+		hmr: mode === 'browser-test' ? false : host
 			? {
 					protocol: 'ws',
 					host,
@@ -56,7 +59,7 @@ export default defineConfig(async ({ mode }) => ({
 			: undefined,
 		watch: {
 			// 3. tell Vite to ignore watching `src-tauri`
-			ignored: ['**/src-tauri/**']
+			ignored: ['**/src-tauri/**', '**/test-results/**', '**/playwright-report/**', '**/output/**', ...(mode === 'browser-test' ? ['**/tmp/**'] : [])]
 		}
 	},
 	test: {
