@@ -190,6 +190,9 @@ test('June 1701 pairs joint non-operating income amounts and stacks them on mobi
 	const drawer = page.getByRole('dialog', { name: 'Add item', exact: true });
 	const taxpayer = drawer.getByRole('textbox', { name: 'Taxpayer amount', exact: true }).locator('..');
 	const spouse = drawer.getByRole('textbox', { name: 'Spouse amount', exact: true }).locator('..');
+	await drawer.evaluate(async (dialog) => {
+		await Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished));
+	});
 	const from = (await taxpayer.boundingBox())!;
 	const to = (await spouse.boundingBox())!;
 	expect(from.y).toBeCloseTo(to.y, 0);

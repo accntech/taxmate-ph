@@ -4,7 +4,9 @@ import { formPath, goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } 
 function currencySpacing(amount: Locator) {
 	return amount.evaluate(async input => {
 		const wrapper = input.parentElement!;
-		await Promise.allSettled(wrapper.getAnimations().map(animation => animation.finished));
+		const transitions: Promise<Animation>[] = [];
+		for (const animation of wrapper.getAnimations()) transitions.push(animation.finished);
+		await Promise.allSettled(transitions);
 		const style = getComputedStyle(wrapper);
 		return [style.paddingInlineStart, style.paddingInlineEnd, style.columnGap];
 	});

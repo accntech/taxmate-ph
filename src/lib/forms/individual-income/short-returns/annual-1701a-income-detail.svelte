@@ -142,6 +142,6 @@
 	.legacy-detail-entry th :global([data-slot="form-item"]) { margin-block-start: 0; }
 	@container paper-form (width < 36rem) {
 		td, th { padding-inline: .375rem; }
-		.amount :global([data-slot="form-item"] > div:has(> input)) { padding-inline: .375rem; gap: .25rem; }
+		.amount :global([data-slot="form-item"] > div:has(> input)) { gap: .25rem; }
 	}
 </style>

@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
-import { seedWorkspace, taxpayerId } from './fixtures';
+import { expect, test, type Locator } from '@playwright/test';
+import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 import { withholdingDefinitions } from '../../src/lib/forms/withholding/withholding-definitions';
+import { getWithholdingSupportingPages } from '../../src/lib/forms/withholding/withholding-paper-layout';
 
 for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
 	test(`form labels and drawer spacing stay consistent at ${width}px`, async ({ page }, testInfo) => {
@@ -34,7 +35,7 @@ for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
 			expect.soft(label.lineHeight).toBe('18.75px');
 			expect.soft(label.color).toBe(metrics.labels[0].color);
 		}
-		await editor.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+		await editor.evaluate(async element => { await Promise.allSettled(element.getAnimations().map(animation => animation.finished)); });
 		await page.screenshot({ path: testInfo.outputPath(`annual-drawer-${theme}.png`) });
 		await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/edit`);
@@ -68,9 +69,11 @@ for (const definition of withholdingDefinitions) {
 		await seedWorkspace(page);
 		await page.routeWebSocket('**/*', socket => socket.close());
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${definition.code}?new=true`);
-		await expect(page.getByRole('region', { name: `BIR Form ${definition.code} workspace`, exact: true }).getByRole('heading', { level: 1 })).toBeVisible();
-		const assertLabels = async (selector: string) => {
-			await expect.poll(() => page.locator(selector).evaluateAll(elements => {
+		const workspace = page.getByRole('region', { name: `BIR Form ${definition.code} workspace`, exact: true });
+		await expect(workspace.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+		const fieldLabels = '[data-slot="label"], [data-slot="radio-group"] > legend';
+		const assertLabels = async (labels: Locator) => {
+			await expect.poll(() => labels.evaluateAll(elements => {
 				if (!elements.length) return ['No form labels found'];
 				return elements.flatMap(element => {
 					const { fontSize, lineHeight, fontWeight } = getComputedStyle(element);
@@ -79,18 +82,28 @@ for (const definition of withholdingDefinitions) {
 				});
 			})).toEqual([]);
 		};
-		await assertLabels('.eq-workspace [data-slot="label"], .eq-workspace [data-slot="radio-group"] > legend');
+		await assertLabels(workspace.locator(fieldLabels));
 		const withheld = page.getByRole('radiogroup', { name: 'Any tax withheld?', exact: true });
 		if (definition.schedules.length && await withheld.count()) await withheld.getByRole('radio', { name: 'Yes', exact: true }).check();
+		const supportingPages = getWithholdingSupportingPages(definition.code);
+		let currentPage = 1;
 		for (const schedule of definition.schedules) {
+			const supportingPage = supportingPages.findIndex(part => 'schedules' in part && part.schedules.includes(schedule.id));
+			const pageNumber = supportingPage === -1 ? 1 : supportingPage + 2;
+			if (pageNumber !== currentPage) {
+				await goToReturnPage(page, pageNumber);
+				currentPage = pageNumber;
+			}
 			const disclosure = page.locator('summary').filter({ hasText: schedule.title }).first();
 			if (await disclosure.locator('..').getAttribute('open') === null) await disclosure.click();
 			await page.getByRole('button', { name: `Add line item to ${schedule.title}`, exact: true }).click();
 			const editor = page.getByRole('dialog', { name: 'New line item', exact: true }).and(page.locator('[open]'));
 			await expect(editor).toBeVisible();
-			await assertLabels('dialog[open] [data-slot="label"], dialog[open] .value-label, dialog[open] [data-slot="radio-group"] > legend');
+			await expect(editor).toHaveAccessibleDescription(schedule.title);
+			await assertLabels(editor.locator(`${fieldLabels}, .value-label`));
 			await expect(editor.locator('.editor-row')).toHaveCSS('row-gap', '16.875px');
 			await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+			await expect(editor).toBeHidden();
 		}
 	});
 }

@@ -317,7 +317,8 @@ test('0619E saves and reloads calculations and finalizes without BIR requests', 
 	await page.getByRole('menuitem', { name: 'Mark as final', exact: true }).click();
 	await expect(row).toContainText('Final');
 	await row.getByRole('button', { name: /^More actions/ }).click();
-	await expect(page.getByRole('menuitem', { name: 'Submit to BIR', exact: true })).toBeDisabled();
+	await expect(page.getByRole('menuitem', { name: 'Submit to BIR', exact: true })).toBeEnabled();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	expect(birRequests).toEqual([]);
 });
 
@@ -483,12 +484,24 @@ test('annual withholding exports its original layout with all monthly rows', asy
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
 	await page.evaluate(() => {
 		const native = (window as any).__TAURI_INTERNALS__;
-		native.transformCallback = () => 1;
-		native.unregisterCallback = () => {};
+		let notify: ((event: { index: number; end: true }) => void) | undefined;
+		native.transformCallback = (callback: typeof notify) => {
+			notify = callback;
+			return 1;
+		};
+		native.unregisterCallback = (id: number) => {
+			Reflect.set(window, 'closedWithholdingChannel', id);
+			notify = undefined;
+		};
 		const previous = native.invoke;
 		native.invoke = async (command: string, args: any) => {
 			if (command === 'plugin:dialog|save') return '/tmp/1604c-test.pdf';
-			if (command === 'export_form_pdf') { (window as any).withholdingPdf = args.request; return { path: '/tmp/1604c-test.pdf', message: 'Saved' }; }
+			if (command === 'export_form_pdf') {
+				if (args.onProgress?.id !== 1 || !notify) throw new Error('Expected a PDF progress channel');
+				notify({ index: 0, end: true });
+				Reflect.set(window, 'withholdingPdf', args.request);
+				return { path: '/tmp/1604c-test.pdf', message: 'Saved' };
+			}
 			return previous(command, args);
 		};
 	});
@@ -496,7 +509,11 @@ test('annual withholding exports its original layout with all monthly rows', asy
 	await row.getByRole('button', { name: /^More actions/ }).click();
 	await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
 	await expect.poll(() => page.evaluate(() => (window as any).withholdingPdf?.html ?? '')).toContain('data-form-code="1604C"');
-	const html = await page.evaluate(() => (window as any).withholdingPdf.html as string);
+	const { html, closedChannel } = await page.evaluate(() => ({
+		html: Reflect.get(window, 'withholdingPdf').html as string,
+		closedChannel: Reflect.get(window, 'closedWithholdingChannel')
+	}));
+	expect(closedChannel).toBe(1);
 	expect(html).toContain('DRAFT');
 	const printPage = await page.context().newPage();
 	await printPage.setContent(html);
@@ -563,7 +580,8 @@ for (const width of [1440, 390]) {
   await expect(page.getByRole('option', { name: /FP010/ }).first()).toBeVisible();
   await search.press('Enter');
   await expect(atc).toHaveText('FP010');
-  await expect(page.locator('[popover="manual"]')).toBeHidden();
+  await expect(atc).toHaveAttribute('aria-expanded', 'false');
+  await expect(search).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('0605-period-atc.png'), fullPage: true });
  });
 }
@@ -704,9 +722,9 @@ test('0619F updates its suggested due date with the reporting period and keeps a
 	const day = due.getByRole('spinbutton', { name: 'Day', exact: true });
 	const year = due.getByRole('spinbutton', { name: 'Year', exact: true });
 	const withheld = page.getByRole('radiogroup', { name: 'Any tax withheld?' });
-	await expect(month).toHaveValue('01');
+	await expect(month).toHaveValue('12');
 	await expect(day).toHaveValue('10');
-	await expect(year).toHaveValue('2026');
+	await expect(year).toHaveValue('2025');
 	await expect(page.getByRole('combobox', { name: 'Tax type', exact: true })).toContainText('WB');
 	await expect(withheld.locator('input:checked')).toHaveCount(0);
 	for (const width of [1280, 390]) {
@@ -723,10 +741,10 @@ test('0619F updates its suggested due date with the reporting period and keeps a
 	const reportingPeriod = page.getByRole('group', { name: 'For the month', exact: true });
 	const reportingMonth = reportingPeriod.getByRole('spinbutton', { name: 'Month', exact: true });
 	const reportingYear = reportingPeriod.getByRole('spinbutton', { name: 'Year', exact: true });
-	await reportingMonth.fill('11');
+	await reportingMonth.fill('10');
 	await reportingYear.fill('2025');
 	await reportingYear.blur();
-	await expect(month).toHaveValue('12');
+	await expect(month).toHaveValue('11');
 	await expect(year).toHaveValue('2025');
 
 	await fillDate(page, prefix + 'dueDate', '2025-12-15');
@@ -753,7 +771,7 @@ test('1601EQ leaves filing choices open and preserves explicit answers after sav
 	await expect(field(page, 'frm1601EQ:txtYear')).toHaveValue('2027');
 	const quarter = page.getByRole('combobox', { name: 'Quarter', exact: true });
 	const withheld = page.getByRole('radiogroup', { name: 'Any taxes withheld?' });
-	await expect(quarter).toHaveText('Select an option');
+	await expect(quarter).toHaveText('Choose quarter');
 	await expect(withheld.locator('input:checked')).toHaveCount(0);
 	await page.screenshot({ path: testInfo.outputPath('1601eq-fresh-defaults.png'), fullPage: true });
 

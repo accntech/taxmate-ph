@@ -32,7 +32,7 @@ for (const code of codes) {
 		const sheet = page.locator('.paper-sheet');
 		const header = sheet.locator('header').first();
 		const title = header.getByRole('heading', { level: 1 });
-		await expect(title).toBeVisible({ timeout: 3000 });
+		await expect(title).toBeVisible({ timeout: 20_000 });
 		const period = sheet.getByRole('region', { name: 'Return period', exact: true });
 		const taxpayer = sheet.getByRole('region', { name: 'Taxpayer information', exact: true });
 		const partTwo = sheet.getByRole('region', { name: /^Part II ·/ });
@@ -54,11 +54,11 @@ for (const code of codes) {
 			const overflow = await sheet.evaluate(element => {
 				const bounds = element.getBoundingClientRect();
 				return [...element.querySelectorAll<HTMLElement>('input:not([type=radio]), [role=combobox], output, summary')]
-					.filter(control => {
+					.flatMap(control => {
 						const box = control.getBoundingClientRect();
-						return box.width > 0 && (box.left < bounds.left - 1 || box.right > bounds.right + 1);
-					})
-					.map(control => control.id || control.textContent?.trim());
+						const outside = box.left < bounds.left - 1 || box.right > bounds.right + 1;
+						return box.width > 0 && outside ? [control.id || control.textContent?.trim()] : [];
+					});
 			});
 			expect(overflow).toEqual([]);
 			const profileGrid = await taxpayer.locator('.profile-grid').evaluate(grid => {

@@ -23,7 +23,7 @@ const samples = [
 for (const { code, hasArchivedPayment } of samples) {
 	const detail = hasArchivedPayment ? 'with archived payment details'
 		: (['1704', '1707', '1707Av2021'].includes(code) || excisePaymentImages[code]) ? 'with the payment grid' : 'with blank payment details hidden';
-	test(`${code} prints its certification and receipt ${detail}`, async ({ page, context }) => {
+	test(`${code} prints its certification and receipt ${detail}`, async ({ page, context }, testInfo) => {
 		const values: Record<string, string> = code === '1707'
 			? { 'frm1707:signatory': 'Sample Signatory', 'frm1707:designation': 'Sample Representative' }
 			: {};
@@ -94,15 +94,15 @@ for (const { code, hasArchivedPayment } of samples) {
 					readFileSync('static/forms/corporate-income/1704/jurat-1704-bottom-new.jpg')
 				);
 			}
-			const pdf = await print.pdf({ preferCSSPageSize: true, printBackground: true });
-			const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: pdf, encoding: 'utf8' });
+			const pdfPath = testInfo.outputPath('certification.pdf');
+			await print.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
+			const poppler = { encoding: 'utf8', timeout: 15_000 } as const;
+			const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], poppler);
 			expect(text).toMatch(/under the penalties of perjury/i);
 			expect(text).toMatch(/machine validation/i);
 			if (code === '1704') {
 				expect(text).toContain('Sample Signatory');
-				const images = execFileSync('pdfimages', ['-f', '1', '-l', '1', '-list', '-'], {
-					input: pdf, encoding: 'utf8'
-				});
+				const images = execFileSync('pdfimages', ['-f', '1', '-l', '1', '-list', pdfPath], poppler);
 				expect(images).toMatch(/^\s*1\s+\d+\s+image\s+809\s+139\s/m);
 			}
 			if (hasArchivedPayment) expect(text).toContain('1,234.50');

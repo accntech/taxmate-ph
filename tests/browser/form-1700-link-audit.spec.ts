@@ -44,13 +44,17 @@ async function expandSections(page: Page) {
 test('1700 asks who earned the income when filing jointly and preserves a spouse assignment when filing separately', async ({ page }) => {
 	await openReturn(page, '1700', 1440, 'joint');
 	await goToReturnPage(page, 2);
-	const employer = page.getByRole('region', { name: 'Part IV · Employer 1', exact: true });
+	await page.getByRole('button', { name: 'Add employer', exact: true }).click();
+	const employer = page.getByRole('dialog', { name: 'Add employer', exact: true });
 	const earner = employer.getByRole('radiogroup', { name: 'Income earner', exact: true });
 	await expect(earner.getByRole('radio', { name: 'Taxpayer', exact: true })).toBeVisible();
 	await earner.getByRole('radio', { name: 'Spouse', exact: true }).check();
+	await employer.getByRole('textbox', { name: 'Employer name', exact: true }).fill('Example employer');
+	await employer.getByRole('textbox', { name: 'Employer TIN and branch code', exact: true }).fill('123-456-789-00001');
 	const compensation = employer.getByRole('textbox', { name: 'Compensation income', exact: true });
 	await compensation.fill('420000');
-	await compensation.blur();
+	await employer.getByRole('button', { name: 'Add item', exact: true }).click();
+	await expect(employer).toBeHidden();
 	const taxpayerTotal = page.locator('[id="frm1700:txtPg2Pt4I4AC1"]');
 	const spouseTotal = page.locator('[id="frm1700:txtPg2Pt4I4BC1"]');
 	await expect(taxpayerTotal).toHaveText('₱0');
@@ -59,40 +63,52 @@ test('1700 asks who earned the income when filing jointly and preserves a spouse
 	await goToReturnPage(page, 1);
 	await page.getByRole('radiogroup', { name: 'Joint return?', exact: true }).getByRole('radio', { name: 'No', exact: true }).check();
 	await goToReturnPage(page, 2);
-	await expect(earner).toHaveCount(0);
-	await expect(employer.getByText('Spouse in saved draft', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Example employer', exact: true }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit employer', exact: true });
+	await expect(edit.getByRole('radiogroup', { name: 'Income earner', exact: true })).toHaveCount(0);
+	await expect(edit.getByText('Spouse in saved draft', { exact: true })).toBeVisible();
 	await expect(taxpayerTotal).toHaveText('₱0');
-	await employer.getByRole('button', { name: 'Assign to taxpayer' }).click();
+	await edit.getByRole('button', { name: 'Assign to taxpayer' }).click();
+	await edit.getByRole('button', { name: 'Update', exact: true }).click();
 	await expect(taxpayerTotal).toHaveText('₱420,000');
 });
 
 for (const width of [390, 1440]) {
-	test(`1700v2018 keeps employer amount columns aligned when the earner changes at ${width}px`, async ({ page }) => {
+	test(`1700v2018 retains aligned taxpayer and spouse totals as employer earnings change at ${width}px`, async ({ page }) => {
 		await openReturn(page, '1700v2018', width, 'nra-spouse');
 		await page.getByRole('region', { name: 'Taxpayer information', exact: true })
 			.getByRole('radio', { name: 'Employee (regular rates)', exact: true }).check();
 		await goToReturnPage(page, 2);
-		const earner = page.getByRole('region', { name: 'Schedule 1 · Employer 1', exact: true })
-			.getByRole('radiogroup', { name: 'Income earner' });
 		const field = (id: string) => page.locator(`[id="frm1700:txtPg2ISched1${id}"]`);
 		const withholding = field('e_1TW');
-		for (const [person, rate, hidden, column] of [
-			['Taxpayer', 'c_1REG', 'd_1CIFR', 'A'], ['Spouse', 'd_1CIFR', 'c_1REG', 'B']
-		]) {
-			await earner.getByRole('radio', { name: person, exact: true }).check();
+		for (const [person, rate, hidden, column, action] of [
+			['Taxpayer', 'c_1REG', 'd_1CIFR', 'A', 'Add item'], ['Spouse', 'd_1CIFR', 'c_1REG', 'B', 'Update']
+		] as const) {
+			await page.getByRole('button', { name: action === 'Add item' ? 'Add employer' : 'Example employer', exact: true }).click();
+			const editor = page.getByRole('dialog', { name: action === 'Add item' ? 'Add employer' : 'Edit employer', exact: true });
+			await editor.getByRole('radiogroup', { name: 'Income earner' }).getByRole('radio', { name: person, exact: true }).check();
+			if (action === 'Add item') {
+				await editor.getByRole('textbox', { name: 'Employer name', exact: true }).fill('Example employer');
+				await editor.getByRole('textbox', { name: 'Employer TIN and branch code', exact: true }).fill('321-654-981-00000');
+			}
 			await expect(field(hidden)).toHaveCount(0);
 			await field(rate).fill('1234567');
-			await field(rate).blur();
 			await withholding.fill('100000');
-			await withholding.blur();
-			for (const [input, total, value] of [
-				[field(rate), field(rate.replace('_1', `_5${column}`)), '₱1,234,567'],
-				[withholding, field(`e_5${column}TW`), '₱100,000']
-			] as const) {
-				await expect(total).toHaveText(value);
-				const inputEdge = await input.evaluate(element => element.getBoundingClientRect().right);
-				const totalEdge = await total.evaluate(element => element.getBoundingClientRect().right);
-				expect(Math.abs(inputEdge - totalEdge)).toBeLessThanOrEqual(2);
+			await expect(field(rate)).toHaveCSS('text-align', 'right');
+			await expect(withholding).toHaveCSS('text-align', 'right');
+			await editor.getByRole('button', { name: action, exact: true }).click();
+			await expect(editor).toBeHidden();
+			const income = field(rate.replace('_1', `_5${column}`));
+			const tax = field(`e_5${column}TW`);
+			await expect(income).toHaveText('₱1,234,567');
+			await expect(tax).toHaveText('₱100,000');
+			const incomeBox = (await income.boundingBox())!;
+			const taxBox = (await tax.boundingBox())!;
+			if (width === 390) {
+				expect(Math.abs(incomeBox.x + incomeBox.width - taxBox.x - taxBox.width)).toBeLessThanOrEqual(2);
+			} else {
+				expect(Math.abs(incomeBox.y - taxBox.y)).toBeLessThanOrEqual(2);
+				expect(incomeBox.x + incomeBox.width).toBeLessThan(taxBox.x);
 			}
 		}
 	});
@@ -163,10 +179,13 @@ for (const { code, revision, pages } of revisions) {
 							const inactiveCell = flatRate.locator('[data-income-item="53"] td').nth(state === 'nra-taxpayer' ? 2 : 1);
 							await expect.soft(inactiveCell).toHaveText('—');
 							if (width === 1440) {
-								const employer = page.getByRole('region', { name: 'Schedule 1 · Employer 1', exact: true });
-								const amountPositions = await employer.getByRole('textbox', { name: /compensation|tax withheld/i }).evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().top));
-								expect.soft(amountPositions).toHaveLength(3);
-								expect.soft(new Set(amountPositions).size).toBe(1);
+									await page.getByRole('button', { name: 'Add employer', exact: true }).click();
+									const employer = page.getByRole('dialog', { name: 'Add employer', exact: true });
+									await employer.getByRole('radio', { name: state === 'nra-taxpayer' ? 'Taxpayer' : 'Spouse', exact: true }).check();
+									const amounts = employer.locator('input[inputmode="decimal"]');
+									await expect.soft(amounts).toHaveCount(2);
+									for (const amount of await amounts.all()) await expect.soft(amount).toHaveCSS('text-align', 'right');
+									await employer.getByRole('button', { name: 'Cancel', exact: true }).click();
 							}
 						}
 					}
@@ -179,8 +198,8 @@ for (const { code, revision, pages } of revisions) {
 								const previous = index ? buttons[index - 1].getBoundingClientRect() : undefined;
 								const atomicParts = [...button.querySelectorAll<HTMLElement>('.filer-reference-item, .filer-reference-owner')];
 								const splitPart = atomicParts.some(part => {
-									const lines = [...part.getClientRects()];
-									return lines.length > 1 && Math.max(...lines.map(line => line.top)) - Math.min(...lines.map(line => line.top)) > 1;
+									const tops = [...part.getClientRects()].map(line => line.top);
+									return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 1;
 								});
 								const outside = rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
 								const clipped = button.scrollWidth > button.clientWidth + 1;

@@ -475,6 +475,7 @@ for (const code of ["1702MXv2018", "1702MXv2018C"]) {
       "40,000",
     );
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await expect(page).toHaveURL(`/ebirforms/taxpayers/${taxpayerId}/forms`);
     const record = await page.evaluate(
       () =>
         JSON.parse(localStorage.getItem("ebirforms-created-returns-v1")!)

@@ -532,11 +532,22 @@ async function printDraft(page: Page, code: string, values: Record<string, strin
 	await page.evaluate(() => {
 		const bridge = Reflect.get(window, '__TAURI_INTERNALS__');
 		const invoke = bridge.invoke;
-		bridge.transformCallback = () => 1;
-		bridge.unregisterCallback = () => {};
+		type FinishChannel = (event: { index: number; end: true }) => void;
+		const channel: { finish?: FinishChannel } = {};
+		bridge.transformCallback = (callback: FinishChannel) => {
+			channel.finish = callback;
+			return 1;
+		};
+		bridge.unregisterCallback = (id: number) => {
+			if (id === 1) channel.finish = undefined;
+		};
 		bridge.invoke = async (command: string, args: { request: { html: string } }) => {
 			if (command === 'plugin:dialog|save') return '/tmp/taxmate-pdf-readability.pdf';
 			if (command === 'export_form_pdf') {
+				const finish = channel.finish;
+				if (!finish) throw new Error('Missing the PDF progress channel.');
+				finish({ index: 0, end: true });
+				if (channel.finish) throw new Error('The PDF progress channel callback was retained.');
 				Reflect.set(window, 'readabilityPrint', args.request.html);
 				return { status: 'exported', path: '/tmp/taxmate-pdf-readability.pdf' };
 			}

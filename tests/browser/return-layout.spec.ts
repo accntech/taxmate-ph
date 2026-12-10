@@ -12,18 +12,21 @@ test('mobile return uses one page gutter and aligns the paper with the action ba
 		const workspace = element.closest('.paper-workspace')!;
 		const paper = element.getBoundingClientRect();
 		const status = workspace.querySelector('.paper-status')!.getBoundingClientRect();
+		const related = workspace.querySelector('.related-section')?.getBoundingClientRect();
 		const footer = workspace.querySelector('.eq-action-bar')!.getBoundingClientRect();
 		const header = document.querySelector('[aria-label="Mobile navigation"]')!.getBoundingClientRect();
 		return {
 			gutter: paper.left,
 			headerGap: workspace.getBoundingClientRect().top - header.bottom,
-			paperGap: paper.top - status.bottom,
+			relatedGap: related ? related.top - status.bottom : 0,
+			paperGap: paper.top - (related ?? status).bottom,
 			footerOffset: Math.max(Math.abs(paper.left - footer.left), Math.abs(paper.right - footer.right))
 		};
 	});
 	expect(bounds.gutter).toBeLessThanOrEqual(16);
 	expect(bounds.gutter).toBeGreaterThanOrEqual(12);
 	expect(bounds.headerGap).toBeLessThanOrEqual(10);
+	expect(bounds.relatedGap).toBe(0);
 	expect(bounds.paperGap).toBe(0);
 	expect(bounds.footerOffset).toBe(0);
 });

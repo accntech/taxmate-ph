@@ -224,10 +224,7 @@ test('revised stock schedule links focus the active calculation and link back', 
 });
 
 test('revised VAT links directly to a source total and adds credits from Item 19', async ({ page }, testInfo) => {
-	await page.setViewportSize({ width: 320, height: 960 });
-	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, []);
-	await page.goto(`${formsPath}/2550Qv2024?new=true`);
-	const workspace = page.locator('.business-tax-paper');
+	const workspace = await openForm(page, '2550Qv2024', 320);
 	const credit = workspace.getByRole('button', { name: 'From Schedule 3', exact: true });
 	await expect(credit).toBeVisible({ timeout: 1500 });
 	await credit.press('Enter');

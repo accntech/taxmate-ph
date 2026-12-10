@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
+import type { PdfExportProgress, PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
 async function openDraftPrint(page: Page, code: string, values: Record<string, string>) {
@@ -16,12 +16,28 @@ async function openDraftPrint(page: Page, code: string, values: Record<string, s
 	await page.evaluate(() => {
 		const bridge = Reflect.get(window, '__TAURI_INTERNALS__');
 		const delegate = bridge.invoke;
-		bridge.transformCallback = () => 1;
-		bridge.unregisterCallback = () => {};
-		bridge.invoke = async (command: string, args: { request: PdfExportRequest }) => {
+		type ChannelEvent = { index: number; message: PdfExportProgress } | { index: number; end: true };
+		const callbacks = new Map<number, (event: ChannelEvent) => void>();
+		const closedChannels: number[] = [];
+		let nextCallbackId = 0;
+		bridge.transformCallback = (callback: (event: ChannelEvent) => void) => {
+			const id = ++nextCallbackId;
+			callbacks.set(id, callback);
+			return id;
+		};
+		bridge.unregisterCallback = (id: number) => {
+			if (callbacks.delete(id)) closedChannels.push(id);
+		};
+		Reflect.set(window, 'rasterExciseClosedChannels', closedChannels);
+		bridge.invoke = async (command: string, args: { request: PdfExportRequest; onProgress?: { id: number } }) => {
 			if (command === 'plugin:dialog|save') return '/tmp/taxmate-raster-excise-test.pdf';
 			if (command === 'export_form_pdf') {
 				Reflect.set(window, 'rasterExcisePrint', args.request);
+				const id = args.onProgress?.id;
+				const progress = id === undefined ? undefined : callbacks.get(id);
+				if (!progress) throw new Error('Missing the native PDF progress channel.');
+				progress({ index: 0, message: { completedSteps: 7, totalSteps: 7, stage: 'PDF saved' } });
+				progress({ index: 1, end: true });
 				return { status: 'exported', path: '/tmp/taxmate-raster-excise-test.pdf' };
 			}
 			return delegate(command, args);
@@ -29,6 +45,7 @@ async function openDraftPrint(page: Page, code: string, values: Record<string, s
 	});
 	await page.getByRole('button', { name: 'Print PDF', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible();
+	expect(await page.evaluate(() => Reflect.get(window, 'rasterExciseClosedChannels'))).toHaveLength(1);
 	const { html } = await page.evaluate(() => Reflect.get(window, 'rasterExcisePrint') as PdfExportRequest);
 	const print = await page.context().newPage();
 	await print.setContent(html);

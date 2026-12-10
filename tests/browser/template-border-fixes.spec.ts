@@ -60,9 +60,11 @@ for (const { code, paper } of paymentCases) {
   const [frame] = pageOne.drawings
    .filter(box => !box.fill && box.stroke?.every(channel => channel === 0) && box.x1 - box.x0 > 400 && box.y1 - box.y0 > 250)
    .sort((a, b) => area(b) - area(a));
-  const [payment] = pageOne.images
-   .filter(box => box.x1 - box.x0 > 300 && box.y1 - box.y0 > 20 && box.y1 - box.y0 < 200)
-   .sort((a, b) => b.y0 - a.y0);
+  let payment: (typeof pageOne.images)[number] | undefined;
+  for (const image of pageOne.images) {
+   const height = image.y1 - image.y0;
+   if (image.x1 - image.x0 > 300 && height > 20 && height < 200 && (!payment || image.y0 > payment.y0)) payment = image;
+  }
   if (!frame || !payment) throw new Error('Missing printed form frame or payment strip');
   expect(Math.abs(frame.x1 - payment.x1)).toBeLessThan(2);
   await print.close();

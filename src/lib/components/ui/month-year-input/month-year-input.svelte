@@ -16,7 +16,7 @@
 
 	let {
 		id, alternateId, label, month = '', year = '', value, yearDigits = 4, fixedMonth = '',
-		required = false, disabled = false, error = '', minYear, maxYear,
+		required = false, disabled = false, error = '', minYear, maxYear, commitOnComplete = false,
 		onchange, onvaluechange
 	}: {
 		id: string;
@@ -32,6 +32,7 @@
 		error?: string;
 		minYear?: number;
 		maxYear?: number;
+		commitOnComplete?: boolean;
 		onchange?: (month: string, year: string) => void;
 		onvaluechange?: (value: string) => void;
 	} = $props();
@@ -110,6 +111,7 @@
 	function setDraft({ month, year }: { month: string; year: string }) {
 		const text = fixedMonth ? year : month || year ? `${month}/${year}` : '';
 		edit = { text, fixedMonth, error: '' };
+		if (commitOnComplete && validMonth(month) && validYear(year)) commit(month, year, text);
 	}
 
 	function changeSegment(segment: EntrySegment, value: string) {

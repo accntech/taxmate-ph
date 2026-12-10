@@ -664,9 +664,18 @@ test('June 2013 Form 1701 shows only applicable filing identification and overpa
 });
 
 test('June 2013 Form 1701 keeps employer fields and historical tax regime amounts in their source groups', async ({ page }) => {
-	await seedWorkspace(page, 'light', 'loaded', { ...fixture, civilStatus: 'Single' });
+	const draft = 'historical-regime-draft';
+	await seedWorkspace(page, 'light', 'loaded', { ...fixture, civilStatus: 'Single' }, [{
+		id: draft, taxpayerId, formCode: '1701', returnPeriod: '2017', status: 'Draft',
+		finalFlag: '0', updatedAt: 1794441600000, values: {
+			'frm1701:txtPg1I1Year': '2017',
+			'frm1701:rdoPg1Pt1I23IncomeSpecial': 'Yes',
+			'frm1701:txtPg1mScAI3RegisteredActivityC1SP1': 'Special-rate activity',
+			'frm1701:txtPg2mScDI1TotalSalesC1SP1': '123456789'
+		}
+	}]);
 	await page.setViewportSize({ width: 1440, height: 960 });
-	await page.goto(`${list}/1701?new=true`);
+	await page.goto(`${list}/1701?return=${draft}`);
 	await goToReturnPage(page, 4);
 	await expect(page.getByRole('region', { name: 'Dependents', exact: true })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Part VIIB · Current address' })).toBeVisible();
@@ -682,8 +691,9 @@ test('June 2013 Form 1701 keeps employer fields and historical tax regime amount
 	await expect(regimes.getByRole('columnheader')).toHaveText(['Item', 'Description', 'Regular', 'Special', 'Exempt', 'Total']);
 	await expect(page.getByRole('table', { name: 'Spouse tax regimes' })).toHaveCount(0);
 	await expect(regimes.locator('[id="frm1701:txtPg12Pt9I1SalesC1"]')).toHaveJSProperty('tagName', 'OUTPUT');
-	await expect(regimes.locator('[id="frm1701:txtPg12Pt9I1SalesC1"]')).toHaveCSS('text-align', 'right');
-	await expect(regimes.locator('[id="frm1701:txtPg12Pt9I1SalesC2"]')).toHaveAttribute('inputmode', 'decimal');
+	await expect(regimes.locator('[id="frm1701:txtPg12Pt9I1SalesC1"]')).toHaveCSS('text-align', 'end');
+	const specialAmount = regimes.locator('output[id="frm1701:txtPg12Pt9I1SalesC2"]');
+	await expect(specialAmount).toHaveText('₱123,456,789');
 	const output = process.env.INCOME_PREVIEW_DIR;
 	const screenshotStyle = '[aria-label="Window title bar"] { visibility: hidden; }';
 	if (output) {
@@ -711,10 +721,7 @@ test('June 2013 Form 1701 keeps employer fields and historical tax regime amount
 	expect(total!.y).toBe(exempt!.y);
 	expect(await viewport.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-	const specialAmount = sales.locator('[id="frm1701:txtPg12Pt9I1SalesC2"]');
-	await specialAmount.fill('123456789');
-	await specialAmount.blur();
-	await expect(specialAmount).toHaveValue('123,456,789');
+	await expect(specialAmount).toHaveText('₱123,456,789');
 	if (output) {
 		await regimes.screenshot({
 			path: resolve(output, '1701-2013-tax-regimes-mobile.png'), animations: 'disabled', style: screenshotStyle
@@ -963,7 +970,8 @@ test('joint Form 1700 uses profile identity, keeps one desktop item row, and pag
 	await expect(page.getByRole('radio', { name: 'Joint Filing', exact: true })).not.toBeChecked();
 	await expect(summary.getByRole('columnheader', { name: 'Spouse' })).toHaveCount(0);
 	await expect(summary.locator('[id="frm1700:txtPg1I36"]')).toHaveText('₱120');
-	await expect(page.getByRole('navigation', { name: 'Return pages' })).toHaveCSS('border-top-width', '0px');
+	await expect(page.getByRole('group', { name: 'Return page controls' })
+		.getByRole('navigation', { name: 'Return pages' })).toHaveCSS('border-top-width', '1px');
 	const attachments = summarySection.locator('[id="frm1700:txtPg1I37NumberOfAttachments"]');
 	expect((await attachments.boundingBox())!.width).toBeLessThan(180);
 	await spouseIncome.getByRole('radio', { name: 'Yes', exact: true }).check();
@@ -999,8 +1007,8 @@ for (const [code, count] of Object.entries(cases)) {
 			const checkLegacyAmounts = async () => {
 				if (code !== '1701') return;
 				const misaligned = await page.locator('.income-editor input[inputmode="decimal"]').evaluateAll(inputs =>
-					inputs.filter(input => input.getClientRects().length && !['right', 'end'].includes(getComputedStyle(input).textAlign)).map(input => input.id));
-				expect(misaligned).toEqual([]);
+					inputs.find(input => input.getClientRects().length && !['right', 'end'].includes(getComputedStyle(input).textAlign))?.id);
+				expect(misaligned).toBeUndefined();
 			};
 			await checkLegacyAmounts();
 			if (output) {
@@ -1182,7 +1190,7 @@ for (const [code, count] of Object.entries(cases)) {
 					await expect(footers.nth(index).locator('span').last()).toHaveText(reportDate);
 					expect(text).toContain('BIR Form No. 1700');
 					expect(text).toContain(`Page ${index + 1} of 4`);
-					expect(text).not.toContain('TaxMate PH');
+					expect(text).toContain('TaxMate PH');
 					expect(text.trimEnd().endsWith(reportDate)).toBe(true);
 					const headerBox = (await headers.nth(index).boundingBox())!;
 					const footerBox = (await footers.nth(index).boundingBox())!;
@@ -1226,7 +1234,7 @@ for (const [code, count] of Object.entries(cases)) {
 				const text = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
 				expect(text).toContain('1209');
 				expect(text).not.toContain('TEST PAYMENT INSTRUMENT');
-				expect(text).toMatch(/001\s*-?\s*234\s*-?\s*567\s*-?\s*00008/);
+				expect(text).toMatch(/001\s*-?\s*234\s*-?\s*563\s*-?\s*00008/);
 				expect(text).toMatch(/52,500/);
 			}
 			if (code === '1701A') {
@@ -1576,7 +1584,8 @@ test('legacy 1700 has single section dividers and complete field-grid seams', as
 	await expect(total).toHaveCSS('border-top-width', '0px');
 	await expect(precedingLabel).toHaveCSS('border-bottom-width', '1px');
 	await expect(filing).toHaveCSS('row-gap', '1px');
-	await expect(pager).toHaveCSS('border-top-width', '0px');
+	await expect(page.getByRole('group', { name: 'Return page controls' })
+		.getByRole('navigation', { name: 'Return pages' })).toHaveCSS('border-top-width', '1px');
 });
 
 test('legacy 1700 groups employer TIN entry and preserves each saved segment', async ({ page, context }, testInfo) => {

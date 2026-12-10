@@ -11,7 +11,7 @@ const output = process.env.BIR_RETURN_PREVIEW_DIR;
 const codes = [
 	'0605', '0619E', '0619F', '1600', '1600PTv2018', '1600VTv2018', '1600WP',
 	'1601C', '1601Cv2018', '1601E', '1601EQ', '1601F', '1601FQ', '1602', '1602Qv2018',
-	'1603', '1603Qv2018', '1604C', '1604CF', '1604E', '1604Ev2018', '1604F', '1606',
+	'1603', '1603Qv2018', '1604C', '1604CF', '1604E', '1604Ev2018', '1604F', '1606', '1621',
 	'1700', '1700v2018', '1701', '1701v2018', '1701A', '1701MS', '1701Q', '1701Qv2018'
 ];
 const list = `/ebirforms/taxpayers/${taxpayerId}/forms`;
@@ -26,7 +26,7 @@ const withholdingPages: Record<string, number> = {
 
 async function expectAmountsAligned(surface: Locator, context: string) {
 	const misaligned = await surface.locator('input[inputmode="decimal"]:visible').evaluateAll(inputs =>
-		inputs.filter(input => !['right', 'end'].includes(getComputedStyle(input).textAlign)).map(input => input.id));
+		inputs.flatMap(input => ['right', 'end'].includes(getComputedStyle(input).textAlign) ? [] : [input.id]));
 	expect(misaligned, context).toEqual([]);
 	await expect.poll(() => surface.locator(':is([data-slot="currency-input"] input, .signed-schedule-amount input, input[data-amount-input]):visible').evaluateAll(inputs => {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -82,8 +82,11 @@ async function expectIncomeAmountColumns(form: Locator, context: string) {
 			}
 			return [...columns.values()].flatMap(amounts => {
 				const reference = amounts.find(amount => amount.editable);
-				return reference && amounts.some(amount => !amount.editable) ? amounts.filter(amount => Math.abs(amount.right - reference.right) > 2)
-					.map(amount => ({ field: amount.id, columnReference: reference.id, offset: amount.right - reference.right })) : [];
+				if (!reference || amounts.every(amount => amount.editable)) return [];
+				return amounts.flatMap(amount => {
+					const offset = amount.right - reference.right;
+					return Math.abs(offset) > 2 ? [{ field: amount.id, columnReference: reference.id, offset }] : [];
+				});
 			});
 		})
 	);
@@ -123,7 +126,7 @@ const previewCases = [
 ];
 
 for (const { code, variant } of previewCases) {
-	test(`${code}${variant ? ` ${variant}` : ''} editor and PDF evidence`, async ({ page, context }) => {
+	test(`${code}${variant ? ` ${variant}` : ''} editor and PDF evidence`, async ({ page, context }, testInfo) => {
 		test.slow();
 		await page.routeWebSocket('**/*', socket => socket.close());
 		const profile = {
@@ -282,12 +285,12 @@ for (const { code, variant } of previewCases) {
 					const frame = element.getBoundingClientRect();
 					const viewport = document.documentElement.clientWidth;
 					const overflowingControls = [...element.querySelectorAll('input:not([type="hidden"]), [role="combobox"], textarea')]
-						.filter(control => {
+						.flatMap(control => {
 							const bounds = control.getBoundingClientRect();
-							if (!bounds.width || control.closest('.regime-viewport')) return false;
-							return bounds.left < frame.left - 1 || bounds.right > frame.right + 1;
-						})
-						.map(control => control.id || control.getAttribute('aria-label'));
+							if (!bounds.width || control.closest('.regime-viewport')) return [];
+							const overflows = bounds.left < frame.left - 1 || bounds.right > frame.right + 1;
+							return overflows ? [control.id || control.getAttribute('aria-label')] : [];
+						});
 					return {
 						outsideViewport: frame.left < -1 || frame.right > viewport + 1,
 						buttonCheckboxes: element.querySelectorAll('button input[type="checkbox"]').length,
@@ -341,9 +344,9 @@ for (const { code, variant } of previewCases) {
 		await print.setContent(fixture.html);
 		await print.emulateMedia({ media: 'print' });
 		await print.evaluate(() => document.fonts.ready);
-		const pdfPath = directory ? resolve(directory, 'return-a4.pdf') : undefined;
-		const pdf = await print.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
-		const info = execFileSync('pdfinfo', ['-'], { input: pdf, encoding: 'utf8' });
+		const pdfPath = directory ? resolve(directory, 'return-a4.pdf') : testInfo.outputPath('return-a4.pdf');
+		await print.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
+		const info = execFileSync('pdfinfo', [pdfPath], { encoding: 'utf8', timeout: 15_000 });
 		const pagination = Number(/^Pages:\s+(\d+)/m.exec(info)?.[1]);
 		const frames = await print.locator('.withholding-print-page').count();
 		expect(pagination).toBe(frames || 1);
@@ -351,14 +354,17 @@ for (const { code, variant } of previewCases) {
 			expect(pagination).toBe(code === '1700' ? 4 : variant === 'activity' ? 17 : 12);
 			await expect(print.locator(`[data-legacy-print-id="${pageCountId}"]`)).toHaveText(String(pagination));
 		}
-		const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: pdf, encoding: 'utf8' });
+		const text = execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8', timeout: 15_000 });
 		if (code === '1701v2018' && variant === 'activity') {
 			expect(pagination).toBe(10);
 			for (const amount of ['70,000', '55,000', '125,000']) expect(text).toContain(amount);
 		}
 		expect(text.replace(/\s+/g, ' ')).toContain(code === '1701' || code === '1700' ? 'SANTOS' : profile.taxpayerName);
-		expect(text.match(/FICTIONAL SAMPLE - FOR REVIEW ONLY/g)).toHaveLength(pagination);
-		if (pdfPath && directory) execFileSync('pdftoppm', ['-r', '95', '-png', pdfPath, resolve(directory, 'pdf-page')]);
+		const printedPages = text.split('\f').filter(part => part.trim());
+		expect(printedPages).toHaveLength(pagination);
+		for (const printedPage of printedPages) expect(printedPage).toContain('TaxMate PH');
+		expect(text).not.toContain('__EBIRFORMS_PRINT_SOURCE_URL__');
+		if (directory) execFileSync('pdftoppm', ['-r', '95', '-png', pdfPath, resolve(directory, 'pdf-page')], { timeout: 120_000 });
 		await print.close();
 	});
 }

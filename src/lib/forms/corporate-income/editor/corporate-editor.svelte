@@ -301,12 +301,6 @@
 			const first = editableFields(editing)[0];
 			if (first) editErrors[first.id] ??= 'Enter property details.';
 		}
-		if (adding && editingList && !editing.rows[0].entry && !entryHasValues(editing, source)) {
-			const editable = editableFields(editing);
-			const first = editable[0];
-			const descriptionAndAmount = first?.label === 'Description' && editable.some(field => field.kind === 'money');
-			if (first) editErrors[first.id] ??= descriptionAndAmount ? 'Enter a description or an amount.' : 'Enter details for this item.';
-		}
 		if (editingNolco) {
 			const year = nolcoYear(editing);
 			if (year && !year.readonly && !/^\d{4}$/.test(source[year.id] ?? '')) {
@@ -319,6 +313,12 @@
 					editErrors[applied.id] ??= 'Applied and expired amounts together cannot exceed the available loss.';
 				}
 			}
+		}
+		if (adding && editingList && !editing.rows[0].entry && !entryHasValues(editing, source)) {
+			const editable = editableFields(editing);
+			const first = editable[0];
+			const descriptionAndAmount = first?.label === 'Description' && editable.some(field => field.kind === 'money');
+			if (first) editErrors[first.id] ??= descriptionAndAmount ? 'Enter a description or an amount.' : 'Enter details for this item.';
 		}
 		for (const row of editing.rows) {
 			for (const field of row.fields) {
@@ -1217,7 +1217,10 @@
 		padding-inline-start: calc(var(--corporate-row-inset) + var(--corporate-item-width) + .5rem);
 	}
 	@container paper-form (min-width: 52rem) {
-		.section-labeled-amounts .inline-entry-amounts { align-items: center; }
+		.section-labeled-amounts .inline-entry-amounts {
+			--return-field-width: 100%;
+			align-items: center;
+		}
 		.section-labeled-amounts .inline-entry-amounts :global(label),
 		.section-labeled-amounts .inline-entry-amounts :global(.value-label) {
 			position: absolute;

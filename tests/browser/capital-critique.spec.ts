@@ -165,16 +165,13 @@ test('revised Form 1707 draws one complete bottom rule under the tax agent dates
 	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1707v2018?new=true`);
 	await goToReturnPage(page, 2);
 	const section = page.getByRole('region', { name: 'Tax agent, if applicable' });
-	const paper = page.locator('.business-tax-paper');
-	const borderColor = await paper.evaluate(element => getComputedStyle(element).borderBottomColor);
+	const borderColor = await section.locator('.paper-fields').evaluate(element => getComputedStyle(element).borderBottomColor);
 
 	for (const width of [1440, 1024, 390]) {
 		await page.setViewportSize({ width, height: 1040 });
-		const sectionBox = (await section.boundingBox())!;
-		const paperBox = (await paper.boundingBox())!;
-		const sectionEnd = Math.round(sectionBox.y + sectionBox.height - paperBox.y);
-		const image = await paper.screenshot({ animations: 'disabled', scale: 'css' });
-		const fullRules = await page.evaluate(async ({ encoded, sectionEnd, borderColor }) => {
+		await section.scrollIntoViewIfNeeded();
+		const image = await section.screenshot({ animations: 'disabled', scale: 'css' });
+		const fullRules = await page.evaluate(async ({ encoded, borderColor }) => {
 			const screenshot = new Image();
 			screenshot.src = `data:image/png;base64,${encoded}`;
 			await screenshot.decode();
@@ -186,11 +183,11 @@ test('revised Form 1707 draws one complete bottom rule under the tax agent dates
 			context.fillStyle = borderColor;
 			context.fillRect(0, 0, 1, 1);
 			const border = [...context.getImageData(0, 0, 1, 1).data];
-			return [-2, -1, 0].filter(offset => {
-				const pixels = context.getImageData(2, sectionEnd + offset, screenshot.width - 4, 1).data;
+			return [1, 2, 3].filter(offset => {
+				const pixels = context.getImageData(2, screenshot.height - offset, screenshot.width - 4, 1).data;
 				return pixels.every((channel, index) => channel === border[index % 4]);
 			}).length;
-		}, { encoded: image.toString('base64'), sectionEnd, borderColor });
+		}, { encoded: image.toString('base64'), borderColor });
 		expect.soft(fullRules, `bottom rule at ${width}px`).toBe(1);
 	}
 });

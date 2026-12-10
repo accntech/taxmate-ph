@@ -4,7 +4,7 @@ import { seedWorkspace } from './fixtures';
 async function settledStyle(surface: Locator) {
 	return surface.evaluate(async element => {
 		getComputedStyle(element).boxShadow;
-		await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {})));
+		await Promise.allSettled(element.getAnimations().map(animation => animation.finished));
 		const style = getComputedStyle(element);
 		return { border: style.borderTopColor, background: style.backgroundColor, shadow: style.boxShadow.replace(/rgba\(0, 0, 0, 0\) 0px 0px 0px 0px, ?/g, '') };
 	});

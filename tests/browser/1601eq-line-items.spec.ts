@@ -62,6 +62,7 @@ test('numbered tax rows reopen their drawer and preserve committed values at nar
 	const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns[0].values);
 	expect(saved['frm1601EQ:txtATC13']).toBe('WI010');
 	expect(saved['frm1601EQ:txtTaxBase13']).toBe('999999999.99');
+	expect(await page.pageErrors()).toEqual([]);
 });
 
 test('new and edited line drafts leave totals unchanged until committed', async ({ page }) => {

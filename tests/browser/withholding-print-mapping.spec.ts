@@ -189,7 +189,7 @@ test("revised percentage-tax pages show RDO, TIN and complete year within the or
       "txtPg2TinC4",
     ].map((id) => (document.getElementById(`frm1600PT:${id}`) as HTMLInputElement)?.value),
   );
-  expect(values).toEqual(["25", "001", "234", "567", "0008"]);
+  expect(values).toEqual(["25", "001", "234", "563", "00008"]);
   const overflow = await printPage.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>(".withholding-print-page")].map(
       (sheet) => {
@@ -197,14 +197,12 @@ test("revised percentage-tax pages show RDO, TIN and complete year within the or
         return [
           ...sheet.querySelectorAll<HTMLElement>(".withholding-print-page-content *"),
         ]
-          .filter((el) => {
+          .flatMap((el) => {
             const rect = el.getBoundingClientRect();
-            return (
-              rect.width > 0 &&
-              (rect.right > paper.right + 1 || rect.bottom > paper.bottom + 1)
-            );
-          })
-          .map((el) => el.id || el.tagName);
+            const overflows = rect.width > 0 &&
+              (rect.right > paper.right + 1 || rect.bottom > paper.bottom + 1);
+            return overflows ? [el.id || el.tagName] : [];
+          });
       },
     ),
   );

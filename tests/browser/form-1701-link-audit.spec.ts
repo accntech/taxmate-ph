@@ -24,6 +24,8 @@ function isTargetExposed(target: Locator) {
 async function expandSections(page: Page) {
 	const closed = page.locator('.income-editor details:not([open]) > summary');
 	while (await closed.count()) await closed.first().click();
+	const compact = page.getByRole('button', { name: /^Show (?:\d+ more income|all \d+ deduction) items$/ });
+	while (await compact.count()) await compact.first().click();
 }
 
 async function openReturn(page: Page, code: string, width: number, state: FilingState) {
@@ -38,9 +40,8 @@ async function openReturn(page: Page, code: string, width: number, state: Filing
 	await expect(page.locator('.income-editor')).toBeVisible({ timeout: 20000 });
 	if (width <= 390) {
 		const sidebar = page.locator('aside.sidebar');
-		const toggle = page.getByRole('button', { name: 'Toggle sidebar', exact: true });
-		await expect(toggle).toBeVisible();
-		if (await sidebar.getAttribute('data-mobile-open') === 'true') await toggle.click();
+		const mobileNavigation = page.getByRole('banner', { name: 'Mobile navigation' });
+		await expect(mobileNavigation.getByRole('link', { name: 'Tax Returns' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(sidebar).not.toHaveAttribute('data-mobile-open', 'true');
 		await expect.poll(async () => (await sidebar.boundingBox())!.x, { timeout: 15000 }).toBeLessThan(-245);
@@ -143,6 +144,8 @@ for (const revision of revisions) {
 					for (const source of traversal.sources) {
 						await goToReturnPage(page, source);
 						await expandSections(page);
+						const filerPicker = page.getByRole('combobox', { name: 'Editing details for', exact: true });
+						const sourceFiler = await filerPicker.count() ? await filerPicker.inputValue() : undefined;
 						const references = await page.locator('.income-editor button[data-reference-target]:visible').evaluateAll(buttons => buttons.map(button => ({
 							label: button.textContent?.replace(/\s+/g, ' ').trim() ?? '', target: button.getAttribute('data-reference-target') ?? '', page: button.getAttribute('data-reference-page') ?? ''
 						})));
@@ -152,8 +155,13 @@ for (const revision of revisions) {
 							expect(reference.label).toMatch(/ · (?:Taxpayer|Spouse|Both filers)$/);
 							await test.step(`page ${source} ${index + 1} ${reference.label} → ${reference.target}`, async () => {
 								await goToReturnPage(page, source);
+								if (sourceFiler && await filerPicker.inputValue() !== sourceFiler) await filerPicker.selectOption(sourceFiler);
 								await expandSections(page);
-								const button = page.locator('.income-editor button[data-reference-target]:visible').nth(index);
+								const occurrence = references.slice(0, index).filter(previous =>
+									previous.label === reference.label && previous.target === reference.target && previous.page === reference.page).length;
+								const button = page.getByRole('button', { name: reference.label, exact: true })
+									.and(page.locator(`[data-reference-target="${reference.target}"][data-reference-page="${reference.page}"]`))
+									.nth(occurrence);
 								await expect(button).toHaveAttribute('data-reference-target', reference.target);
 								await expect(button).toHaveAccessibleName(reference.label);
 								await button.click();
@@ -164,7 +172,12 @@ for (const revision of revisions) {
 								await expect(target).toBeFocused({ timeout: 1500 });
 								expect(await isTargetExposed(target), `${reference.label} must expose the focused target in the viewport`).toBe(true);
 								const drawer = page.getByRole('dialog');
-								if (await drawer.isVisible()) await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
+								if (await drawer.isVisible()) {
+									const cancel = drawer.getByRole('button', { name: 'Cancel', exact: true });
+									await expect(cancel).toBeInViewport();
+									await cancel.click();
+									await expect(drawer).toBeHidden();
+								}
 							});
 						}
 					}

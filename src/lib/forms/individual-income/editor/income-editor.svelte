@@ -1985,7 +1985,7 @@
 										{:else if annualFiling && row.fields.some(field => field.id === annualFiling.month)}
 											{@const monthId = annualFiling.month}
 											<div class="income-control filing-period">
-												<MonthYearInput id={form.year} alternateId={monthId} label="Filing period" required {...filingYearBounds}
+											<MonthYearInput id={form.year} alternateId={monthId} label="Filing period" required commitOnComplete {...filingYearBounds}
 													month={calculated[monthId]} year={filingYear}
 													fixedMonth={isShortFilingPeriod(annualFiling, values) ? undefined : '12'}
 													error={errors[form.year] || errors[monthId]}
@@ -2659,6 +2659,7 @@
 	@container paper-form (width < 36rem) {
 		.full-annual-editor .tax-summary .summary-amount { width: 11rem; }
 		.quarterly-editor .tax-summary .summary-amount { width: 11.25rem; }
+		.quarterly-editor:not(.legacy-quarterly-editor) .annual-schedule.joint-summary .summary-amount { width: 11.5rem; }
 		.column-schedule { --schedule-description-width: 9rem; }
 		.full-annual-editor :global(.profile-grid > [data-profile-key]) { padding-block: .5rem; }
 		.full-annual-editor :global(.profile-grid > :is([data-profile-key="rdoCode"], [data-profile-key="zipCode"],

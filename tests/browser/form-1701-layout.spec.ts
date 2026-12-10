@@ -405,13 +405,24 @@ test('January 1701 shows and prints exempt activity sales and net sales after re
 	}
 
 	await page.evaluate(() => {
-		const native = (window as any).__TAURI_INTERNALS__;
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
 		const invoke = native.invoke;
-		native.transformCallback = () => 1;
-		native.unregisterCallback = () => {};
+		type FinishChannel = (event: { index: number; end: true }) => void;
+		const channel: { finish?: FinishChannel } = {};
+		native.transformCallback = (callback: FinishChannel) => {
+			channel.finish = callback;
+			return 1;
+		};
+		native.unregisterCallback = (id: number) => {
+			if (id === 1) channel.finish = undefined;
+		};
 		native.invoke = (command: string, args: { request: PdfExportRequest }) => {
 			if (command === 'plugin:dialog|save') return Promise.resolve('/tmp/synthetic-1701.pdf');
 			if (command === 'export_form_pdf') {
+				const finish = channel.finish;
+				if (!finish) throw new Error('Missing the PDF progress channel.');
+				finish({ index: 0, end: true });
+				if (channel.finish) throw new Error('The PDF progress channel callback was retained.');
 				(window as Window & { pdfHtml?: string }).pdfHtml = args.request.html;
 				return Promise.resolve({ status: 'exported', paperSize: args.request.paperSize, path: '/tmp/synthetic-1701.pdf' });
 			}
@@ -602,9 +613,9 @@ for (const width of [1440, 390]) {
 		const size = await amount.locator('..').evaluate(cell => ({ client: cell.clientWidth, scroll: cell.scrollWidth }));
 		expect(size.client).toBeGreaterThanOrEqual(size.scroll);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-		await captureEvidence(page, `2013-06-regimes-${width}-left`);
-		await page.locator('.regime-viewport').evaluateAll(areas => areas.forEach(area => area.scrollLeft = area.scrollWidth));
-		await captureEvidence(page, `2013-06-regimes-${width}-right`);
+		const tableFits = await amount.locator('xpath=ancestor::table[1]').evaluate(table => table.clientWidth >= table.scrollWidth);
+		expect(tableFits).toBe(true);
+		await captureEvidence(page, `2013-06-regimes-${width}`);
 	});
 }
 
@@ -793,8 +804,8 @@ for (const { code, revision, total } of [
 						const previous = index > 0 ? buttons[index - 1].getBoundingClientRect() : undefined;
 						const atomicParts = [...button.querySelectorAll<HTMLElement>('.filer-reference-item, .filer-reference-owner')];
 						const splitPart = atomicParts.some(part => {
-							const lines = [...part.getClientRects()];
-							return lines.length > 1 && Math.max(...lines.map(line => line.top)) - Math.min(...lines.map(line => line.top)) > 1;
+							const tops = [...part.getClientRects()].map(line => line.top);
+							return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 1;
 						});
 						const outside = rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
 						const clipped = button.scrollWidth > button.clientWidth + 1;

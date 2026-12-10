@@ -142,6 +142,7 @@ test('1702-RT saves the combined year-end month and year under the existing fiel
 		await expect(year).toHaveValue(closingYear);
 		await period.getByRole('button', { name: 'Choose month and year', exact: true }).click();
 		await page.getByRole('button', { name: /^September(?:\s|$)/ }).click();
+		await expect(page.getByRole('dialog', { name: 'Choose month and year' })).toBeHidden();
 		await expect(month).toHaveValue('09');
 		await expect(year).toHaveValue(closingYear);
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
@@ -149,6 +150,7 @@ test('1702-RT saves the combined year-end month and year under the existing fiel
 		}
 	}
 	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await expect(page).toHaveURL(`/ebirforms/taxpayers/${taxpayerId}/forms`);
 	const saved = await page.evaluate(returnId => JSON.parse(localStorage.getItem('ebirforms-created-returns-v1')!).returns
 		.find((record: { id: string }) => record.id === returnId), id);
 	expect(saved.values).toMatchObject({ 'frm1702RT:ddlPg1I2Month': '09', 'frm1702RT:txtPg1I2Year': '2025' });
@@ -242,13 +244,13 @@ test('corporate tax and schedule dividers span the form with content inset', asy
 					left: Math.abs(rule.left - section.left),
 					right: Math.abs(rule.right - section.right),
 					border: parseFloat(style.borderBlockStartWidth),
-					padding: parseFloat(style.paddingInlineStart)
+					contentInset: (element.querySelector('h4') ?? element.firstElementChild!).getBoundingClientRect().left - rule.left
 				};
 			});
 			expect(geometry.left).toBeLessThan(1);
 			expect(geometry.right).toBeLessThan(1);
 			expect(geometry.border).toBeGreaterThan(0);
-			expect(geometry.padding).toBeGreaterThan(0);
+			expect(geometry.contentInset).toBeGreaterThan(0);
 			if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
 				await rule.locator('xpath=ancestor::section[1]').screenshot({
 					path: info.outputPath(`page-${number}-${width}.png`),
@@ -688,7 +690,8 @@ for (const width of [1280, 390]) {
 			const editor = page.locator('.corporate-editor');
 			await expect(editor.getByRole('link', { name: 'Edit taxpayer information' }).first(),
 				`${code} cover at ${width}px`).toBeVisible({ timeout: 20_000 });
-			const pager = editor.getByRole('navigation', { name: 'Return pages' });
+			const controls = width === 390 ? page.getByRole('group', { name: 'Return page controls' }) : editor;
+			const pager = controls.getByRole('navigation', { name: 'Return pages' });
 			await expect(pager).toBeVisible();
 			const next = pager.getByRole('button', { name: 'Next page' });
 			for (let index = 1; index <= 12; index++) {
@@ -1057,7 +1060,7 @@ test('1702RT January 2018 adds NOLCO in a drawer and keeps the total and transfe
 	}
 	await transfer.click();
 	await expect(page.locator('[id="frm1702RT:txtPg2Pt4I36Nolco"]')).toBeFocused();
-	await page.getByRole('link', { name: /Back to forms/ }).click();
+	await page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Tax Returns' }).click();
 	const printed = await printSavedReturn(page, '1702RTv2018', info.outputPath('nolco-return.pdf'));
 	await expect(printed.locator('[data-field-id="frm1702RT:txtPg4Sc3AI5C6"]')).toHaveValue('750');
 	await expect(printed.locator('[data-field-id="frm1702RT:txtPg4Sc4I8TotalNOLCO"]')).toHaveValue('250');

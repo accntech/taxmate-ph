@@ -76,7 +76,11 @@ for (const code of codes) {
   const borderIssues=await print.locator('#formPaper').evaluateAll(frames=>frames.flatMap(frame=>{
    frame.closest<HTMLElement>('.withholding-print-page-content')!.style.zoom='1';
    const b=frame.getBoundingClientRect();const s=getComputedStyle(frame);const scale=1;const right=b.right-parseFloat(s.borderRightWidth);
-   return [...frame.querySelectorAll('table')].filter(t=>{const r=t.getBoundingClientRect();return r.width>b.width*.95&&Math.abs(r.left-b.left)<4*scale&&right-r.right>2*scale;}).map(t=>t.className);
+   return [...frame.querySelectorAll('table')].flatMap(table => {
+    const bounds = table.getBoundingClientRect();
+    const fullWidth = bounds.width > b.width * .95 && Math.abs(bounds.left - b.left) < 4 * scale;
+    return fullWidth && right - bounds.right > 2 * scale ? [table.className] : [];
+   });
   }));
   expect(borderIssues).toEqual([]);
   await print.close();

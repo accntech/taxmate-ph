@@ -258,6 +258,10 @@
     });
   });
 
+  const visibleRows = $derived($rowVirtualizer.getVirtualItems().flatMap((virtualItem) => {
+    const row = filteredFlat[virtualItem.index];
+    return row && row.key === virtualItem.key ? [{ virtualItem, row }] : [];
+  }));
   const totalHeight = $derived($rowVirtualizer.getTotalSize());
   const canScrollUp = $derived(scrollTop > 0);
   const canScrollDown = $derived(totalHeight - scrollTop - ($rowVirtualizer.scrollRect?.height ?? viewportHeight) > 1);
@@ -554,129 +558,126 @@
                     class={[stylex.attrs(comboboxLayout.spacer).class]}
                     style:height="{totalHeight}px"
                   >
-                    {#each $rowVirtualizer.getVirtualItems() as virtualItem (virtualItem.key)}
-                      {@const row = filteredFlat[virtualItem.index]}
-                      {#if row}
-                        <div
-                          {@attach measureRow}
-                          data-index={virtualItem.index}
-                          class={[stylex.attrs(comboboxLayout.virtualRow).class]}
-                          style:transform="translateY({virtualItem.start}px)"
-                        >
-                          {#if row.kind === "header"}
-                            <div
-                              class={[stylex.attrs(comboboxLayout.groupHeader).class]}
+                    {#each visibleRows as { virtualItem, row } (row.key)}
+                      <div
+                        {@attach measureRow}
+                        data-index={virtualItem.index}
+                        class={[stylex.attrs(comboboxLayout.virtualRow).class]}
+                        style:transform="translateY({virtualItem.start}px)"
+                      >
+                        {#if row.kind === "header"}
+                          <div
+                            class={[stylex.attrs(comboboxLayout.groupHeader).class]}
+                          >
+                            {row.label}
+                          </div>
+                        {:else}
+                          {@const sel = selectedSet.has(row.option.value)}
+                          <div
+                            class={[stylex.attrs(comboboxLayout.groupBody).class]}
+                          >
+                            <ComboboxItem
+                              value={row.option.value}
+                              label={row.option.label}
+                              disabled={row.option.disabled}
+                              index={row.position}
+                              onclick={() => !row.option.disabled && notifyReselection(row.option.value)}
+                              class={["taxmate-combobox-option", stylex.attrs(
+                                comboboxLayout.option,
+                                wrapOptions && comboboxLayout.wrappingOption,
+                              ).class]}
+                              style={wrapOptions ? `min-height: ${itemHeight}px` : `height: ${itemHeight}px`}
                             >
-                              {row.label}
-                            </div>
-                          {:else}
-                            {@const sel = selectedSet.has(row.option.value)}
-                            <div
-                              class={[stylex.attrs(comboboxLayout.groupBody).class]}
-                            >
-                              <ComboboxItem
-                                value={row.option.value}
-                                label={row.option.label}
-                                disabled={row.option.disabled}
-                                index={row.position}
-                                onclick={() => !row.option.disabled && notifyReselection(row.option.value)}
-                                class={["taxmate-combobox-option", stylex.attrs(
-                                  comboboxLayout.option,
-                                  wrapOptions && comboboxLayout.wrappingOption,
-                                ).class]}
-                                style={wrapOptions ? `min-height: ${itemHeight}px` : `height: ${itemHeight}px`}
-                              >
-                                {#if multiple}
+                              {#if multiple}
+                                <span
+                                  class={[
+                                    stylex.attrs(
+                                      comboboxLayout.checkbox,
+                                      sel
+                                        ? comboboxLayout.checked
+                                        : comboboxLayout.unchecked,
+                                    ).class,
+                                  ]}
+                                  aria-hidden="true"
+                                >
+                                  {#if sel}
+                                    <CheckIcon
+                                      class={stylex.attrs(
+                                        comboboxLayout.checkboxIcon,
+                                      ).class}
+                                      strokeWidth="3"
+                                      aria-hidden="true"
+                                      focusable="false"
+                                    />
+                                  {/if}
+                                </span>
+                              {/if}
+                              {#if optionSnippet}
+                                {#snippet matchedText(field: "label" | "secondary" | "badge")}
+                                  {@render highlightedText(row.option[field] ?? "", row.option[`${field}Indexes`])}
+                                {/snippet}
+                                {@render optionSnippet(row.option, matchedText)}
+                              {:else}
+                                <span
+                                  class={[
+                                    stylex.attrs(comboboxLayout.optionDetails)
+                                      .class,
+                                  ]}
+                                >
                                   <span
                                     class={[
-                                      stylex.attrs(
-                                        comboboxLayout.checkbox,
-                                        sel
-                                          ? comboboxLayout.checked
-                                          : comboboxLayout.unchecked,
-                                      ).class,
-                                    ]}
-                                    aria-hidden="true"
-                                  >
-                                    {#if sel}
-                                      <CheckIcon
-                                        class={stylex.attrs(
-                                          comboboxLayout.checkboxIcon,
-                                        ).class}
-                                        strokeWidth="3"
-                                        aria-hidden="true"
-                                        focusable="false"
-                                      />
-                                    {/if}
-                                  </span>
-                                {/if}
-                                {#if optionSnippet}
-                                  {#snippet matchedText(field: "label" | "secondary" | "badge")}
-                                    {@render highlightedText(row.option[field] ?? "", row.option[`${field}Indexes`])}
-                                  {/snippet}
-                                  {@render optionSnippet(row.option, matchedText)}
-                                {:else}
-                                  <span
-                                    class={[
-                                      stylex.attrs(comboboxLayout.optionDetails)
+                                      stylex.attrs(comboboxLayout.optionHeading)
                                         .class,
                                     ]}
                                   >
-                                    <span
-                                      class={[
-                                        stylex.attrs(comboboxLayout.optionHeading)
-                                          .class,
-                                      ]}
-                                    >
-                                      {#if row.option.secondary}
-                                        <span
-                                          class={[
-                                            stylex.attrs(comboboxLayout.secondary)
-                                              .class,
-                                            monospace === "secondary" && "font-mono",
-                                          ]}
-                                        >
-                                          {@render highlightedText(
-                                            row.option.secondary,
-                                            row.option.secondaryIndexes,
-                                          )}
-                                        </span>
-                                      {/if}
+                                    {#if row.option.secondary}
                                       <span
                                         class={[
-                                          stylex.attrs(comboboxLayout.optionLabel, uppercaseLabels && comboboxLayout.uppercaseLabel)
+                                          stylex.attrs(comboboxLayout.secondary)
                                             .class,
-                                          monospace === "label" && "font-mono",
+                                          monospace === "secondary" && "font-mono",
                                         ]}
                                       >
                                         {@render highlightedText(
-                                          row.option.label,
-                                          row.option.labelIndexes,
+                                          row.option.secondary,
+                                          row.option.secondaryIndexes,
                                         )}
                                       </span>
-                                    </span>
-                                    {#if row.option.badge}
-                                      {@render itemBadge(
-                                        row.option.badge,
-                                        row.option.badgeIndexes,
-                                      )}
                                     {/if}
+                                    <span
+                                      class={[
+                                        stylex.attrs(comboboxLayout.optionLabel, uppercaseLabels && comboboxLayout.uppercaseLabel)
+                                          .class,
+                                        monospace === "label" && "font-mono",
+                                      ]}
+                                    >
+                                      {@render highlightedText(
+                                        row.option.label,
+                                        row.option.labelIndexes,
+                                      )}
+                                    </span>
                                   </span>
-                                {/if}
-                                {#if !multiple && sel}
-                                  <CheckIcon
-                                    class={stylex.attrs(comboboxLayout.checkIcon)
-                                      .class}
-                                    strokeWidth="3"
-                                    aria-hidden="true"
-                                    focusable="false"
-                                  />
-                                {/if}
-                              </ComboboxItem>
-                            </div>
-                          {/if}
-                        </div>
-                      {/if}
+                                  {#if row.option.badge}
+                                    {@render itemBadge(
+                                      row.option.badge,
+                                      row.option.badgeIndexes,
+                                    )}
+                                  {/if}
+                                </span>
+                              {/if}
+                              {#if !multiple && sel}
+                                <CheckIcon
+                                  class={stylex.attrs(comboboxLayout.checkIcon)
+                                    .class}
+                                  strokeWidth="3"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                />
+                              {/if}
+                            </ComboboxItem>
+                          </div>
+                        {/if}
+                      </div>
                     {/each}
                   </div>
                 </div>

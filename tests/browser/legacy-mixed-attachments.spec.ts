@@ -133,9 +133,8 @@ test("June 2013 1702MX labels tax relief dates and navigates between attachment 
     await expect(target).toHaveText(calculated);
   }
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ebirforms-created-returns-v1")!).returns
-    .find((record: { id: string }) => record.id === "special-review"));
-  expect(saved.values).toMatchObject({
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ebirforms-created-returns-v1")!).returns
+    .find((record: { id: string }) => record.id === "special-review").values)).toMatchObject({
     [prefix + "txtPg1SP1ScAI5month"]: "02", [prefix + "txtPg1SP1ScAI5year"]: "24",
     [prefix + "txtPg1SP1ScAI6month"]: "09", [prefix + "txtPg1SP1ScAI6year"]: "28"
   });

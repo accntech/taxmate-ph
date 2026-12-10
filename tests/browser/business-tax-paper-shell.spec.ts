@@ -28,7 +28,10 @@ for (const width of [1440, 390]) {
 		const referenceContext = await frameStyles(reference.locator(':scope > .page-context'));
 		const referenceSection = await frameStyles(reference.getByRole('heading', { name: /background information/i }).locator('..'));
 		const referenceFilingY = await reference.locator('.return-filing > :first-child').evaluate(element => getComputedStyle(element).paddingTop);
-		await expect(reference.locator(':scope > .return-pagination').getByRole('navigation', { name: 'Return pages' })).toBeVisible();
+		const mobileControls = page.getByRole('group', { name: 'Return page controls' });
+		const pagination = (paper: Locator) => (width === 390
+			? mobileControls : paper.locator(':scope > .return-pagination')).getByRole('navigation', { name: 'Return pages' });
+		await expect(pagination(reference)).toBeVisible();
 
 		const vat = (await openReturn(page, '2550Qv2024')).locator('.paper-sheet');
 		await expect(vat, 'business editor should use the same inset paper sheet').toBeVisible({ timeout: 1500 });
@@ -46,7 +49,7 @@ for (const width of [1440, 390]) {
 		await goToReturnPage(page, 2);
 		await expect(vat.locator(':scope > .page-context h2')).toBeFocused();
 		await expect(vat.locator(':scope > .schedule-taxpayer')).toHaveText('Example Services Corporation');
-		await expect(vat.locator(':scope > .return-pagination').getByRole('navigation', { name: 'Return pages' })).toBeVisible();
+		await expect(pagination(vat)).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 	});
 }

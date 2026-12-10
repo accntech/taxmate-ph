@@ -755,7 +755,8 @@ test('2552 July 1999 prints saved amounts and the packaged transaction schedules
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') await writeFile(info.outputPath('2552-1999-filled.html'), request.html);
 		await print.setContent(request.html);
 		await print.emulateMedia({ media: 'print' });
-		await expect(print).toHaveTitle(/July 1999/);
+		await expect(print).toHaveTitle('BIR Form 2552');
+		await expect(print.getByText('July 1999 (ENCS)', { exact: true })).toBeVisible();
 		await expectColumnEdges(print.locator('input[id^="frm2552:txtTaxBase"]'));
 		await expectColumnEdges(print.locator('input:is([id^="frm2552:txtTaxDue"], [id="frm2552:txt15"], [id^="frm2552:txt16"], [id="frm2552:txt17"], [id="frm2552:txt18D"], [id="frm2552:txt19"])'));
 		await expectAlignedAmount(print.locator('[id="frm2552:txtTaxBase12B"]'));
