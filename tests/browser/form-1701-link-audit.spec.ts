@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { goToReturnPage, seedWorkspace, taxpayerId } from './fixtures';
 
 const revisions = [
@@ -8,6 +8,18 @@ const revisions = [
 
 type FilingState = 'single' | 'joint' | 'mixed' | 'mixed-taxpayer';
 type Reference = { label: string; target: string; page: string };
+
+function isTargetExposed(target: Locator) {
+	return target.evaluate(element => {
+		const rect = element.getBoundingClientRect();
+		const inViewport = rect.width > 0 && rect.height > 0 && rect.bottom > 48 &&
+			rect.top < innerHeight - 80 && rect.right > 0 && rect.left < innerWidth;
+		const x = Math.max(1, Math.min(innerWidth - 1, rect.x + rect.width / 2));
+		const y = Math.max(49, Math.min(innerHeight - 81, rect.y + rect.height / 2));
+		const hit = document.elementFromPoint(x, y);
+		return inViewport && !!hit && (element === hit || element.contains(hit));
+	});
+}
 
 async function expandSections(page: Page) {
 	const closed = page.locator('.income-editor details:not([open]) > summary');
@@ -92,6 +104,23 @@ async function checkSourceExamples(page: Page, code: string, state: FilingState)
 	}
 }
 
+for (const { code, pageNumber, link, fieldId } of [
+	{ code: '1701', pageNumber: 8, link: 'To Schedule 8A.1, Item 4A · Taxpayer', fieldId: 'frm1701:txtPg8Sc8A1I4Amount' },
+	{ code: '1701v2018', pageNumber: 3, link: 'To Schedule 6.A.1, Item 7A · Taxpayer', fieldId: 'frm1701:txtPg3IShed6_7A' }
+]) {
+	test(`${code} loss carryover reference exposes the field when it receives focus`, async ({ page }, testInfo) => {
+		await openReturn(page, code, 1440, 'single');
+		await goToReturnPage(page, pageNumber);
+		await expandSections(page);
+		await page.getByRole('button', { name: link, exact: true }).press('Enter');
+
+		const target = page.getByRole('dialog').locator(`[id="${fieldId}"]`);
+		await expect(target).toBeFocused();
+		expect(await isTargetExposed(target), `${link} must expose the focused field`).toBe(true);
+		await page.screenshot({ path: testInfo.outputPath(`${code}-loss-carryover-reference.png`) });
+	});
+}
+
 for (const revision of revisions) {
 	for (const width of [1440, 390]) {
 		for (const state of (revision.code === '1701v2018' ? ['single', 'joint', 'mixed', 'mixed-taxpayer'] : ['single', 'joint']) as FilingState[]) {
@@ -133,15 +162,7 @@ for (const revision of revisions) {
 								await expect(pager.getByRole('button', { name: /^Find a page,/ })).toHaveText(`Page ${destination} of ${revision.pages.length}`);
 								const target = page.locator(`[id="${reference.target}"]`);
 								await expect(target).toBeFocused({ timeout: 1500 });
-								const visible = await target.evaluate(element => {
-									const rect = element.getBoundingClientRect();
-									const inViewport = rect.width > 0 && rect.height > 0 && rect.bottom > 48 && rect.top < innerHeight - 80 && rect.right > 0 && rect.left < innerWidth;
-									const x = Math.max(1, Math.min(innerWidth - 1, rect.x + rect.width / 2));
-									const y = Math.max(49, Math.min(innerHeight - 81, rect.y + rect.height / 2));
-									const hit = document.elementFromPoint(x, y);
-									return inViewport && !!hit && (element === hit || element.contains(hit));
-								});
-								expect(visible, `${reference.label} must expose the focused target in the viewport`).toBe(true);
+								expect(await isTargetExposed(target), `${reference.label} must expose the focused target in the viewport`).toBe(true);
 								const drawer = page.getByRole('dialog');
 								if (await drawer.isVisible()) await drawer.getByRole('button', { name: 'Cancel', exact: true }).click();
 							});

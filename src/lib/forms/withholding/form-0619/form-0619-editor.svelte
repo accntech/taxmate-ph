@@ -168,6 +168,10 @@
 	}
 	.period-cell:last-child { border-bottom: 0; }
 	.period-cell :global(:is([data-slot="date-input"], [data-slot="month-year-input"])) { max-inline-size: 18rem; }
+	.final-tax > .period-cell:last-child :global(.form-select) {
+		--return-field-width: 100%;
+		max-inline-size: 32rem;
+	}
 	.period-cell :global(legend) { white-space: nowrap; }
 	.period-cell :global(legend > span[aria-hidden="true"]) { margin-inline-start: .25rem; }
 	.period-cell :global([data-slot="form-item"]), .remittance-row :global([data-slot="form-item"]) {
@@ -238,17 +242,6 @@
 		.final-tax > .period-cell:last-child {
 			border-inline-start: 0;
 			border-block-start: 1px solid var(--border);
-		}
-		.final-tax > .period-cell:last-child :global(.form-select) { max-inline-size: 32rem; }
-	}
-	@container paper-form (min-width: 76rem) {
-		.remittance-period.final-tax {
-			grid-template-columns: minmax(15rem, 1.4fr) minmax(14rem, 1.3fr) minmax(12rem, 1fr) minmax(12rem, 1fr) minmax(18rem, 1.45fr);
-		}
-		.final-tax > .period-cell:last-child {
-			grid-column: auto;
-			border-inline-start: 1px solid var(--border);
-			border-block-start: 0;
 		}
 	}
 </style>

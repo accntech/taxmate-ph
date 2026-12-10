@@ -261,9 +261,9 @@ test('corporate tax and schedule dividers span the form with content inset', asy
 });
 
 test('older quarterly filing grids have a single full-width bottom divider', async ({ page }, info) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
 	await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, []);
 	for (const code of ['1702Q', '1702Qv2008C']) {
+		await page.setViewportSize({ width: 1280, height: 900 });
 		await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/${code}?new=true`);
 		const filing = page.locator('.corporate-section.filing');
 		const cells = filing.locator('.corporate-row');
@@ -277,7 +277,18 @@ test('older quarterly filing grids have a single full-width bottom divider', asy
 		expect(amended.y).toBe(attachments.y);
 		await expect(filing).toHaveCSS('border-block-end-width', '1px');
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
-			await filing.screenshot({ path: info.outputPath(`${code}-filing.png`), animations: 'disabled' });
+			await filing.screenshot({ path: info.outputPath(`${code}-filing-1280.png`), animations: 'disabled' });
+		}
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 900 });
+			await expect(cells.nth(3)).toHaveCSS('border-block-start-width', '1px');
+			await expect(cells.nth(4)).toHaveCSS('border-block-start-width', '1px');
+			const amended = (await cells.nth(3).boundingBox())!;
+			const attachments = (await cells.nth(4).boundingBox())!;
+			expect(amended.y + amended.height).toBe(attachments.y);
+			if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
+				await filing.screenshot({ path: info.outputPath(`${code}-filing-${width}.png`), animations: 'disabled' });
+			}
 		}
 	}
 });

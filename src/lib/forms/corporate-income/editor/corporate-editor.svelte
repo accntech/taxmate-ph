@@ -1333,11 +1333,11 @@
 		.filing .corporate-rows {
 			grid-template-columns: minmax(9rem, 1fr) minmax(18.5rem, 1.6fr) repeat(2, minmax(9rem, 1fr));
 		}
-		.filing .corporate-row:nth-child(n + 2):nth-child(-n + 4) { border-block-start: 0; }
+		.filing .corporate-row:is(:nth-child(2), :nth-child(3)),
+		.filing:not(.quarterly-filing) .corporate-row:nth-child(4) { border-block-start: 0; }
 		.filing .corporate-row:nth-child(3) { border-inline-start: 1px solid var(--border-soft); }
 		.quarterly-filing .corporate-row.wide { grid-column: span 2; }
 		.filing .corporate-row.atc-choice { grid-column: 1 / -1; }
-		.quarterly-filing .corporate-row:nth-child(4) { border-block-start: 1px solid var(--border-soft); }
 		.quarterly-filing .corporate-row:last-child { grid-column: 2 / -1; }
 	}
 	@container paper-form (min-width: 42rem) {

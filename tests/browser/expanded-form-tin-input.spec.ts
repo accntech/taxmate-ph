@@ -77,7 +77,7 @@ for (const form of ['1801', '1801v2018']) {
 	});
 }
 
-test('the formatted filer TIN stays on one line at 390 and 320 pixels', async ({ page }) => {
+test('the formatted filer TIN stays on one line at 390 and 320 pixels', async ({ page }, info) => {
 	await openDraft(page, '1706');
 	const tin = page.locator('.business-tax-paper [data-profile-key="tin"] dd').first();
 	for (const width of [390, 320]) {
@@ -88,11 +88,19 @@ test('the formatted filer TIN stays on one line at 390 and 320 pixels', async ({
 			range.selectNodeContents(element);
 			return {
 				lines: range.getClientRects().length,
+				fits: range.getBoundingClientRect().right <= element.getBoundingClientRect().right,
 				viewport: window.innerWidth,
 				document: document.documentElement.scrollWidth
 			};
 		});
 		expect(geometry.lines).toBe(1);
+		expect(geometry.fits).toBe(true);
 		expect(geometry.document).toBeLessThanOrEqual(geometry.viewport);
+		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
+			await tin.locator('..').screenshot({
+				path: info.outputPath(`1706-seller-tin-${width}.png`),
+				animations: 'disabled'
+			});
+		}
 	}
 });

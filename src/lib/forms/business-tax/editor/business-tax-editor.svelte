@@ -528,7 +528,7 @@
 	{/if}
 {/snippet}
 
-<div class="paper-sheet business-tax-paper" role="region" aria-label={form.title}>
+<div class={['paper-sheet business-tax-paper', { 'excise-paper': form.category === 'Excise Tax' }]} role="region" aria-label={form.title}>
 	<PaperFormHeader
 		number={businessTaxFormNumber(form.code)}
 		revision={form.revision}
@@ -947,6 +947,20 @@
 		--profile-cell-width: calc((100% - 1px) / 2);
 		flex-basis: var(--profile-cell-width);
 	}
+	.excise-paper :global(.profile-extra.grouped:has(.wide-profile-field)) {
+		--return-field-width: 100%;
+		flex-basis: 100%;
+	}
+	.excise-paper :global(.profile-extra.grouped .wide-profile-field) {
+		grid-column: 1 / -1;
+		min-inline-size: 0;
+		max-inline-size: 32rem;
+	}
+	@container paper-form (min-width: 36rem) {
+		.excise-paper :global(.profile-extra.grouped .profile-extra-controls:has(> .wide-profile-field)) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	@container paper-form (width < 36rem) {
 		.inline-add-label { display: none; }
 		.inline-add-short { display: inline; }
@@ -962,7 +976,7 @@
 		.business-tax-paper :global(.profile-grid > :is([data-profile-key="rdoCode"], [data-profile-key="zipCode"],
 			[data-profile-key="contactNumber"], [data-profile-key="tin"])) { --profile-cell-width: calc((100% - 1px) / 2); }
 	}
-	@container paper-form (width < 24rem) {
+	@container paper-form (width < 26rem) {
 		.business-tax-paper :global(.profile-grid > [data-profile-key="tin"]) { --profile-cell-width: 100%; }
 	}
 	@container paper-form (36rem <= width < 58rem) {

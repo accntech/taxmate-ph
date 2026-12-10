@@ -54,7 +54,10 @@ for (const code of ['2550Qv2024', '1702EX', '1701', '1601Cv2018', '1601EQ', '061
 		const form = page.locator('.eq-form-controls');
 		await expect(form.locator('h1')).toBeVisible({ timeout: 20_000 });
 
-		const controls = form.locator('button[role="combobox"], [data-slot="date-input"] [role="group"], [data-slot="month-year-input"] > [role="group"]');
+		// Form 0619-F Item 5 has a dedicated row for its long tax type labels.
+		const controls = form.locator(
+			'button[role="combobox"]:not([id="frm0619F:txtTaxTypeCode"]), [data-slot="date-input"] [role="group"], [data-slot="month-year-input"] > [role="group"]'
+		);
 		const widths = await controls.evaluateAll(elements => {
 			const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
 			return elements.map(element => element.getBoundingClientRect().width / rootSize).filter(Boolean);

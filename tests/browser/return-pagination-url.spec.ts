@@ -170,6 +170,8 @@ for (const width of [320, 390]) {
 		await page.screenshot({ path: testInfo.outputPath(`return-mobile-${width}.png`), animations: 'disabled' });
 		await next.click();
 		await expect(page).toHaveURL(`${href}&page=2`);
+		await expect(picker).toHaveAccessibleName('Find a page, page 2 of 2');
+		await page.screenshot({ path: testInfo.outputPath(`1701a-page-2-${width}.png`), animations: 'disabled' });
 		await picker.click();
 		const dialog = page.getByRole('dialog', { name: 'Go to page' });
 		await dialog.getByRole('combobox', { name: 'Search pages' }).fill('1');

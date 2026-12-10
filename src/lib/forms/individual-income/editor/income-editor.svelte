@@ -500,11 +500,23 @@
 	}
 
 	async function focusDeductionDrawer(targetId?: string) {
+		const drawer = deductionDrawer;
 		await tick();
 		const dialog = editor.querySelector<HTMLElement>(ACTIVE_MODAL_SELECTOR);
 		if (!dialog) return;
+		// The sheet applies its starting style before the entrance transition exists.
+		if (dialog.hasAttribute('data-starting-style')) {
+			await new Promise<void>(resolve => {
+				const observer = new MutationObserver(() => {
+					if (dialog.hasAttribute('data-starting-style')) return;
+					observer.disconnect();
+					resolve();
+				});
+				observer.observe(dialog, { attributeFilter: ['data-starting-style'] });
+			});
+		}
 		await Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {})));
-		if (!dialog.matches(ACTIVE_MODAL_SELECTOR)) return;
+		if (deductionDrawer !== drawer || !dialog.matches(ACTIVE_MODAL_SELECTOR)) return;
 		const target = targetId ? document.getElementById(targetId) : dialog.querySelector<HTMLElement>('.schedule-drawer-details input');
 		if (target && dialog.contains(target)) {
 			if (!target.matches('input, button, select, textarea')) target.tabIndex = -1;
@@ -2312,6 +2324,7 @@
 	}
 	@container paper-form (min-width: 46rem) {
 		.supplemental-amount-row {
+			--return-field-width: 100%;
 			grid-template-columns: minmax(10rem, 1.55fr) repeat(3, minmax(0, 1fr));
 			align-items: baseline;
 		}
@@ -2436,6 +2449,7 @@
 	.schedule-with-detail > .summary-input { vertical-align: bottom; padding-block-end: .45rem; }
 	.annual-schedule th :global([data-slot="form-item"]) { max-inline-size: 26rem; margin-block-start: .3rem; }
 	@container paper-form (width >= 42rem) {
+		.quarterly-editor .inline-description-amount th { --return-field-width: 100%; }
 		.annual-schedule .inline-description-amount th :global([data-slot="form-item"]) { max-inline-size: none; }
 		.column-schedule:has(.inline-description-amount) .column-description { width: auto; }
 		.column-schedule .inline-description-amount > .column-cell { vertical-align: bottom; }

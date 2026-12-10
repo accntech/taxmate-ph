@@ -119,16 +119,24 @@ test('0619E follows the PDF field order with a left-aligned masthead', async ({ 
 	await expect(field(page, 'frm0619E:txtTax18')).toHaveText('₱8,300.00');
 });
 
-for (const width of [1440, 390, 320]) {
+for (const width of [1800, 1440, 1040, 390, 320]) {
 	test(`0619F shows the full Item 5 tax type at ${width}px`, async ({ page }, testInfo) => {
 		const wb = 'WB — Withholding tax — banks and other financial institutions';
 		await page.setViewportSize({ width, height: 960 });
-		await seedWorkspace(page);
+		await seedWorkspace(page, width === 1800 || width === 320 ? 'dark' : 'light');
 		await page.goto(`${listPath}/0619F?new=true`);
 		const taxType = page.getByRole('combobox', { name: 'Tax type', exact: true });
 		const label = taxType.getByText(wb, { exact: true });
 		await expect(label).toBeVisible({ timeout: 20_000 });
 		await page.evaluate(() => document.fonts.ready);
+		if (width >= 1040) {
+			const lines = await label.evaluate((element) => {
+				const range = document.createRange();
+				range.selectNodeContents(element);
+				return range.getClientRects().length;
+			});
+			expect(lines, 'selected tax type fits on one line at desktop widths').toBe(1);
+		}
 		const textFits = (element: HTMLElement) => {
 			const range = document.createRange();
 			range.selectNodeContents(element);

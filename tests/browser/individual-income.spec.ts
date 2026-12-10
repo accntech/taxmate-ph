@@ -1788,7 +1788,7 @@ test('June 1700 computation keeps inputs aligned with taxpayer, spouse and combi
 	}
 });
 
-test('legacy 1700 page 3 aligns amount columns and groups optional transactions by entry', async ({ page }) => {
+test('legacy 1700 page 3 aligns amount columns and groups optional transactions by entry', async ({ page }, info) => {
  await seedWorkspace(page, 'dark', 'loaded', { ...fixture, civilStatus: 'Single' });
  await page.setViewportSize({ width: 1440, height: 960 });
  await page.goto(`${list}/1700?new=true`);
@@ -1796,6 +1796,7 @@ test('legacy 1700 page 3 aligns amount columns and groups optional transactions 
  const supplemental = page.getByRole('region', { name: 'Part V.A · Income subject to final tax', exact: true });
  await supplemental.locator('summary').click();
  const interest = supplemental.getByRole('textbox', { name: 'Interest amount or fair market value', exact: true });
+ const interestWithheld = supplemental.getByRole('textbox', { name: 'Interest final tax withheld', exact: true });
  const royalties = supplemental.getByRole('textbox', { name: 'Royalties amount or fair market value', exact: true });
  await expect(interest).toHaveValue('');
  expect((await interest.boundingBox())!.x).toBe((await royalties.boundingBox())!.x);
@@ -1803,10 +1804,28 @@ test('legacy 1700 page 3 aligns amount columns and groups optional transactions 
  await royalties.blur();
  await expect(royalties).toHaveValue('0');
  await interest.fill('1250');
- await supplemental.getByRole('textbox', { name: 'Interest final tax withheld', exact: true }).fill('250');
+ await interestWithheld.fill('250');
+ await interestWithheld.blur();
  const finalTaxTotal = page.locator('[id="frm1700:txtPg3Pt5I21TotTaxWithheldPaid"]');
  await expect(finalTaxTotal).toHaveText('₱250');
- await expectAmountEdge(supplemental.getByRole('textbox', { name: 'Interest final tax withheld', exact: true }), finalTaxTotal);
+ for (const width of [1440, 390, 320]) {
+  await page.setViewportSize({ width, height: 960 });
+  if (width === 1440) await expectAmountEdge(interestWithheld, finalTaxTotal);
+  await expect(interestWithheld).toBeVisible();
+  await expect(finalTaxTotal).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
+   await supplemental.locator('[data-income-item="1"]').screenshot({
+    path: info.outputPath(`1700-final-tax-withheld-${width}.png`), animations: 'disabled',
+    style: '.eq-action-bar { visibility: hidden; }'
+   });
+   await finalTaxTotal.locator('xpath=ancestor::section[1]').screenshot({
+    path: info.outputPath(`1700-final-tax-total-${width}.png`), animations: 'disabled',
+    style: '.eq-action-bar { visibility: hidden; }'
+   });
+  }
+ }
+ await page.setViewportSize({ width: 1440, height: 960 });
  const shares = page.getByRole('region', { name: 'Share transactions', exact: true });
  await shares.getByRole('button', { name: 'Add item', exact: true }).click();
  const drawer = page.getByRole('dialog', { name: 'Add item', exact: true });

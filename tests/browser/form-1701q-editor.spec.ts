@@ -133,7 +133,7 @@ test('1701Q January edits Items 43 and 61 inline and updates their totals', asyn
 	await expect(editor.locator('[id="frm1701q:txt45A"]')).toHaveText('₱1,500.00');
 	await expect(editor.locator('[id="frm1701q:txt62A"]')).toHaveText('₱300.00');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	for (const width of [1440, 390]) {
+	for (const width of [1440, 390, 320]) {
 		await page.setViewportSize({ width, height: 920 });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		for (const [item, row] of [[43, income], [61, credits]] as const) {
