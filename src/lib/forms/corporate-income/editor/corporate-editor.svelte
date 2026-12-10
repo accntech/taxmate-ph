@@ -22,7 +22,7 @@
 	import AtcPicker from '../../shared/editor/atc-picker.svelte';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
-	import { activateReturnLink, getReturnPage, returnCalculatedWithholdingContext, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
+	import { activateReturnLink, getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import type { CorporateField, CorporateForm, CorporateRow, CorporateSection, CorporateValues } from '../types';
 	import '../../shared/editor/form-editor-layout.css';
 
@@ -37,7 +37,6 @@
 	} = $props();
 
 	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
-	const isCalculatedWithholding = getContext<((fieldId: string) => boolean) | undefined>(returnCalculatedWithholdingContext);
 	const selectedPage = $derived(getReturnPage());
 	let editing = $state.raw<CorporateEntry>();
 	let editingList = $state.raw<CorporateList>();
@@ -478,7 +477,6 @@
 	{@const write = inSheet ? (key: string, next: string) => { draft[key] = next; } : change}
 	{@const legacyBusiness = legacyMixed && field.profileKey === 'lineOfBusiness'}
 	{@const disabledAtc = legacyMixed && id === legacyMixedAtc && !legacyMixedOtherAtcElected(source)}
-	{@const calculatedWithholding = !inSheet && field.kind === 'money' && isCalculatedWithholding?.(id)}
 	{#if legacyBusiness && !hasProfileBusinessLine}
 		<Input {id} {label} {value} {error} required maxlength={field.maxLength}
 			oninput={(event) => write(id, event.currentTarget.value)} />
@@ -511,8 +509,8 @@
 	{:else if legacyMixed && id === 'frm1702MX:rdoPg1Pt1I15MethodofDeduction'}
 		<CalculatedValue {id} {label} value={display(field, field.defaultValue ?? '')}
 			source="Section 34 (A–J), NIRC" />
-	{:else if field.readonly || calculatedWithholding}
-		<CalculatedValue {id} label={calculatedWithholding && amountContext ? `${amountContext} · ${label}` : label}
+	{:else if field.readonly}
+		<CalculatedValue {id} {label}
 			value={display(field, value)} {error} amountColumn={field.kind === 'money'} />
 	{:else if field.kind === 'checkbox'}
 		<CheckboxInput {id} {label} checked={value === 'Y'}

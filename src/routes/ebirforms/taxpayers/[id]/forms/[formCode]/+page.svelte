@@ -2,15 +2,12 @@
 	import { ErrorState } from '$lib/components/ui/error-state';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './return.styles';
-	import { onMount, setContext, untrack, type Snippet } from 'svelte';
+	import { onMount, setContext, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-	import { isSawtReturnForm, loadReturnWithholdingItems, openRelatedSawt, relatedSawtDetails, saveReturnWithholdingItems, type ReturnWithholdingChanges } from '$lib/alphalist/lib/related-sawt';
-	import { filingKey, type Entry } from '$lib/alphalist/lib/domain';
-	import { alphaFilingHref } from '$lib/alphalist/routes';
 	import { businessTaxFields } from '$lib/forms/business-tax';
 	import { corporateFieldLabel } from '$lib/forms/corporate-income';
 	import { getCarryForwardRule } from '$lib/forms/carry-forward/coverage';
@@ -24,15 +21,11 @@
 	import {
 		mobileReturnPaginationContext,
 		returnHrefWithoutPage,
-		returnCalculatedWithholdingContext,
 		returnReadOnlyContext,
 		type RegisterMobileReturnPagination
 	} from '$lib/forms/shared/editor/return-page-navigation';
 	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
 	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
-	import ReturnWithholdingItems from '$lib/ebirforms/return-withholding-items.svelte';
-	import { nativeSawtScheduleKey, sawtReturnRows } from '$lib/forms/sawt-return-rows';
-	import { sawtCreditOptions, sawtCreditTarget, sawtCreditTotals } from '$lib/forms/sawt-credit-totals';
 	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
 	import { hasReturnUpload } from '$lib/ebirforms/created-returns';
 	import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
@@ -57,17 +50,6 @@
 	let recordError = $state('');
 	let saveError = $state('');
 	let saving = $state(false);
-	let openingSawt = $state(false);
-	let sawtError = $state('');
-	let withholdingError = $state('');
-	let withholdingScope = $state<string>();
-	let withholdingChanges = $state.raw<ReturnWithholdingChanges>({ upsert: [], remove: [] });
-	let withholdingSession = $state.raw<{
-		key: string; previewKey: string; data: Awaited<ReturnType<typeof loadReturnWithholdingItems>>;
-	}>();
-	let loadingWithholding: { key: string; task: Promise<void> } | undefined;
-	const stagedCreditOriginals = new Map<string, string>();
-	const stagedCreditApplied = new Map<string, string>();
 	let pendingExit = $state.raw<(() => void) | null>(null);
 	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
@@ -94,48 +76,12 @@
 			if (mobilePagination === pagination) mobilePagination = undefined;
 		};
 	});
-	const busy = $derived(saving || openingSawt || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
-	const hasWithholdingChanges = $derived(withholdingChanges.upsert.length + withholdingChanges.remove.length > 0);
-	const saveBeforeOpeningSawt = $derived(!readOnly && (workspace.hasUnsavedChanges || hasWithholdingChanges));
-	const withholdingDetails = $derived(ready && isSawtReturnForm(formCode)
-		? relatedSawtDetails(params.id, formCode, workspace.returnPeriod, workspace.formValues) : undefined);
-	const withholdingKey = $derived(withholdingDetails && workspace.activeReturnId
-		? `${workspace.activeReturnId}:${filingKey(withholdingDetails)}` : undefined);
-	const withholdingPreviewKey = $derived(withholdingKey && withholdingDetails
-		? `${withholdingKey}:${JSON.stringify(sawtReturnRows(formCode, workspace.formValues, withholdingDetails.year))}` : undefined);
-	const withholdingScopeChanged = $derived(hasWithholdingChanges && withholdingScope !== withholdingKey);
-	const nativeWithholdingSchedule = $derived(nativeSawtScheduleKey(formCode));
-	const withholdingView = $derived(withholdingSession && (withholdingSession.key === withholdingKey || withholdingScopeChanged)
-		? withholdingSession.data : undefined);
-	const withholdingEntries = $derived.by(() => {
-		const entries = new Map(withholdingView?.entries.map(entry => [entry.id, entry]));
-		for (const entry of withholdingChanges.remove) entries.delete(entry.id);
-		for (const entry of withholdingChanges.upsert) entries.set(entry.id, entry);
-		return [...entries.values()];
-	});
-	const creditOptions = $derived(withholdingDetails && !nativeWithholdingSchedule
-		? sawtCreditOptions(formCode, workspace.formValues) : []);
-	const creditTotals = $derived(creditOptions.length && withholdingView && !withholdingScopeChanged
-		? sawtCreditTotals(creditOptions, withholdingEntries) : undefined);
-	const managedCreditFields = $derived.by(() => {
-		const fields = new Set<string>();
-		if (!creditTotals) return fields;
-		for (const item of [...(withholdingView?.entries ?? []), ...withholdingEntries]) {
-			const field = sawtCreditTarget(creditOptions, item);
-			if (field) fields.add(field);
-		}
-		return fields;
-	});
-	const creditAllocationError = $derived(creditOptions.length > 0 && withholdingEntries.length > 0 && !creditTotals
-		? 'Choose a valid return credit line for each withholding item to update the return totals.' : '');
-	setContext<(fieldId: string) => boolean>(returnCalculatedWithholdingContext, id => managedCreditFields.has(id));
+	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
 	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
-	// Missing historical returns do not offer a credit to carry into an itemized return.
-	const hasRelatedReview = $derived(related?.review.some(issue => !creditOptions.length || issue.sourceIds.length > 0));
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
 	const amendmentSelected = $derived(!!amendmentRule && workspace.formValues[amendmentRule.field] === amendmentRule.yes);
-	const relatedAmounts = $derived((related?.proposals ?? []).filter(proposal => !managedCreditFields.has(proposal.field)).map(proposal => {
+	const relatedAmounts = $derived((related?.proposals ?? []).map(proposal => {
 		const current = workspace.formValues[proposal.field]?.trim();
 		const numericValue = current ? Number(current.replaceAll(',', '')) : NaN;
 		const currentAmount = Number.isFinite(numericValue) ? numericValue : undefined;
@@ -265,19 +211,6 @@
 	let requestedHref: string | undefined;
 	let openedSchedule1Quarter = false;
 	$effect(() => {
-		if (ready && !recordError && withholdingPreviewKey && !hasWithholdingChanges && withholdingSession?.previewKey !== withholdingPreviewKey) {
-			void loadWithholdingItems();
-		}
-	});
-	$effect(() => {
-		if (!ready || readOnly || busy || withholdingScopeChanged || !creditTotals) return;
-		const totals = creditTotals;
-		const fields = managedCreditFields;
-		// Track manual or carried changes to the calculated lines without making the write reactive.
-		for (const id of fields) void workspace.formValues[id];
-		untrack(() => applyCreditTotals(totals, fields));
-	});
-	$effect(() => {
 		const quarter = page.url.searchParams.get('schedule1Quarter');
 		if (!ready || recordError || formCode !== '1604Ev2018' || !recordId || workspace.activeReturnId !== recordId ||
 			!quarter || !/^[1-4]$/.test(quarter) || openedSchedule1Quarter) return;
@@ -301,7 +234,7 @@
 			if (busy) {
 				event.preventDefault();
 				toast.info('Wait for the current operation to finish before closing.');
-			} else if (ready && !recordError && (workspace.hasReturnEdits || hasWithholdingChanges)) {
+			} else if (ready && !recordError && workspace.hasReturnEdits) {
 				event.preventDefault();
 				pendingExit ??= () => {
 					const origin = page.url;
@@ -325,11 +258,6 @@
 		ready = false;
 		openedSchedule1Quarter = false;
 		saveError = '';
-		sawtError = '';
-		withholdingError = '';
-		withholdingSession = undefined;
-		loadingWithholding = undefined;
-		discardWithholdingChanges(false);
 		confirmedReview = undefined;
 		await workspace.ensureReturnEditorData();
 		if (version !== loadVersion) return;
@@ -343,16 +271,15 @@
 			return;
 		}
 		if (from?.url && to?.url && returnHrefWithoutPage(to.url.href) === returnHrefWithoutPage(from.url.href)) return;
-		if (ready && !recordError && !readOnly && !hasWithholdingChanges && to?.url.origin === page.url.origin && to.url.pathname === taxpayerHref && !to.url.search
+		if (ready && !recordError && !readOnly && to?.url.origin === page.url.origin && to.url.pathname === taxpayerHref && !to.url.search
 			&& workspace.suspendReturnForProfile(params.id, params.formCode, recordId, returnHref)) return;
-		if (ready && !recordError && (workspace.hasReturnEdits || hasWithholdingChanges)) {
+		if (ready && !recordError && workspace.hasReturnEdits) {
 			cancel();
 			// The browser supplies its own confirmation for reloads and tab closes.
 			if (type === 'leave' || !to || pendingExit) return;
 			const destination = to.url;
 			pendingExit = () => {
 				workspace.discardReturnChanges();
-				discardWithholdingChanges(false);
 				if (type === 'popstate') history.go(delta);
 				else if (willUnload) window.location.assign(destination);
 				else void goto(destination);
@@ -404,126 +331,16 @@
 		else void xmlExport.generate(workspace.workingReturnXml(savedReturn.id));
 	}
 
-	function loadWithholdingItems(): Promise<void> {
-		const key = withholdingKey;
-		const previewKey = withholdingPreviewKey;
-		const returnId = workspace.activeReturnId;
-		if (!key || !previewKey || !returnId) {
-			withholdingError = 'Check the filing period before adding withholding items.';
-			return Promise.resolve();
-		}
-		if (withholdingScopeChanged || withholdingSession?.previewKey === previewKey) return Promise.resolve();
-		if (loadingWithholding?.key === previewKey) return loadingWithholding.task;
-		withholdingError = '';
-		const task = loadReturnWithholdingItems(params.id, formCode, workspace.returnPeriod, { ...workspace.formValues }, returnId)
-			.then(data => {
-				if (withholdingPreviewKey === previewKey) withholdingSession = { key, previewKey, data };
-			}, error => {
-				if (withholdingPreviewKey === previewKey) {
-					withholdingError = error instanceof Error ? error.message : 'Could not load withholding items. Try again.';
-				}
-			}).finally(() => {
-				if (loadingWithholding?.task === task) loadingWithholding = undefined;
-			});
-		loadingWithholding = { key: previewKey, task };
-		return task;
-	}
-
-	async function addNativeWithholdingItem() {
-		if (!nativeWithholdingSchedule) return;
-		withholdingError = '';
-		const id = await businessTaxEditor?.revealField(nativeWithholdingSchedule);
-		const add = id ? document.getElementById(id) : null;
-		if (add instanceof HTMLButtonElement && !add.disabled) {
-			add.focus();
-			add.click();
-		} else {
-			withholdingError = 'Use Add item in the withholding schedule to add another claim.';
-		}
-	}
-
-	function upsertWithholdingItem(entry: Entry) {
-		if (!withholdingKey || withholdingScopeChanged) return;
-		withholdingScope = withholdingKey;
-		withholdingChanges = {
-			upsert: [...withholdingChanges.upsert.filter(item => item.id !== entry.id), entry],
-			remove: withholdingChanges.remove.filter(item => item.id !== entry.id)
-		};
-	}
-
-	function removeWithholdingItem(entry: Entry) {
-		if (!withholdingKey || withholdingScopeChanged) return;
-		withholdingScope = withholdingKey;
-		withholdingChanges = {
-			upsert: withholdingChanges.upsert.filter(item => item.id !== entry.id),
-			remove: withholdingView?.entries.some(item => item.id === entry.id) ? [...withholdingChanges.remove, entry] : withholdingChanges.remove
-		};
-	}
-
-	function sameCreditAmount(first: string, second: string) {
-		return Number(first.replaceAll(',', '') || '0') === Number(second.replaceAll(',', '') || '0');
-	}
-
-	function applyCreditTotals(totals: Record<string, string>, fields: ReadonlySet<string>) {
-		const patch: Record<string, string> = {};
-		for (const [id, applied] of stagedCreditApplied) {
-			if (fields.has(id)) continue;
-			if ((workspace.formValues[id] ?? '') === applied) patch[id] = stagedCreditOriginals.get(id) ?? '';
-			stagedCreditOriginals.delete(id);
-			stagedCreditApplied.delete(id);
-		}
-		for (const id of fields) {
-			const current = workspace.formValues[id] ?? '';
-			const amount = totals[id];
-			if (sameCreditAmount(current, amount)) continue;
-			if (hasWithholdingChanges) {
-				if (!stagedCreditOriginals.has(id)) stagedCreditOriginals.set(id, current);
-				stagedCreditApplied.set(id, amount);
-			}
-			patch[id] = amount;
-		}
-		if (Object.keys(patch).length) workspace.updateFormValues(patch);
-	}
-
-	function discardWithholdingChanges(restoreCredits = true) {
-		if (restoreCredits) applyCreditTotals({}, new Set());
-		stagedCreditApplied.clear();
-		stagedCreditOriginals.clear();
-		withholdingChanges = { upsert: [], remove: [] };
-		withholdingScope = undefined;
-	}
-
-	async function saveWithholdingItems() {
-		const returnId = workspace.activeReturnId;
-		if (!hasWithholdingChanges || !returnId) return;
-		const data = await saveReturnWithholdingItems(params.id, formCode, workspace.returnPeriod, { ...workspace.formValues }, returnId, withholdingChanges);
-		if (withholdingKey && withholdingPreviewKey) {
-			withholdingSession = { key: withholdingKey, previewKey: withholdingPreviewKey, data };
-		}
-		discardWithholdingChanges(false);
-	}
-
-	const withholdingPeriodChanged = 'Restore the original filing period and amendment status, or discard the unsaved withholding items.';
 	async function save() {
 		if (busy || readOnly) return;
-		if (withholdingScopeChanged) {
-			saveError = withholdingPeriodChanged;
-			return;
-		}
-		if (hasWithholdingChanges && creditAllocationError) {
-			saveError = creditAllocationError;
-			return;
-		}
-		if (creditTotals) applyCreditTotals(creditTotals, managedCreditFields);
 		saving = true;
 		saveError = '';
 		let saved: boolean;
 		try {
 			saved = await workspace.saveActiveReturn('Draft');
 			if (!saved) saveError = workspace.statusMessage;
-			else await saveWithholdingItems();
 		} catch (error) {
-			saveError = error instanceof Error ? error.message : 'Could not save withholding items. Try saving the draft again.';
+			saveError = error instanceof Error ? error.message : 'Could not save the draft. Try again.';
 			return;
 		} finally {
 			saving = false;
@@ -531,47 +348,6 @@
 		if (!saved) return;
 		workspace.savedReturnNotice = `Draft saved · BIR Form ${params.formCode} · ${workspace.returnPeriod}`;
 		void goto(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
-	}
-
-	async function openSawt() {
-		const returnId = workspace.activeReturnId;
-		if (busy || !returnId) return;
-		const id = params.id;
-		const code = formCode;
-		sawtError = '';
-		if (withholdingScopeChanged) {
-			sawtError = withholdingPeriodChanged;
-			return;
-		}
-		if (hasWithholdingChanges && creditAllocationError) {
-			sawtError = creditAllocationError;
-			return;
-		}
-		if (!readOnly && creditTotals) applyCreditTotals(creditTotals, managedCreditFields);
-		if (!relatedSawtDetails(id, code, workspace.returnPeriod, workspace.formValues)) {
-			sawtError = 'Check the filing period before opening the related SAWT.';
-			return;
-		}
-		openingSawt = true;
-		try {
-			if (saveBeforeOpeningSawt && !await workspace.saveActiveReturn('Draft')) {
-				sawtError = workspace.statusMessage;
-				return;
-			}
-			await saveWithholdingItems();
-			const filingId = await openRelatedSawt(id, code, workspace.returnPeriod, workspace.formValues, returnId);
-			const returnQuery = new URLSearchParams({ return: returnId });
-			const currentPage = page.url.searchParams.get('page');
-			if (currentPage) returnQuery.set('page', currentPage);
-			const returnTo = `${resolve('/ebirforms/taxpayers/[id]/forms/[formCode]', { id, formCode: code })}?${returnQuery}`;
-			const filingQuery = new URLSearchParams({ returnTo });
-			openingSawt = false;
-			await goto(`${alphaFilingHref(filingId, id)}?${filingQuery}`);
-		} catch (error) {
-			sawtError = error instanceof Error ? error.message : 'Could not open the related SAWT. Try again.';
-		} finally {
-			openingSawt = false;
-		}
 	}
 
 	function cancel() {
@@ -614,30 +390,14 @@
 							<Badge tone={workspace.currentReturnStatus === 'Submitted' ? 'success' : workspace.currentReturnStatus === 'Final' ? 'info' : 'neutral'}>
 								{recordId ? workspace.activeReturnAccess === 'archived' ? 'Archived' : workspace.currentReturnStatus : 'New draft'}
 							</Badge>
-							{#if isSawtReturnForm(formCode)}
-								<Button size="sm" variant="secondary" disabled={busy} onclick={openSawt}>
-									{openingSawt ? 'Opening SAWT…' : saveBeforeOpeningSawt ? 'Save draft and open SAWT' : 'Open related SAWT'}
-								</Button>
-							{/if}
-							{#if workspace.hasReturnEdits || hasWithholdingChanges}
+							{#if workspace.hasReturnEdits}
 								<span class="eq-muted">Unsaved changes</span>
 							{/if}
 						</div>
 						{#if readOnly}<p class="eq-muted">{readOnlyMessage}</p>{/if}
-						{#if sawtError}<ErrorState variant="inline" description={sawtError} />{/if}
 					</div>
 				</header>
-				{#if isSawtReturnForm(formCode)}
-					<ReturnWithholdingItems filing={withholdingView?.filing} entries={withholdingEntries}
-						recipients={withholdingView?.recipients ?? []} {busy}
-						readOnly={readOnly || withholdingScopeChanged || !!withholdingView?.filing.archived}
-						error={withholdingScopeChanged ? withholdingPeriodChanged : withholdingError || creditAllocationError}
-						{creditOptions}
-						onopen={loadWithholdingItems} onupsert={upsertWithholdingItem} onremove={removeWithholdingItem}
-						onnativeadd={nativeWithholdingSchedule ? addNativeWithholdingItem : undefined}
-						pending={hasWithholdingChanges} ondiscard={discardWithholdingChanges} />
-				{/if}
-				{#if !readOnly && related && (related.amendment.status !== 'none' || relatedAmounts.length || hasRelatedReview || workspace.relatedCandidates.length)}
+				{#if !readOnly && related && (related.amendment.status !== 'none' || relatedAmounts.length || related.review.length || workspace.relatedCandidates.length)}
 					<section class="related-section" aria-label="Related returns">
 						<details>
 							<summary class="related-summary">

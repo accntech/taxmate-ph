@@ -57,10 +57,6 @@ export function hasSawtReturnRows(formCode: string): boolean {
 	return Object.hasOwn(nativeSchedules, formCode);
 }
 
-export function nativeSawtScheduleKey(formCode: string): string | undefined {
-	return nativeSchedules[formCode]?.[0]?.count;
-}
-
 function rowNumbers(values: Record<string, string>, fields: ReturnRowFields): number[] {
 	if (Object.hasOwn(values, fields.count)) {
 		const count = businessTaxRowCount(values, fields.count, fields.firstRow);

@@ -12,7 +12,7 @@
 	import ReturnTaxpayerInformation from '../../shared/editor/return-taxpayer-information.svelte';
 	import { compareFormItems } from '../../withholding/withholding-paper-layout';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
-	import { getReturnPage, returnCalculatedWithholdingContext, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
+	import { getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import BusinessTaxEntryTable from './business-tax-entry-table.svelte';
 	import { businessTaxDisplayValue, businessTaxFields, businessTaxFormNumber, businessTaxSectionFields, businessTaxSectionRows, validateBusinessTax, visibleBusinessTaxEditorSections } from '../index';
 	import { maxBusinessTaxRows, moneyValue, type BusinessTaxAmountLayout, type BusinessTaxDefinition, type BusinessTaxEditorReference, type BusinessTaxField, type BusinessTaxSection, type Values } from '../types';
@@ -30,7 +30,6 @@
 	const calculated = $derived(form.calculate(values));
 	const workpaperEditor = $derived(form.printLayout === 'workpaper');
 	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
-	const isCalculatedWithholding = getContext<((fieldId: string) => boolean) | undefined>(returnCalculatedWithholdingContext);
 	const visibleSections = $derived(visibleBusinessTaxEditorSections(form, calculated));
 	const pages = $derived.by(() => {
 		const pageList: { id: string; title: string }[] = [];
@@ -396,7 +395,7 @@
 		else change(field, value);
 	}}
 	{#if field.visible?.(source) !== false}
-		{#if field.computed || field.profileKey || (!inDrawer && type === 'money' && isCalculatedWithholding?.(field.id))}
+		{#if field.computed || field.profileKey}
 			<CalculatedValue {id} {label} value={field.editorPending?.(source) ? 'Pending' : field.editorValue?.(source) ?? businessTaxDisplayValue(field, value)}
 				source={help} {error} {amountColumn} />
 		{:else if field.editorTin === true}
