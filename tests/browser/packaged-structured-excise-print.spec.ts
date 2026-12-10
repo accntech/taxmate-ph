@@ -62,7 +62,7 @@ test('2200Tv2020 puts tobacco quantity in its applicable year and carries the sa
 	});
 	await expect(slot(print, 'frm2200Tv2020:txtSched1_4B_2022_Taxable')).toHaveValue('10');
 	await expect(slot(print, 'frm2200Tv2020:txtSched1_4B_2022_Due')).toHaveValue('550.00');
-	await expect(slot(print, 'frm2200Tv2020:txtSched1_4B_2021_Due')).toHaveValue('');
+	await expect(slot(print, 'frm2200Tv2020:txtSched1_4B_2021_Due')).toHaveValue('0.00');
 	await expect(slot(print, 'frm2200Tv2020:txtSched1_TotalDue')).toHaveValue('550.00');
 	await expect(print.locator('.return-workpaper')).toHaveCount(0);
 	if (captureTestPdfs) await print.pdf({ path: info.outputPath('2200Tv2020-populated.pdf'), preferCSSPageSize: true });

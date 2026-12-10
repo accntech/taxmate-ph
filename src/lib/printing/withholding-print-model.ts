@@ -1,4 +1,5 @@
-import { formatCurrencyInput, normalizeCurrencyInput } from "$lib/components/ui/currency-input/currency";
+import { normalizeCurrencyInput } from "$lib/components/ui/currency-input/currency";
+import { formatPrintAmount } from "./print-amount";
 import {
   getWithholdingAtcs,
   getWithholdingDefinition,
@@ -467,8 +468,10 @@ export function createWithholdingPrintModel(
       inactiveFields.add(prefix + "txtOthers20");
   }
   if (code === "1602Qv2018" && is1602QDecedentWithdrawalInactive(rawValues)) {
-    inactiveFields.add(prefix + "txtSched1Amount15");
-    inactiveFields.add(prefix + "txtSched1Tax15");
+    for (const id of ["txtSched1Amount15", "txtSched1Tax15"].map(field => prefix + field)) {
+      amountIds.add(id);
+      inactiveFields.add(id);
+    }
   }
   for (const schedule of inactiveSchedules) {
     for (const row of schedule.rows) {
@@ -486,6 +489,8 @@ export function createWithholdingPrintModel(
     inactiveFields.add(disposition);
     values[disposition] = "";
   }
+  // Include missing fields from older drafts when resolving template aliases.
+  for (const id of amountIds) values[id] ??= "";
   const mapped = new Set<string>();
   const text: Values = {};
   const checks: Record<string, boolean> = {};
@@ -505,12 +510,14 @@ export function createWithholdingPrintModel(
   for (const binding of bindings) {
     const result = resolve(binding);
     if (result) mapped.add(result.key);
-    if (result && inactiveFields.has(result.key)) {
+    const monetary = result && (amountIds.has(result.key) || result.key === prefix + "txtTotalOtherTax");
+    const inactive = result && inactiveFields.has(result.key);
+    if (inactive && !monetary && binding.moneyPart === undefined) {
       text[binding.id] = "";
       if (binding.choice !== undefined) checks[binding.id] = false;
       continue;
     }
-    let value = result?.value ?? binding.fallback ?? "";
+    let value = inactive ? "" : result?.value ?? binding.fallback ?? "";
     const nature = binding.id.match(
       /(?:dtSched:naturePayment|txtNatIncPayment)(\d+)$/,
     );
@@ -536,9 +543,9 @@ export function createWithholdingPrintModel(
     value = printDate(value);
     if (binding.moneyPart !== undefined) {
       const amount = normalizeCurrencyInput(value, true) || "0";
-      value = formatCurrencyInput(amount, 2, true).split(".")[binding.moneyPart];
-    } else if (result && (amountIds.has(result.key) || result.key === prefix + "txtTotalOtherTax")) {
-      value = formatCurrencyInput(value, 2, true);
+      value = formatPrintAmount(amount).split(".")[binding.moneyPart];
+    } else if (monetary) {
+      value = formatPrintAmount(value);
     }
     if (/fntSched1TaxRate/.test(binding.id) && value && !value.endsWith("%"))
       value += "%";
@@ -600,7 +607,7 @@ export function createWithholdingPrintModel(
       return {
         ...field,
         value: field.type === "date" ? printDate(value)
-          : field.type === "money" ? formatCurrencyInput(value, 2, true) : value,
+          : field.type === "money" ? formatPrintAmount(value) : value,
       };
     }),
   });

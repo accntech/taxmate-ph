@@ -5,6 +5,7 @@ import { prepareStockDeclaration } from './packaged-stock-print';
 import { renderReturnWorkpaper, returnWorkpaperStyles } from './return-workpaper';
 import { scheduleRecords, scheduleRollup, type ContinuationSection } from './packaged-schedule-layout';
 import type { BusinessTaxDefinition, BusinessTaxField, Values } from '../types';
+import { formatPrintAmount } from '$lib/printing/print-amount';
 import { moneyValue } from '../types';
 import { fillImageSchedule } from './packaged-image-schedule-print';
 import { fillBeveragePaymentArtwork, fillLegacyPaymentArtwork, reuseStockPaymentArtwork } from './packaged-image-payment-print';
@@ -89,7 +90,7 @@ function putValue(slot: HTMLElement, field: BusinessTaxField, value: string, raw
 	return true;
 }
 
-function indexSlots(surface: HTMLElement): Map<string, HTMLElement[]> {
+function indexSlots(surface: HTMLElement, fields: Map<string, BusinessTaxField>): Map<string, HTMLElement[]> {
 	for (const slot of surface.querySelectorAll('.packaged-image-coordinate-layer :is(span, font)[id]')) {
 		slot.textContent = '';
 	}
@@ -107,8 +108,11 @@ function indexSlots(surface: HTMLElement): Map<string, HTMLElement[]> {
 			slot.removeAttribute('checked');
 			slot.checked = false;
 			if (!['checkbox', 'radio'].includes(slot.type)) {
-				slot.value = '';
-				slot.setAttribute('value', '');
+				const field = fields.get(slot.id) ?? fields.get(slot.name);
+				// Source-only amount cells use a literal decimal zero in the packaged template.
+				const amount = field ? field.type === 'money' : slot.defaultValue === '0.00';
+				slot.value = amount ? formatPrintAmount(undefined) : '';
+				slot.setAttribute('value', slot.value);
 			}
 		} else if (slot instanceof HTMLSelectElement) {
 			slot.selectedIndex = -1;
@@ -174,14 +178,18 @@ function preparePaymentArtwork(surface: HTMLElement, form: BusinessTaxDefinition
 	if (!image || (!legacyPayment && code !== '2200S')) return;
 	const paymentFields = form.sections.filter(section => /details of payment/i.test(section.title))
 		.flatMap(section => businessTaxSectionFields(section, values))
-		.filter(field => hasValue(field, values));
+		.filter(field => field.type === 'money' || hasValue(field, values))
+		.map(field => {
+			const value = printableValue(field, values);
+			return { id: field.id, value: field.type === 'money' ? formatPrintAmount(value) : value };
+		});
 	if (legacyPayment) {
 		fillLegacyPaymentArtwork(code, image,
-			paymentFields.map(field => ({ id: field.id, value: printableValue(field, values) })), bound);
+			paymentFields, bound);
 		return;
 	}
 	fillBeveragePaymentArtwork(image,
-		paymentFields.map(field => ({ id: field.id, value: printableValue(field, values) })), bound);
+		paymentFields, bound);
 }
 
 function mineralScheduleDue(form: string, atc: string, date: string): string | undefined {
@@ -235,7 +243,10 @@ export async function renderPackagedTaxPaper(
 	surface.append(template.content);
 	prepareStockDeclaration(surface, form.code, values);
 
-	const slots = indexSlots(surface);
+	const allFields = new Map(form.sections
+		.flatMap(section => [...businessTaxSectionFields(section, values), ...section.editorTotals ?? []])
+		.map(field => [field.id, field]));
+	const slots = indexSlots(surface, allFields);
 	const fields = new Map(form.sections.filter(section => section.visible?.(values) !== false &&
 		section.editorContentsVisible?.(values) !== false)
 		.flatMap(section => [...businessTaxSectionFields(section, values), ...section.editorTotals ?? []])
@@ -246,11 +257,12 @@ export async function renderPackagedTaxPaper(
 	const bound = new Set<string>();
 	const populated = new Set<HTMLElement>();
 	const fill = (field: BusinessTaxField, targets: string | string[], part?: string, choice?: string, override?: string) => {
-		if (field.visible?.(values) === false) return;
+		if (field.visible?.(values) === false && field.type !== 'money') return;
 		const raw = values[field.id] ?? field.defaultValue ?? '';
 		if (choice !== undefined && choice !== raw) return;
-		const value = part ? compositePart(printedValues[field.id] ?? raw, part)
+		const display = part ? compositePart(printedValues[field.id] ?? raw, part)
 			: printableValue(field, printedValues, override);
+		const value = field.type === 'money' && !part ? formatPrintAmount(display) : display;
 		for (const id of typeof targets === 'string' ? [targets] : targets) {
 			for (const slot of slots.get(id.toLowerCase()) ?? []) {
 				if (!surface.contains(slot)) continue;

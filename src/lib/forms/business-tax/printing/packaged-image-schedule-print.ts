@@ -130,7 +130,18 @@ export function fillImageSchedule(
 		}
 	}
 	if (!rows.size) populated.delete(page);
-	else populated.add(page);
+	else {
+		populated.add(page);
+		// These fixed artwork IDs are monetary columns; quantity and rate columns
+		// have different IDs, except on the ad valorem rows with a currency base.
+		for (const [id, candidates] of slots) {
+			const amount = /^(?:txtsalesvalue\d+|txt(?:pro|ins)?basictaxdue\d+|xa\d_excisetaxdue\w+|xa1_(?:exempt|taxable)1\d{4}|txtpro(?:exempt|taxable)4\d{4})$/.test(id);
+			if (!amount) continue;
+			for (const candidate of candidates) {
+				if (page.contains(candidate) && !candidate.textContent?.trim()) candidate.textContent = currency.format(0);
+			}
+		}
+	}
 	if (!hasAttachment) return {};
 	if (rows.size) noteScheduleAttachment(total);
 	const scheduleKey = form.code === '2200S' ? 'schedule1' : 'schedule1-2';

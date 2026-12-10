@@ -1,7 +1,7 @@
 <script lang="ts">
 	import pageOne from './artwork/form-1621-2019-page-1.png?inline';
 	import pageTwo from './artwork/form-1621-2019-page-2.png?inline';
-	import { formatCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { formatPrintAmount } from '$lib/printing/print-amount';
 	import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
 	import { getWithholdingDefinition, withholdingSchedules, withholdingSchedulesEnabled } from '../withholding-definitions';
 
@@ -59,7 +59,7 @@
 	}
 
 	function amount(name: string) {
-		return formatCurrencyInput(text(name), 2, true);
+		return formatPrintAmount(text(name));
 	}
 
 	function date(name: string) {
@@ -165,10 +165,10 @@
 	<img data-form-1621-artwork src={pageTwo} alt="BIR Form 1621, January 2019, page 2 with Schedule 1 and instructions">
 	{@render boxes('page2-tin', [18, 218, 110, 128], digits(tin), 14)}
 	{@render identityBoxes('page2-name', 110, 127, identityRules.slice(14), text('txtTaxpayerName'))}
-	{#each printableRows.slice(0, 5) as row, index (row)}
+	{#each Array.from({ length: 5 }, (_, index) => printableRows[index]) as row, index (index)}
 		{@const top = 186 + index * 13.35}
 		{#each scheduleFields as field, column (field)}
-			{@const id = field + row}
+			{@const id = field + (row ?? `-empty-${index + 1}`)}
 			{@const monetary = column === 3 || column === 4}
 			{@render fieldValue(id, [scheduleRules[column + 1], scheduleRules[column + 2], top, top + 13.35],
 				monetary ? amount(id) : column === 2 || column === 5 ? date(id) : text(id), monetary ? 'right' : column === 0 ? 'left' : 'center')}

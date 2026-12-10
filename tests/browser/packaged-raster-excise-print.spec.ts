@@ -111,7 +111,7 @@ test('2200S keeps fixed-rate rows in the artwork and rate overrides together on 
 	await expect(schedule.locator('#txtSalesValue1')).toHaveText('102,000.00');
 	await expect(schedule.locator('#txtVolumeRemovals1')).toHaveText('200');
 	await expect(schedule.locator('#txtBasicTaxDue1')).toHaveText('1,200.00');
-	await expect(schedule.locator('#txtBasicTaxDue8')).toHaveText('');
+	await expect(schedule.locator('#txtBasicTaxDue8')).toHaveText('0.00');
 	await expect(schedule.locator('#totalTaxDue')).toHaveText('2,000.00');
 	await expect(schedule).toContainText('The grand total includes the entries in the Schedule 1 attachment.');
 	const continuation = print.locator('.return-workpaper');

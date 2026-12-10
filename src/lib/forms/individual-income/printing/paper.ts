@@ -1,4 +1,4 @@
-import { formatCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { formatPrintAmount } from '$lib/printing/print-amount';
 import type { IncomeForm } from '..';
 import { legacy1700IncomeSourceChecked } from '../form-1700/compensation';
 import { calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeOutputValues, incomePageApplies, isIncomeAmount } from '..';
@@ -134,7 +134,7 @@ export function renderIndividualIncomeValues(root: ParentNode, form: IncomeForm,
 		} else if (!value && template !== key && /^frm1701:txtPg[1-5]m(?:TIN[1-4]|BranchCode|RegisteredName)TYPE$/.test(template)) {
 			value = values[template] ?? '';
 		}
-		if (isIncomeAmount(form, template)) value = formatCurrencyInput(value, incomeAmountDecimals(form), true);
+		if (isIncomeAmount(form, template)) value = formatPrintAmount(value, incomeAmountDecimals(form));
 		if (key === form.year && /^\d{2}$/.test(value) === false && ['1700', '1701'].includes(form.code) && value.length === 4) value = value.slice(-2);
 		if (/^\d{4}-\d{2}-\d{2}$/.test(value)) value = value.slice(5).replace('-', '/') + '/' + value.slice(0, 4);
 		const incomingError = errors[key] ?? errors[control.id];

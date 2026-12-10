@@ -1,3 +1,4 @@
+import { formatPrintAmount } from '$lib/printing/print-amount';
 import { businessTaxDisplayValue, businessTaxFormNumber, businessTaxProfileField, businessTaxSectionRows } from '..';
 import type { BusinessTaxDefinition, BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { scheduleLayout, type ContinuationSection, type ScheduleLayout, type ScheduleRecord } from './packaged-schedule-layout';
@@ -42,7 +43,8 @@ function valueOf(field: BusinessTaxField, values: Values): string {
 }
 
 function valueElement(field: BusinessTaxField, values: Values): HTMLElement {
-	const value = label('span', valueOf(field, values) || '—');
+	const display = valueOf(field, values);
+	const value = label('span', (field.type === 'money' ? formatPrintAmount(display) : display) || '—');
 	value.dataset.workpaperField = field.id;
 	if (['money', 'decimal', 'number'].includes(field.type)) value.classList.add('workpaper-number');
 	if (field.computed) value.classList.add('workpaper-total');

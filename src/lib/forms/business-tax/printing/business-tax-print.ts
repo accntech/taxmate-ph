@@ -1,3 +1,4 @@
+import { formatPrintAmount } from '$lib/printing/print-amount';
 import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionRows } from '..';
 import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRate } from '../percentage/percentage-stock';
 import { businessTaxContinuationRows, type BusinessTaxDefinition, type BusinessTaxField, type Values } from '../types';
@@ -15,7 +16,8 @@ const transactionChoices: Record<string, string> = {
 };
 
 function printValue(field: BusinessTaxField, values: Values, format?: string): string {
-	if (format !== 'stored' && field.visible?.(values) === false) return '';
+	if (format !== 'stored' && field.visible?.(values) === false) return field.type === 'money' ? formatPrintAmount(undefined) : '';
+	if (field.type === 'money') return formatPrintAmount(values[field.id]);
 	if (format === 'raw') return values[field.id] ?? '';
 	const value = businessTaxDisplayValue(field, values[field.id]);
 	if (format === 'code') return value.split(' · ', 1)[0];
@@ -248,7 +250,8 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		const key = section.repeat.countKey;
 		const rows = businessTaxSectionRows(section, values).flatMap((fields, index) => {
 			const cells = fields.map(field => printValue(field, values));
-			return fields.some((field, column) => !field.computed && cells[column].trim())
+			return fields.some((field, column) => !field.computed && (field.type === 'money'
+				? field.visible?.(values) !== false && values[field.id]?.trim() : cells[column].trim()))
 				? [{ number: index + 1, cells, fields }] : [];
 		});
 		const optionalPage = surface.querySelector(`[data-print-schedule="${key}"]`);
@@ -279,7 +282,8 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		addContinuation(surface, formNumber, title, columns, remaining);
 	}
 	const paymentDetails = [...fields.values()]
-		.filter(field => field.id.startsWith('taxmate:vat-payment:') && !boundFields.has(field.id))
+		.filter(field => field.id.startsWith('taxmate:vat-payment:') && !boundFields.has(field.id) &&
+			(field.type !== 'money' || (field.visible?.(values) !== false && values[field.id]?.trim())))
 		.map(field => [field.label, printValue(field, values)])
 		.filter(([, value]) => value.trim())
 		.map((cells, index) => ({ number: index + 1, cells }));

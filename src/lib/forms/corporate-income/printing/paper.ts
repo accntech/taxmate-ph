@@ -1,5 +1,5 @@
 import { fillFourBranchCodeBoxes } from '$lib/printing/branch-code-boxes';
-import { formatCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { formatPrintAmount } from '$lib/printing/print-amount';
 import { corporateAttachmentInstances, corporateFields } from '..';
 import { legacyMixedRateLabel, legacyMixedSpecialRate } from '../mixed/atc';
 import { corporateContinuationRowsPerPage as rowsPerPage } from '../continuation-pagination';
@@ -69,7 +69,7 @@ function appendContinuation(surface: HTMLElement, section: CorporateSection, val
 			for (const field of row.fields) {
 				const cell = line.insertCell();
 				const value = values[field.id] ?? field.defaultValue ?? '';
-				cell.textContent = field.kind === 'money' ? formatCurrencyInput(value, form.decimals ?? 2, true) : value;
+				cell.textContent = field.kind === 'money' ? formatPrintAmount(value, form.decimals ?? 2) : value;
 			}
 		}
 		page.append(heading, table);
@@ -132,12 +132,13 @@ export async function renderCorporatePaper(surface: HTMLElement, form: Corporate
 			fillFourBranchCodeBoxes(control, value ?? '');
 			continue;
 		}
-		if (value === undefined) continue;
+		if (value === undefined && definition?.kind !== 'money') continue;
+		value ??= '';
 		if (form.code === '1702MX' && sourceId === legacyMixedSpecialRate && value) {
 			value = legacyMixedRateLabel(Number(value) * 100);
 		}
 		if (definition?.kind === 'money') {
-			value = formatCurrencyInput(value, form.decimals ?? 2, true);
+			value = formatPrintAmount(value, form.decimals ?? 2);
 			control.style.textAlign = 'right';
 		}
 		if (sourceId === form.year && (form.code === '1702EX' || form.code.startsWith('1702RT') || control.getAttribute('maxlength') === '2' || sourceId.endsWith(':txtYrEndYear'))) {

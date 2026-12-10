@@ -27,13 +27,13 @@ describe('source-native withholding print controls', () => {
   ]));
  });
 
- it('leaves the WI165 amounts blank when printing 1602-Q for 2019 onward', () => {
+ it('prints zeros for the discontinued WI165 amounts when printing 1602-Q for 2019 onward', () => {
   const values = {
    'frm1602Q:txtYear': '2019', 'frm1602Q:optWithheld': 'Y', 'frm1602Q:txtSched1Amount15': '1000'
   };
   const current = createWithholdingPrintModel('1602Qv2018', values, depositInterestBindings).text;
-  expect(current['frm1602Q:txtSched1Amount15']).toBe('');
-  expect(current['frm1602Q:txtSched1Tax15']).toBe('');
+  expect(current['frm1602Q:txtSched1Amount15']).toBe('0.00');
+  expect(current['frm1602Q:txtSched1Tax15']).toBe('0.00');
   const historical = createWithholdingPrintModel('1602Qv2018', { ...values, 'frm1602Q:txtYear': '2018' }, depositInterestBindings).text;
   expect(historical['frm1602Q:txtSched1Amount15']).toBe('1,000.00');
   expect(historical['frm1602Q:txtSched1Tax15']).toBe('60.00');
@@ -47,7 +47,7 @@ describe('source-native withholding print controls', () => {
  it.each([
   ['0619E', expandedRemittanceBindings, 'txtTax15', 'txtTax16'],
   ['0619F', finalRemittanceBindings, 'txtTax16', 'txtTax17']
- ] as const)('%s prints prior remittance only for amended returns', (code, bindings, prior, total) => {
+ ] as const)('%s prints the retained prior remittance only for amended returns', (code, bindings, prior, total) => {
   const prefix = `frm${code}:`;
   const values = {
    ...createWithholdingValues(code, initialProfile),
@@ -56,7 +56,7 @@ describe('source-native withholding print controls', () => {
    [prefix + prior]: '100.00', [prefix + 'txtTax14']: '1000.00'
   };
   const original = createWithholdingPrintModel(code, values, bindings).text;
-  expect([original[prior], original[prior + '_2']]).toEqual(['', '']);
+  expect([original[prior], original[prior + '_2']]).toEqual(['0', '00']);
   expect([original[total], original[total + '_2']]).toEqual(['1,000', '00']);
   const amended = createWithholdingPrintModel(code, { ...values, [prefix + 'optAmend']: 'Y' }, bindings).text;
   expect([amended[prior], amended[prior + '_2']]).toEqual(['100', '00']);
@@ -110,13 +110,13 @@ describe('source-native withholding print controls', () => {
   };
   const inactive = createWithholdingPrintModel(code, values, bindings).text;
   const keys = ['txtRefMonth', 'txtRefDate', 'txtRefYear', 'txt12', 'select13'].map(key => prefix + key);
-  expect(keys.map(key => inactive[key])).toEqual(['', '', '', '', '']);
+  expect(keys.map(key => inactive[key])).toEqual(['', '', '', '0.00', '']);
   const active = createWithholdingPrintModel(code, { ...values, [prefix + 'releasedOfFunds']: 'Y' }, bindings).text;
   expect(keys.slice(0, 4).map(key => active[key])).toEqual(['02', '27', '2025', '4,321.00']);
   expect(active[prefix + 'select13']).toMatch(/February|02/i);
  });
 
- it('omits retained 1601F treaty rows and their amounts when tax relief does not apply', () => {
+ it('prints zeros for retained 1601F treaty amounts when tax relief does not apply', () => {
   const values = {
    ...createWithholdingValues('1601F', initialProfile),
    'frm1601F:optWithheld': 'Y',
@@ -126,14 +126,16 @@ describe('source-native withholding print controls', () => {
   };
   const inactive = createWithholdingPrintModel('1601F', values, finalWithholdingBindings);
   expect(inactive.treatyRows).toHaveLength(10);
-  expect(inactive.treatyRows.flatMap(row => row.cells).every(cell => cell.value === '')).toBe(true);
+  for (const { cells } of inactive.treatyRows) {
+   for (const cell of cells) expect(cell.value).toBe(/:(?:income|tax)$/.test(cell.id) ? '0.00' : '');
+  }
   expect(inactive.text['frm1601F:txtTax15']).toBe('0.00');
   const active = createWithholdingPrintModel('1601F', { ...values, 'frm1601F:optRelief': 'Y' }, finalWithholdingBindings);
   expect(active.treatyRows[0].cells[0].value).toBe('TT01');
   expect(active.text['frm1601F:txtTax15']).toBe('50.00');
  });
 
- it('omits both regular and treaty rows in a 1601F PDF when no tax was withheld', () => {
+ it('omits regular rows and zeros treaty amounts in a 1601F PDF when no tax was withheld', () => {
   const values = {
    ...createWithholdingValues('1601F', initialProfile),
    'frm1601F:optWithheld': 'N',
@@ -145,7 +147,9 @@ describe('source-native withholding print controls', () => {
   };
   const result = createWithholdingPrintModel('1601F', values, finalWithholdingBindings);
   expect(result.atcRows).toHaveLength(0);
-  expect(result.treatyRows.flatMap(row => row.cells).every(cell => cell.value === '')).toBe(true);
+  for (const { cells } of result.treatyRows) {
+   for (const cell of cells) expect(cell.value).toBe(/:(?:income|tax)$/.test(cell.id) ? '0.00' : '');
+  }
   expect(result.text['frm1601F:txtTax15']).toBe('0.00');
  });
 
@@ -187,8 +191,8 @@ describe('source-native withholding print controls', () => {
   }, propertyBindings).text;
   const fields = ['frm1606:txtOthers20', 'frm1606:txtSelling', 'frm1606:txtTotalN'];
   const detail = (transactionType: string) => fields.map(field => print(transactionType)[field]);
-  expect(detail('Cash sale')).toEqual(['', '', '']);
-  expect(detail('Exempt')).toEqual(['Sample exemption', '', '']);
+  expect(detail('Cash sale')).toEqual(['', '0.00', '']);
+  expect(detail('Exempt')).toEqual(['Sample exemption', '0.00', '']);
   expect(detail('Installment sale')).toEqual(['', '2,345.00', '8']);
  });
 

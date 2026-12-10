@@ -154,7 +154,9 @@ function makeScheduleTables(
 				const matching = shown.filter(field =>
 					matchesScheduleColumn(field, column.fields, section.columns?.[record.fields.indexOf(field)]));
 				matching.forEach(field => usedFields[index].add(field.id));
-				const filled = matching.filter(field => value(field).textContent !== '—');
+				const filled = matching.filter(field => field.type === 'money'
+					? Boolean((field.editorValue?.(values) ?? values[field.id] ?? field.defaultValue)?.trim())
+					: value(field).textContent !== '—');
 				const fields = filled.length ? filled : matching.slice(0, 1);
 				if (fields.length === 1) {
 					const field = fields[0];
