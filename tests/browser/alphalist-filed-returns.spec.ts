@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { CreatedReturn, ExternalFilingEvent } from '../../src/lib/ebirforms/created-returns';
 import type { SubmittedReturn } from '../../src/lib/tauri/return-history';
+import { serializeLegacyXml } from '../../src/lib/legacy/xml';
 
 const filed = (id: string, formCode: string, returnPeriod: string, amended = false): SubmittedReturn => ({
   id, formCode, returnPeriod, amended, taxpayerName: 'Cedar Trading', tin: '9990011110012',
@@ -141,6 +142,72 @@ test('backfills returns recorded as submitted through Legacy eBIRForms and eFPS'
   const href = await qap.getAttribute('href');
   await page.reload();
   await expect(qap).toHaveAttribute('href', href!);
+});
+
+test('expects monthly percentage tax SAWT only for periods before 2018', async ({ page }) => {
+  await installHistory(page, {
+    extraReturns: [
+      filed('historical-percentage', '2551M', '201712'),
+      { ...filed('obsolete-percentage', '2551M', '201801'), hasCreditableWithholding: true }
+    ],
+    filedXml: {
+      'historical-percentage': '<div>frm2551m:txt20A=500frm2551m:txt20A=</div>'
+    }
+  });
+  await page.goto('/alphalist/taxpayers/cedar/filings');
+  const table = page.getByRole('region', { name: 'Filings table' });
+  await expect(table).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Rows per page' }).click();
+  await page.getByRole('menuitemradio', { name: '24 per page' }).click();
+  await expect(table.getByRole('link', { name: /^SAWT.*2551M.*Dec 2017/ })).toBeVisible();
+  await expect(table.getByRole('link', { name: /^SAWT.*2551M.*Jan 2018/ })).toHaveCount(0);
+});
+
+test('populates the automatically linked SAWT from filed VAT credit rows', async ({ page }) => {
+  const fields = {
+    'frm2550qv2024:creditableVat': '300', txtNameWithHoldingAgent30: 'First Agency',
+    txtIncomePayment30: '10000', txtTotalTaxWithHeld30: '200', txtNameWithHoldingAgent31: 'Second Agency',
+    txtIncomePayment31: '5000', txtTotalTaxWithHeld31: '100'
+  };
+  await installHistory(page, {
+    extraReturns: [{ ...filed('filed-vat-with-rows', '2550Qv2024', '2026Q1'), hasCreditableWithholding: true }],
+    filedXml: { 'filed-vat-with-rows': serializeLegacyXml(fields) }
+  });
+  await page.goto('/alphalist/taxpayers/cedar/filings');
+  await page.getByRole('link', { name: /^SAWT.*2550Q.*Mar 2026/ }).click();
+  const table = page.getByRole('region', { name: 'Recipient records table' });
+  await expect(table.getByRole('link', { name: 'First Agency', exact: true })).toBeVisible();
+  await expect(table.getByRole('link', { name: 'Second Agency', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(table.getByRole('link', { name: 'First Agency', exact: true })).toHaveCount(1);
+  await expect(table.getByRole('link', { name: 'Second Agency', exact: true })).toHaveCount(1);
+});
+
+test('keeps a saved Form 1700 SAWT visible without inferring one from salary withholding', async ({ page }) => {
+  await installHistory(page, {
+    extraReturns: [filed('existing-1700', '1700v2018', '2024'), filed('salary-only', '1700v2018', '2025')],
+    filedXml: { 'salary-only': '<div>frm1700:txtPg2I54A=500frm1700:txtPg2I54A=</div>' }
+  });
+  await page.addInitScript(() => {
+    if (localStorage.getItem('alpha-test')) return;
+    localStorage.setItem('alpha-test', JSON.stringify({
+      version: 1,
+      profiles: [{
+        id: 'cedar', name: 'Cedar Trading', tin: '999001111', branch: '0012', rdo: '039',
+        classification: 'N', address: '', phone: '', signatory: '', firstName: '', lastName: '', middleName: ''
+      }],
+      filings: [{ id: 'sawt-1700', profileId: 'cedar', form: 'SAWT', year: 2024, month: 12, amended: false, sawtReturn: '1700' }],
+      entries: [{ id: 'recipient', filingId: 'sawt-1700', schedule: 'D1', values: { registered_name: 'Retained agent' } }],
+      recipients: []
+    }));
+  });
+  await page.goto('/alphalist/taxpayers/cedar/filings');
+  const table = page.getByRole('region', { name: 'Filings table' });
+  await expect(table).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Rows per page' }).click();
+  await page.getByRole('menuitemradio', { name: '24 per page' }).click();
+  await expect(table.getByRole('link', { name: /^SAWT.*1700.*2024/ })).toBeVisible();
+  await expect(table.getByRole('link', { name: /^SAWT.*1700.*2025/ })).toHaveCount(0);
 });
 
 test('hides an existing SAWT filing for a zero-withholding return while preserving its records', async ({ page }) => {

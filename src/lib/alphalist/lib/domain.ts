@@ -61,11 +61,16 @@ const filingSchema = z
     amended: z.boolean(),
     archived: z.boolean().optional(),
     sawtReturn: z.enum(sawtReturns).optional(),
+    linkedSawtSourceId: text.optional(),
   })
   .strict();
 const valuesSchema = z.record(z.string().max(100), z.string().max(500));
 const entrySchema = z
-  .object({ id, filingId: id, schedule: z.string(), values: valuesSchema })
+  .object({
+    id, filingId: id, schedule: z.string(), values: valuesSchema,
+    returnCreditField: text.optional(),
+    sawtSource: z.object({ formCode: z.string().max(30), sourceId: text.optional(), key: text, values: valuesSchema, adopted: z.literal(true).optional() }).strict().optional(),
+  })
   .strict();
 export const workspaceSchema = z
   .object({
@@ -90,6 +95,8 @@ export const emptyWorkspace = (): Workspace => ({
 });
 export const uid = () => crypto.randomUUID();
 export const formFor = (f: Pick<Filing, 'form'>) => forms.find((x) => x.id === f.form)!;
+export const filingKey = ({ profileId, form, year, month, amended, sawtReturn }: Omit<Filing, 'id'>) =>
+  JSON.stringify([profileId, form, year, month, amended, sawtReturn]);
 export const period = (f: Filing) =>
   `${String(f.month).padStart(2, "0")}/${f.year}`;
 export const filingLabel = (f: Filing) =>

@@ -81,7 +81,7 @@
   const filingGroups = ["MAP", "QAP", "SAWT", "Annual"] as const;
   const filingGroup = $derived(filingGroups.find(group => group === route.url.searchParams.get('group')) ?? null);
   const filingsHref = $derived(alphaFilingsHref(activeProfile));
-  const editorBack = $derived(editor === 'entry' && currentId ? withFilingGroup(alphaFilingHref(currentId, activeProfile))
+  const editorBack = $derived(editor === 'entry' && currentId ? withFilingContext(alphaFilingHref(currentId, activeProfile))
     : resolve('/alphalist'));
   let initializedEditor = $state('');
   let editorError = $state<HTMLDivElement>();
@@ -197,6 +197,7 @@
     };
   }));
   const filing = $derived(data.filings.find(f => f.id === currentId && (!activeProfile || f.profileId === activeProfile)));
+  const returnHref = $derived(filing?.form === 'SAWT' ? savedReturnHref(filing.profileId) : undefined);
   const filingAgent = $derived(filing ? agent(filing) : undefined);
   const filingTin = $derived(filingAgent ? formatTinValue(filingAgent.tin + filingAgent.branch) : '');
   const form = $derived(filing ? formFor(filing) : null);
@@ -211,7 +212,8 @@
   const entryRows = $derived(records.map(entry => {
     const { income, tax } = totals([entry]);
     return {
-      id: entry.id, name: displayName(entry.values), tin: formatTinValue(entry.values.tin + (entry.values.branch_code ?? '')),
+      id: entry.id, name: displayName(entry.values) || 'Unnamed record',
+      tin: entry.values.tin ? formatTinValue(entry.values.tin + (entry.values.branch_code ?? '')) : '',
       schedule: entry.schedule, atc: entry.values.atc_code || '—',
       income: Number(income), tax: Number(tax), incomeDisplay: currency(income), taxDisplay: currency(tax)
     };
@@ -284,6 +286,31 @@
   function withFilingGroup(href: string) {
     return filingGroup ? `${href}${href.includes('?') ? '&' : '?'}${new URLSearchParams({ group: filingGroup })}` : href;
   }
+  function savedReturnHref(profileId: string) {
+    const value = route.url.searchParams.get('returnTo');
+    if (!value?.startsWith('/') || value.startsWith('//')) return;
+    let url: URL;
+    try {
+      url = new URL(value, route.url);
+    } catch {
+      return;
+    }
+    if (url.origin !== route.url.origin) return;
+    const returnId = url.searchParams.get('return');
+    const record = ebirformsWorkspace.createdReturns.find(item => item.id === returnId && item.taxpayerId === profileId);
+    if (!record) return;
+    const pathname = resolve('/ebirforms/taxpayers/[id]/forms/[formCode]', { id: profileId, formCode: record.formCode });
+    if (url.pathname !== pathname) return;
+    const params = new URLSearchParams({ return: record.id });
+    const page = url.searchParams.get('page');
+    if (page && /^[1-9]\d*$/.test(page)) params.set('page', page);
+    return `${pathname}?${params}`;
+  }
+  function withFilingContext(href: string) {
+    const grouped = withFilingGroup(href);
+    if (!returnHref) return grouped;
+    return `${grouped}${grouped.includes('?') ? '&' : '?'}${new URLSearchParams({ returnTo: returnHref })}`;
+  }
   function leaveEditor(destination: string = editorBack) {
     if (busy || leavingEditor) return;
     leavingEditor = true;
@@ -292,10 +319,12 @@
   }
   useMobileBack(() => {
     if (editor) return { href: editorBack, disabled: busy, onBack: () => leaveEditor() };
-    if (screen === 'detail' && filing) return { href: withFilingGroup(filingsHref) };
+    if (screen === 'detail' && filing) return returnHref
+      ? { href: returnHref, label: 'Back to return' }
+      : { href: withFilingGroup(filingsHref) };
   });
   const filteredSchedules = $derived(recipientTable?.getFilterValues('schedule') ?? []);
-  const addRecordHref = $derived(currentId ? withFilingGroup(alphaRecordHref(currentId, {
+  const addRecordHref = $derived(currentId ? withFilingContext(alphaRecordHref(currentId, {
     id: activeProfile,
     schedule: filteredSchedules.length === 1 ? filteredSchedules[0] : undefined
   })) : '');
@@ -760,13 +789,13 @@
             : missing === 'Filing not found' ? 'This filing is no longer available at this address.'
             : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
             : 'This withholding agent is no longer available.'}
-          backHref={currentId && filing ? withFilingGroup(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref}
+          backHref={currentId && filing ? withFilingContext(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref}
           backLabel={currentId && filing ? 'Back to filing' : activeProfile && !activeAgent ? 'Back to taxpayers' : 'Back to filings'} />
       {:else if editor === 'entry' && filing?.archived}
         <section class="alpha-missing">
           <h1>This filing is archived</h1>
           <p>Restore it from Filings to change recipient records.</p>
-          <ButtonLink href={withFilingGroup(alphaFilingHref(filing.id, activeProfile))} variant="secondary">Back to filing</ButtonLink>
+          <ButtonLink href={withFilingContext(alphaFilingHref(filing.id, activeProfile))} variant="secondary">Back to filing</ButtonLink>
         </section>
       {:else if editor}
         {#if editorKey === initializedEditor}
@@ -802,7 +831,8 @@
                 {:else if isPaymentEntry && filing && form}
                   {#key editorKey}
                     <PaymentRecordFields {form} period={filing} sections={fieldSections} recipients={data.recipients}
-                      disabled={busy} bind:schedule={entryDraft.schedule} bind:values={entryValues} />
+                      disabled={busy} preserveWithholding={filing.form === 'SAWT' && !!entryDraft.sawtSource}
+                      bind:schedule={entryDraft.schedule} bind:values={entryValues} />
                   {/key}
                 {:else}
                   {@render editorFields()}
@@ -982,8 +1012,8 @@
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}
-        <ButtonLink class="mobile-inline-back" href={filingsHref} variant="ghost" size="sm">
-          <ArrowLeft size={16} />Back to filings
+        <ButtonLink class="mobile-inline-back" href={returnHref ?? filingsHref} variant="ghost" size="sm">
+          <ArrowLeft size={16} />{returnHref ? 'Back to return' : 'Back to filings'}
         </ButtonLink>
         <header class="page-heading alpha-heading">
           <div>
@@ -1040,7 +1070,7 @@
                   {#snippet cell(row, key)}
                     {#if key === 'name'}
                       {#if filing.archived}<span data-record-text>{row.name}</span>
-                      {:else}<a class="alpha-record-link" data-record-text href={withFilingGroup(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}>{row.name}</a>{/if}
+                      {:else}<a class="alpha-record-link" data-record-text href={withFilingContext(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}>{row.name}</a>{/if}
                     {:else if key === 'tin'}
                       <span class="alpha-tin font-mono">{row.tin}</span>
                     {:else if key === 'income' || key === 'tax'}
@@ -1061,7 +1091,7 @@
                         {/snippet}
                         {#snippet content({ close })}
                           {#if !filing.archived}
-                          <MenuItem href={withFilingGroup(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}
+                          <MenuItem href={withFilingContext(alphaRecordHref(filing.id, { recordId: row.id, id: activeProfile }))}
                             variant="ghost" size="compact" aria-label={`Edit ${row.name}`} onSelect={close}>
                             <Pen size={16} aria-hidden="true" />Edit
                           </MenuItem>

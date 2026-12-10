@@ -30,13 +30,14 @@
 	import { incomeIncludesSpouse, incomePersonalValues, incomeProfileFieldList, incomeSpouseFieldIds, incomeSpouseFiling, legacy1701ProfileIds } from '../profile-fields';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
-	import { activateReturnLink, getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
+	import { activateReturnLink, getReturnPage, returnCalculatedWithholdingContext, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import ReturnTaxpayerInformation from '../../shared/editor/return-taxpayer-information.svelte';
 	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '$lib/profiles/profile';
 	import type { TaxpayerItemKey } from '../../withholding/withholding-paper-layout';
 	import '../../shared/editor/form-editor-layout.css';
 
 	const isReadOnly = getContext<(() => boolean) | undefined>(returnReadOnlyContext);
+	const isCalculatedWithholding = getContext<((fieldId: string) => boolean) | undefined>(returnCalculatedWithholdingContext);
 
 	const inlineScheduleDescriptionIds = new Set([
 		'frm1701MS:addOtherCreditsPayments',
@@ -76,6 +77,7 @@
 	const fieldsById = $derived(new Map(fields.map(field => [field.id, field])));
 	const calculated = $derived(calculateIndividualIncome(form, values));
 	const computed = $derived(incomeCalculatedFields(form, values));
+	const isCalculatedAmount = (fieldId: string) => computed.has(fieldId) || isCalculatedWithholding?.(fieldId) === true;
 	const spouseFieldIds = $derived(new Set(incomeSpouseFieldIds(form.code)));
 	const groupedSpouseTin = $derived(({
 		'1700': ['frm1700:txtPg1Pt1I17SpouseTIN1', 'frm1700:txtPg1Pt1I17SpouseTIN2', 'frm1700:txtPg1Pt1I17SpouseTIN3', 'frm1700:txtPg1Pt1I17SpouseBranchCode'],
@@ -1163,11 +1165,11 @@
 							</th>
 							{#each historicalRegimes as regime, index (regime)}
 								{@const field = row.fields.find(field => field.id.endsWith(`C${personIndex * 4 + index + 1}`))}
-								<td role="cell" class="summary-value" class:summary-input={field && !computed.has(field.id)}>
+								<td role="cell" class="summary-value" class:summary-input={field && !isCalculatedAmount(field.id)}>
 									<span class="cell-column-caption" aria-hidden="true">{regime}</span>
 									{#if !field}
 										<span aria-label="Not applicable">—</span>
-									{:else if computed.has(field.id)}
+									{:else if isCalculatedAmount(field.id)}
 										<output id={field.id} aria-label={`Item ${row.item} ${label} · ${person === 'spouse' ? 'Spouse' : 'Taxpayer'} · ${regime}`} aria-live="off">{formatScheduleAmount(calculated[field.id])}</output>
 									{:else}
 										{@render signedScheduleAmount(field, `Item ${row.item} ${label} · ${person} · ${regime}`)}
@@ -1274,7 +1276,7 @@
 									{@const preserveCentavos = field ? isShortAnnualEligibilityInput(form.code, field.id) : false}
 									{@const value = field ? (preserveCentavos ? values : calculated)[field.id] ?? '' : ''}
 									{@const inputLabel = `Item ${item} ${label.toLowerCase()} amount${joint ? ` · ${person === 'spouse' ? 'Spouse' : 'Taxpayer'}` : ''}`}
-									{@const readOnly = field && (computed.has(field.id) || msSpecialDeductionSchedules.some(schedule => schedule.aggregateId === field.id))}
+									{@const readOnly = field && (isCalculatedAmount(field.id) || msSpecialDeductionSchedules.some(schedule => schedule.aggregateId === field.id))}
 									<td class={['summary-value', { 'summary-input': field && !readOnly }]}>
 									{#if fullAnnual && joint && field}
 										<span class="cell-column-caption" aria-hidden="true">{person === 'spouse' ? 'Spouse' : 'Taxpayer'}</span>
@@ -1319,6 +1321,7 @@
 	{@const { id, kind } = field}
 	{@const valueId = guidedAttachment && isRevisedActivityFieldId(id) ? revisedActivityFieldId(id, activeActivity) :
 		juneAttachment && juneActivity ? juneActivityFieldId(id, juneActivity.slot) : id}
+	{@const readOnlyAmount = !draft && kind === 'money' && isCalculatedWithholding?.(valueId)}
 	{@const fieldLabel = field.label.replace(/^\d+[A-Z]?(?:\/[A-Z])?\s+/, '')}
 	{@const label = legacyAnnual && id === legacy1701Filing.type ? 'Identification type' :
 		id === legacy1701Filing.overpayment || id === revised1701Overpayment ? 'Apply overpayment as' :
@@ -1458,10 +1461,10 @@
 			<output {id} aria-labelledby={`${id}-label`} aria-live="off">{currency.format(Number(value.replaceAll(',', '')))}</output>
 		</div>
 		{#if error}<FieldErrors errors={[error]} />{/if}
-	{:else if computed.has(valueId) && column}
+	{:else if (computed.has(valueId) || readOnlyAmount) && column}
 		<output {id} aria-label={label} aria-live="off">{kind === 'money' && value !== '' ? currency.format(Number(value.replaceAll(',', ''))) : value || '—'}</output>
 		{#if error}<FieldErrors errors={[error]} />{/if}
-	{:else if computed.has(valueId)}
+	{:else if computed.has(valueId) || readOnlyAmount}
 		<CalculatedValue {id} {label} value={kind === 'money' && value !== '' ? currency.format(Number(value.replaceAll(',', ''))) : value} {error} />
 	{:else if annualAtc || (quarterlyAtc && !fixedQuarterlyAtc)}
 		{@const choices = annualAtc ? options.filter(option => annual1701AAtcOptions(values[id.replace(/ATC$/, 'TaxType')]).includes(option.value)) : options}
@@ -1852,7 +1855,7 @@
 					<div class:joint-schedule-viewport={scrollableSummary} role={scrollableSummary ? 'region' : undefined}
 						aria-label={scrollableSummary ? 'Tax payable columns' : undefined} tabindex={scrollableSummary ? 0 : undefined}>
 						<table class="paper-return-table tax-summary return-summary" class:joint-summary={jointSummary} class:compact-joint-amounts={jointSummary && !form.quarter}
-							class:editable-summary={summaryFields.some(field => !computed.has(field.id))}
+							class:editable-summary={summaryFields.some(field => !isCalculatedAmount(field.id))}
 							class:compensation-amount-table={revisedSummary} aria-label="Calculated tax amounts">
 						<colgroup>
 							<col class="summary-number" />
@@ -1922,11 +1925,15 @@
 												!(item === '30' ? msReturnReady : field.person === 'spouse' ? msSpouseReady : msTaxpayerReady)) ||
 											(revisedQuarterly && ['26', '28', '30', '31'].includes(item) &&
 												!(item === '31' ? quarterlyReturnReady : field.person === 'spouse' ? quarterlySpouseReady : quarterlyTaxpayerReady))}
-										{#if !legacySummary && !computed.has(field.id)}
+										{#if !legacySummary && !isCalculatedAmount(field.id)}
 											<td class="summary-value summary-input">
 												<CurrencyInput {decimals} id={field.id} aria-label={jointSummary ? `${label} · ${field.person === 'spouse' ? 'Spouse' : 'Taxpayer'}` : label}
 													aria-describedby={shortAnnual && item === '23' ? '1701a-installment-help' : microSmall && item === '26' ? '1701ms-installment-help' : undefined}
 												{value} error={errors[field.id]} onchange={(next) => setValue(field.id, next)} />
+											</td>
+										{:else if isCalculatedWithholding?.(field.id)}
+											<td class="summary-value" colspan={jointSummary && row.fields.length === 1 && !solePerson ? 2 : undefined}>
+												<output id={field.id} aria-label={jointSummary ? `${label} · ${field.person === 'spouse' ? 'Spouse' : 'Taxpayer'}` : label} aria-live="off">{pending ? '—' : currency.format(Number(value.replaceAll(',', '')))}</output>
 											</td>
 										{:else}
 											<td class="summary-value" id={field.id} colspan={jointSummary && row.fields.length === 1 && !solePerson ? 2 : undefined}>{pending ? '—' : currency.format(Number(value.replaceAll(',', '')))}</td>

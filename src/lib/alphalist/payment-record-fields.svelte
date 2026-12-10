@@ -20,6 +20,7 @@
     sections,
     recipients,
     disabled,
+    preserveWithholding = false,
     schedule = $bindable(),
     values = $bindable(),
   }: {
@@ -28,6 +29,7 @@
     sections: EntrySection[];
     recipients: Workspace["recipients"];
     disabled: boolean;
+    preserveWithholding?: boolean;
     schedule: string;
     values: Record<string, string>;
   } = $props();
@@ -198,6 +200,7 @@
   }
 
   function recalculateWithholding() {
+    if (preserveWithholding) return;
     const { income_payment: income, tax_rate: rate } = values;
     try {
       values.actual_amt_wthld = income && rate ? calculatedTax(income, rate) : "";
@@ -230,7 +233,7 @@
   }
 
   function completeBranch() {
-    if (values.tin.length !== 9) return;
+    if (values.tin?.length !== 9) return;
     const branch = values.branch_code;
     if (!branch) values.branch_code = "0000";
     else if (branch.length === 5 && branch.startsWith("0")) values.branch_code = branch.slice(1);

@@ -9,6 +9,7 @@ export function getReturnPage() {
 }
 
 export const returnReadOnlyContext = Symbol('return read-only');
+export const returnCalculatedWithholdingContext = Symbol('return calculated withholding');
 export const mobileReturnPaginationContext = Symbol('mobile return pagination');
 
 export type RegisterMobileReturnPagination = (pagination: Snippet<[busy: boolean]>) => () => void;
