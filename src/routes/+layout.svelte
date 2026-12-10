@@ -34,6 +34,8 @@
 	import TitlebarActions from '$lib/titlebar-actions.svelte';
 	import { Sidebar, Topbar, type Crumb } from '$lib/components/ui';
 	import { Tooltip } from '$lib/components/ui/tooltip';
+	import { Toaster } from '$lib/components/ui/toaster';
+	import { toastState } from '$lib/components/ui/toaster/toast-instance.svelte';
 	import { refreshDevStylesheet } from '$lib/components/ui/stylex-dev';
 	import '@fontsource-variable/inter';
 	import '@fontsource-variable/source-serif-4';
@@ -67,6 +69,7 @@
 	});
 	afterNavigate((navigation) => {
 		const { from, to } = navigation;
+		if (to) toastState.dismissOutsidePage(to.url);
 		if (to?.route.id === '/ebirforms/taxpayers/[id]/forms' &&
 			(from?.route.id !== to.route.id || from.params?.id !== to.params?.id)) {
 			returnsOpenedFromProfile = from?.route.id === '/ebirforms/taxpayers/[id]' &&
@@ -486,6 +489,7 @@
 				{@render children()}
 			</main>
 		</div>
+		<Toaster />
 	</div>
 {/if}
 

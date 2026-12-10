@@ -84,6 +84,28 @@ for (const platform of ['macos', 'windows', 'linux']) {
 	});
 }
 
+test('narrow macOS toasts stay below the native title bar', async ({ page }) => {
+	await page.setViewportSize({ width: 574, height: 800 });
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await configure(page, 'macos');
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-tauri-platform', 'macos', { timeout: 15_000 });
+	const titlebar = page.getByRole('banner', { name: 'Window title bar' });
+	await expect(titlebar).toBeVisible();
+
+	await page.evaluate(async () => {
+		const toastModule = '/src/lib/components/ui/toaster/toast-api.ts';
+		const { toast } = await import(/* @vite-ignore */ toastModule);
+		toast.success('Listing archived.');
+	});
+
+	const toast = page.getByRole('status').filter({ hasText: 'Listing archived.' });
+	await expect(toast).toBeVisible();
+	const titlebarBounds = (await titlebar.boundingBox())!;
+	const toastBounds = (await toast.boundingBox())!;
+	expect(toastBounds.y).toBeGreaterThanOrEqual(titlebarBounds.y + titlebarBounds.height);
+});
+
 test('macOS anchors the desktop sidebar outside the elastic scroll area', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, Array.from({ length: 12 }, (_, index) => ({
 		id: `sidebar-return-${index}`,

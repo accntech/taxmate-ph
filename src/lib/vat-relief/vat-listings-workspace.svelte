@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ErrorState } from '$lib/components/ui/error-state';
 	import { onMount, tick } from 'svelte';
-	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
@@ -130,7 +130,12 @@
 		workspace = mountRelief(root, {
 			taxpayerId,
 			listing,
-			feedback: listing ? undefined : page.state.vatListingFeedback,
+			takeFeedback() {
+				if (listing) return;
+				const { vatListingFeedback, ...state } = page.state;
+				if (vatListingFeedback) replaceState(page.url, state);
+				return vatListingFeedback;
+			},
 			onAddEntry: () => void openEntry(),
 			onEditEntry: (id: string) => void openEntry(id),
 			onFocus: focus,

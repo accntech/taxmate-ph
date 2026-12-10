@@ -45,6 +45,7 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await profile.getByLabel("Authorized representative / signatory", { exact: true }).fill("TEST SIGNATORY");
   await saveProfile.click();
   await expect(page).toHaveURL("/alphalist");
+  await expect(page.locator('[data-slot="toast"][data-type="success"]').filter({ hasText: 'Taxpayer saved' })).toBeVisible();
   await page.reload();
   const row = page.getByRole("row").filter({ hasText: "TEST COMPANY" });
   await expect(row.getByText("taxpayer@example.test")).toBeVisible();
@@ -86,6 +87,7 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await expect(
     page.getByRole("link", { name: "TEST SERVICES", exact: true }),
   ).toBeVisible();
+  await expect(page.locator('[data-slot="toast"][data-type="success"]').filter({ hasText: 'Record saved' })).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("link", { name: "TEST SERVICES", exact: true }),
@@ -107,6 +109,8 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await expect(page.getByRole("dialog", { name: "Generate Alphalist files" })).toHaveCount(0, { timeout: 1_000 });
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("alphalist-1601EQ-9990011110000-2026-Q1.zip");
+  await expect(page.locator('[data-slot="toaster"]')).toHaveCount(1);
+  await expect(page.locator('[data-slot="toast"][data-type="success"]')).toHaveText(/Alphalist ZIP saved/);
   await download.saveAs(info.outputPath("alphalist-test.zip"));
   const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
   const paths: string[] = archive.FullPaths;

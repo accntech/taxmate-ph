@@ -103,7 +103,7 @@ test('validates current edits without saving and links to the invalid field', as
 	await year.fill('2025');
 	await selectMobileAction(page, 'Validate');
 	await expect(actions.getByRole('status')).toHaveText('Return passed validation.');
-	await expect(page.getByRole('status').and(page.locator('[data-slot="toast"]'))).toContainText('Return passed validation.');
+	await expect(page.getByRole('status').filter({ hasText: 'Return passed validation.' })).toHaveCount(1);
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	await expect(page).toHaveURL(formPath);
 	expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);

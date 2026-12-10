@@ -9,6 +9,10 @@ import {
 
 type LegacyToastVariant = "normal" | "info" | "success" | "warning" | "danger";
 
+function pageKey(url: Pick<URL, "pathname" | "search"> | undefined) {
+  return url ? url.pathname + url.search : "";
+}
+
 export class ToastState {
   items = $state.raw<ToastItem[]>([]);
 
@@ -37,6 +41,7 @@ export class ToastState {
       options?.duration === undefined ? defaultDuration : options.duration;
     const item: ToastItem = {
       id: `toast-${++this.#sequence}`,
+      page: pageKey(globalThis.location),
       type,
       message,
       description: options?.description,
@@ -57,12 +62,25 @@ export class ToastState {
   }
 
   dismiss(id: string) {
+    this.#remove((item) => item.id === id);
+  }
+
+  dismissOutsidePage(url: URL) {
+    const page = pageKey(url);
+    this.#remove((item) => item.page !== page);
+  }
+
+  #remove(shouldRemove: (item: ToastItem) => boolean) {
+    const removed = this.items.filter(shouldRemove);
+    if (removed.length === 0) return;
     const previousVisibleIds = new Set(
       this.visibleItems.map((item) => item.id),
     );
-    this.#clearTimer(id);
-    this.#pauseReasons.delete(id);
-    this.items = this.items.filter((item) => item.id !== id);
+    for (const { id } of removed) {
+      this.#clearTimer(id);
+      this.#pauseReasons.delete(id);
+    }
+    this.items = this.items.filter((item) => !shouldRemove(item));
 
     for (const item of this.visibleItems) {
       if (!previousVisibleIds.has(item.id)) this.#activate(item);

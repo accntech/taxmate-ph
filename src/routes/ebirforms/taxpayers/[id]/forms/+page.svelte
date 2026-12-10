@@ -3,9 +3,10 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
 	import { onMount, tick, untrack } from 'svelte';
-	import { toast, Toaster } from '$lib/components/ui/toaster';
+	import { toast } from '$lib/components/ui/toaster';
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { isTauri } from '@tauri-apps/api/core';
 	import type { PageProps } from './$types';
 	import { ebirformsListData } from '$lib/ebirforms/list-data';
@@ -554,7 +555,10 @@
 							{:else if settings.preferencesLoadError}
 								<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => {
 									close();
-									void settings.whenReady().catch(() => toast.error('Could not load sending preferences.'));
+									const origin = page.url;
+									void settings.whenReady().catch(() => {
+										if (page.url === origin) toast.error('Could not load sending preferences.');
+									});
 								}}>Retry loading sending preferences</MenuItem>
 							{/if}
 						{/if}
@@ -700,7 +704,6 @@
 	{/snippet}
 </Dialog>
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
-<Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 <ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
 <Dialog bind:open={historyOpen} title="Filing history" description={profile?.taxpayerName}>

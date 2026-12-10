@@ -38,20 +38,7 @@
   .dialog-body { display: grid; gap: 12px; }
   .dialog-error { color: var(--fg-muted); font-size: .84rem; }
   .dialog-error:empty { display: none; }
-  #toast { position: fixed; z-index: 2; bottom: 21px; right: 22px; max-width: min(450px, calc(100vw - 44px)); }
-  .toast {
-    display: flex; align-items: flex-start; gap: 8px; min-height: 43px; padding: 12px 15px; border-radius: 8px;
-    color: var(--bg-elev); background: var(--fg); box-shadow: 0 4px 18px #152c3030; font-size: .85rem;
-  }
-  .toast.error { background: var(--fg-muted); }
-
   #print-report { display: none; }
-}
-
-@media screen and (width < 48rem) {
-  html:not([data-tauri-platform]) .vat-relief-workspace #toast {
-    bottom: calc(21px + max(var(--mobile-nav-height, 0px), env(safe-area-inset-bottom)));
-  }
 }
 
 @media print {
@@ -62,7 +49,7 @@
 
     :is(.skip-link, .window-titlebar, .app-shell > :not(:has(.app-main)),
       .vat-listing-screen, .vat-entry-page,
-      .vat-relief-workspace #toast, .vat-relief-workspace dialog) {
+      [data-slot="toaster"], .vat-relief-workspace dialog) {
       display: none;
     }
 

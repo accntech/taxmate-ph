@@ -3,6 +3,7 @@
   generics="Preview extends ImportDialogPreview, Summary extends ImportDialogSummary"
 >
   import { ErrorState } from "../error-state";
+  import { FormMessage } from "../form-message";
   import type { Snippet } from "svelte";
   import { Icon as SolarIcon } from "../icon/base";
 
@@ -20,7 +21,6 @@
     ImportDialogTemplateResult,
   } from ".";
   import { Dialog } from "../dialog/base";
-  import { toast } from "../toaster";
   import { saveBlob, XLSX_MIME } from "./save-as";
 
   type Props = {
@@ -60,7 +60,9 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let dragging = $state(false);
   let fileError = $state("");
+  let templateError = $state("");
   let commitError = $state("");
+  let previewChanged = $state(false);
   let operationVersion = 0;
 
   function reset() {
@@ -70,7 +72,10 @@
     preview = null;
     summary = null;
     fileError = "";
+    templateError = "";
+    templateDownloading = false;
     commitError = "";
+    previewChanged = false;
     dragging = false;
     if (fileInput) fileInput.value = "";
   }
@@ -86,14 +91,20 @@
 
   async function handleTemplateDownload() {
     if (templateDownloading) return;
+    const version = operationVersion;
+    templateError = "";
     templateDownloading = true;
     try {
-      const r = await downloadImportTemplate();
-      if (r) saveBlob(new Blob([r.buffer], { type: XLSX_MIME }), r.filename);
+      const template = await downloadImportTemplate();
+      if (open && version === operationVersion && template) {
+        saveBlob(new Blob([template.buffer], { type: XLSX_MIME }), template.filename);
+      }
     } catch {
-      toast.danger("Could not download template.");
+      if (open && version === operationVersion) {
+        templateError = "Could not download the template. Try again.";
+      }
     } finally {
-      templateDownloading = false;
+      if (version === operationVersion) templateDownloading = false;
     }
   }
 
@@ -114,14 +125,17 @@
     stage = "previewing";
     try {
       const buffer = new Uint8Array(await f.arrayBuffer());
+      if (!open || version !== operationVersion) return;
       const nextPreview = await previewImport({ buffer, filename: f.name });
       if (!open || version !== operationVersion) return;
       preview = nextPreview;
       stage = "preview";
     } catch {
       if (!open || version !== operationVersion) return;
-      toast.danger("Could not read spreadsheet.");
-      reset();
+      file = null;
+      if (fileInput) fileInput.value = "";
+      fileError = "Could not read spreadsheet. Choose the file again to retry.";
+      stage = "chooser";
     }
   }
 
@@ -163,14 +177,13 @@
     }
     preview = result.preview;
     stage = "preview";
-    toast.info(
-      "Spreadsheet has new issues since preview. Review and try again.",
-    );
+    previewChanged = true;
   }
 
   async function runCommit(currentFile: File) {
     const version = operationVersion;
     commitError = "";
+    previewChanged = false;
     stage = "committing";
     try {
       const buffer = new Uint8Array(await currentFile.arrayBuffer());
@@ -199,6 +212,7 @@
   function handlePickAnother() {
     preview = null;
     commitError = "";
+    previewChanged = false;
     file = null;
     if (fileInput) fileInput.value = "";
     stage = "chooser";
@@ -225,6 +239,10 @@
     aria-hidden="true"
     tabindex="-1"
   />
+
+  {#if templateError && stage !== "success"}
+    <ErrorState variant="inline" description={templateError} />
+  {/if}
 
   {#if stage === "chooser"}
     <div class={[stylex.attrs(importDialog.stage, importDialog.chooser).class]}>
@@ -311,6 +329,9 @@
         </span>
       </div>
 
+      {#if previewChanged}
+        <FormMessage message="Spreadsheet has new issues since preview. Review and try again." />
+      {/if}
       {#if preview.errors.length > 0}
         <ErrorState variant="inline" title={`Review ${preview.errors.length} import error${preview.errors.length === 1 ? "" : "s"}`}>
           <ul

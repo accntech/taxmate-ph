@@ -8,6 +8,7 @@ export type ToastOptions = {
 
 export type ToastItem = {
   id: string;
+  page: string;
   type: ToastType;
   message: string;
   description?: string;

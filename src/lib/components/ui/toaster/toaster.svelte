@@ -36,7 +36,8 @@
 
 <section
   data-slot="toaster"
-  aria-label="Notifications"
+  aria-label="Action feedback"
+  aria-hidden={visibleToasts.length === 0 ? true : undefined}
   popover="manual"
   class={[stylex.attrs(toasterLayout.root).class]}
   {@attach toastLayer}

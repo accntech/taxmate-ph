@@ -9,12 +9,12 @@ export const toaster = stylex.create({
       "@media (width >= 40rem)": "auto",
     },
     top: {
-      default: "max(1rem, env(safe-area-inset-top))",
+      default: "calc(var(--toast-top-inset, 0px) + max(1rem, env(safe-area-inset-top)))",
       "@media (width >= 40rem)": "auto",
     },
     bottom: {
       default: "auto",
-      "@media (width >= 40rem)": "calc(var(--spacing) * 4)",
+      "@media (width >= 40rem)": "calc(var(--spacing) * 4 + var(--mobile-nav-height, 0px))",
     },
     zIndex: 100,
     margin: "0px",

@@ -450,25 +450,6 @@
   .alert svg { flex: none; }
   .preserve-lines { white-space: pre-line; }
 
-  .toast {
-    position: fixed;
-    z-index: 100;
-    inset-block-end: 1.25rem;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    max-width: 90vw;
-    padding: .625rem .875rem;
-    color: var(--fg);
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-panel);
-    box-shadow: 0 .25rem .75rem rgb(0 0 0 / 12%);
-    font-size: .875rem;
-  }
-
   .alphalist-dialog { --native-modal-width: 680px; }
   .confirmation { display: grid; gap: .5rem; }
   .confirmation :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
@@ -552,7 +533,6 @@
       padding-block-end: max(.75rem, env(safe-area-inset-bottom));
       bottom: var(--mobile-nav-height, 0px);
     }
-    .toast { inset-block-end: calc(1.25rem + max(var(--mobile-nav-height, 0px), env(safe-area-inset-bottom))); }
     .alpha-editor-fields :is(input, select, textarea, button, summary, [role="alert"]) {
       scroll-margin-block-start: var(--app-shell-top, 4.5rem);
       scroll-margin-block-end: 5rem;

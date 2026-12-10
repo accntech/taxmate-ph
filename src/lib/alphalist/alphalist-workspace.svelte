@@ -23,6 +23,7 @@
   import RecordTable, { type RecordColumn } from '$lib/ebirforms/record-table.svelte';
   import { alphaFilingHref, alphaFilingsHref, alphaRecordHref } from './routes';
   import { formatTinValue } from '$lib/components/ui/tin-input/tin';
+  import { toast } from '$lib/components/ui/toaster';
   import { formatRecordLabel } from '$lib/settings.svelte';
   import { Badge, Button, ButtonLink, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
   import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
@@ -86,13 +87,13 @@
   let compensationErrors = $state<Record<string, string>>({});
   let editorOrigin: string | undefined;
   let leavingEditor = false;
+  let pendingConfirmation: { href: string; message: string } | undefined;
   let query = $state('');
   let recipientTable = $state.raw<ReturnType<typeof RecordTable>>();
   let ready = $state(true),
     busy = $state(false),
     loadFailed = $state(initial.loadFailed),
-    error = $state(""),
-    toast = $state("");
+    error = $state("");
   let modal = $state(""),
     modalError = $state(""),
     dialog = $state<HTMLDialogElement>();
@@ -114,6 +115,9 @@
   });
   afterNavigate(({ from, to }) => {
     if (!to) return;
+    const confirmation = pendingConfirmation;
+    pendingConfirmation = undefined;
+    if (confirmation?.href === to.url.href) toast.success(confirmation.message);
     importDialogOpen = false;
     leavingEditor = false;
     editorOrigin = from?.url?.href;
@@ -369,12 +373,6 @@
   function agent(f: Filing) {
     return data.profiles.find((p) => p.id === f.profileId);
   }
-  function inform(message: string) {
-    toast = message;
-    setTimeout(() => {
-      if (toast === message) toast = "";
-    }, 4500);
-  }
   function closeModal() {
     if (busy) return;
     dialog?.close();
@@ -389,7 +387,7 @@
     if (kind === 'delete' || kind === 'annual-payees' || kind === 'annual-remittances')
       dialog?.querySelector<HTMLButtonElement>('.taxmate-modal-cancel')?.focus();
   }
-  async function commit(next: Workspace, message: string) {
+  async function commit(next: Workspace, message?: string) {
     if (loadFailed)
       throw new Error(
         "Saved data could not be loaded. Retry before saving changes.",
@@ -398,7 +396,7 @@
     try {
       await persist(next);
       data = next;
-      inform(message);
+      if (message) toast.success(message);
     } finally {
       busy = false;
     }
@@ -419,7 +417,8 @@
         ? { ...filing, profileId: profile.id } : filing);
     }
     next.profiles = next.profiles.filter(item => item.id !== previousId && item.id !== profile.id).concat(profile);
-    await commit(next, 'Taxpayer saved');
+    await commit(next);
+    pendingConfirmation = { href: new URL(resolve('/alphalist'), route.url).href, message: 'Taxpayer saved' };
     sharedProfiles = ebirformsWorkspace.profiles;
   }
   async function changeTaxpayerArchive(id: string, name: string, archived: boolean) {
@@ -446,7 +445,7 @@
     const name = sharedProfilesById.get(id)?.taxpayerName;
     if (taxpayerNotice?.id === id) taxpayerNotice = undefined;
     taxpayerActionError = '';
-    inform(`${name || 'Taxpayer'} deleted. Saved filings were kept.`);
+    toast.success(`${name || 'Taxpayer'} deleted. Saved filings were kept.`);
     void loadWorkspace();
   }
 
@@ -521,11 +520,12 @@
         if (saved) {
           await tick();
           closeModal();
-          inform('1604-E PDF saved');
+          toast.success('1604-E PDF saved');
         }
         return;
       }
       let destination: string | undefined;
+      let confirmation: string | undefined;
       const next = structuredClone($state.snapshot(data));
       if (operation === "entry") {
         const e: Entry = {
@@ -574,8 +574,9 @@
           )
         )
           next.recipients.push({ id: uid(), values });
-        await commit(next, "Record saved");
+        await commit(next);
         destination = editorBack;
+        confirmation = "Record saved";
       } else if (operation === "delete") {
         if (deleteType === "entry")
           next.entries = next.entries.filter((e) => e.id !== deleteId);
@@ -594,11 +595,16 @@
           next.filings = next.filings.filter((f) => f.profileId !== deleteId);
           next.entries = next.entries.filter((e) => !ids.includes(e.filingId));
         }
-        await commit(next, "Deleted");
+        await commit(next);
+        confirmation = "Deleted";
         // An unlinked agent's snapshot goes away with its last filing.
         if (deleteType === 'filing' && activeProfile && !activeAgent) destination = resolve('/alphalist');
       }
       if (!isEditorSave) closeModal();
+      if (confirmation) {
+        if (destination) pendingConfirmation = { href: new URL(destination, route.url).href, message: confirmation };
+        else toast.success(confirmation);
+      }
       if (destination && isEditorSave) leaveEditor(destination);
       else if (destination) await goto(destination, { replaceState: isDelete });
       else if (isDelete && deleteType === 'filing') await focusFilingRow();
@@ -624,16 +630,18 @@
   }
   async function saveCertificate(kind: CertificateKind, entry: Entry) {
     if (!filing) return;
+    const origin = route.url;
     const { name, content } = await recipientCertificate(filing, agent(filing)!, data, kind, entry);
-    if (await download(name, content)) inform(`Form ${kind} exported`);
+    if (await download(name, content) && route.url === origin) toast.success(`Form ${kind} exported`);
   }
   async function generateFiling(target: Filing) {
     if (generating || busy) return;
+    const origin = route.url;
     generating = true;
     try {
       await action(async () => {
         const zip = await buildFilingZip($state.snapshot(target), $state.snapshot(data));
-        if (await download(zip.name, zip.bytes)) inform("Alphalist ZIP saved");
+        if (await download(zip.name, zip.bytes) && route.url === origin) toast.success("Alphalist ZIP saved");
       });
     } finally {
       generating = false;
@@ -697,7 +705,7 @@
       throw new Error("Open the active filing before importing recipient records.");
     const next = $state.snapshot(data);
     next.entries.push(...preview.entries);
-    await commit(next, `${preview.entries.length} records imported`);
+    await commit(next);
     return {
       kind: "committed",
       summary: { filename: input.filename, created: preview.entries.length, skippedDuplicates: preview.willSkipDuplicate },
@@ -1213,10 +1221,6 @@
     </ImportDialog>
   {/key}
 {/if}
-{#if toast}<div class="toast" role="status">
-    <CheckCircle size={18} />{toast}
-  </div>{/if}
-
 <dialog
   class={['taxmate-native-modal taxmate-modal-panel alphalist-dialog', { 'alpha-remittance-dialog': modal === 'annual-remittances' }]}
   aria-labelledby="alphalist-dialog-title"

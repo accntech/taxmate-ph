@@ -14,6 +14,7 @@ input:is([type="number"], [type="tel"], [inputmode="numeric"], [inputmode="decim
 /* Keep native caption controls outside the sidebar and page navigation. */
 html[data-tauri-platform] {
 	--desktop-titlebar-height: 35px;
+	--toast-top-inset: var(--desktop-titlebar-height);
 }
 
 html[data-tauri-platform='windows'],

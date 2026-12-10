@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { formatTinValue } from '$lib/components/ui/tin-input/tin';
+import { toast } from '$lib/components/ui/toaster';
 import { vatListingHref, vatListingsHref } from './routes';
 import { loadTinLibrary } from '$lib/profiles/tin-library';
 import { buildLibroVatZip } from './libro-dat';
@@ -10,40 +11,30 @@ import {
 } from './relief.js';
 import { loadWorkspace, printReport, saveDocument, saveWorkspace } from './storage.js';
 
-export function mountRelief(app, { taxpayerId, listing, onCreateListing, onAddEntry, onEditEntry, onNavigate, onView, onFocus, feedback }) {
+export function mountRelief(app, { taxpayerId, listing, onCreateListing, onAddEntry, onEditEntry, onNavigate, onView, onFocus, takeFeedback }) {
 const controller = new AbortController();
 let disposed = false;
 let library = [];
 const host = app.closest('.vat-workspace-host') ?? app;
 const state = {
   workspace: freshWorkspace(), ownerId: taxpayerId, month: listing?.month ?? localMonth(), kind: listing?.kind ?? 'S',
-  query: '', loading: true, loadError: '', message: null, busy: false,
+  query: '', loading: true, loadError: '', busy: false,
 };
 let savingListing = false;
 let removedEntry = null;
 let routeError = '';
 let routeErrorDetail = '';
 let dialogAction;
-let messageTimer;
+let restoredEntryToast;
 const html = (value = '') => String(value).replace(/[&<>"']/g, (character) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const icon = (name) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#vat-relief-icon-${name}"></use></svg></span>`;
 const owner = () => state.workspace.owners.find(({ id }) => id === state.ownerId);
 const selectedKey = () => monthKey(owner(), state.month, state.kind);
 const currentMonth = () => owner() ? state.workspace.months[selectedKey()] ?? emptyMonth() : emptyMonth();
-function toast(message, error = false) {
-  clearTimeout(messageTimer);
-  state.message = { message, error };
-  const status = host.querySelector('#toast');
-  if (status) status.innerHTML = toastContent();
-  messageTimer = setTimeout(clearToast, error ? 12000 : 5000);
-}
-
-function clearToast() {
-  clearTimeout(messageTimer);
-  state.message = null;
-  const status = host.querySelector('#toast');
-  if (status) status.innerHTML = '';
+function dismissRestoredEntry() {
+  if (restoredEntryToast) toast.dismiss(restoredEntryToast);
+  restoredEntryToast = undefined;
 }
 
 function showDialogError(error) {
@@ -52,19 +43,13 @@ function showDialogError(error) {
   feedback.focus();
 }
 
-function toastContent() {
-  const feedback = state.message;
-  return feedback ? `<div class="toast ${feedback.error ? 'error' : ''}">${icon(feedback.error ? 'warning' : 'check')}${html(feedback.message)}</div>` : '';
-}
-
 function render() {
   if (!app.firstElementChild) app.innerHTML = workbenchMarkup();
   onView(listingView(), state.query);
 }
 
 function workbenchMarkup() {
-  return `<div id="toast" role="status" aria-live="polite">${toastContent()}</div>
-    <dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="print-report"></div>`;
+  return `<dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="print-report"></div>`;
 }
 
 const taxpayerIdentifier = ({ tin, branch }) => formatTinValue(tin + (branch ?? ''));
@@ -217,7 +202,7 @@ async function downloadQuarter(year, quarter) {
     if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
     const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
     const saved = await saveDocument(name, bytes);
-    if (saved) toast('VAT Relief ZIP saved.');
+    if (saved && !disposed) toast.success('VAT Relief ZIP saved.');
     return saved;
   } finally {
     state.busy = false;
@@ -261,7 +246,7 @@ async function importEntries(rows) {
     const imported = rows.map(row => ({ ...row, id: crypto.randomUUID() }));
     await saveMonth(selectedKey(), { ...data, rows: [...data.rows, ...imported] });
     state.query = '';
-    clearToast();
+    dismissRestoredEntry();
     render();
   } finally {
     state.busy = false;
@@ -297,18 +282,18 @@ async function handleAction(action, item) {
       const name = `${lists[kind].title} · ${displayMonth(month)}`;
       if (action === 'listing-restore' && monthData.archived) {
         await saveMonth(item, { ...monthData, archived: false });
-        toast(`${name} restored.`);
+        toast.success(`${name} restored.`);
         focusSavedListing(item);
       } else if (action === 'listing-archive' && !monthData.archived) {
         confirm('Archive listing', `Archive ${name}? You can restore it from VAT listings.`, 'Archive listing', async () => {
           await saveMonth(item, { ...monthData, archived: true });
-          toast(`${name} archived.`);
+          toast.success(`${name} archived.`);
           return { focusListing: item };
         });
       } else if (action === 'listing-delete') {
         confirm('Delete listing', `Permanently delete ${name} and all its entries?`, 'Delete listing', async () => {
           await saveMonth(item, null);
-          toast(`${name} deleted.`);
+          toast.success(`${name} deleted.`);
         }, true);
       }
       break;
@@ -341,7 +326,7 @@ async function handleAction(action, item) {
           return { href: vatListingsHref(taxpayerId), feedback: { key, message: 'Empty listing removed.' } };
         }
         removedEntry = { row, index };
-        clearToast();
+        dismissRestoredEntry();
       }, true);
       break;
     }
@@ -357,7 +342,8 @@ async function handleAction(action, item) {
       }
       render();
       onFocus(`[data-vat-entry-actions="${CSS.escape(row.id)}"] .vat-row-menu-trigger`, row.id);
-      toast(entryLabel(row) + ' restored.');
+      dismissRestoredEntry();
+      restoredEntryToast = toast.success(entryLabel(row) + ' restored.');
       break;
     }
     case 'export-dat': {
@@ -365,7 +351,7 @@ async function handleAction(action, item) {
       const content = exportDat(current, state.month, state.kind, data);
       const result = validateDat(content, name);
       if (result.errors.length) throw new Error(result.errors[0].message);
-      if (await saveDocument(name, encodeDat(content))) toast('DAT file saved.');
+      if (await saveDocument(name, encodeDat(content)) && !disposed) toast.success('DAT file saved.');
       break;
     }
     case 'archive':
@@ -380,7 +366,7 @@ async function handleAction(action, item) {
       await saveMonth(selectedKey(), { ...data, archived: false });
       render();
       focusHeading();
-      toast('Listing available for editing.');
+      toast.success('Listing available for editing.');
       break;
     case 'print-listing': {
       const listing = lists[state.kind].summary;
@@ -429,7 +415,7 @@ async function perform(action, item) {
   try {
     result = await handleAction(action, item);
   } catch (error) {
-    toast(error.message ?? String(error), true);
+    if (!disposed) toast.error(error.message ?? String(error));
   } finally {
     state.busy = false;
   }
@@ -496,9 +482,10 @@ async function initialize() {
   } finally {
     state.loading = false;
     if (!disposed) {
-      if (feedback && !state.loadError && !routeError) toast(feedback.message);
+      const feedback = !state.loadError && !routeError ? takeFeedback() : undefined;
       render();
       if (feedback) {
+        toast.success(feedback.message);
         if (Object.hasOwn(state.workspace.months, feedback.key)) focusSavedListing(feedback.key);
         else focusHeading();
       }
@@ -523,6 +510,6 @@ return {
   },
   busy: () => state.busy,
   editing: () => !!host.querySelector('dialog[open]'),
-  destroy: () => { disposed = true; controller.abort(); clearTimeout(messageTimer); app.replaceChildren(); }
+  destroy: () => { disposed = true; controller.abort(); app.replaceChildren(); }
 };
 }

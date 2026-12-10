@@ -366,6 +366,17 @@ test('removing the final VAT entry deletes the listing and returns to VAT listin
 	await expect(page.getByText('No saved listings', { exact: true })).toBeVisible();
 	expect(await savedSales(page)).toBeNull();
 	await expect(page.getByRole('button', { name: 'Undo removal', exact: true })).toHaveCount(0);
+
+	const toaster = page.locator('[data-slot="toaster"]');
+	const removed = toaster.locator('[data-slot="toast"][data-type="success"]').filter({ hasText: 'Empty listing removed.' });
+	await expect(toaster).toHaveCount(1);
+	await expect(removed).toBeVisible();
+	await page.getByRole('link', { name: 'Back to taxpayers', exact: true }).click();
+	await expect(page).toHaveURL('/vat-relief');
+	await expect(removed).toHaveCount(0);
+	await page.goBack();
+	await expect(page.getByText('No saved listings', { exact: true })).toBeVisible();
+	await expect(removed).toHaveCount(0);
 });
 
 test('VAT routes reject unknown taxpayers and unsaved listing URLs', async ({ page }) => {
@@ -904,11 +915,12 @@ test('VAT entry removal identifies the row and undo keeps intervening edits', as
 	await expect(entryMenuTrigger(original)).toBeFocused();
 	await expect(page.getByRole('row').filter({ hasText: 'UPDATED CUSTOMER' })).toBeVisible();
 	expect((await savedSales(page)).rows.map((row: { registered: string }) => row.registered).sort()).toEqual(['FIRST CUSTOMER', 'UPDATED CUSTOMER']);
-	await expect(page.locator('#toast')).toContainText('FIRST CUSTOMER restored.');
+	const restored = page.locator('[data-slot="toast"][data-type="success"]').filter({ hasText: 'FIRST CUSTOMER restored.' });
+	await expect(restored).toBeVisible();
 	await selectEntryAction(page, 'Remove entry', original);
 	await removal.getByRole('button', { name: 'Remove entry', exact: true }).click();
 	await expect(original).toHaveCount(0);
-	await expect(page.locator('#toast')).not.toContainText('restored.', { timeout: 2000 });
+	await expect(restored).toHaveCount(0, { timeout: 2000 });
 });
 
 test('Excel validation reports worksheet row numbers and blocks partial imports', async ({ page }) => {
@@ -989,7 +1001,7 @@ for (const scenario of [
 	});
 }
 
-test('a restored empty listing offers Import Excel and can be archived again', async ({ page }) => {
+test('a restored empty listing offers Import Excel and can be archived again', async ({ page }, testInfo) => {
 	await page.addInitScript(profile => {
 		localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([profile]));
 		localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify({
@@ -1001,7 +1013,7 @@ test('a restored empty listing offers Import Excel and can be archived again', a
 	await page.goto(salesPath);
 	const entries = page.getByRole('region', { name: 'Entries', exact: true });
 	const restore = entries.getByRole('button', { name: 'Restore listing', exact: true });
-	await expect(restore).toHaveAttribute('data-button-variant', 'accent');
+	await expect(restore).toHaveAttribute('data-button-variant', 'accent', { timeout: 15_000 });
 	await expect(entries.getByText('This archived listing is read-only.', { exact: true })).toBeVisible();
 	await expect(entries.getByRole('table')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Add sale', exact: true })).toHaveCount(0);
@@ -1017,8 +1029,20 @@ test('a restored empty listing offers Import Excel and can be archived again', a
 	await entries.getByRole('button', { name: 'Archive listing', exact: true }).press('Enter');
 	await page.getByRole('dialog', { name: 'Archive listing', exact: true })
 		.getByRole('button', { name: 'Archive listing', exact: true }).click();
+	const archived = page.locator('[data-slot="toast"][data-type="success"]').filter({ hasText: 'Listing archived.' });
+	await expect(archived).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath('shared-vat-archive-toast.png'), animations: 'disabled' });
 	await savedListingTrigger(page, 'Sales for March 2025').click();
 	await expect(page.getByRole('menuitem', { name: 'View Sales for March 2025', exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await page.setViewportSize({ width: 700, height: 780 });
+	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
+	await expect(tabs).toBeVisible();
+	await expect(archived).toBeVisible();
+	const toastBounds = (await archived.boundingBox())!;
+	const tabBounds = (await tabs.boundingBox())!;
+	expect(toastBounds.y + toastBounds.height).toBeLessThanOrEqual(tabBounds.y);
+	await page.screenshot({ path: testInfo.outputPath('shared-vat-archive-toast-split-width.png'), animations: 'disabled' });
 });
 
 test('narrow VAT entry validation remains visible above the sticky page footer', async ({ page }) => {

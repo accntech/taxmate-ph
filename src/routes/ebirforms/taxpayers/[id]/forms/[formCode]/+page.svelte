@@ -45,7 +45,7 @@
 	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '$lib/components/ui/icons';
-	import { toast, Toaster } from '$lib/components/ui/toaster';
+	import { toast } from '$lib/components/ui/toaster';
 	import WithholdingReceiptReview from './withholding-receipt-review.svelte';
 
 	let { params } = $props();
@@ -304,7 +304,10 @@
 			} else if (ready && !recordError && (workspace.hasReturnEdits || hasWithholdingChanges)) {
 				event.preventDefault();
 				pendingExit ??= () => {
-					void appWindow.destroy().catch(() => toast.error('Could not close the window. Your edits are still open.'));
+					const origin = page.url;
+					void appWindow.destroy().catch(() => {
+						if (page.url === origin) toast.error('Could not close the window. Your edits are still open.');
+					});
 				};
 			}
 		}).catch(() => undefined);
@@ -389,7 +392,6 @@
 		const passed = workspace.validateReturn({ applyCalculations: false });
 		if (workspace.june1701CpaNoticeOpen) return;
 		workspace.statusMessage = passed ? 'Return passed validation.' : 'Correct the highlighted fields and validate again.';
-		if (passed) toast.success(workspace.statusMessage);
 	}
 	async function print(trigger?: HTMLElement) {
 		const definition = workspace.selectedForm;
@@ -956,7 +958,6 @@
 {#if formCode === '1701'}
 	<June1701CpaNotice onacknowledge={() => { void incomeEditor?.revealField(june1701AuditorTinId); }} />
 {/if}
-<Toaster />
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
 <ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
 
