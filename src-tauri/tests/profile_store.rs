@@ -115,18 +115,19 @@ fn retains_business_and_tax_classification_in_saved_profile() {
 }
 
 #[test]
-fn loads_legacy_profiles_without_business_or_classification() {
+fn ignores_xml_only_profiles_and_leaves_the_source_file_intact() {
     let root = tempfile::tempdir().expect("temp app data root");
     fs::create_dir(root.path().join("profile")).unwrap();
-    fs::write(root.path().join("profile/1234567890000.xml"), "<div>fn=Legacyfn=</div><div>tin1=123tin1=</div>").unwrap();
-    let loaded = list_taxpayer_profiles_from_root(root.path()).expect("legacy profile");
-    let data = serde_json::to_value(&loaded[0]).unwrap();
-    assert_eq!(data["lineOfBusiness"], "");
-    assert_eq!(data["taxpayerClassification"], "");
-    assert_eq!(data["psicCode"], "");
-    assert_eq!(data["taxpayerSize"], "");
-    for key in ["birthDate", "citizenship", "civilStatus", "spouse", "psocCode", "taxpayerType", "tradeName"] {
-        assert!(data.get(key).is_none(), "{key} is optional in legacy profiles");
+    let xml = "<div>fn=Legacyfn=</div><div>tin1=123tin1=</div>";
+    let paths = ["profile/1234567890000.xml", "profile/9876543210000.XML"];
+    for path in paths {
+        fs::write(root.path().join(path), xml).unwrap();
+    }
+
+    let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
+    assert!(loaded.is_empty(), "XML-only profiles should not be imported");
+    for path in paths {
+        assert_eq!(fs::read_to_string(root.path().join(path)).unwrap(), xml);
     }
 }
 
@@ -170,6 +171,18 @@ fn reloads_optional_taxpayer_and_spouse_identity() {
     for key in ["birthDate", "citizenship", "civilStatus", "spouse"] {
         assert_eq!(loaded[key], data[key], "{key} round trip");
     }
+}
+
+#[test]
+fn preserves_four_character_taxpayer_and_spouse_rdo_codes() {
+    let root = tempfile::tempdir().unwrap();
+    let mut data = serde_json::to_value(sample_profile()).unwrap();
+    data["rdoCode"] = serde_json::json!("113A");
+    data["spouse"] = serde_json::json!({ "rdoCode": "113b" });
+    save_taxpayer_profile_to_root(root.path(), serde_json::from_value(data).unwrap()).unwrap();
+    let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
+    assert_eq!(loaded[0].rdo_code, "113A");
+    assert_eq!(loaded[0].spouse.as_ref().unwrap().rdo_code.as_deref(), Some("113B"));
 }
 
 #[test]
@@ -232,22 +245,4 @@ fn profile_save_uses_sqlite_without_materializing_xml() {
     assert!(root.path().join("returns.sqlite3").is_file(), "saved profile requires SQLite");
     assert!(!root.path().join("profile/1234567890000.xml").exists());
     assert_eq!(list_taxpayer_profiles_from_root(root.path()).unwrap(), vec![sample_profile()]);
-}
-
-#[test]
-fn migrates_uppercase_xml_extensions_and_preserves_the_original_source_name() {
-    let root = tempfile::tempdir().unwrap();
-    let profiles = root.path().join("profile");
-    fs::create_dir(&profiles).unwrap();
-    let xml = "<div>fn=Legacyfn=</div><div>tin1=123tin1=</div>";
-    fs::write(profiles.join("1234567890000.XML"), xml).unwrap();
-    let loaded = list_taxpayer_profiles_from_root(root.path()).unwrap();
-    assert_eq!(loaded.len(), 1);
-    assert_eq!(loaded[0].id, "1234567890000");
-    let db = rusqlite::Connection::open(root.path().join("returns.sqlite3")).unwrap();
-    let bytes: Vec<u8> = db.query_row(
-        "SELECT recovery_bytes FROM record_import WHERE source='profile/1234567890000.XML'",
-        [], |row| row.get(0),
-    ).unwrap();
-    assert_eq!(bytes, xml.as_bytes());
 }

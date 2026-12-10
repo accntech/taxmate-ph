@@ -54,11 +54,12 @@ Browser development uses `taxmate.alphalist.v1`, `taxmate.vat-relief.v1`,
 `taxmate.tin-library.v1` and `taxmate.taxpayer-profiles.v1` localStorage keys.
 Native builds store taxpayer profiles, the current and previous Alphalist
 workspace, local Alphalist accounts, VAT Relief, and manual TIN Library entries
-in the shared `returns.sqlite3` database. The app imports existing profile XML
-and workspace JSON from the app-data directory. It retains the original
-sources and stores recoverable malformed or conflicting records in the
-database with source details and their digests. Appearance and sidebar
-settings stay local to the WebView.
+in the shared `returns.sqlite3` database. Older workspace JSON from the
+app-data directory and eligible WebView profiles can still be imported. The
+app retains the original import sources and records malformed or conflicting
+entries in the database with source details and digests. Profiles saved only
+in the old `profile/*.xml` files require an intermediate release that imports
+them into SQLite. Appearance and sidebar settings stay local to the WebView.
 
 Alphalist synchronizes filed returns and reviews remittances using structured
 filing history in SQLite. New filings capture eligible SAWT rows with the filing

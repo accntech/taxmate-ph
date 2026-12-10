@@ -1,6 +1,6 @@
 use crate::alphalist::store;
 use rusqlite::params;
-use std::{fs, io, path::Path};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
@@ -95,14 +95,6 @@ pub struct ProfileStoreError {
     pub message: String,
 }
 
-impl From<io::Error> for ProfileStoreError {
-    fn from(error: io::Error) -> Self {
-        Self {
-            message: error.to_string(),
-        }
-    }
-}
-
 #[tauri::command]
 pub async fn save_taxpayer_profile(
     app: tauri::AppHandle,
@@ -149,15 +141,14 @@ pub async fn delete_taxpayer_profile(
 
 /// Delete only the taxpayer profile. Saved returns and submission history are retained.
 pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), ProfileStoreError> {
-    // Legacy profiles may have shorter or longer branch codes. Keep their exact
-    // numeric filename instead of padding or truncating it to the current format.
+    // Existing SQLite profiles can have different branch code lengths. Use the
+    // stored identifier without padding or truncating it.
     if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(ProfileStoreError::new(
             "Taxpayer profile id must contain only digits.",
         ));
     }
 
-    migrate(root).map_err(ProfileStoreError::new)?;
     store::transact(root, |tx| {
         let removed = tx
             .execute("DELETE FROM taxpayer_profile WHERE id=?1", [id])
@@ -176,7 +167,6 @@ pub fn save_taxpayer_profile_to_root(
 ) -> Result<TaxpayerProfileSaveReceipt, ProfileStoreError> {
     normalize_income_details(&mut profile);
     validate_profile(&profile)?;
-    migrate(root).map_err(ProfileStoreError::new)?;
     store::transact(root, |tx| {
         tx.execute(
             "INSERT OR IGNORE INTO record_store_edits (source) VALUES ('profile/')",
@@ -202,7 +192,6 @@ pub fn save_taxpayer_profile_to_root(
 pub fn list_taxpayer_profiles_from_root(
     root: &Path,
 ) -> Result<Vec<TaxpayerProfile>, ProfileStoreError> {
-    migrate(root).map_err(ProfileStoreError::new)?;
     store::transact(root, |tx| {
         let mut query = tx
             .prepare("SELECT document FROM taxpayer_profile ORDER BY id")
@@ -216,91 +205,6 @@ pub fn list_taxpayer_profiles_from_root(
         .collect()
     })
     .map_err(ProfileStoreError::new)
-}
-
-pub(crate) fn migrate(root: &Path) -> Result<(), String> {
-    store::transact(root, |tx| {
-        if store::disposition(tx, "profile/")?.is_some() {
-            return Ok(());
-        }
-        let entries = match fs::read_dir(root.join("profile")) {
-            Ok(entries) => entries,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                return store::record_source(tx, "profile/", "absent", None, false, None)
-            }
-            Err(e) => {
-                return Err(format!(
-                    "Could not read taxpayer profiles: {e}. Retry the migration."
-                ))
-            }
-        };
-        let mut paths = entries
-            .map(|entry| entry.map(|entry| entry.path()))
-            .collect::<io::Result<Vec<_>>>()
-            .map_err(|error| error.to_string())?;
-        // Prefer the filename produced by older TaxMate versions if a
-        // case-sensitive filesystem holds both uppercase and lowercase copies.
-        paths.sort_by_cached_key(|path| {
-            (
-                path.extension().and_then(|s| s.to_str()) != Some("xml"),
-                path.clone(),
-            )
-        });
-        for path in paths {
-            let Some(extension) = path.extension().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            if !extension.eq_ignore_ascii_case("xml") {
-                continue;
-            }
-            let id = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .ok_or("Invalid taxpayer profile filename")?;
-            let source = format!("profile/{id}.{extension}");
-            let bytes = fs::read(&path)
-                .map_err(|e| format!("Could not read {source}: {e}. Retry the migration."))?;
-            let parsed = std::str::from_utf8(&bytes)
-                .map_err(|e| e.to_string())
-                .and_then(|xml| parse_profile_xml(xml).map_err(|e| e.message));
-            match parsed {
-                Ok(mut profile) => {
-                    // Legacy files can have partial TINs or a branch different from their filename.
-                    profile.id = id.to_string();
-                    let document = serde_json::to_string(&profile).map_err(|e| e.to_string())?;
-                    let added = tx
-                        .execute(
-                            "INSERT OR IGNORE INTO taxpayer_profile(id,document) VALUES (?1,?2)",
-                            params![id, document],
-                        )
-                        .map_err(store::sql_error)?;
-                    let detail = (added == 0).then_some("Existing SQLite profile retained");
-                    // Preserve exact historical input, including fields unknown to this version.
-                    store::record_source(
-                        tx,
-                        &source,
-                        if added == 0 {
-                            "recoverable"
-                        } else {
-                            "imported"
-                        },
-                        Some(&bytes),
-                        true,
-                        detail,
-                    )?;
-                }
-                Err(reason) => store::record_source(
-                    tx,
-                    &source,
-                    "recoverable",
-                    Some(&bytes),
-                    true,
-                    Some(&reason),
-                )?,
-            }
-        }
-        store::record_source(tx, "profile/", "imported", None, false, None)
-    })
 }
 
 pub(crate) fn import_webview_profiles(
@@ -492,105 +396,6 @@ fn normalize_income_details(profile: &mut TaxpayerProfile) {
             profile.spouse = None;
         }
     }
-}
-
-fn parse_profile_xml(xml: &str) -> Result<TaxpayerProfile, ProfileStoreError> {
-    let tin1 = read_field(xml, "tin1");
-    let tin2 = read_field(xml, "tin2");
-    let tin3 = read_field(xml, "tin3");
-    let branch_code = read_field(xml, "tin4");
-    let spouse = read_app_profile_field(xml, "taxMateSpouse")?
-        .map(|value| {
-            serde_json::from_str(&value).map_err(|error| {
-                ProfileStoreError::new(format!("Could not load spouse details: {error}"))
-            })
-        })
-        .transpose()?;
-
-    Ok(TaxpayerProfile {
-        id: format!("{tin1}{tin2}{tin3}{branch_code}"),
-        tin1,
-        tin2,
-        tin3,
-        branch_code,
-        rdo_code: read_field(xml, "rdo"),
-        taxpayer_name: unescape_legacy_value(&read_field(xml, "fn"))?,
-        taxpayer_name2: read_app_profile_field(xml, "taxMateRegisteredName2")?,
-        taxpayer_name3: read_app_profile_field(xml, "taxMateRegisteredName3")?,
-        address: unescape_legacy_value(&read_field(xml, "addr"))?,
-        address2: unescape_legacy_value(&read_field(xml, "addr2"))?,
-        address3: read_app_profile_field(xml, "taxMateRegisteredAddress3")?,
-        zip_code: read_field(xml, "zip"),
-        contact_number: read_field(xml, "tel"),
-        category: read_field(xml, "category"),
-        email: read_field(xml, "email"),
-        line_of_business: unescape_legacy_value(&read_field(xml, "lineOfBusiness"))?,
-        trade_name: read_app_profile_field(xml, "taxMateTradeName")?,
-        taxpayer_classification: read_field(xml, "taxpayerClassification"),
-        taxpayer_type: read_app_profile_field(xml, "taxMateTaxpayerType")?,
-        psic_code: unescape_legacy_value(&read_field(xml, "psicCode"))?,
-        taxpayer_size: unescape_legacy_value(&read_field(xml, "taxpayerSize"))?,
-        birth_date: read_app_profile_field(xml, "taxMateBirthDate")?,
-        psoc_code: read_app_profile_field(xml, "taxMatePsocCode")?,
-        citizenship: read_app_profile_field(xml, "taxMateCitizenship")?,
-        civil_status: read_app_profile_field(xml, "taxMateCivilStatus")?,
-        spouse,
-    })
-}
-
-fn read_app_profile_field(xml: &str, key: &str) -> Result<Option<String>, ProfileStoreError> {
-    // TaxMate fields always use the wrapper. Restrict the search so legacy
-    // values containing a similarly named marker cannot become profile data.
-    xml.split_once(&format!("<div>{key}="))
-        .and_then(|(_, field)| field.split_once(&format!("{key}=</div>")))
-        .map(|(value, _)| unescape_legacy_value(value))
-        .transpose()
-}
-
-fn read_field(xml: &str, key: &str) -> String {
-    let marker = format!("{key}=");
-    // Field values can contain a marker such as "email=" as literal text.
-    if let Some((_, field)) = xml.split_once(&format!("<div>{marker}")) {
-        if let Some((value, _)) = field.split_once(&format!("{marker}</div>")) {
-            return value.to_string();
-        }
-    }
-
-    // Accept legacy files that use the original delimiters without the div wrapper.
-    let mut parts = xml.splitn(3, &marker);
-    let Some(_) = parts.next() else {
-        return String::new();
-    };
-    let Some(value) = parts.next() else {
-        return String::new();
-    };
-
-    value.to_string()
-}
-
-fn unescape_legacy_value(value: &str) -> Result<String, ProfileStoreError> {
-    let bytes = value.as_bytes();
-    let mut decoded = Vec::new();
-    let mut index = 0;
-
-    while index < bytes.len() {
-        if bytes[index] == b'%' && index + 2 < bytes.len() {
-            let hex = std::str::from_utf8(&bytes[index + 1..index + 3]).map_err(|error| {
-                ProfileStoreError::new(format!("Invalid profile value: {error}"))
-            })?;
-            let byte = u8::from_str_radix(hex, 16).map_err(|error| {
-                ProfileStoreError::new(format!("Invalid profile value: {error}"))
-            })?;
-            decoded.push(byte);
-            index += 3;
-        } else {
-            decoded.push(bytes[index]);
-            index += 1;
-        }
-    }
-
-    String::from_utf8(decoded)
-        .map_err(|error| ProfileStoreError::new(format!("Invalid profile value: {error}")))
 }
 
 impl ProfileStoreError {

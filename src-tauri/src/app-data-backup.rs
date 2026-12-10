@@ -411,7 +411,6 @@ fn preserve_native_payment_receipts(
 }
 
 fn migrate(root: &Path) -> Result<(), String> {
-    crate::profile_store::migrate(root)?;
     crate::alphalist::migrate(root)?;
     crate::return_history::migrate_file_history(root)?;
     crate::submission::migrate_log(root).map_err(|error| error.to_string())?;

@@ -9,7 +9,6 @@ pub(crate) fn import_webview(
     root: &Path,
     legacy: &std::collections::BTreeMap<String, String>,
 ) -> Result<(), String> {
-    crate::profile_store::migrate(root)?;
     store::migrate(root)?;
     store::transact(root, |tx| {
         for (key, source) in [
@@ -40,10 +39,14 @@ pub(crate) fn import_webview(
                     continue;
                 }
             };
-            let native_absent = store::disposition(tx, source)?.as_deref() == Some("absent");
+            let native_disposition = store::disposition(tx, source)?;
             let recovery = if source == "profile/" {
+                // New databases have no XML migration marker. Older databases may
+                // still have an imported marker even after all profiles were deleted.
+                let native_absent = matches!(native_disposition.as_deref(), None | Some("absent"));
                 crate::profile_store::import_webview_profiles(tx, &value, native_absent)?
             } else {
+                let native_absent = native_disposition.as_deref() == Some("absent");
                 store::import_webview_workspace(tx, source, &value, native_absent)?
             };
             store::record_source(
@@ -125,6 +128,15 @@ pub fn alphalist_save_workspace(
 mod tests {
     use super::*;
     use std::fs;
+
+    fn example_profile() -> Value {
+        serde_json::json!({
+            "id": "00000012300001", "tin1": "000", "tin2": "000", "tin3": "123",
+            "branchCode": "00001", "rdoCode": "040", "taxpayerName": "Example",
+            "address": "", "address2": "", "zipCode": "", "contactNumber": "",
+            "category": "", "email": ""
+        })
+    }
 
     #[test]
     fn alphalist_sync_metadata_preserves_the_released_workspace_format() {
@@ -225,6 +237,52 @@ mod tests {
     }
 
     #[test]
+    fn webview_profiles_import_without_reading_legacy_profile_files() {
+        let root = tempfile::tempdir().unwrap();
+        let old = root.path().join("profile/1234567890000.xml");
+        fs::create_dir_all(old.parent().unwrap()).unwrap();
+        fs::write(&old, "<div>fn=Legacyfn=</div>").unwrap();
+        let legacy = std::collections::BTreeMap::from([(
+            "taxmate.taxpayer-profiles.v1".into(),
+            serde_json::json!([example_profile()]).to_string(),
+        )]);
+
+        import_webview(root.path(), &legacy).unwrap();
+        let profiles = crate::profile_store::list_taxpayer_profiles_from_root(root.path()).unwrap();
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(profiles[0].id, "00000012300001");
+    }
+
+    #[test]
+    fn webview_import_preserves_an_empty_previously_migrated_profile_store() {
+        let root = tempfile::tempdir().unwrap();
+        store::transact(root.path(), |tx| {
+            store::record_source(tx, "profile/", "imported", None, false, None)
+        })
+        .unwrap();
+        let document = serde_json::json!([example_profile()]).to_string();
+        let legacy = std::collections::BTreeMap::from([(
+            "taxmate.taxpayer-profiles.v1".into(),
+            document.clone(),
+        )]);
+
+        import_webview(root.path(), &legacy).unwrap();
+
+        let profiles = crate::profile_store::list_taxpayer_profiles_from_root(root.path()).unwrap();
+        assert!(profiles.is_empty());
+        let recovered: Vec<u8> = crate::app_data::connect(root.path())
+            .unwrap()
+            .query_row(
+                "SELECT recovery_bytes FROM record_import
+                 WHERE source='webview/taxmate.taxpayer-profiles.v1' AND disposition='recoverable'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(recovered, document.as_bytes());
+    }
+
+    #[test]
     fn sqlite_snapshot_alone_restores_suite_records_and_archived_sources() {
         let old = tempfile::tempdir().unwrap();
         let clean = tempfile::tempdir().unwrap();
@@ -242,16 +300,22 @@ mod tests {
             fs::create_dir_all(file.parent().unwrap()).unwrap();
             fs::write(file, data.to_string()).unwrap();
         }
-        let profile = old.path().join("profile/00000012300001.xml");
-        fs::create_dir_all(profile.parent().unwrap()).unwrap();
-        fs::write(
-            profile,
-            "<div>fn=Examplefn=</div><div>tin4=00001tin4=</div>",
+        crate::profile_store::save_taxpayer_profile_to_root(
+            old.path(),
+            serde_json::from_value(example_profile()).unwrap(),
         )
         .unwrap();
-        let bad = old.path().join("profile/99999999900000.xml");
-        fs::write(bad, [255, 254]).unwrap();
-        crate::profile_store::migrate(old.path()).unwrap();
+        store::transact(old.path(), |tx| {
+            store::record_source(
+                tx,
+                "profile/99999999900000.xml",
+                "recoverable",
+                Some(&[255, 254]),
+                true,
+                None,
+            )
+        })
+        .unwrap();
         migrate(old.path()).unwrap();
         crate::app_data::connect(old.path())
             .unwrap()
