@@ -1,12 +1,11 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
 
 const host = process.env.TAURI_DEV_HOST;
 const desktopPort = 1420;
 
-/** @type {import('vite').Plugin} */
-const browserTestCache = {
+const browserTestCache: Plugin = {
 	name: 'taxmate-browser-test-cache',
 	config: ({ cacheDir, server }, { command, mode }) => {
 		if (command === 'serve' && mode === 'browser-test' && !cacheDir) {
@@ -30,6 +29,8 @@ export default defineConfig(async ({ mode }) => ({
 		entries: [
 			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',
+			// Browser fixtures mount through a dynamic import after the page loads.
+			...(mode === 'browser-test' ? ['src/tests/fixtures/**/*.{svelte,ts}'] : []),
 			// The StyleX build plugin imports Node tooling, not browser dependencies.
 			'!src/lib/components/ui/stylex.vite.ts'
 		]
@@ -59,6 +60,6 @@ export default defineConfig(async ({ mode }) => ({
 		}
 	},
 	test: {
-		include: ['src/tests/**/*.{test,spec}.ts', 'src/lib/alphalist/lib/*.test.ts', 'src/lib/vat-relief/*.test.js']
+		include: ['src/tests/**/*.{test,spec}.ts', 'src/lib/alphalist/lib/*.test.ts', 'src/lib/vat-relief/*.test.ts']
 	}
 }));
