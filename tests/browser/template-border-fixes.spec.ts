@@ -2,20 +2,21 @@ import { expect, test, type Page } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { findPdfText, inspectPdf } from './helpers/pdf-inspection';
+import type { PrintPaperSize } from '../../src/lib/printing/profiles';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
-async function exportForm(page: Page, code: string) {
+async function exportForm(page: Page, code: string, paper: PrintPaperSize = 'long') {
  await seedWorkspace(page);
  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
- const html=await page.evaluate(async code=>{
+ const html=await page.evaluate(async ({ code, paper })=>{
   const base='/src/lib';
   const catalog=await import(`${base}/forms/index.ts`);
   const rules=await import(`${base}/forms/withholding/withholding-rules.ts`);
   const reports=await import(`${base}/printing/return-report.ts`);
   const values=rules.createWithholdingValues(code,{tin1:'123',tin2:'456',tin3:'789',branchCode:'0000',rdoCode:'047',taxpayerName:'Sample Trading Corporation',address:'28 Narra Street',address2:'Makati City',zipCode:'1209',contactNumber:'0285550148',category:'P',email:'sample@example.com',lineOfBusiness:'Wholesale Trade',taxpayerClassification:'N'});
-  return reports.buildReturnReport(catalog.getFormDefinition(code),values,'Draft','long');
- },code);
+  return reports.buildReturnReport(catalog.getFormDefinition(code),values,'Draft',paper);
+ },{ code, paper });
  const print=await page.context().newPage();await print.setContent(html);await print.emulateMedia({media:'print'});await print.evaluate(()=>document.fonts.ready);
  return print;
 }
@@ -43,10 +44,17 @@ for(const code of ['1600PTv2018','1600VTv2018']) {
  });
 }
 
-for(const code of ['1600','1600WP','1601C','1601E','1601F','1602','1603','1606']) {
- test(`${code} PDF payment strip reaches the inner right frame`,async({page},testInfo)=>{
-  const print=await exportForm(page,code);
-  const pdf=await print.pdf({path:testInfo.outputPath(`${code}.pdf`),preferCSSPageSize:true,printBackground:true});
+const paymentCases = [
+ ...['1600','1600WP','1601C','1601E','1601F','1602','1603','1606'].map(code => ({ code, paper: 'long' as const })),
+ { code: '1602', paper: 'letter' as const },
+ { code: '1602', paper: 'a4' as const },
+ { code: '1602', paper: 'legal' as const }
+];
+
+for (const { code, paper } of paymentCases) {
+ test(`${code} PDF payment strip reaches the inner right frame${paper === 'long' ? '' : ` on ${paper}`}`,async({page},testInfo)=>{
+  const print=await exportForm(page,code,paper);
+  const pdf=await print.pdf({path:testInfo.outputPath(paper === 'long' ? `${code}.pdf` : `${code}-${paper}.pdf`),preferCSSPageSize:true,printBackground:true});
   const [pageOne] = await inspectPdf(pdf);
   const area = (box: { x0: number; y0: number; x1: number; y1: number }) => (box.x1 - box.x0) * (box.y1 - box.y0);
   const [frame] = pageOne.drawings

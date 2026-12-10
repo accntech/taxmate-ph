@@ -299,4 +299,10 @@ color:#000 !important;
   width: 100% !important;
   max-width: 100% !important;
  }
+
+ /* Bridge the enclosing table's right-edge inset at the payment strip. */
+ .withholding-print[data-form-code="1602"] .imgClass > [id="frm1602:jurat"] {
+  width: calc(100% + 3px) !important;
+  max-width: none !important;
+ }
 }
