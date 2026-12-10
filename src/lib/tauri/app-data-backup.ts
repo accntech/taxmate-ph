@@ -5,7 +5,7 @@ export function exportAppBackup(destination: string, passphrase: string) {
 }
 
 export function restoreAppBackup(source: string, passphrase: string) {
-	return invoke<void>('restore_app_backup', { source, passphrase });
+	return invoke<string | null>('restore_app_backup', { source, passphrase });
 }
 
 export type RecoveredImport = { source: string; detail?: string | null };

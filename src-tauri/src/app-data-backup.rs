@@ -5,6 +5,11 @@ use serde_json::Value;
 use std::{collections::HashMap, fs, io::Write, path::Path};
 use tauri::Manager;
 
+#[path = "restore-damaged-database.rs"]
+mod damaged_database;
+#[path = "restore-external-filings.rs"]
+mod external_filings;
+
 const MAGIC: &[u8] = b"TAXMATE-BACKUP-1\0";
 const MAX_BYTES: u64 = 512 * 1024 * 1024;
 
@@ -97,7 +102,7 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
     Ok(())
 }
 
-pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<(), String> {
+pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<Option<String>, String> {
     if fs::metadata(source)
         .map_err(|error| error.to_string())?
         .len()
@@ -122,8 +127,9 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<()
         .ok_or("The backup is incomplete.")?;
     let _lease = app_data::lease(root, true)?;
     let scratch = tempfile::tempdir_in(root).map_err(|error| error.to_string())?;
-    let staged = scratch.path().join("restore.sqlite3");
-    fs::write(&staged, snapshot).map_err(|error| error.to_string())?;
+    let mut staged = tempfile::NamedTempFile::new_in(scratch.path()).map_err(|e| e.to_string())?;
+    staged.write_all(snapshot).map_err(|e| e.to_string())?;
+    let staged = staged.into_temp_path();
     let candidate = Connection::open(&staged).map_err(|error| error.to_string())?;
     candidate
         .pragma_update(None, "trusted_schema", false)
@@ -140,9 +146,24 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<()
     if version > 1 {
         return Err("This backup requires a newer version of TaxMate.".into());
     }
-    let current = app_data::open_database(root)?;
+    if version != 1 || !has_table(&candidate, "backup_snapshot")? || !candidate
+        .query_row("SELECT EXISTS(SELECT 1 FROM backup_snapshot WHERE id=1)", [], |row| row.get::<_, bool>(0))
+        .map_err(|e| e.to_string())?
+    {
+        return Err("This database is missing the TaxMate backup record.".into());
+    }
     secrets::stage_key(&candidate, data_key)?;
-    preserve_filing_evidence(&candidate, &current, &root.join(app_data::DATABASE))?;
+    crate::return_history::create_filing_tables(&candidate)?;
+    let mut current = damaged_database::open_healthy(root)?;
+    if let Some(db) = &mut current {
+        crate::return_history::migrate_file_history_on(root, db)?;
+        preserve_filing_evidence(&candidate, db, &root.join(app_data::DATABASE))?;
+    } else {
+        // Keep the receiving installation's legacy files eligible for the
+        // normal filing import, even if those files are currently unavailable.
+        candidate.execute("DELETE FROM filing_import", []).map_err(|e| e.to_string())?;
+    }
+    external_filings::order_snapshot(&candidate)?;
     link_recovered_filing_revisions(&candidate)?;
     candidate
         .execute_batch(
@@ -156,10 +177,21 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<()
             [crate::return_history::unique_id()],
         )
         .map_err(|error| error.to_string())?;
+    let Some(mut current) = current else {
+        // A single-file rename must install all committed pages, including
+        // changes made while preparing a snapshot originally using WAL.
+        let mode: String = candidate.query_row("PRAGMA journal_mode=DELETE", [], |row| row.get(0))
+            .map_err(|error| error.to_string())?;
+        if mode != "delete" || secrets::backup_key(&candidate)? != data_key {
+            return Err("Could not verify the staged recovery database.".into());
+        }
+        drop(candidate);
+        let directory = damaged_database::install(root, &staged)?;
+        return Ok(Some(directory.to_string_lossy().into_owned()));
+    };
     drop(candidate);
     // SQLite's restore writes its destination transactionally while the app-wide
     // lease prevents new commands from opening the database on this path.
-    let mut current = current;
     let rollback = scratch.path().join("previous.sqlite3");
     current
         .backup(DatabaseName::Main, &rollback, None)
@@ -187,7 +219,7 @@ pub(crate) fn restore(root: &Path, source: &Path, passphrase: &str) -> Result<()
             .map_err(|rollback_error| format!("{error} Rollback failed: {rollback_error}"))?;
         return Err(error);
     }
-    Ok(())
+    Ok(None)
 }
 
 fn link_recovered_filing_revisions(candidate: &Connection) -> Result<(), String> {
@@ -286,7 +318,6 @@ fn preserve_filing_evidence(
         )
         .map_err(|error| error.to_string())?;
     let result = (|| {
-        crate::return_history::create_filing_tables(candidate)?;
         for table in [
             "filing_history",
             "filing_artifacts",
@@ -321,18 +352,7 @@ fn preserve_filing_evidence(
                 "CREATE TABLE IF NOT EXISTS recovered_external_filings (body TEXT PRIMARY KEY);
                  INSERT OR IGNORE INTO recovered_external_filings
                  SELECT item.value FROM receiving.working_return_snapshot AS s, json_each(s.data, '$.externalFilings') AS item;
-                 INSERT OR IGNORE INTO working_return_snapshot VALUES(1, '{\"version\":1,\"returns\":[],\"archivedTaxpayerIds\":[]}');
-                 UPDATE working_return_snapshot SET data=json_set(data, '$.externalFilings', json(COALESCE((
-                   SELECT json_group_array(json(body)) FROM (
-                     SELECT item.value AS body FROM json_each(data, '$.externalFilings') AS item
-                     UNION
-                     SELECT recovered.body FROM recovered_external_filings AS recovered
-                     WHERE NOT EXISTS (
-                       SELECT 1 FROM json_each(data, '$.externalFilings') present
-                       WHERE json_extract(present.value, '$.id')=json_extract(recovered.body, '$.id')
-                     )
-                   )
-                 ), '[]'))) WHERE id=1;",
+                 INSERT OR IGNORE INTO working_return_snapshot VALUES(1, '{\"version\":1,\"returns\":[],\"archivedTaxpayerIds\":[]}');",
             ).map_err(|error| error.to_string())?;
             preserve_native_payment_receipts(candidate, current)?;
         }
@@ -451,7 +471,7 @@ pub(crate) async fn restore_app_backup(
     app: tauri::AppHandle,
     source: String,
     passphrase: String,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let root = app
         .path()
         .app_data_dir()
@@ -461,7 +481,6 @@ pub(crate) async fn restore_app_backup(
     #[cfg(target_os = "android")]
     let android_app = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        crate::return_history::migrate_file_history(&root)?;
         #[cfg(target_os = "android")]
         if source.starts_with("content://") {
             return crate::android_backup::read_document(
@@ -656,3 +675,7 @@ mod tests {
         assert_eq!(app_data::restore_epoch(&target_db).unwrap(), None);
     }
 }
+
+#[cfg(test)]
+#[path = "restore-recovery-tests.rs"]
+mod recovery_tests;

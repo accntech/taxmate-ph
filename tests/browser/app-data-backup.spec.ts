@@ -86,3 +86,29 @@ test('failed restore stays on Settings and a later explicit retry reloads after 
 		{ source: '/synthetic/older.taxmate', passphrase: 'synthetic-right-phrase' },
 	]);
 });
+
+test('recovery from a damaged database shows where the original was preserved after reload', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 840 });
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.goto('/settings');
+	const restore = page.getByRole('button', { name: 'Restore backup', exact: true });
+	await expect(restore).toBeVisible({ timeout: 15_000 });
+	await page.evaluate(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		native.invoke = (command: string, args: unknown) => {
+			if (command === 'plugin:dialog|open') return Promise.resolve('/synthetic/good.taxmate');
+			if (command === 'restore_app_backup') return Promise.resolve('/synthetic/TaxMate/damaged-database-123');
+			return invoke(command, args);
+		};
+	});
+	await restore.click();
+	const dialog = page.getByRole('dialog', { name: 'Restore TaxMate backup' });
+	await dialog.getByLabel('Backup passphrase').fill('synthetic-right-phrase');
+	await dialog.getByRole('button', { name: 'Choose backup and restore' }).click();
+
+	await expect(dialog).toHaveCount(0);
+	const notice = page.getByRole('status').filter({ hasText: 'The damaged database was preserved' });
+	await expect(notice).toContainText('/synthetic/TaxMate/damaged-database-123');
+	await expect(notice).toContainText('Review filing history before sending');
+});

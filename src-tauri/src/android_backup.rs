@@ -53,12 +53,12 @@ pub(crate) fn write_document(
     Ok(())
 }
 
-pub(crate) fn read_document(
+pub(crate) fn read_document<T>(
     app: &AppHandle,
     source: &str,
     max_bytes: u64,
-    restore: impl FnOnce(&Path) -> Result<(), String>,
-) -> Result<(), String> {
+    restore: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<T, String> {
     let uri = document_uri(source)?;
     let mut options = OpenOptions::new();
     options.read(true);

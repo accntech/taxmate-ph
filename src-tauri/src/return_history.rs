@@ -275,7 +275,11 @@ pub(crate) mod tests;
 
 pub(crate) fn migrate_file_history(root: &Path) -> Result<(), String> {
     let mut db = crate::app_data::connect(root)?;
-    create_filing_tables(&db)?;
+    migrate_file_history_on(root, &mut db)
+}
+
+pub(crate) fn migrate_file_history_on(root: &Path, db: &mut rusqlite::Connection) -> Result<(), String> {
+    create_filing_tables(db)?;
     let imported = "SELECT EXISTS(SELECT 1 FROM filing_import)";
     if db.query_row(imported, [], |row| row.get::<_, bool>(0))
         .map_err(|error| error.to_string())?

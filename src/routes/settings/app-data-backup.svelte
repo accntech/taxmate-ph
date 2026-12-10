@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { Button, Dialog, Input } from '$lib/components/ui';
 	import { open, save } from '@tauri-apps/plugin-dialog';
 	import { writeFile } from '@tauri-apps/plugin-fs';
@@ -17,6 +18,8 @@
 	let recoveryBusy = $state(false);
 	let recoveryError = $state('');
 	const filters = [{ name: 'TaxMate backup', extensions: ['taxmate'] }];
+	const recoveryLocationKey = 'taxmate.restore.recovery-location';
+	const recoveryLocation = browser ? sessionStorage.getItem(recoveryLocationKey) : null;
 
 	function begin(action: Mode) {
 		mode = action;
@@ -41,7 +44,9 @@
 			} else {
 				const source = await open({ multiple: false, filters });
 				if (typeof source !== 'string') return;
-				await restoreAppBackup(source, passphrase);
+				const location = await restoreAppBackup(source, passphrase);
+				if (location) sessionStorage.setItem(recoveryLocationKey, location);
+				else sessionStorage.removeItem(recoveryLocationKey);
 				window.location.reload();
 			}
 		} catch (cause) {
@@ -88,6 +93,12 @@
 		<p role="status">{feedback}</p>
 	{/if}
 </div>
+{#if recoveryLocation}
+	<p class="recovery-location" role="status">
+		Backup restored. The damaged database was preserved in <code>{recoveryLocation}</code>.
+		Review filing history before sending. Filings made after the backup may be missing.
+	</p>
+{/if}
 {#if recoveryError}
 	<p role="alert">{recoveryError}</p>
 {:else if recovery?.length}
@@ -155,5 +166,9 @@
 	.recovery-list {
 		display: grid;
 		gap: 0.75rem;
+	}
+
+	.recovery-location {
+		overflow-wrap: anywhere;
 	}
 </style>
