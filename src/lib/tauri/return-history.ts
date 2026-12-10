@@ -6,6 +6,8 @@ export type SubmittedReturn = {
 	submittedAt: number;
 	formCode: string;
 	returnPeriod: string;
+	periodEnd?: string;
+	hasCreditableWithholding?: boolean;
 	taxpayerName: string;
 	tin: string;
 	amountDue: string;
@@ -29,6 +31,7 @@ export type FilingSnapshot = {
 	version: 1;
 	periodStart?: string;
 	periodEnd?: string;
+	hasCreditableWithholding?: boolean;
 	identity: Record<string, string>;
 	fields: Record<string, string>;
 };

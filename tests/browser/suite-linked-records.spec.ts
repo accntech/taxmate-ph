@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedWorkspace } from './fixtures';
+import { seedFiledWithholdingReturn, seedWorkspace } from './fixtures';
 
 const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
@@ -266,20 +266,20 @@ for (const width of [390, 1440]) {
 		const alphalist = width < 768
 			? page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Alphalist', exact: true })
 			: page.getByRole('complementary', { name: 'Primary' }).locator('a[href="/alphalist"]');
+		await seedFiledWithholdingReturn(page, profile.tin1 + profile.tin2 + profile.tin3, profile.branchCode);
 		await alphalist.click();
-		await expect(page.getByRole('heading', { name: 'Your filing workspace' })).toBeVisible();
-		await page.getByRole('button', { name: 'New filing', exact: true }).click();
-		await expect(page.getByRole('dialog').getByRole('combobox', { name: /^Withholding agent/ })).toHaveValue(profile.id);
-		await page.getByRole('button', { name: 'Create filing', exact: true }).click();
-		await page.getByRole('button', { name: 'Add record', exact: true }).first().click();
-		await page.getByRole('dialog').getByRole('combobox', { name: /^Fill from TIN library/ }).selectOption({ label: 'SHARED COUNTERPARTY · 999002222' });
-		await expect(page.getByRole('dialog').getByLabel('TIN', { exact: true })).toHaveValue('999002222');
-		await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+		await page.getByRole('link', { name: profile.taxpayerName, exact: true }).click();
+		await page.getByRole('link', { name: /^1601EQ.*Mar 2026/ }).click();
+		await page.getByRole('link', { name: 'Add record', exact: true }).click();
+		const record = page.getByRole('form', { name: 'Add record', exact: true });
+		await record.getByRole('combobox', { name: 'Fill from TIN library' }).selectOption({ label: 'SHARED COUNTERPARTY · 999002222' });
+		await expect(record.getByLabel('TIN', { exact: true })).toHaveValue('999002222');
+		await record.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await page.screenshot({ path: info.outputPath('alphalist-light.png'), fullPage: true });
 		await page.evaluate(() => { localStorage.setItem('taxmate-ph-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
 		await page.screenshot({ path: info.outputPath('alphalist-dark.png'), fullPage: true });
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-		await page.getByRole('navigation', { name: 'Alphalist navigation' }).getByRole('link', { name: 'Shared taxpayers' }).click();
+		await alphalist.click();
 		await expect(page.getByRole('row').filter({ hasText: 'SHARED COMPANY' })).toBeVisible();
 		expect(errors).toEqual([]);
 	});

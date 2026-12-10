@@ -12,8 +12,6 @@
   import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
   import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
   import type { TaxpayerProfile } from '$lib/profiles/profile';
-  import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
-  import { filedReturnOptions, matchingFiling, selectedFilingDetails } from './lib/filed-returns';
   import { loadAlphalistWorkspace, type AlphalistWorkspaceData } from './workspace-data';
   import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
   import { useMobileBack } from '$lib/apps/mobile-back';
@@ -25,10 +23,9 @@
   import { alphaFilingHref, alphaFilingsHref, alphaRecordHref } from './routes';
   import { formatTinValue } from '$lib/components/ui/tin-input/tin';
   import { formatRecordLabel } from '$lib/settings.svelte';
-  import { Badge, Button, ButtonLink, CheckboxInput, Input, Menu, MenuItem, Page, Select } from '$lib/components/ui';
+  import { Badge, Button, ButtonLink, Input, Menu, MenuItem, Page } from '$lib/components/ui';
   import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
   import './workspace.css';
-  import { isTauri } from "@tauri-apps/api/core";
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
   import Add from "@solar-icons/svelte-v2/linear/add";
   import Download from "@solar-icons/svelte-v2/linear/download";
@@ -46,7 +43,6 @@
   import MenuDots from "@solar-icons/svelte-v2/linear/menu-dots";
   import Printer from "@solar-icons/svelte-v2/linear/printer";
   import {
-    forms,
     emptyWorkspace,
     uid,
     formFor,
@@ -80,32 +76,17 @@
   // The workspace owns edits across Alphalist's child routes.
   const initial = untrack(() => initialWorkspace);
   let data = $state<Workspace>(initial.workspace ?? emptyWorkspace());
+  let hiddenSawtFilingIds = $state.raw(initial.hiddenSawtFilingIds ?? []);
   const screen = $derived(route.data.alphaScreen);
   const activeProfile = $derived(route.params.id);
   const currentId = $derived(route.params.filingId);
   const recordId = $derived(route.params.recordId);
-  const editor = $derived(screen === 'filing-new' ? 'filing'
-    : screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
+  const editor = $derived(screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
   const filingGroups = ["MAP", "QAP", "SAWT", "Annual"] as const;
-  const filingFormOptions = ["QAP", "MAP", "SAWT", "Annual"].flatMap(group =>
-    forms.filter(form => form.group === group).map(({ id, title }) => ({
-      value: id,
-      label: `${id} · ${title}`,
-      group
-    }))
-  );
-  const sawtReturnOptions = sawtReturns.map(code => ({ value: code, label: code }));
-  const quarterOptions = [3, 6, 9, 12].map(month => ({ value: String(month), label: `Q${month / 3}` }));
-  const monthName = new Intl.DateTimeFormat('en', { month: 'long' });
-  const monthOptions = Array.from({ length: 12 }, (_, index) => ({
-    value: String(index + 1),
-    label: monthName.format(new Date(2026, index, 1))
-  }));
-  const requiredSawtReturn = "Select the return this SAWT is attached to.";
   const filingGroup = $derived(filingGroups.find(group => group === route.url.searchParams.get('group')) ?? null);
   const filingsHref = $derived(alphaFilingsHref(activeProfile));
   const editorBack = $derived(editor === 'entry' && currentId ? withFilingGroup(alphaFilingHref(currentId, activeProfile))
-    : editor === 'filing' ? filingsHref : resolve('/alphalist'));
+    : resolve('/alphalist'));
   let initializedEditor = $state('');
   let editorHeading = $state<HTMLHeadingElement>();
   let editorError = $state<HTMLDivElement>();
@@ -123,19 +104,7 @@
     modalError = $state(""),
     dialog = $state<HTMLDialogElement>();
   const operation = $derived(modal || editor);
-  let returnHistory = $state.raw<SubmittedReturn[]>([]);
-  let historyState = $state<'idle' | 'loading' | 'loaded' | 'error'>('idle');
-  let manualFiling = $state(false);
-  let filedReturnId = $state('');
-  let filedMonth = $state<number>();
-  const eligibleReturns = $derived(filedReturnOptions(returnHistory, data.profiles)
-    .filter(({ details }) => (!activeProfile || details.profileId === activeProfile)
-      && (!filingGroup || formFor(details).group === filingGroup)));
-  const useFiledReturn = $derived(eligibleReturns.length > 0 && !manualFiling && historyState === 'loaded');
-  const selectedReturn = $derived(eligibleReturns.find(({ source }) => source.id === filedReturnId));
-  const linkedFiling = $derived(selectedReturn && selectedFilingDetails(selectedReturn, filedMonth));
-  let filingDraft = $state<Filing>(newFiling()),
-    entryDraft = $state<Entry>(newEntry());
+  let entryDraft = $state<Entry>(newEntry());
   let entryValues = $state<Record<string, string>>({}),
     deleteType = $state(""),
     deleteId = $state("");
@@ -161,9 +130,6 @@
       showValidation = false;
     }
     if (modal) closeModal();
-    if (screen === 'filings' && from?.route.id?.endsWith('/filings/new')) {
-      void tick().then(() => document.getElementById('alpha-new-filing')?.focus());
-    }
     const returningToFiling = screen === 'detail' && from?.params
       && from.params.filingId === to.params?.filingId && from.params.id === to.params?.id;
     if (returningToFiling && from?.params && (from.params.recordId || from.route?.id?.endsWith('/records/new'))) {
@@ -223,7 +189,10 @@
       status: 'Historical'
     };
   }).sort((a, b) => a.name.localeCompare(b.name) || a.tin.localeCompare(b.tin)));
-  const filingRows = $derived(data.filings.filter(f => !activeProfile || f.profileId === activeProfile).reverse().map(f => {
+  const hiddenSawtFilings = $derived(new Set(hiddenSawtFilingIds));
+  const filingRows = $derived(data.filings
+    .filter(f => !hiddenSawtFilings.has(f.id) && (!activeProfile || f.profileId === activeProfile))
+    .reverse().map(f => {
     const owner = agent(f);
     return {
       id: f.id, label: `${f.form} · ${formFor(f).title}`, agent: owner?.name ?? '—',
@@ -276,10 +245,6 @@
     { key: "middle_name", label: "Middle name", maxLength: 120 },
   ];
   const atcCodes = Object.entries(birLookups.atcs).sort(([a], [b]) => a.localeCompare(b));
-  const filingAgentOptions = $derived(data.profiles.map(profile => ({
-    value: profile.id,
-    label: `${formatTinValue(profile.tin + profile.branch)} · ${formatRecordLabel(profile.name)}`
-  })));
   const activeAgent = $derived(
     data.profiles.find((p) => p.id === activeProfile),
   );
@@ -309,8 +274,7 @@
         : recordId && !currentEntry ? 'Record not found' : ''
   );
   const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
-  const editorTitle = $derived(editor === 'filing' ? useFiledReturn ? 'Load from filed return' : 'Create a filing'
-    : recordId ? 'Edit record' : 'Add record');
+  const editorTitle = $derived(recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'profile-details' ? 'Taxpayer'
@@ -323,11 +287,10 @@
   const deleteSubject = $derived(deleteType === "entry"
     ? displayName(recordsById.get(deleteId)?.values ?? {}) || "Unnamed record"
     : filingToDelete ? `${filingToDelete.form} · ${filingLabel(filingToDelete)}` : '');
-  const newFilingHref = $derived(!data.profiles.length ? resolve('/alphalist/taxpayers/new')
-    : activeProfile ? resolve('/alphalist/taxpayers/[id]/filings/new', { id: activeProfile }) : resolve('/alphalist/filings/new'));
+  let filingSyncFailed = $state(initial.filingSyncFailed ?? false);
 
-  function withFilingGroup(href: string, group: string | null = filingGroup) {
-    return group ? `${href}${href.includes('?') ? '&' : '?'}${new URLSearchParams({ group })}` : href;
+  function withFilingGroup(href: string) {
+    return filingGroup ? `${href}${href.includes('?') ? '&' : '?'}${new URLSearchParams({ group: filingGroup })}` : href;
   }
   function leaveEditor(destination: string = editorBack) {
     if (busy || leavingEditor) return;
@@ -336,21 +299,9 @@
     else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
   }
   useMobileBack(() => {
-    if (editor) {
-      const href = editor === 'filing' ? withFilingGroup(filingsHref) : editorBack;
-      return { href, disabled: busy, onBack: () => leaveEditor(href) };
-    }
+    if (editor) return { href: editorBack, disabled: busy, onBack: () => leaveEditor() };
     if (screen === 'detail' && filing) return { href: withFilingGroup(filingsHref) };
   });
-  async function showRequiredReturnError(event: Event) {
-    // The shared Select validates via a hidden textarea while Year validates in place.
-    if (editor !== 'filing' || filingDraft.form !== 'SAWT' || filingDraft.sawtReturn
-      || !(event.target instanceof HTMLTextAreaElement) || !event.target.validity.valueMissing) return;
-    event.preventDefault();
-    modalError = requiredSawtReturn;
-    await tick();
-    editorError?.focus();
-  }
   const addRecordHref = $derived(currentId ? withFilingGroup(alphaRecordHref(currentId, {
     id: activeProfile,
     schedule: schedule === 'All' ? undefined : schedule
@@ -361,21 +312,7 @@
     initializedEditor = editorKey;
     modalError = '';
     if (!editorKey) return;
-    if (editor === 'filing') {
-      manualFiling = !!route.url.searchParams.get('form');
-      filedReturnId = '';
-      filedMonth = undefined;
-      if (isTauri()) void loadFiledReturns();
-      const draft = newFiling();
-      const selectedForm = route.url.searchParams.get('form');
-      filingDraft = {
-        ...draft,
-        profileId: activeProfile ?? data.profiles[0]?.id ?? '',
-        form: forms.find(form => form.id === selectedForm && (!filingGroup || form.group === filingGroup))?.id
-          ?? forms.find(form => form.group === filingGroup)?.id
-          ?? draft.form
-      };
-    } else if (editor === 'entry' && filing && form) {
+    if (filing && form) {
       const selectedSchedule = route.url.searchParams.get('schedule');
       entryDraft = currentEntry ? structuredClone($state.snapshot(currentEntry)) : {
         ...newEntry(),
@@ -385,33 +322,6 @@
       entryValues = { branch_code: '0000', ...entryDraft.values };
     }
     void tick().then(() => editorHeading?.focus());
-  }
-  async function setManualFiling(manual: boolean) {
-    manualFiling = manual;
-    modalError = '';
-    await tick();
-    editorHeading?.focus();
-  }
-  async function loadFiledReturns() {
-    if (historyState === 'loading') return;
-    historyState = 'loading';
-    try {
-      returnHistory = await createReturnHistoryClient().load();
-      historyState = 'loaded';
-    } catch {
-      returnHistory = [];
-      historyState = 'error';
-    }
-  }
-  function newFiling(): Filing {
-    return {
-      id: "",
-      profileId: "",
-      form: "1601EQ",
-      year: 2026,
-      month: 12,
-      amended: false,
-    };
   }
   function newEntry(): Entry {
     return { id: "", filingId: "", schedule: "D1", values: {} };
@@ -552,32 +462,7 @@
       }
       let destination: string | undefined;
       const next = structuredClone($state.snapshot(data));
-      if (operation === "filing") {
-        if (historyState === 'loading' && !manualFiling) return;
-        const source = useFiledReturn ? linkedFiling : filingDraft;
-        if (!source) throw new Error('Select a filed return.');
-        const f: Filing = {
-          ...source,
-          id: uid(),
-          year: Number(source.year),
-          month: Number(source.month),
-        };
-        if (!next.profiles.some(profile => profile.id === f.profileId))
-          throw new Error("Select a withholding agent.");
-        if (f.form !== "SAWT") delete f.sawtReturn;
-        if (f.form === "SAWT" && !f.sawtReturn)
-          throw new Error(requiredSawtReturn);
-        const spec = formFor(f);
-        if (spec.period === "year") f.month = 12;
-        const existing = matchingFiling(next.filings, f);
-        if (existing && !useFiledReturn)
-          throw new Error("A filing already exists for this form and period.");
-        if (!existing) {
-          next.filings.push(f);
-          await commit(next, "Filing created");
-        }
-        destination = withFilingGroup(alphaFilingHref(existing?.id ?? f.id, activeProfile), filingGroup ? spec.group : null);
-      } else if (operation === "entry") {
+      if (operation === "entry") {
         const e: Entry = {
           ...entryDraft,
           id: entryDraft.id || uid(),
@@ -820,13 +705,18 @@
   }
   async function loadWorkspace() {
     loadFailed = false; error = ""; ready = false;
-    const { access: nextAccess, workspace, profiles, loadFailed: failed } = await loadAlphalistWorkspace();
+    const {
+      access: nextAccess, workspace, profiles, loadFailed: failed,
+      filingSyncFailed: syncFailed, hiddenSawtFilingIds: hiddenIds
+    } = await loadAlphalistWorkspace();
     access = nextAccess;
     if (workspace) {
       data = workspace;
       sharedProfiles = profiles;
     }
     loadFailed = failed;
+    filingSyncFailed = syncFailed ?? false;
+    hiddenSawtFilingIds = hiddenIds ?? [];
     ready = true;
     initializeEditor();
   }
@@ -906,36 +796,25 @@
           <p>Restore it from Filings to change recipient records.</p>
           <ButtonLink href={withFilingGroup(alphaFilingHref(filing.id, activeProfile))} variant="secondary">Back to filing</ButtonLink>
         </section>
-      {:else if editor === 'filing' && !data.profiles.length}
-        <section class="alpha-missing">
-          <h1>Create a taxpayer first</h1>
-          <ButtonLink href={resolve('/alphalist/taxpayers/new')}>New taxpayer</ButtonLink>
-        </section>
       {:else if editor}
         {#if editorKey === initializedEditor}
-          <div class={['alpha-editor', { 'alpha-filing-editor': editor === 'filing' }]}>
+          <div class="alpha-editor">
             <Button class="mobile-inline-back" variant="ghost" size="sm" disabled={busy} onclick={() => leaveEditor()}>
-              <ArrowLeft size={16} aria-hidden="true" /> {editor === 'entry' ? 'Back to filing' : 'Back to filings'}
+              <ArrowLeft size={16} aria-hidden="true" /> Back to filing
             </Button>
             <form
               aria-labelledby="alpha-editor-title"
               aria-busy={busy}
               data-record-editor
-              oninvalidcapture={showRequiredReturnError}
               onsubmit={saveOperation}
             >
               <header>
                 <h1 id="alpha-editor-title" tabindex="-1" bind:this={editorHeading}>{editorTitle}</h1>
-                {#if editor === 'entry' && filing}
+                {#if filing}
                   <p class="alpha-context">
                     <strong data-record-text>{filingAgent?.name}</strong>
                     <span class="font-mono">{filingTin}</span>
                     <span>{filing.form} · {filingLabel(filing)}</span>
-                  </p>
-                {:else if activeAgent}
-                  <p class="alpha-context">
-                    <strong data-record-text>{activeAgent.name}</strong>
-                    <span class="font-mono">{formatTinValue(activeAgent.tin + activeAgent.branch)}</span>
                   </p>
                 {/if}
               </header>
@@ -945,9 +824,8 @@
               </fieldset>
               <footer class="alpha-editor-actions">
                 <Button variant="secondary" disabled={busy} onclick={() => leaveEditor()}>Cancel</Button>
-                <Button type="submit" disabled={busy || (editor === 'filing' && !manualFiling &&
-                  (historyState === 'loading' || (useFiledReturn && !linkedFiling)))}>
-                  {busy ? 'Saving…' : editor === 'filing' ? useFiledReturn ? 'Open Alphalist' : 'Create filing' : entrySubmit}
+                <Button type="submit" disabled={busy}>
+                  {busy ? 'Saving…' : entrySubmit}
                 </Button>
               </footer>
             </form>
@@ -1026,8 +904,10 @@
             {/if}
           </div>
           {#if !activeProfile}{@render mobileViews()}{/if}
-          <ButtonLink id="alpha-new-filing" href={newFilingHref}><Add size={18} />New filing</ButtonLink>
         </header>
+        {#if filingSyncFailed}
+          <ErrorState variant="inline" description="Filings from eBIRForms could not be synced." onRetry={loadWorkspace} />
+        {/if}
         {#if filingRows.length}
           <div class="alpha-table">
             {#key activeProfile}
@@ -1103,7 +983,7 @@
         {:else}
           <section class="alpha-feedback" aria-labelledby="alpha-no-filings">
             <h2 id="alpha-no-filings">No saved filings</h2>
-            <p>Create a filing to start adding recipient or employee records.</p>
+            <p>Submit an eligible return in eBIRForms to create its Alphalist filing automatically.</p>
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}
@@ -1405,149 +1285,7 @@
 {/if}
 
 {#snippet editorFields()}
-      {#if editor === "filing"}
-        {@const period = formFor(filingDraft).period}
-        {@const endMonth = Math.ceil(filingDraft.month / 3) * 3}
-        {#if historyState === 'loading' && !manualFiling}
-          <p role="status">Loading filed returns…</p>
-        {:else if useFiledReturn}
-          <fieldset class="alpha-editor-group">
-            <legend>Load from eBIRForms</legend>
-            <div class="alpha-filing-details">
-              <Select
-                label="Filed return"
-                placeholder="Select a filed return"
-                options={eligibleReturns.map(({ source, details, profile }) => ({
-                  value: source.id,
-                  label: [source.formCode, source.returnPeriod, details.amended ? 'Amended' : 'Original',
-                    formFor(details).group, ...(!activeProfile ? [profile.name, formatTinValue(profile.tin + profile.branch)] : [])].join(' · ')
-                }))}
-                value={filedReturnId}
-                onchange={id => {
-                  filedReturnId = id;
-                  filedMonth = undefined;
-                  modalError = '';
-                }}
-                wrapLabels
-              />
-              {#if selectedReturn?.fiscalQuarter}
-                <Select
-                  label="Tax year-end month"
-                  placeholder="Select the tax year-end month"
-                  options={monthOptions}
-                  value={filedMonth === undefined ? '' : String(filedMonth)}
-                  onchange={value => (filedMonth = Number(value))}
-                />
-              {:else if selectedReturn?.details.sawtReturn === '1701' && /^\d{4}$/.test(selectedReturn.source.returnPeriod)}
-                <Select
-                  label="Period end month"
-                  options={monthOptions}
-                  value={String(filedMonth ?? selectedReturn.details.month)}
-                  onchange={value => (filedMonth = Number(value))}
-                />
-              {:else if selectedReturn && formFor(selectedReturn.details).group === 'QAP'}
-                {@const quarterEndMonth = selectedReturn.details.month}
-                <Select
-                  label="Return month"
-                  options={monthOptions.slice(quarterEndMonth - 3, quarterEndMonth)}
-                  value={String(filedMonth ?? quarterEndMonth)}
-                  onchange={value => (filedMonth = Number(value))}
-                />
-              {/if}
-              <div>
-                <Button variant="ghost" size="sm" onclick={() => setManualFiling(true)}>
-                  Enter filing details manually
-                </Button>
-              </div>
-            </div>
-          </fieldset>
-        {:else}
-          {#if historyState === 'error'}
-            <ErrorState variant="inline" description="Filed returns could not be loaded." onRetry={loadFiledReturns} />
-          {:else if eligibleReturns.length}
-            <div>
-              <Button variant="ghost" size="sm" onclick={() => setManualFiling(false)}>
-                Load from filed return
-              </Button>
-            </div>
-          {/if}
-          <fieldset class="alpha-editor-group">
-            <legend>Filing details</legend>
-            <div class="alpha-filing-details">
-              {#if !activeProfile}
-                <Select
-                  label="Withholding agent"
-                  options={filingAgentOptions}
-                  bind:value={filingDraft.profileId}
-                  disabled={busy}
-                  wrapLabels
-                />
-              {/if}
-              <Select
-                label="Form"
-                options={filingFormOptions}
-                bind:value={filingDraft.form}
-                onchange={() => {
-                  filingDraft.month = 12;
-                  if (modalError === requiredSawtReturn) modalError = "";
-                }}
-                disabled={busy}
-                wrapLabels
-              />
-              {#if filingDraft.form === "SAWT"}
-                <Select
-                  label="Return form"
-                  placeholder="Select return form"
-                  options={sawtReturnOptions}
-                  value={filingDraft.sawtReturn ?? ""}
-                  onchange={code => {
-                    filingDraft.sawtReturn = sawtReturns.find(option => option === code);
-                    if (modalError === requiredSawtReturn) modalError = "";
-                  }}
-                  invalid={modalError === requiredSawtReturn}
-                  disabled={busy}
-                  required
-                />
-              {/if}
-            </div>
-          </fieldset>
-          <fieldset class="alpha-editor-group">
-            <legend>Reporting period</legend>
-            <div class="alpha-filing-period">
-              <Input
-                label="Year"
-                type="number"
-                inputmode="numeric"
-                min={1900}
-                max={2100}
-                value={Number.isNaN(filingDraft.year) ? "" : String(filingDraft.year)}
-                oninput={event => (filingDraft.year = event.currentTarget.valueAsNumber)}
-                disabled={busy}
-                required
-              />
-              {#if period === "quarter"}
-                <Select
-                  label="Quarter"
-                  options={quarterOptions}
-                  value={String(endMonth)}
-                  onchange={value => (filingDraft.month = Number(value))}
-                  disabled={busy}
-                />
-              {/if}
-              {#if period === "quarter" || period === "month"}
-                <Select
-                  label={period === "quarter" ? "Return month" : "Month"}
-                  options={period === "quarter" ? monthOptions.slice(endMonth - 3, endMonth) : monthOptions}
-                  value={String(filingDraft.month)}
-                  onchange={value => (filingDraft.month = Number(value))}
-                  disabled={busy}
-                />
-              {/if}
-            </div>
-            <CheckboxInput label="Amended return" bind:checked={filingDraft.amended} disabled={busy} />
-          </fieldset>
-        {/if}
-      {:else if editor === "entry" && filing && form}
+      {#if filing && form}
         <div class="form-fields">
           <label class="span-two">
             Schedule<select bind:value={entryDraft.schedule}>

@@ -29,48 +29,24 @@ test.beforeEach(async ({ page }) => {
   }, workspace);
 });
 
-test("global and scoped filing creation distinguish same-name branches", async ({ page }) => {
+test("old manual filing URLs open the automatic filing lists", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/alphalist/filings/new");
-  const editor = page.getByRole("form", { name: "Create a filing" });
-  const picker = editor.getByRole("group", { name: "Filing details" }).getByRole("combobox", { name: "Withholding agent" });
-  await expect(picker).toBeVisible({ timeout: 15000 });
-  await picker.press("ArrowDown");
-  await expect(page.getByRole("option").first()).toHaveText(/999[-–]001[-–]111[-–]0000/);
-  await expect(page.getByRole("option").last()).toHaveText(/999[-–]001[-–]111[-–]0012/);
-  await page.goto("/alphalist/taxpayers/p2/filings/new");
-  await expect(page.getByRole("combobox", { name: "Withholding agent" })).toHaveCount(0);
-  await expect(page.getByRole("form")).toContainText(/999[-–]001[-–]111[-–]0012/);
-  await page.goto("/alphalist/taxpayers/p2/filings");
-  await expect(page.getByRole("columnheader", { name: "Withholding agent" })).toHaveCount(0);
-});
+  await expect(page).toHaveURL("/alphalist/filings", { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "All filings", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^1601EQ/ }).first()).toHaveCSS("font-family", /monospace/);
+  await page.screenshot({ path: info.outputPath("alphalist-desktop-mono.png"), animations: "disabled" });
+  await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
 
-test("the form chooser groups filing forms and supports keyboard selection across groups", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/alphalist/taxpayers/p2/filings/new");
-  const editor = page.getByRole("form", { name: "Create a filing" });
-  const form = editor.getByRole("combobox", { name: "Form", exact: true });
-  await expect(form).toContainText("1601EQ", { timeout: 15000 });
-  await form.press("Enter");
-  const groups = page.getByRole("listbox").getByRole("group");
-  const expected = [
-    { label: "QAP", codes: ["1601EQ", "1601FQ", "1621"] },
-    { label: "MAP", codes: ["1600VT", "1600PT"] },
-    { label: "SAWT", codes: ["SAWT"] },
-    { label: "Annual", codes: ["1604C", "1604E", "1604F"] },
-  ];
-  await expect(groups).toHaveCount(expected.length);
-  for (const [index, { label, codes }] of expected.entries()) {
-    const group = groups.nth(index);
-    await expect(group).toHaveAccessibleName(label);
-    await expect(group.getByRole("option")).toHaveText(codes.map(code => new RegExp(`^\\s*${code} ·`)));
-  }
-  await form.press("Home");
-  await form.press("ArrowDown");
-  await form.press("ArrowDown");
-  await form.press("ArrowDown");
-  await form.press("Enter");
-  await expect(form).toContainText("1600VT");
-  await expect(editor.getByRole("combobox", { name: "Month", exact: true })).toBeVisible();
-  await expect(form).toBeFocused();
+  await expect(page).toHaveURL("/alphalist/taxpayers/p2/filings");
+  const filing = page.getByRole("link", { name: /^1601EQ/ });
+  await expect(filing).toHaveAttribute("href", "/alphalist/taxpayers/p2/filings/f2");
+  await expect(filing).toHaveCSS("font-family", /monospace/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
 });
 
 test("filing lists show all categories without category tabs", async ({ page }) => {
@@ -132,11 +108,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings/map1");
   await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filings", exact: true }).click();
   await expect(page).toHaveURL("/alphalist/taxpayers/p1/filings");
-  const newFiling = page.getByRole("link", { name: "New filing", exact: true });
-  await newFiling.click();
-  await expect(page.getByRole("heading", { name: "Create a filing" })).toBeFocused();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(newFiling).toBeFocused();
+  await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
 
   await page.goto("/alphalist/taxpayers/p3/filings?group=QAP");
   await expect(page.getByRole("heading", { name: "No saved filings", exact: true })).toBeVisible();
@@ -179,31 +151,6 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await page.getByRole("button", { name: "Clear Status filter", exact: true }).click();
   await expect(table.getByRole("link", { name: /^1601EQ ·/ })).toHaveCount(2);
   await expect(groups).toHaveCount(0);
-});
-
-test("SAWT creation stays on its page and requires a return form", async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 850 });
-  await page.goto("/alphalist/taxpayers/p2/filings/new?group=SAWT");
-  const editor = page.getByRole("form", { name: "Create a filing" });
-  const details = editor.getByRole("group", { name: "Filing details" });
-  const period = editor.getByRole("group", { name: "Reporting period" });
-  const returnForm = details.getByRole("combobox", { name: "Return form" });
-  await expect(details.getByRole("combobox", { name: "Form", exact: true })).toContainText("SAWT", { timeout: 15000 });
-  await expect(returnForm).toHaveAttribute("aria-required", "true");
-  await expect(period.getByRole("spinbutton", { name: "Year" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: info.outputPath("alphalist-create-filing-mobile.png"), fullPage: true });
-  await editor.getByRole("button", { name: "Create filing" }).click();
-  const error = editor.getByRole("alert");
-  await expect(error).toHaveText("Select the return this SAWT is attached to.");
-  await expect(error).toBeFocused();
-  await returnForm.click();
-  await page.getByRole("option", { name: "2550Q", exact: true }).click();
-  await period.getByRole("checkbox", { name: "Amended return" }).check();
-  await editor.getByRole("button", { name: "Create filing" }).click();
-  await expect(page).toHaveURL(/\/alphalist\/taxpayers\/p2\/filings\/[^/]+\?group=SAWT$/);
-  await expect(page.getByRole("heading", { name: /SAWT/ })).toBeVisible();
 });
 
 test("saving a historical taxpayer returns to the taxpayer list and preserves its filing", async ({ page }, info) => {
@@ -310,15 +257,8 @@ test("phones can switch between withholding agents and all filings", async ({ pa
   await expect(navigation.getByRole("link", { name: "All filings", exact: true })).toHaveAttribute("aria-current", "page");
   const filingList = page.getByRole("region", { name: "Filings table" });
   await expect(filingList.getByText("Q1 · Mar 2026", { exact: true }).filter({ visible: true })).toHaveCount(2, { timeout: 3000 });
-  const newFiling = page.getByRole("link", { name: "New filing", exact: true });
+  await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("alphalist-mobile-filings.png"), animations: "disabled" });
-  await newFiling.click();
-  const editor = page.getByRole("form", { name: "Create a filing" });
-  const create = editor.getByRole("button", { name: "Create filing", exact: true });
-  await expect(create).toBeInViewport();
-  await page.screenshot({ path: info.outputPath("alphalist-mobile-editor.png"), animations: "disabled" });
-  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(newFiling).toBeFocused();
   const branchFiling = filingList.getByRole("link", { name: /^1601EQ.* for Q1 · Mar 2026.*999[-–]001[-–]111[-–]0012$/ });
   await expect(branchFiling).toHaveAttribute("href", "/alphalist/filings/f2");
   await branchFiling.click();

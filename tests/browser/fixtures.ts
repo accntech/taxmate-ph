@@ -1,10 +1,24 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { TaxpayerProfileInput } from '../../src/lib/profiles/profile';
-import type { CreatedReturn } from '../../src/lib/ebirforms/created-returns';
+import type { CreatedReturn, CreatedReturnsData } from '../../src/lib/ebirforms/created-returns';
 
 export const taxpayerId = '0012345630008';
 export const formPath = `/ebirforms/taxpayers/${taxpayerId}/forms/1601EQ?return=review-return`;
 export const captureTestPdfs = process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1';
+
+export async function seedFiledWithholdingReturn(page: Page, tin: string, branch: string) {
+	await page.evaluate(({ tin, branch }) => {
+		const key = 'ebirforms-created-returns-v1';
+		const data: CreatedReturnsData = JSON.parse(localStorage.getItem(key) ?? 'null')
+			?? { version: 1, returns: [], archivedTaxpayerIds: [] };
+		data.externalFilings = [...(data.externalFilings ?? []), {
+			id: 'fixture-1601eq', workingCopyId: 'fixture-return', previousUpdatedAt: 1767225599000,
+			formCode: '1601EQ', returnPeriod: '2026Q1', amended: false, submittedAt: 1775001600000,
+			source: 'external', channel: 'legacy-ebirforms', tin, branch
+		}];
+		localStorage.setItem(key, JSON.stringify(data));
+	}, { tin, branch });
+}
 
 export async function returnRowMenuItem(scope: Page | Locator, name = /^Edit BIR Form /) {
 	const menuName = new RegExp(name.source.replace(/(?:Edit|View) BIR Form/, 'More actions for BIR Form'), name.flags);

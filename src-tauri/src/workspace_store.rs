@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io, path::Path};
 
 pub(crate) const ALPHALIST: &str = "alphalist/workspace.json";
+const ALPHALIST_SYNC: &str = "alphalist/synced-return-ids.json";
 pub(crate) const PREVIOUS: &str = "alphalist/workspace.previous.json";
 pub(crate) const ACCOUNTS: &str = "alphalist/accounts.json";
 pub(crate) const RELIEF: &str = "vat-relief/workspace.json";
@@ -166,6 +167,27 @@ pub(crate) fn migrate(root: &Path) -> Result<(), String> {
 }
 
 pub(crate) fn load(db: &Connection, source: &str) -> Result<Option<Value>, String> {
+    let mut saved = load_snapshot(db, source)?;
+    if source == ALPHALIST {
+        if let Some(workspace) = saved.as_mut().and_then(Value::as_object_mut) {
+            // Move metadata out of development snapshots older releases cannot open.
+            let embedded = workspace.remove("syncedReturnIds");
+            let synced = if let Some(ids) = embedded {
+                save_alphalist_sync(db, &ids)?;
+                write_snapshot(db, ALPHALIST, &serde_json::to_string(workspace).map_err(|e| e.to_string())?)?;
+                Some(ids)
+            } else {
+                load_snapshot(db, ALPHALIST_SYNC)?
+            };
+            if let Some(ids) = synced {
+                workspace.insert("syncedReturnIds".into(), ids);
+            }
+        }
+    }
+    Ok(saved)
+}
+
+fn load_snapshot(db: &Connection, source: &str) -> Result<Option<Value>, String> {
     let saved: Option<String> = db
         .query_row(
             "SELECT document FROM suite_snapshot WHERE source=?1",
@@ -186,17 +208,34 @@ pub(crate) fn load(db: &Connection, source: &str) -> Result<Option<Value>, Strin
 
 pub(crate) fn save(db: &Connection, source: &str, value: &Value) -> Result<(), String> {
     validate(source, value)?;
-    let document = serde_json::to_string(value).map_err(|e| e.to_string())?;
-    if document.len() > LIMIT {
-        return Err("Workspace exceeds 32 MB".into());
-    }
     if source == ALPHALIST {
+        let mut workspace = value.as_object().ok_or("Invalid Alphalist workspace")?.clone();
+        if let Some(ids) = workspace.remove("syncedReturnIds") {
+            save_alphalist_sync(db, &ids)?;
+        }
         db.execute(
             "INSERT OR REPLACE INTO suite_snapshot (source,document)
-            SELECT ?1, document FROM suite_snapshot WHERE source=?2",
+            SELECT ?1, json_remove(document, '$.syncedReturnIds') FROM suite_snapshot WHERE source=?2",
             params![PREVIOUS, ALPHALIST],
         )
         .map_err(sql_error)?;
+        let document = serde_json::to_string(&workspace).map_err(|e| e.to_string())?;
+        return write_snapshot(db, source, &document);
+    }
+    let document = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    write_snapshot(db, source, &document)
+}
+
+fn save_alphalist_sync(db: &Connection, ids: &Value) -> Result<(), String> {
+    if !ids.as_array().is_some_and(|ids| ids.iter().all(Value::is_string)) {
+        return Err("Invalid Alphalist submission sync metadata".into());
+    }
+    write_snapshot(db, ALPHALIST_SYNC, &ids.to_string())
+}
+
+fn write_snapshot(db: &Connection, source: &str, document: &str) -> Result<(), String> {
+    if document.len() > LIMIT {
+        return Err("Workspace exceeds 32 MB".into());
     }
     db.execute(
         "INSERT INTO suite_snapshot(source,document) VALUES(?1,?2)

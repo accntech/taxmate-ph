@@ -63,6 +63,7 @@
 
   .alpha-filing-link {
     color: var(--accent);
+    font-family: var(--font-mono);
     font-weight: 500;
     text-underline-offset: 4px;
   }
@@ -111,8 +112,6 @@
     gap: .5rem;
   }
 
-  .alpha-filing-editor { max-width: 40rem; }
-
   .alpha-editor form {
     width: 100%;
     min-width: 0;
@@ -152,38 +151,10 @@
   .alpha-context strong { color: var(--fg); }
   .alpha-context .font-mono { white-space: nowrap; }
 
-  .alpha-editor-fields,
-  .alpha-editor-group {
+  .alpha-editor-fields {
     min-width: 0;
     margin: 0;
     border: 0;
-  }
-
-  .alpha-editor-group { padding: 0; }
-  .alpha-editor-group + .alpha-editor-group {
-    border-block-start: 1px solid var(--border-soft);
-    margin-block-start: 1.125rem;
-    padding-block-start: 1rem;
-  }
-
-  .alpha-editor-group legend {
-    float: left;
-    width: 100%;
-    margin-block-end: .625rem;
-    font-weight: 650;
-  }
-
-  .alpha-editor-group :is(.form-fields, .alpha-filing-details, .alpha-filing-period) { clear: both; }
-
-  .alpha-filing-details, .alpha-filing-period { display: grid; gap: .75rem; }
-
-  .alpha-filing-period {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-block-end: .75rem;
-  }
-
-  @media (max-width: 480px) {
-    .alpha-filing-period { grid-template-columns: minmax(0, 1fr); }
   }
 
   .alpha-editor-actions {

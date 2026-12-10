@@ -24,6 +24,7 @@ import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/r
 import { reviewAnnualWithholdingReceipts } from '$lib/forms/carry-forward/annual-withholding-receipts';
 import { annualYear, cents } from '$lib/forms/carry-forward/withholding-payments';
 import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '$lib/forms/carry-forward/coverage';
+import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
 import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
 import { settings } from '$lib/settings.svelte';
 import { isTauri } from '@tauri-apps/api/core';
@@ -101,10 +102,12 @@ type RelatedReturnResult = ReturnType<typeof resolveRelatedReturns>;
 
 function filingSnapshot(code: string, period: string, values: Record<string, string>) {
 	const bounds = filingPeriodBounds(code, period, values);
-	if (!bounds) return;
+	if (!bounds && !hasSawtWithholdingFields(code)) return;
 	const projected = getReturnExportValues(code, values);
+	const hasCreditableWithholding = reportedSawtWithholding(code, projected, bounds?.periodEnd ?? period);
 	return {
 		version: 1 as const, ...bounds,
+		...(hasCreditableWithholding === undefined ? {} : { hasCreditableWithholding }),
 		identity: projectFilingIdentity(code, values),
 		fields: projectCarryForwardValues(code, projected)
 	};
@@ -119,6 +122,10 @@ class EbirformsWorkspace {
 	#workingCopiesLoadFailed = false;
 	#workingCopiesLoad: Promise<boolean> | null = null;
 	#externalFilings: ExternalFilingEvent[] = [];
+
+	get recordedExternalFilings(): readonly ExternalFilingEvent[] {
+		return this.#externalFilings;
+	}
 	#relatedContextKey = '';
 	#relatedGeneration = 0;
 	#relatedTouched = new Set<string>();

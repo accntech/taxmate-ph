@@ -1,1 +1,5 @@
-export const load = () => ({ alphaScreen: 'filing-new' as const });
+import { redirect } from '@sveltejs/kit';
+import { alphaFilingsHref } from '$lib/alphalist/routes';
+import type { PageLoad } from './$types';
+
+export const load: PageLoad = () => redirect(308, alphaFilingsHref());

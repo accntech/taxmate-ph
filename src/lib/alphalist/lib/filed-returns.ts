@@ -1,6 +1,9 @@
 import type { SubmittedReturn } from '$lib/tauri/return-history';
+import type { CreatedReturn, ExternalFilingEvent } from '$lib/ebirforms/created-returns';
 import { calendarDate, quarterEnd } from '$lib/forms/business-tax/percentage/percentage-fields';
-import { formFor, sawtReturns, type Filing, type Profile } from './domain';
+import { getReturnAmended } from '$lib/forms/form-runtime';
+import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
+import { formFor, profileSchema, sawtReturns, uid, type Filing, type Profile, type Workspace } from './domain';
 import { returnCode } from './return-data';
 
 const withholdingAliases: Record<string, string> = {
@@ -33,6 +36,8 @@ const sawtAliases: Record<string, (typeof sawtReturns)[number]> = {
 };
 
 type FilingDetails = Omit<Filing, 'id' | 'archived'>;
+type FiledReturnSource = Pick<SubmittedReturn,
+  'id' | 'formCode' | 'returnPeriod' | 'periodEnd' | 'hasCreditableWithholding' | 'amended' | 'tin' | 'submittedAt'>;
 const quarterlySawt = new Set(['1701Q', '1702Q', '2550Q', '2551Q', '2553']);
 const monthlySawt = new Set(['2550M', '2551M']);
 
@@ -57,7 +62,7 @@ function filingPeriod(value: string, frequency: string) {
   }
 }
 
-function filingDetails(source: SubmittedReturn, profileId: string): FilingDetails | undefined {
+function filingDetails(source: FiledReturnSource, profileId: string): FilingDetails | undefined {
   const code = source.formCode.toUpperCase();
   const form = returnCode(withholdingAliases[source.formCode] ?? code);
   const sawtReturn = sawtAliases[source.formCode] ?? sawtReturns.find(value => value === code);
@@ -65,44 +70,99 @@ function filingDetails(source: SubmittedReturn, profileId: string): FilingDetail
   const frequency = form
     ? formFor({ form }).period
     : quarterlySawt.has(sawtReturn!) ? 'quarter' : monthlySawt.has(sawtReturn!) ? 'month' : 'year';
-  const period = filingPeriod(source.returnPeriod.trim(), frequency);
+  const end = /^(\d{4})-(\d{2})-(\d{2})$/.exec(source.periodEnd ?? '');
+  const period = sawtReturn && end && calendarDate(end[1], end[2], end[3])
+    ? { year: Number(end[1]), month: Number(end[2]) }
+    : filingPeriod(source.returnPeriod.trim(), frequency);
   if (!period || period.year < 1900 || period.year > 2100 || period.month < 1 || period.month > 12) return;
   if (form && frequency === 'year' && period.month !== 12) return;
   return { ...period, profileId, form: form ?? 'SAWT', amended: source.amended, sawtReturn };
-}
-
-export function selectedFilingDetails(
-  { details, fiscalQuarter }: { details: FilingDetails; fiscalQuarter?: string },
-  month?: number
-): FilingDetails | undefined {
-  if (!fiscalQuarter) return { ...details, month: month ?? details.month };
-  const period = month && fiscalQuarterPeriod(String(details.year), fiscalQuarter, String(month));
-  if (period) return { ...details, ...period };
 }
 
 function filingKey(filing: FilingDetails): string {
   return JSON.stringify([filing.profileId, filing.form, filing.year, filing.month, filing.amended, filing.sawtReturn]);
 }
 
-export function matchingFiling(filings: Filing[], details: FilingDetails): Filing | undefined {
-  const key = filingKey(details);
-  return filings.find(filing => filingKey(filing) === key);
-}
-
-export function filedReturnOptions(history: SubmittedReturn[], profiles: Profile[]) {
+function filedReturns(history: FiledReturnSource[], profiles: Profile[]) {
   const profilesByTin = new Map(profiles.map(profile => [profile.tin + profile.branch.padStart(5, '0'), profile]));
-  const seen = new Set<string>();
   return [...history].sort((a, b) => b.submittedAt - a.submittedAt).flatMap(source => {
     if (!/^\d{13,14}$/.test(source.tin)) return [];
     const profile = profilesByTin.get(source.tin.slice(0, 9) + source.tin.slice(9).padStart(5, '0'));
     const details = profile && filingDetails(source, profile.id);
     if (!profile || !details) return [];
-    const key = filingKey(details);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    // Corporate quarterly return history stores the year and quarter without the year-end month.
-    const fiscalQuarter = details.sawtReturn === '1702Q'
-      ? /^\d{4}-?Q([1-3])$/.exec(source.returnPeriod.trim())?.[1] : undefined;
-    return [{ source, details, profile, fiscalQuarter }];
+    const fiscalQuarter = unresolvedFiscalQuarter(source);
+    return [{ source, details, fiscalQuarter }];
   });
+}
+
+export function unresolvedFiscalQuarter(source: FiledReturnSource) {
+  // Older corporate quarterly history only stored the year and quarter.
+  if (!source.periodEnd && /^1702Q(?:v(?:2008|2018)C)?$/.test(source.formCode)) {
+    return /^\d{4}-?Q([1-4])$/.exec(source.returnPeriod.trim())?.[1];
+  }
+}
+
+function externalWithholding(event: ExternalFilingEvent, record?: CreatedReturn): boolean | undefined {
+  if (event.snapshot?.hasCreditableWithholding !== undefined) return event.snapshot.hasCreditableWithholding;
+  if (!hasSawtWithholdingFields(event.formCode)) return;
+  const end = event.snapshot?.periodEnd ?? event.returnPeriod;
+  if (event.snapshot && reportedSawtWithholding(event.formCode, event.snapshot.fields, end)) return true;
+  // Older snapshots kept only fields used by carry-forward. Read the matching submitted revision.
+  if (record?.status === 'Submitted' && record.submissionChannel === event.channel
+    && record.submittedAt === event.submittedAt && record.formCode === event.formCode
+    && record.returnPeriod === event.returnPeriod && getReturnAmended(record.formCode, record.values) === event.amended) {
+    return reportedSawtWithholding(event.formCode, record.values, end);
+  }
+}
+
+export function externalFiledReturns(
+  events: readonly ExternalFilingEvent[],
+  returns: readonly CreatedReturn[]
+): FiledReturnSource[] {
+  const returnsById = new Map(returns.map(record => [record.id, record]));
+  const originalIds = new Map<string, string>();
+  // Corrections are appended to history and keep the original filing's sync identity.
+  return events.map(event => {
+    const originalId = (event.supersedesId && originalIds.get(event.supersedesId)) || event.id;
+    originalIds.set(event.id, originalId);
+    return {
+      id: `external:${originalId}`,
+      formCode: event.formCode,
+      returnPeriod: event.returnPeriod,
+      periodEnd: event.snapshot?.periodEnd,
+      hasCreditableWithholding: externalWithholding(event, returnsById.get(event.workingCopyId)),
+      amended: event.amended,
+      tin: event.tin + event.branch,
+      submittedAt: event.submittedAt
+    };
+  });
+}
+
+export function syncFiledReturns(workspace: Workspace, history: FiledReturnSource[], profiles: Profile[]) {
+  const synced = new Set(workspace.syncedReturnIds);
+  const existing = new Set(workspace.filings.map(filingKey));
+  const additions: Filing[] = [];
+  const sawtEligibility = new Map<string, boolean>();
+  for (const { source, details, fiscalQuarter } of filedReturns(history, profiles.filter(profile => profileSchema.safeParse(profile).success))) {
+    if (fiscalQuarter) continue;
+    const key = filingKey(details);
+    if (details.form === 'SAWT') {
+      const eligible = source.hasCreditableWithholding === true;
+      sawtEligibility.set(key, eligible || sawtEligibility.get(key) === true);
+      if (!eligible) continue;
+    }
+    if (synced.has(source.id)) continue;
+    synced.add(source.id);
+    if (existing.has(key)) continue;
+    additions.push({ ...details, id: uid() });
+    existing.add(key);
+  }
+  const hiddenSawtFilingIds = workspace.filings
+    .filter(filing => filing.form === 'SAWT' && sawtEligibility.get(filingKey(filing)) === false)
+    .map(filing => filing.id);
+  // Keep source IDs so reloading history cannot recreate a permanently deleted filing.
+  const next = synced.size === (workspace.syncedReturnIds?.length ?? 0)
+    ? workspace
+    : { ...workspace, filings: [...workspace.filings, ...additions.reverse()], syncedReturnIds: [...synced] };
+  return { workspace: next, hiddenSawtFilingIds };
 }

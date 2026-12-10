@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { seedFiledWithholdingReturn } from "./fixtures";
 test("agent, filing, records, exports and reload work at desktop and mobile sizes", async ({
   page,
 }, info) => {
@@ -19,7 +20,7 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   const profile = page.getByRole("form", { name: "Taxpayer profile" });
   await expect(profile.getByRole("heading", { name: "New taxpayer", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("New taxpayer");
-  const editor = page.getByRole("form", { name: /^(Create a filing|Add record|Edit record)$/ });
+  const editor = page.getByRole("form", { name: /^(Add record|Edit record)$/ });
   const modal = page.getByRole("dialog");
   const saveProfile = profile.getByRole("button", { name: "Save profile", exact: true });
   const taxpayerName = profile.getByRole("textbox", { name: "Taxpayer name", exact: true });
@@ -43,16 +44,10 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await profile.getByLabel("Email", { exact: true }).fill("cancelled@example.test");
   await profile.getByRole("link", { name: "Cancel", exact: true }).click();
   await expect(row.getByText("taxpayer@example.test")).toBeVisible();
+  await seedFiledWithholdingReturn(page, "999001111", "00000");
+  await page.reload();
   await page.getByRole("link", { name: "TEST COMPANY", exact: true }).click();
-  await page.getByRole("link", { name: "New filing", exact: true }).click();
-  await editor
-    .getByRole("combobox", { name: "Quarter", exact: true })
-    .click();
-  await page.getByRole("option", { name: "Q1", exact: true }).click();
-  await editor
-    .getByRole("button", { name: "Create filing", exact: true })
-    .click();
-  await expect(editor).not.toBeVisible();
+  await page.getByRole("link", { name: /^1601EQ.*Mar 2026/ }).click();
   await page
     .getByRole("link", { name: "Add record", exact: true })
     .first()

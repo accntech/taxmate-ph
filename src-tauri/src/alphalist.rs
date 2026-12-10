@@ -160,6 +160,48 @@ pub fn alphalist_legacy_template(name: &str) -> Result<tauri::ipc::Response, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn alphalist_sync_metadata_preserves_the_released_workspace_format() {
+        let root = tempfile::tempdir().unwrap();
+        let legacy = serde_json::json!({
+            "version": 1, "profiles": [], "filings": [{"id": "filing"}],
+            "entries": [{"id": "entry", "filingId": "filing"}], "recipients": []
+        });
+        let mut embedded = legacy.clone();
+        embedded["syncedReturnIds"] = serde_json::json!(["event-1"]);
+        store::with_workspace(root.path(), |tx| {
+            tx.execute(
+                "INSERT INTO suite_snapshot (source,document) VALUES (?1,?2)",
+                rusqlite::params![store::ALPHALIST, embedded.to_string()],
+            )
+            .map_err(store::sql_error)?;
+            Ok(())
+        })
+        .unwrap();
+        store::with_workspace(root.path(), |tx| {
+            let raw_workspace = || -> Result<Value, String> {
+                let text: String = tx.query_row(
+                    "SELECT document FROM suite_snapshot WHERE source=?1",
+                    [store::ALPHALIST],
+                    |row| row.get(0),
+                ).map_err(store::sql_error)?;
+                serde_json::from_str(&text).map_err(|error| error.to_string())
+            };
+            assert_eq!(store::load(tx, store::ALPHALIST)?, Some(embedded.clone()));
+            assert_eq!(raw_workspace()?, legacy);
+            let mut updated = embedded.clone();
+            updated["syncedReturnIds"] = serde_json::json!(["event-1", "event-2"]);
+            store::save(tx, store::ALPHALIST, &updated)?;
+            assert_eq!(raw_workspace()?, legacy);
+            assert_eq!(store::load(tx, store::PREVIOUS)?, Some(legacy.clone()));
+            store::save(tx, store::ALPHALIST, &legacy)?;
+            assert_eq!(store::load(tx, store::ALPHALIST)?, Some(updated));
+            Ok(())
+        })
+        .unwrap();
+    }
+
     #[test]
     fn workspace_migration_preserves_sidecar_when_edited() {
         let root = tempfile::tempdir().unwrap();

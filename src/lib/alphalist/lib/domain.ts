@@ -74,6 +74,7 @@ export const workspaceSchema = z
     filings: z.array(filingSchema),
     entries: z.array(entrySchema),
     recipients: z.array(z.object({ id, values: valuesSchema }).strict()),
+    syncedReturnIds: z.array(z.string()).optional(),
   })
   .strict();
 export type Profile = z.infer<typeof profileSchema>;

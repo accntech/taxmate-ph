@@ -42,6 +42,8 @@ pub struct FilingSnapshot {
     pub period_start: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub period_end: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_creditable_withholding: Option<bool>,
     pub identity: HashMap<String, String>,
     pub fields: HashMap<String, String>,
 }
@@ -70,7 +72,7 @@ impl FilingSnapshot {
     }
 }
 
-// The old history list continues returning SubmittedReturn without these fields.
+// Store the full snapshot alongside the public submission metadata.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 struct StoredReturn {
     #[serde(flatten)]
@@ -349,16 +351,37 @@ pub async fn query_filing_history(
 }
 
 #[tauri::command]
-pub async fn list_submitted_returns(app: tauri::AppHandle) -> Result<Vec<SubmittedReturn>, String> {
+pub async fn list_submitted_returns(
+    app: tauri::AppHandle,
+) -> Result<Vec<ListedSubmittedReturn>, String> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| error.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        load_history(&root).map_err(|error| error.to_string())
+        let rows = sqlite_rows(&root).map_err(|error| error.to_string())?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ListedSubmittedReturn {
+                record: row.record,
+                has_creditable_withholding: row.snapshot.as_ref().and_then(|snapshot| snapshot.has_creditable_withholding),
+                period_end: row.snapshot.and_then(|snapshot| snapshot.period_end),
+            })
+            .collect())
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSubmittedReturn {
+    #[serde(flatten)]
+    record: SubmittedReturn,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    period_end: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    has_creditable_withholding: Option<bool>,
 }
 
 pub(crate) fn milliseconds(time: SystemTime) -> u64 {

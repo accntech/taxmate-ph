@@ -140,7 +140,6 @@
 			const trail = [directory, ...taxpayerCrumbs];
 			if (screen === 'profile-edit') return [...trail, { label: 'Edit taxpayer' }];
 			const filings = { label: id ? 'Filings' : 'All filings', href: alphaFilingsHref(id) };
-			if (screen === 'filing-new') return [...trail, filings, { label: 'Create filing' }];
 			if (filingId) {
 				if (screen === 'record-new' || screen === 'record-edit') {
 					return [...trail, filings, { label: 'Filing', href: alphaFilingHref(filingId, id) },
