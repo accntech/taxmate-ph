@@ -78,6 +78,27 @@ for (const definition of atcForms) {
  });
 }
 
+for (const width of [320, 390]) {
+ test(`legacy 1601E shows WC010 comparison symbols at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 844 });
+  await seedWorkspace(page);
+  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms/1601E?new=true`);
+  await expect(page.getByRole('region', { name: 'BIR Form 1601E workspace', exact: true }).getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+  await openScheduleEditor(page, 'Computation by ATC');
+  const editor = page.getByRole('dialog', { name: 'New line item', exact: true });
+  const picker = editor.getByRole('combobox', { name: 'ATC', exact: true });
+  await picker.click();
+  await page.getByPlaceholder('Search code or income', { exact: true }).fill('WC010');
+  const option = page.getByRole('option', { name: /WC010/ });
+  await expect(option).toContainText('GROSS INC <= 720,000');
+  await option.click();
+  await expect(picker).toHaveAccessibleDescription(/GROSS INC <= 720,000/);
+  if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
+   await editor.screenshot({ path: testInfo.outputPath(`1601e-wc010-${width}px.png`), animations: 'disabled' });
+  }
+ });
+}
+
 for (const category of ['P', 'G']) {
  test(`legacy 1602 searches its ${category} source catalog`, async ({ page }) => {
   await seedWorkspace(page);
