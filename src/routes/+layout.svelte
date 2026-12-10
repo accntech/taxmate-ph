@@ -311,13 +311,9 @@
 </script>
 
 {#snippet sidebarLink(collapsed: boolean, label: string, link: Snippet)}
-	{#if collapsed}
-		<Tooltip {label} placement="right" floating sx={styles.sidebarTooltip}>
-			{@render link()}
-		</Tooltip>
-	{:else}
+	<Tooltip {label} placement="right" floating disabled={!collapsed} sx={styles.sidebarTooltip}>
 		{@render link()}
-	{/if}
+	</Tooltip>
 {/snippet}
 
 {#snippet appIcon(id: SuiteNavItem['id'], selected = false, size = 18)}
@@ -409,9 +405,9 @@
 		>
 			{#snippet header({ collapsed: sidebarCollapsed })}
 				{#snippet link()}
-					<a class={['brand', { collapsed: sidebarCollapsed }]} href="/" aria-label="TaxMate PH home" onclick={() => (mobileOpen = false)}>
+					<a class="brand" href="/" aria-label="TaxMate PH home" onclick={() => (mobileOpen = false)}>
 						<img src="/brand/taxmate-logo.png" alt="TaxMate logo" width="36" height="36" />
-						{#if !sidebarCollapsed}<span>TaxMate PH</span>{/if}
+						<span class="sidebar-label">TaxMate PH</span>
 					</a>
 				{/snippet}
 				{@render sidebarLink(sidebarCollapsed, 'TaxMate PH home', link)}
@@ -419,7 +415,7 @@
 
 			{#snippet content({ collapsed: sidebarCollapsed })}
 				<span
-					class={["sidebar-reveal-anim", (sidebarCollapsed ? stylex.attrs(styles.workspaceLabel, styles.collapsedLabel).class : stylex.attrs(styles.workspaceLabel).class)]}
+					class={["sidebar-label", stylex.attrs(styles.workspaceLabel).class]}
 				>
 					Workspaces
 				</span>
@@ -429,14 +425,12 @@
 							aria-current={isCurrent(item) ? 'page' : undefined}
 							aria-label={sidebarCollapsed ? item.name : undefined}
 							data-taxmate-agent={item.id === 'ebirforms' ? 'eBIRForms' : undefined}
-							class={["sidebar-row-anim", (sidebarCollapsed
-								? (isCurrent(item) ? stylex.attrs(styles.navigationRow, styles.collapsedNavigation, styles.activeCollapsedNavigation).class : stylex.attrs(styles.navigationRow, styles.collapsedNavigation).class)
-								: (isCurrent(item) ? stylex.attrs(styles.navigationRow, styles.expandedNavigation, styles.activeNavigation).class : stylex.attrs(styles.navigationRow, styles.expandedNavigation).class))]}
+							class={["sidebar-row-anim", stylex.attrs(styles.navigationRow, styles.expandedNavigation, isCurrent(item) && styles.activeNavigation).class]}
 							href={item.href}
 						>
 							{@render appIcon(item.id, isCurrent(item))}
 							<span
-								class={["sidebar-reveal-anim", (sidebarCollapsed ? stylex.attrs(styles.navigationCopy, styles.collapsedLabel).class : stylex.attrs(styles.navigationCopy).class)]}
+								class={["sidebar-label sidebar-workspace-copy", stylex.attrs(styles.navigationCopy).class]}
 							>
 								<span class={stylex.attrs(styles.navigationDetails).class}>
 									<span class={stylex.attrs(styles.navigationHeading).class}>
@@ -460,9 +454,7 @@
 						<a
 							href="/settings"
 							aria-current={onSettings ? 'page' : undefined}
-							class={["sidebar-row-anim", (sidebarCollapsed
-								? (onSettings ? stylex.attrs(styles.navigationRow, styles.collapsedNavigation, styles.activeCollapsedNavigation).class : stylex.attrs(styles.navigationRow, styles.collapsedNavigation).class)
-								: (onSettings ? stylex.attrs(styles.navigationRow, styles.expandedSettings, styles.activeNavigation).class : stylex.attrs(styles.navigationRow, styles.expandedSettings).class))]}
+							class={["sidebar-row-anim", stylex.attrs(styles.navigationRow, styles.expandedSettings, onSettings && styles.activeNavigation).class]}
 						>
 							<span class={stylex.attrs(styles.settingsIcon).class} aria-hidden="true">
 								{#if onSettings}
@@ -472,7 +464,7 @@
 								{/if}
 							</span>
 							<span
-								class={["sidebar-reveal-anim", (sidebarCollapsed ? stylex.attrs(styles.settingsLabel, styles.collapsedLabel).class : stylex.attrs(styles.settingsLabel).class)]}
+								class={["sidebar-label", stylex.attrs(styles.settingsLabel).class]}
 							>
 								Settings
 							</span>
@@ -498,6 +490,41 @@
 		background: var(--bg);
 	}
 
+	.sidebar-label {
+		overflow: hidden;
+		white-space: nowrap;
+		transition: opacity 80ms var(--ease-ui) 110ms;
+	}
+
+	.app-shell[data-collapsed='true'] .sidebar-label {
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--sidebar-close-delay) var(--ease-ui);
+	}
+
+	@media (min-width: 48rem) {
+		.sidebar-workspace-copy {
+			max-block-size: 4.5rem;
+			transition:
+				max-block-size 190ms var(--ease-sidebar),
+				opacity 80ms var(--ease-ui) 110ms;
+		}
+
+		.app-shell[data-collapsed='true'] .sidebar-workspace-copy {
+			max-block-size: 0;
+			transition:
+				max-block-size 190ms var(--ease-sidebar) var(--sidebar-close-delay),
+				opacity var(--sidebar-close-delay) var(--ease-ui);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sidebar-label,
+		.app-shell[data-collapsed='true'] .sidebar-label {
+			transition: none;
+		}
+	}
+
 	.brand {
 		display: flex;
 		align-items: center;
@@ -509,7 +536,6 @@
 		white-space: nowrap;
 		border-radius: var(--radius-md);
 	}
-	.brand.collapsed { width: 100%; justify-content: center; }
 	.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 	.brand img { flex-shrink: 0; border-radius: .5rem; background: #fff; }
 </style>

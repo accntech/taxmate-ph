@@ -75,6 +75,15 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 	await page.keyboard.press('Escape');
 	await expect(tooltip).toBeHidden();
 
+	await sidebar.getByRole('link', { name: 'Suite', exact: true }).focus();
+	await expect(tooltip).toHaveText('Suite');
+	await toggle.evaluate(button => (button as HTMLButtonElement).click());
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(tooltip).toBeHidden();
+	const suite = sidebar.getByRole('link', { name: /^Suite/ });
+	await expect(suite).toBeFocused();
+	await expect(suite).not.toHaveAttribute('aria-describedby');
+
 	await page.setViewportSize({ width: 390, height: 800 });
 	await expect(sidebar).toBeHidden();
 	await expect(page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Forms' })).toBeVisible();
@@ -124,4 +133,91 @@ test('sidebar icon divider follows collapse, expand, and reduced motion', async 
 	await expect(page.getByRole('navigation', { name: 'Workspaces' })).toBeVisible();
 	await page.setViewportSize({ width: 1100, height: 800 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('desktop sidebar keeps its links and icon positions through a toggle', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+	const logo = page.getByRole('link', { name: 'TaxMate PH home' }).locator('img');
+	const sidebar = page.getByRole('complementary', { name: 'Primary' });
+	const original = await sidebar.locator('a').elementHandles();
+	const start = (await logo.boundingBox())!.x;
+
+	const positions = await toggle.evaluate(async button => {
+		const logo = document.querySelector<HTMLImageElement>('aside.sidebar .brand img')!;
+		(button as HTMLButtonElement).click();
+		const positions = [];
+		for (let frame = 0; frame < 8; frame++) {
+			await new Promise(requestAnimationFrame);
+			positions.push(logo.isConnected ? logo.getBoundingClientRect().x : null);
+		}
+		return positions;
+	});
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	expect(await Promise.all(original.map(link => link.evaluate(node => node.isConnected))))
+		.toEqual(original.map(() => true));
+	for (const x of positions) {
+		expect(x).not.toBeNull();
+		expect(Math.abs(x! - start)).toBeLessThanOrEqual(8);
+	}
+
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	expect(await Promise.all(original.map(link => link.evaluate(node => node.isConnected))))
+		.toEqual(original.map(() => true));
+});
+
+test('desktop sidebar centers the brand, icons, and compact selection', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+	const sidebar = page.getByRole('complementary', { name: 'Primary' });
+
+	for (const expanded of [true, false]) {
+		await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+		await expect.poll(() => sidebar.evaluate((panel, expanded) => {
+			const center = (element: Element) => {
+				const bounds = element.getBoundingClientRect();
+				return bounds.x + bounds.width / 2;
+			};
+			const logo = panel.querySelector('.brand img')!;
+			const icons = Array.from(panel.querySelectorAll('nav a > span:first-child, footer a > span:first-child'));
+			const centers = [logo, ...icons].map(center);
+			if (!expanded) centers.push(center(panel.querySelector('nav [aria-current="page"]')!));
+			return Math.max(...centers) - Math.min(...centers);
+		}, expanded)).toBeLessThanOrEqual(0.5);
+
+		if (expanded) await toggle.press('Enter');
+	}
+});
+
+test('desktop sidebar rows move in one vertical direction per toggle', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+
+	for (const expanded of [false, true]) {
+		const largestReversal = await toggle.evaluate(async (button, expanded) => {
+			await document.fonts.ready;
+			const icons = Array.from(document.querySelectorAll('aside.sidebar nav a > span:first-child'));
+			const positions = () => icons.map(icon => icon.getBoundingClientRect().y);
+			let previous = positions();
+			let largestReversal = 0;
+			const end = performance.now() + 325;
+			(button as HTMLButtonElement).click();
+			do {
+				await new Promise(requestAnimationFrame);
+				const next = positions();
+				for (const [index, y] of next.entries()) {
+					const reversal = expanded ? previous[index] - y : y - previous[index];
+					largestReversal = Math.max(largestReversal, reversal);
+				}
+				previous = next;
+			} while (performance.now() < end);
+			return largestReversal;
+		}, expanded);
+		await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+		expect(largestReversal).toBeLessThanOrEqual(0.5);
+	}
 });

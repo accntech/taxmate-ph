@@ -78,13 +78,9 @@ export const wrapperStyles = stylex.create({
     "height": "calc(var(--spacing) * 16)",
     "flex": "none",
     "alignItems": "center",
-    "gap": {
-      "default": "calc(var(--spacing) * 2.5)",
-      ":is(:where(.group\\/sb)[data-state=\"collapsed\"] *)": "calc(var(--spacing) * 0)"
-    },
     "paddingInline": {
       "default": "calc(var(--spacing) * 5)",
-      ":is(:where(.group\\/sb)[data-state=\"collapsed\"] *)": "calc(var(--spacing) * 3.5)"
+      "@media (width >= 48rem)": "calc((var(--sidebar-w-collapsed) - 36px) / 2)"
     }
   },
   "scrollFrame": {
@@ -99,17 +95,14 @@ export const wrapperStyles = stylex.create({
     "minHeight": "calc(var(--spacing) * 0)",
     "flex": 1,
     "flexDirection": "column",
-    "gap": {
-      "default": "calc(var(--spacing) * 1)",
-      ":is(:where(.group\\/sb)[data-state=\"collapsed\"] *)": "calc(var(--spacing) * 1.5)"
-    },
+    "gap": "calc(var(--spacing) * 1)",
     "overflowX": "hidden",
     "overflowY": "auto",
     "overscrollBehavior": "contain",
-    "padding": "8px 14px",
-    "paddingBlock": {
-      "default": null,
-      ":is(:where(.group\\/sb)[data-state=\"collapsed\"] *)": "calc(var(--spacing) * 3)"
+    "paddingBlock": "8px",
+    "paddingInline": {
+      "default": "14px",
+      "@media (width >= 48rem)": "var(--sidebar-row-inset)"
     }
   },
   "scrollUpFade": {

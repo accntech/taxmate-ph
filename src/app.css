@@ -44,6 +44,8 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 
 .app-shell {
 	--app-frame-left: 0px;
+	--sidebar-close-delay: 65ms;
+	--sidebar-width-delay: 0ms;
 	padding-top: var(--app-shell-top);
 }
 
@@ -57,7 +59,7 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	pointer-events: none;
 	border: 1px solid var(--app-frame-border);
 	border-width: 1px 0 0 1px;
-	transition: left 190ms var(--ease-sidebar);
+	transition: left 190ms var(--ease-sidebar) var(--sidebar-width-delay);
 }
 
 .app-shell .sidebar {
@@ -177,6 +179,7 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 
 	.app-shell[data-collapsed='true'] {
 		--app-frame-left: var(--sidebar-w-collapsed);
+		--sidebar-width-delay: var(--sidebar-close-delay);
 	}
 
 	.app-shell .sidebar {
@@ -197,11 +200,12 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 		top: var(--app-shell-top);
 		left: 0;
 		width: var(--app-frame-left);
-		transition: width 190ms var(--ease-sidebar);
+		transition: width 190ms var(--ease-sidebar) var(--sidebar-width-delay);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.app-shell { --sidebar-close-delay: 0ms; }
 	.app-shell::after { transition: none; }
 }
 

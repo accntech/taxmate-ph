@@ -2,8 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 
 export const styles = stylex.create({
   "sidebarTooltip": {
-    "width": "fit-content",
-    "marginInline": "auto"
+    "display": "flex",
+    "width": "100%",
+    "minWidth": "0px"
   },
   "appIcon": {
     "display": "grid",
@@ -18,13 +19,18 @@ export const styles = stylex.create({
     "textTransform": "uppercase",
     "color": "var(--fg-subtle)"
   },
-  "collapsedLabel": {
-    "maxWidth": "0px",
-    "opacity": 0
-  },
   "navigationRow": {
     "display": "grid",
     "alignItems": "center",
+    "width": "100%",
+    "minWidth": {
+      "default": "0px",
+      "@media (width >= 48rem)": "var(--sidebar-compact-row-width)"
+    },
+    "paddingInline": {
+      "default": "calc(var(--spacing) * 3)",
+      "@media (width >= 48rem)": "calc((var(--sidebar-compact-row-width) - 1.25rem) / 2 - 1px)"
+    },
     "borderRadius": "var(--radius-md)",
     "borderStyle": "solid",
     "borderWidth": "1px",
@@ -49,33 +55,12 @@ export const styles = stylex.create({
       ":focus-visible": "0 0 0 3px var(--ring)"
     }
   },
-  "collapsedNavigation": {
-    "marginInline": "auto",
-    "width": "calc(var(--spacing) * 11)",
-    "maxWidth": "100%",
-    "height": "calc(var(--spacing) * 11)",
-    "gridTemplateColumns": "1.25rem 0fr",
-    "justifyContent": "center",
-    "gap": "0px",
-    "padding": "0px"
-  },
   "expandedNavigation": {
     "display": "grid",
-    "minHeight": "calc(var(--spacing) * 13)",
-    "gridTemplateColumns": "auto minmax(0,1fr)",
+    "minHeight": "calc(var(--spacing) * 11)",
+    "gridTemplateColumns": "1.25rem minmax(0,1fr)",
     "gap": "calc(var(--spacing) * 3)",
-    "paddingInline": "calc(var(--spacing) * 3)",
     "paddingBlock": "calc(var(--spacing) * 2)"
-  },
-  "activeCollapsedNavigation": {
-    "backgroundColor": {
-      "default": "var(--bg-hover)",
-      ":hover": "color-mix(in srgb, var(--bg-hover) 94%, var(--fg))"
-    },
-    "color": {
-      "default": "var(--fg)",
-      ":hover": "var(--fg)"
-    }
   },
   "activeNavigation": {
     "borderColor": {
@@ -123,13 +108,16 @@ export const styles = stylex.create({
     "color": "var(--fg-subtle)"
   },
   "footer": {
-    "padding": "calc(var(--spacing) * 3)"
+    "paddingBlock": "calc(var(--spacing) * 3)",
+    "paddingInline": {
+      "default": "calc(var(--spacing) * 3)",
+      "@media (width >= 48rem)": "var(--sidebar-row-inset)"
+    }
   },
   "expandedSettings": {
     "minHeight": "calc(var(--spacing) * 11)",
-    "gridTemplateColumns": "auto minmax(0,1fr)",
+    "gridTemplateColumns": "1.25rem minmax(0,1fr)",
     "gap": "calc(var(--spacing) * 3)",
-    "paddingInline": "calc(var(--spacing) * 3)",
     "paddingBlock": "calc(var(--spacing) * 2)"
   },
   "settingsIcon": {
