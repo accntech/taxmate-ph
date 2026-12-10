@@ -18,6 +18,7 @@
   let { data }: PageProps = $props();
   let taxpayerToDelete = $state<{ id: string; name: string }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
+  const archiveNoticeId = $props.id();
   const rows = $derived(workspace.profiles.map(profile =>
     taxpayerDirectoryRow(profile, workspace.archivedTaxpayerIds.includes(profile.id))
   ));
@@ -35,9 +36,14 @@
     if (await workspace.archiveTaxpayerProfile(id)) archivedNotice = { id, name };
   }
 
-  async function undoArchive() {
-    if (archivedNotice && await workspace.restoreTaxpayerProfile(archivedNotice.id))
-      archivedNotice = null;
+  async function restoreProfile(id: string, name: string) {
+    if (!await workspace.restoreTaxpayerProfile(id)) return;
+    if (archivedNotice?.id === id) archivedNotice = null;
+    workspace.statusMessage = `${name} restored.`;
+  }
+
+  function undoArchive() {
+    if (archivedNotice) void restoreProfile(archivedNotice.id, archivedNotice.name);
   }
 
 </script>
@@ -80,10 +86,10 @@
         <div
           class={stylex.attrs(styles.archiveNotice).class}
         >
-          <p role="status" class={stylex.attrs(styles.status).class}>
+          <p id={archiveNoticeId} role="status" class={stylex.attrs(styles.status).class}>
             {archivedNotice.name} archived. Saved forms retained.
           </p>
-          <Button variant="secondary" size="sm" onclick={undoArchive}
+          <Button variant="secondary" size="sm" aria-describedby={archiveNoticeId} disabled={workspace.isPersisting} onclick={undoArchive}
             >Undo archive</Button
           >
         </div>
@@ -96,7 +102,7 @@
         editHref={`${buildTaxpayerRoute(row.id)}/edit`}
         archived={row.status === "Archived"}
         onArchive={() => void archiveProfile(row.id, String(row.name))}
-        onRestore={() => void workspace.restoreTaxpayerProfile(row.id)}
+        onRestore={() => void restoreProfile(row.id, String(row.name))}
         onDelete={() => { taxpayerToDelete = { id: row.id, name: String(row.name) }; }}
       />
     {/snippet}

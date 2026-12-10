@@ -80,6 +80,9 @@
 	let filingHistory = $state.raw<SubmittedReturn[]>([]);
 	let archivedNotice = $state<string | null>(null);
 	let recordNotice = $state<{ message: string; error?: boolean } | null>(null);
+	const archiveNoticeId = $props.id();
+	const archivedNoticeRecord = $derived(workspace.createdReturns.find(record =>
+		record.id === archivedNotice && record.taxpayerId === params.id && record.archived));
 	const profile = $derived(workspace.profiles.find(profile => profile.id === params.id));
 	const archived = $derived(workspace.archivedTaxpayerIds.includes(params.id));
 	const busy = $derived(workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
@@ -219,7 +222,7 @@
 		if (await workspace.archiveReturn(id)) {
 			archivedNotice = id;
 			clearErrors();
-			recordNotice = { message: `${returnDescription(record)} archived.` };
+			recordNotice = null;
 		} else {
 			recordNotice = { message: workspace.statusMessage, error: true };
 		}
@@ -462,14 +465,23 @@
 			</div>
 		</header>
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
-		{#if recordNotice || archivedNotice}
+		{#if archivedNoticeRecord}
+			{@const archivedRecord = archivedNoticeRecord}
 			<div class={stylex.attrs(styles.archiveNotice).class}>
-				{#if recordNotice?.error}
+				<p id={archiveNoticeId} role="status" class={stylex.attrs(styles.statusMessage).class}>
+					{returnDescription(archivedRecord)} archived.
+				</p>
+				<Button variant="secondary" size="sm" aria-describedby={archiveNoticeId} disabled={busy}
+					onclick={() => restoreForm(archivedRecord.id)}>Undo archive</Button>
+			</div>
+		{/if}
+		{#if recordNotice}
+			<div class={stylex.attrs(styles.archiveNotice).class}>
+				{#if recordNotice.error}
 					<ErrorState variant="inline" description={recordNotice.message} />
-				{:else if recordNotice}
+				{:else}
 					<p role="status" class={stylex.attrs(styles.statusMessage).class}>{recordNotice.message}</p>
 				{/if}
-				{#if archivedNotice}<Button variant="secondary" size="sm" disabled={busy} onclick={() => archivedNotice && restoreForm(archivedNotice)}>Undo archive</Button>{/if}
 			</div>
 		{/if}
 		{#if errorRecord && Object.keys(actionErrors).length}

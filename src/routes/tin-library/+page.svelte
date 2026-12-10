@@ -28,6 +28,7 @@
 	let draft = $state<TinEntry>(blankTinEntry());
 	let taxpayerToDelete = $state<{ id: string; name: string }>();
 	let archivedTaxpayer = $state<{ id: string; name: string }>();
+	const archiveNoticeId = $props.id();
 	let changingArchive = $state(false);
 
 	const fields = [
@@ -116,8 +117,13 @@
 				? await workspace.archiveTaxpayerProfile(id)
 				: await workspace.restoreTaxpayerProfile(id));
 			if (changed) {
-				archivedTaxpayer = archive ? { id, name } : undefined;
-				notice = archive ? `${name} archived. Saved forms retained.` : `${name} restored.`;
+				if (archive) {
+					archivedTaxpayer = { id, name };
+					notice = '';
+				} else {
+					if (archivedTaxpayer?.id === id) archivedTaxpayer = undefined;
+					notice = `${name} restored.`;
+				}
 			} else {
 				archiveError = `Could not ${archive ? 'archive' : 'restore'} ${name}. Try again.`;
 			}
@@ -155,12 +161,18 @@
 		{#if archiveError}
 			<ErrorState variant="inline" description={archiveError} />
 		{/if}
+		{#if archivedTaxpayer}
+			<div class={stylex.attrs(styles.archiveNotice).class}>
+				<p id={archiveNoticeId} role="status" class={stylex.attrs(styles.status).class}>
+					{archivedTaxpayer.name} archived. Saved forms retained.
+				</p>
+				<Button variant="secondary" size="sm" aria-describedby={archiveNoticeId} disabled={changingArchive}
+					onclick={undoArchive}>Undo archive</Button>
+			</div>
+		{/if}
 		{#if notice}
 			<div class={stylex.attrs(styles.archiveNotice).class}>
 				<p role="status" class={stylex.attrs(styles.status).class}>{notice}</p>
-				{#if archivedTaxpayer}
-					<Button variant="secondary" size="sm" disabled={changingArchive} onclick={undoArchive}>Undo archive</Button>
-				{/if}
 			</div>
 		{/if}
 		{#if error}
