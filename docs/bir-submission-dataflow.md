@@ -53,7 +53,10 @@ with a key protected by the OS.
 
 When a user restores a backup, TaxMate preserves available filing evidence and
 amendment reservations from the receiving installation before applying the
-archive. Every restore creates a review marker. The native send command checks
+archive. It merges recorded 1601-C payment corrections and removals from both
+histories. If both copies contain different corrections to the same receipt,
+TaxMate stops the restore and keeps the receiving database. Every successful
+restore creates a review marker. The native send command checks
 the current filing identity and requires independently reviewed evidence where
 the restored history may be older than the last activity. New drafts are
 subject to the same check. The review records the reference and any known

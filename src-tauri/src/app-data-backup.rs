@@ -1,7 +1,8 @@
 use crate::{app_data, app_data_secrets as secrets};
 use rusqlite::{Connection, DatabaseName};
 use serde::Serialize;
-use std::{fs, io::Write, path::Path};
+use serde_json::Value;
+use std::{collections::HashMap, fs, io::Write, path::Path};
 use tauri::Manager;
 
 const MAGIC: &[u8] = b"TAXMATE-BACKUP-1\0";
@@ -337,6 +338,7 @@ fn preserve_filing_evidence(
                    )
                  ), '[]'))) WHERE id=1;",
             ).map_err(|error| error.to_string())?;
+            preserve_native_payment_receipts(candidate, current)?;
         }
         Ok(())
     })();
@@ -344,6 +346,67 @@ fn preserve_filing_evidence(
         .execute_batch("DETACH DATABASE receiving;")
         .map_err(|error| error.to_string());
     result.and(detached)
+}
+
+fn native_payment_receipts(db: &Connection) -> Result<Vec<Value>, String> {
+    let receipts: String = db
+        .query_row(
+            "SELECT COALESCE((SELECT data -> '$.nativePaymentReceipts'
+             FROM working_return_snapshot WHERE id=1), '[]')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())?;
+    serde_json::from_str(&receipts).map_err(|error| error.to_string())
+}
+
+fn preserve_native_payment_receipts(
+    candidate: &Connection,
+    current: &Connection,
+) -> Result<(), String> {
+    const INVALID: &str = "Invalid native payment receipt history.";
+    const CONFLICT: &str = "Conflicting native payment receipt history in the backup and this installation.";
+
+    let archived = native_payment_receipts(candidate)?;
+    let receiving = native_payment_receipts(current)?;
+    let mut events = HashMap::new();
+    let mut latest = HashMap::new();
+    let mut merged = Vec::new();
+
+    // Each installation has an ordered chain per filing. Keep a shared prefix
+    // once and extend it only when the next receipt supersedes the current tip.
+    for receipt in archived.iter().chain(&receiving) {
+        let id = receipt["id"].as_str().ok_or(INVALID)?;
+        let filing = receipt["historyId"].as_str().ok_or(INVALID)?;
+        if let Some(existing) = events.get(id) {
+            if *existing != receipt {
+                return Err(CONFLICT.into());
+            }
+            continue;
+        }
+        let supersedes = receipt
+            .get("supersedesId")
+            .map(|previous| previous.as_str().ok_or(INVALID))
+            .transpose()?;
+        if supersedes != latest.get(filing).copied() {
+            return Err(CONFLICT.into());
+        }
+        events.insert(id, receipt);
+        latest.insert(filing, id);
+        merged.push(receipt);
+    }
+
+    if merged.iter().copied().ne(&archived) {
+        let receipts = serde_json::to_string(&merged).map_err(|error| error.to_string())?;
+        candidate
+            .execute(
+                "UPDATE working_return_snapshot
+                 SET data=json_set(data, '$.nativePaymentReceipts', json(?1)) WHERE id=1",
+                [receipts],
+            )
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 fn migrate(root: &Path) -> Result<(), String> {
@@ -426,6 +489,106 @@ pub(crate) async fn restore_app_backup(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    const PASSPHRASE: &str = "synthetic backup passphrase";
+
+    fn receipt(id: &str, supersedes: Option<&str>, amount: Option<&str>) -> Value {
+        let mut event = json!({
+            "id": id,
+            "historyId": "filed-1601c",
+            "workingCopyId": "working-1601c",
+            "formCode": "1601Cv2018",
+            "payment": amount.map(|tax| json!({
+                "taxPaid": tax, "penaltiesPaid": "0.00", "paidOn": "2025-11-10"
+            }))
+        });
+        if let Some(previous) = supersedes {
+            event["supersedesId"] = json!(previous);
+        }
+        event
+    }
+
+    fn write_receipts(root: &Path, receipts: &[Value]) {
+        let db = app_data::connect(root).unwrap();
+        crate::working_returns::ensure_snapshot_table(&db).unwrap();
+        let snapshot = json!({
+            "version": 1, "returns": [], "archivedTaxpayerIds": [],
+            "nativePaymentReceipts": receipts
+        });
+        db.execute(
+            "INSERT OR REPLACE INTO working_return_snapshot VALUES(1, ?1)",
+            [snapshot.to_string()],
+        )
+        .unwrap();
+    }
+
+    fn receipts(root: &Path) -> Value {
+        let snapshot = crate::working_returns::load_from_root(root).unwrap().unwrap();
+        snapshot["nativePaymentReceipts"].clone()
+    }
+
+    fn check_restore_keeps_payment_history_after_the_backup(keep_removal: bool) {
+        let root = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("before-correction.taxmate");
+        let original = receipt("receipt", None, Some("100.00"));
+        let correction = receipt("correction", Some("receipt"), Some("200.00"));
+        write_receipts(root.path(), std::slice::from_ref(&original));
+        export(root.path(), &archive, PASSPHRASE).unwrap();
+
+        let mut current = vec![original, correction];
+        if keep_removal {
+            current.push(receipt("removal", Some("correction"), None));
+        }
+        write_receipts(root.path(), &current);
+        restore(root.path(), &archive, PASSPHRASE).unwrap();
+        assert_eq!(receipts(root.path()), json!(current));
+    }
+
+    #[test]
+    fn restore_keeps_payment_corrections_after_the_backup() {
+        check_restore_keeps_payment_history_after_the_backup(false);
+    }
+
+    #[test]
+    fn restore_keeps_payment_removals_after_the_backup() {
+        check_restore_keeps_payment_history_after_the_backup(true);
+    }
+
+    #[test]
+    fn restore_keeps_the_backup_receipt_when_it_extends_the_receiving_history() {
+        let source = tempfile::tempdir().unwrap();
+        let target = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("after-correction.taxmate");
+        let original = receipt("receipt", None, Some("100.00"));
+        let correction = receipt("correction", Some("receipt"), Some("200.00"));
+        write_receipts(source.path(), &[original.clone(), correction.clone()]);
+        write_receipts(target.path(), std::slice::from_ref(&original));
+        export(source.path(), &archive, PASSPHRASE).unwrap();
+
+        restore(target.path(), &archive, PASSPHRASE).unwrap();
+        assert_eq!(receipts(target.path()), json!([original, correction]));
+    }
+
+    #[test]
+    fn restore_rejects_divergent_receipts_without_changing_the_receiving_history() {
+        let source = tempfile::tempdir().unwrap();
+        let target = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("diverging-receipts.taxmate");
+        let original = receipt("receipt", None, Some("100.00"));
+        let backup_correction = receipt("correction", Some("receipt"), Some("200.00"));
+        let receiving_correction = receipt("other-correction", Some("receipt"), None);
+        write_receipts(source.path(), &[original.clone(), backup_correction]);
+        write_receipts(target.path(), &[original.clone(), receiving_correction.clone()]);
+        export(source.path(), &archive, PASSPHRASE).unwrap();
+
+        let error = restore(target.path(), &archive, PASSPHRASE).unwrap_err();
+        assert!(error.contains("Conflicting native payment receipt history"));
+        assert_eq!(receipts(target.path()), json!([original, receiving_correction]));
+    }
 
     #[test]
     fn wrong_passphrase_and_tampering_leave_the_receiving_database_untouched() {
