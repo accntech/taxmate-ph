@@ -102,8 +102,12 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 		border-top-width: 0;
 	}
 
+	html[data-theme='dark'] {
+		--app-main-bg: color-mix(in srgb, var(--bg) 98.5%, white);
+	}
+
 	html[data-theme='dark'] .app-main {
-		background-color: color-mix(in srgb, var(--bg) 98.5%, white);
+		background-color: var(--app-main-bg);
 	}
 
 	html[data-android-system-bars] .app-main {
@@ -123,6 +127,10 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 		overflow-y: auto;
 	}
 
+	html[data-tauri-platform] body:has(.taxpayer-details-surface) {
+		--app-main-bg: var(--bg);
+	}
+
 	html:is([data-tauri-platform='windows'], [data-tauri-platform='linux']) body {
 		overscroll-behavior-y: none;
 	}
@@ -137,6 +145,7 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	html[data-tauri-platform] body::-webkit-scrollbar {
 		width: 8px;
 		height: 8px;
+		background-color: var(--app-main-bg, transparent);
 	}
 
 	html[data-tauri-platform] body::-webkit-scrollbar-track {

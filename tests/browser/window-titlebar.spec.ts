@@ -479,6 +479,66 @@ test('macOS applies a theme switch in one native update', async ({ page }) => {
 	expect(startupCalls).toEqual([]);
 });
 
+test('the idle desktop scrollbar blends into the workspace across palettes', async ({ page }) => {
+	await configure(page, 'macos');
+	await page.setViewportSize({ width: 1200, height: 700 });
+	await page.goto('/settings');
+	await expect(page.getByRole('banner', { name: 'Window title bar' })).toBeVisible({ timeout: 30_000 });
+	const root = page.locator('html');
+	await expect(root).toHaveAttribute('data-tauri-platform', 'macos');
+	test.skip(await page.evaluate(() => document.body.offsetWidth === document.body.clientWidth),
+		'An overlay scrollbar has no gutter to compare');
+
+	for (const mode of ['Light', 'Dark']) {
+		await page.getByRole('radio', { name: mode, exact: true }).check();
+		for (const palette of ['eBIRForms', 'Teal', 'Catppuccin']) {
+			await page.getByRole('radio', { name: palette, exact: true }).check();
+			await page.evaluate(() => {
+				(document.activeElement as HTMLElement)?.blur();
+				document.body.scrollTo(0, 0);
+			});
+			await expect.poll(() => page.locator('body').evaluate(body => [
+				body.scrollTop,
+				body.style.getPropertyValue('--page-scrollbar-opacity')
+			])).toEqual([0, '']);
+			const { edge, top } = await page.locator('main').evaluate(main => {
+				const { right, top } = main.getBoundingClientRect();
+				return { edge: right, top };
+			});
+			expect(edge).toBeLessThan(1200);
+			const screenshot = await page.screenshot({
+				clip: { x: edge - 1, y: top + 12, width: 4, height: 1 },
+				scale: 'css'
+			});
+			const [workspace, gutter] = await page.evaluate(async png => {
+				const image = new Image();
+				image.src = `data:image/png;base64,${png}`;
+				await image.decode();
+				const canvas = document.createElement('canvas');
+				canvas.width = 4;
+				canvas.height = 1;
+				const context = canvas.getContext('2d')!;
+				context.drawImage(image, 0, 0);
+				return [0, 3].map(x => [...context.getImageData(x, 0, 1, 1).data]);
+			}, screenshot.toString('base64'));
+			const maxChannelDifference = Math.max(...gutter.map((channel, i) => Math.abs(channel - workspace[i])));
+			expect.soft(maxChannelDifference, `${palette} ${mode}`).toBeLessThanOrEqual(1);
+		}
+	}
+
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}`);
+	await expect(root).toHaveAttribute('data-tauri-platform', 'macos');
+	const details = page.locator('main.taxpayer-details-surface');
+	for (const mode of ['light', 'dark']) {
+		await root.evaluate((html, mode) => { html.dataset.theme = mode; }, mode);
+		const baseColor = await root.evaluate(html => getComputedStyle(html).backgroundColor);
+		await expect(details).toHaveCSS('background-color', baseColor);
+		expect(await page.locator('body').evaluate(body =>
+			getComputedStyle(body, '::-webkit-scrollbar').backgroundColor
+		)).toBe(baseColor);
+	}
+});
+
 test('macOS scroll backing follows dark and light app backgrounds', async ({ page }) => {
 	await configure(page, 'macos');
 	await page.goto('/');
