@@ -40,40 +40,27 @@ struct WorkingReturn {
     final_flag: String,
     archived: Option<bool>,
 }
+fn validate_working_return(row: &WorkingReturn) -> Result<(), String> {
+    if row.id.trim().is_empty() || row.taxpayer_id.trim().is_empty() || row.form_code.trim().is_empty() {
+        return Err("Saved forms require unique IDs, taxpayer IDs and form codes.".into());
+    }
+    if !["Draft", "Final", "Submitted", "For resubmission", "Simulated"].contains(&row.status.as_str()) {
+        return Err("Invalid saved form status.".into());
+    }
+    Ok(())
+}
+
 fn validate(data: &Value) -> Result<(), String> {
-    let parsed: Snapshot = serde_json::from_value(data.clone())
-        .map_err(|e| format!("Invalid saved form data: {e}"))?;
+    let parsed = Snapshot::deserialize(data).map_err(|e| format!("Invalid saved form data: {e}"))?;
     if parsed.version != 1 {
         return Err("Unsupported saved form data version.".into());
     }
     let mut ids = HashSet::new();
-    for row in parsed.returns {
-        if row.id.trim().is_empty()
-            || row.taxpayer_id.trim().is_empty()
-            || row.form_code.trim().is_empty()
-            || !ids.insert(row.id)
-        {
+    for row in &parsed.returns {
+        validate_working_return(row)?;
+        if !ids.insert(&row.id) {
             return Err("Saved forms require unique IDs, taxpayer IDs and form codes.".into());
         }
-        if ![
-            "Draft",
-            "Final",
-            "Submitted",
-            "For resubmission",
-            "Simulated",
-        ]
-        .contains(&row.status.as_str())
-        {
-            return Err("Invalid saved form status.".into());
-        }
-        // Raw draft values and unknown form codes are intentionally retained verbatim.
-        let _ = (
-            row.return_period,
-            row.updated_at,
-            row.values,
-            row.final_flag,
-            row.archived,
-        );
     }
     let _ = parsed.archived_taxpayer_ids;
     for event in data["externalFilings"].as_array().into_iter().flatten() {
@@ -182,7 +169,13 @@ pub(crate) fn import_webview_snapshot(root: &Path, raw: Option<&str>) -> Result<
 
 pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
     let mut connection = connect(root)?;
-    let saved = load_snapshot(&connection)?;
+    let saved = {
+        // Read the metadata and ordered records from the same database snapshot.
+        let read = connection.transaction().map_err(store::sql_error)?;
+        let data = load_snapshot(&read)?;
+        read.commit().map_err(store::sql_error)?;
+        data
+    };
     if saved.is_none() {
         let has_import_log: bool = connection
             .query_row(
@@ -226,12 +219,7 @@ pub fn load_from_root(root: &Path) -> Result<Option<Value>, String> {
     let mut saved = load_snapshot(&transaction)?;
     if let Some(data) = saved.as_mut() {
         if reconcile_submission_dates(data, &history)? {
-            transaction
-                .execute(
-                    "UPDATE working_return_snapshot SET data = ?1 WHERE id = 1",
-                    [data.to_string()],
-                )
-                .map_err(|error| error.to_string())?;
+            write_snapshot(&transaction, data)?;
             transaction.commit().map_err(|error| error.to_string())?;
         }
     }
@@ -375,13 +363,195 @@ fn load_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
         .optional()
         .map_err(|e| e.to_string())?;
     text.map(|text| {
-        let data: Value = serde_json::from_str(&text)
+        let mut data: Value = serde_json::from_str(&text)
             .map_err(|e| format!("Saved form database is invalid: {e}"))?;
+        if data["version"] == 2 {
+            if !data["returns"].as_array().is_some_and(Vec::is_empty) {
+                return Err("Invalid saved form storage metadata.".into());
+            }
+            let mut query = connection.prepare("SELECT data FROM working_return_record ORDER BY position")
+                .map_err(store::sql_error)?;
+            let mut cursor = query.query([]).map_err(store::sql_error)?;
+            let mut records = Vec::new();
+            while let Some(row) = cursor.next().map_err(store::sql_error)? {
+                let body: String = row.get(0).map_err(store::sql_error)?;
+                records.push(serde_json::from_str(&body).map_err(|e| format!("Saved form database is invalid: {e}"))?);
+            }
+            data["returns"] = Value::Array(records);
+            data["version"] = Value::from(1);
+        }
         validate(&data)?;
         Ok(data)
     })
     .transpose()
 }
+
+fn has_record_table(db: &Connection) -> Result<bool, String> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='working_return_record')",
+        [], |row| row.get(0),
+    ).map_err(store::sql_error)
+}
+
+// Called under the caller's write transaction. Legacy full-snapshot APIs still
+// accept and return v1 documents; only the on-disk representation changes.
+fn write_snapshot(db: &Connection, data: &Value) -> Result<(), String> {
+    let document = if has_record_table(db)? {
+        let mut metadata = serde_json::Map::new();
+        for (key, value) in data.as_object().ok_or("Invalid saved form data.")? {
+            if key != "returns" {
+                metadata.insert(key.clone(), value.clone());
+            }
+        }
+        // An older binary must reject this header instead of opening an empty collection.
+        metadata.insert("version".into(), Value::from(2));
+        metadata.insert("returns".into(), Value::Array(Vec::new()));
+        db.execute("DELETE FROM working_return_record", [])
+            .map_err(store::sql_error)?;
+        let mut insert = db
+            .prepare("INSERT INTO working_return_record(id, data) VALUES(?1, ?2)")
+            .map_err(store::sql_error)?;
+        for record in data["returns"].as_array().ok_or("Invalid saved forms.")? {
+            insert
+                .execute(rusqlite::params![record["id"].as_str(), record.to_string()])
+                .map_err(store::sql_error)?;
+        }
+        Value::Object(metadata).to_string()
+    } else {
+        data.to_string()
+    };
+    db.execute(
+        "INSERT INTO working_return_snapshot(id, data) VALUES(1, ?1)
+         ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+        [document],
+    )
+    .map_err(store::sql_error)?;
+    Ok(())
+}
+
+fn migrate_working_records(db: &Connection) -> Result<(), String> {
+    if has_record_table(db)? {
+        return Ok(());
+    }
+    let data = load_snapshot(db)?.ok_or("Saved forms have not been loaded.")?;
+    db.execute_batch(
+        "CREATE TABLE working_return_record (
+            position INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, data TEXT NOT NULL,
+            CHECK(json_extract(data, '$.id') = id)
+        );",
+    )
+    .map_err(store::sql_error)?;
+    write_snapshot(db, &data)
+}
+
+// Export the original document on the staged copy so backups remain portable.
+pub(crate) fn materialize_backup_snapshot(db: &Connection) -> Result<(), String> {
+    if !has_record_table(db)? {
+        return Ok(());
+    }
+    let tx = db.unchecked_transaction().map_err(store::sql_error)?;
+    let data = load_snapshot(&tx)?.ok_or("Saved form metadata is missing.")?;
+    tx.execute(
+        "UPDATE working_return_snapshot SET data=?1 WHERE id=1",
+        [data.to_string()],
+    )
+    .map_err(store::sql_error)?;
+    tx.execute_batch("DROP TABLE working_return_record")
+        .map_err(store::sql_error)?;
+    tx.commit().map_err(store::sql_error)?;
+    // Reclaim the old record pages: the encrypted backup size limit applies to the file.
+    db.execute_batch("VACUUM").map_err(store::sql_error)
+}
+
+pub(crate) fn commit_record_submission(
+    db: &Connection,
+    id: &str,
+    revision: u64,
+    form: &str,
+    attempt_id: &str,
+    time: u64,
+) -> Result<Option<bool>, String> {
+    if !has_record_table(db)? {
+        return Ok(None);
+    }
+    let updated = db.execute(
+        "UPDATE working_return_record SET data=json_set(data,
+            '$.status','Submitted', '$.finalFlag','1', '$.submittedAt',?4, '$.updatedAt',?4,
+            '$.submissionHistoryId',?5)
+         WHERE id=?1 AND json_extract(data,'$.updatedAt')=?2 AND json_extract(data,'$.formCode')=?3",
+        rusqlite::params![id, revision, form, time, attempt_id],
+    ).map_err(store::sql_error)?;
+    Ok(Some(updated == 1))
+}
+
+pub fn save_one_to_root(root: &Path, record: Value, previous: Option<Value>) -> Result<(), String> {
+    let row =
+        WorkingReturn::deserialize(&record).map_err(|e| format!("Invalid saved form data: {e}"))?;
+    validate_working_return(&row)?;
+    if row.archived == Some(true)
+        || row.submitted_at.is_some()
+        || row.submission_channel.is_some()
+        || !matches!(row.status.as_str(), "Draft" | "Final" | "Simulated")
+    {
+        return Err("A draft save cannot change a filed or archived return.".into());
+    }
+    let mut db = connect(root)?;
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(store::sql_error)?;
+    migrate_working_records(&tx)?;
+    let stored: Option<String> = tx
+        .query_row(
+            "SELECT data FROM working_return_record WHERE id=?1",
+            [&row.id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(store::sql_error)?;
+    let current = stored
+        .as_deref()
+        .map(serde_json::from_str::<Value>)
+        .transpose()
+        .map_err(|e| format!("Saved form database is invalid: {e}"))?;
+    if current.as_ref() != Some(&record) {
+        if current != previous {
+            return Err(
+                "The working copy changed. Reload saved forms before saving changes.".into(),
+            );
+        }
+        if let Some(old) = &current {
+            if old["archived"] == true
+                || !old["submittedAt"].is_null()
+                || !old["submissionChannel"].is_null()
+                || !matches!(old["status"].as_str(), Some("Draft" | "Simulated"))
+                || old["taxpayerId"] != record["taxpayerId"]
+                || old["formCode"] != record["formCode"]
+            {
+                return Err("This return is read-only.".into());
+            }
+            tx.execute(
+                "UPDATE working_return_record SET data=?2 WHERE id=?1",
+                rusqlite::params![row.id, record.to_string()],
+            )
+            .map_err(store::sql_error)?;
+        } else {
+            let archived: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM working_return_snapshot, json_each(data,'$.archivedTaxpayerIds')
+                 WHERE value=?1)", [&row.taxpayer_id], |r| r.get(0),
+            ).map_err(store::sql_error)?;
+            if archived {
+                return Err("This taxpayer is archived. Reload saved forms.".into());
+            }
+            tx.execute(
+                "INSERT INTO working_return_record(id,data) VALUES(?1,?2)",
+                rusqlite::params![row.id, record.to_string()],
+            )
+            .map_err(store::sql_error)?;
+        }
+    }
+    tx.commit().map_err(store::sql_error)
+}
+
 fn merge_external_filings(current: &Value, incoming: &mut Value) -> Result<(), String> {
     let mut merged = current["externalFilings"].as_array().cloned().unwrap_or_default();
     let mut newly_recorded = HashSet::new();
@@ -471,17 +641,80 @@ fn merge_native_payment_receipts(current: &Value, incoming: &mut Value) -> Resul
     Ok(())
 }
 
-pub fn save_to_root(root: &Path, mut data: Value) -> Result<(), String> {
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkingReturnsBaseline {
+    revisions: Vec<(String, u64, Option<String>)>,
+    archived_taxpayer_ids: Vec<String>,
+}
+
+pub fn save_to_root(root: &Path, data: Value) -> Result<(), String> {
+    save_with_baseline(root, data, None)
+}
+
+fn save_with_baseline(
+    root: &Path,
+    mut data: Value,
+    baseline: Option<WorkingReturnsBaseline>,
+) -> Result<(), String> {
     validate(&data)?;
     let mut connection = connect(root)?;
-    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e| e.to_string())?;
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
     if let Some(current) = load_snapshot(&transaction)? {
+        // An ordinary edit in another window must also survive a later bulk/legacy UI action.
+        // Receipt-only writes already merge against the current rows inside the transaction.
+        if baseline.is_some()
+            && data["nativePaymentReceipts"]
+                .as_array()
+                .is_some_and(|r| !r.is_empty())
+            && data.get("externalFilings").is_none()
+        {
+            data["returns"] = current["returns"].clone();
+            data["archivedTaxpayerIds"] = current["archivedTaxpayerIds"].clone();
+        } else if let Some(expected) = baseline {
+            let records = current["returns"]
+                .as_array()
+                .ok_or("Invalid saved forms.")?;
+            let archives = current["archivedTaxpayerIds"]
+                .as_array()
+                .ok_or("Invalid archived taxpayer IDs.")?;
+            let matches = records.len() == expected.revisions.len()
+                && records
+                    .iter()
+                    .zip(&expected.revisions)
+                    .all(|(row, (id, time, prepared_id))| {
+                        let prepared = row["preparedXml"]
+                            .as_array()
+                            .and_then(|entries| entries.last());
+                        row["id"].as_str() == Some(id)
+                            && row["updatedAt"].as_u64() == Some(*time)
+                            && prepared.and_then(|entry| entry["id"].as_str())
+                                == prepared_id.as_deref()
+                    })
+                && archives
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .eq(expected.archived_taxpayer_ids.iter().map(String::as_str));
+            if !matches
+                && (data["returns"] != current["returns"]
+                    || data["archivedTaxpayerIds"] != current["archivedTaxpayerIds"])
+            {
+                return Err(
+                    "The working copies changed. Reload saved forms before saving changes.".into(),
+                );
+            }
+        }
         merge_native_payment_receipts(&current, &mut data)?;
         merge_external_filings(&current, &mut data)?;
-    } else if data["nativePaymentReceipts"].as_array().is_some_and(|rows| !rows.is_empty()) {
+    } else if data["nativePaymentReceipts"]
+        .as_array()
+        .is_some_and(|rows| !rows.is_empty())
+    {
         return Err("The filed return could not be found.".into());
     }
-    transaction.execute("INSERT INTO working_return_snapshot(id, data) VALUES(1, ?1) ON CONFLICT(id) DO UPDATE SET data = excluded.data", [data.to_string()]).map_err(|e| e.to_string())?;
+    write_snapshot(&transaction, &data)?;
     transaction.commit().map_err(|e| e.to_string())
 }
 
@@ -522,12 +755,7 @@ pub fn delete_drafts_from_root(
         true
     });
     if !deleted_ids.is_empty() {
-        transaction
-            .execute(
-                "UPDATE working_return_snapshot SET data = ?1 WHERE id = 1",
-                [data.to_string()],
-            )
-            .map_err(|e| e.to_string())?;
+        write_snapshot(&transaction, &data)?;
     }
     transaction.commit().map_err(|e| e.to_string())?;
     Ok(DraftDeletion { data, deleted_ids })
@@ -555,11 +783,18 @@ pub async fn load_working_returns(app: tauri::AppHandle) -> Result<Option<Value>
         .map_err(|e| e.to_string())?
 }
 #[tauri::command]
-pub async fn save_working_returns(app: tauri::AppHandle, data: Value) -> Result<(), String> {
+pub async fn save_working_returns(app: tauri::AppHandle, data: Value, baseline: Option<WorkingReturnsBaseline>) -> Result<(), String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || save_to_root(&root, data))
+    tauri::async_runtime::spawn_blocking(move || save_with_baseline(&root, data, baseline))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn save_working_return(app: tauri::AppHandle, record: Value, previous: Option<Value>) -> Result<(), String> {
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || save_one_to_root(&root, record, previous))
+        .await.map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
@@ -671,6 +906,149 @@ mod webview_migration_tests {
         let remaining = load_from_root(root.path()).unwrap().unwrap();
         assert_eq!(remaining["returns"], json!([]));
         assert_eq!(remaining["nativePaymentReceipts"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn replayed_ui_receipt_and_empty_receipts_preserve_a_concurrent_draft() {
+        let root = tempfile::tempdir().unwrap();
+        let mut doc = fixture();
+        let mut filed = doc["returns"][0].clone();
+        filed["id"] = json!("filed");
+        filed["formCode"] = json!("1601Cv2018");
+        filed["status"] = json!("Submitted");
+        filed["submittedAt"] = json!(1762743600000_u64);
+        filed["submissionHistoryId"] = json!("native-1");
+        doc["returns"].as_array_mut().unwrap().push(filed);
+        save_to_root(root.path(), doc.clone()).unwrap();
+        doc["nativePaymentReceipts"] = json!([{
+            "id": "receipt-1", "historyId": "native-1", "workingCopyId": "filed",
+            "formCode": "1601Cv2018", "payment": { "taxPaid": "100.00", "penaltiesPaid": "0.00", "paidOn": "2025-11-10" }
+        }]);
+        save_to_root(root.path(), doc.clone()).unwrap();
+        let mut changed = doc["returns"][0].clone();
+        changed["updatedAt"] = json!(105);
+        save_one_to_root(root.path(), changed.clone(), Some(doc["returns"][0].clone())).unwrap();
+        let stale = || WorkingReturnsBaseline { revisions: vec![], archived_taxpayer_ids: vec![] };
+        save_with_baseline(root.path(), doc.clone(), Some(stale())).unwrap();
+        assert_eq!(load_from_root(root.path()).unwrap().unwrap()["returns"][0], changed);
+        doc["nativePaymentReceipts"] = json!([]);
+        assert!(save_with_baseline(root.path(), doc, Some(stale())).is_err());
+    }
+
+    #[test]
+    fn incremental_drafts_preserve_other_rows_order_and_metadata() {
+        let root = tempfile::tempdir().unwrap();
+        let mut original = fixture();
+        original["futureMetadata"] = json!({"opaque":true});
+        original["externalFilings"] = json!([{"id":"retained"}]);
+        original["nativePaymentReceipts"] = json!([]);
+        save_to_root(root.path(), original.clone()).unwrap();
+
+        let first = original["returns"][0].clone();
+        let mut added = first.clone();
+        added["id"] = json!("second");
+        save_one_to_root(root.path(), added.clone(), None).unwrap();
+
+        // A subsequent edit must succeed even if any rewrite of the snapshot
+        // or its unrelated record would abort the transaction.
+        let db = connect(root.path()).unwrap();
+        db.execute_batch(
+            "CREATE TRIGGER protect_metadata BEFORE UPDATE ON working_return_snapshot
+             BEGIN SELECT RAISE(ABORT,'metadata rewritten'); END;
+             CREATE TRIGGER protect_other BEFORE UPDATE ON working_return_record WHEN OLD.id='working-1'
+             BEGIN SELECT RAISE(ABORT,'unrelated record rewritten'); END;
+             CREATE TRIGGER prevent_replace BEFORE DELETE ON working_return_record
+             BEGIN SELECT RAISE(ABORT,'unrelated record removed'); END;"
+        ).unwrap();
+        let mut edited = added.clone();
+        edited["values"]["raw"] = json!("123.45");
+        save_one_to_root(root.path(), edited.clone(), Some(added.clone())).unwrap();
+        save_one_to_root(root.path(), edited.clone(), Some(added.clone())).unwrap();
+        let mut conflicting = edited.clone();
+        conflicting["values"]["raw"] = json!("0.00");
+        assert!(save_one_to_root(root.path(), conflicting, Some(added)).unwrap_err().contains("changed"));
+        original["returns"] = json!([first, edited]);
+        assert_eq!(load_from_root(root.path()).unwrap(), Some(original));
+    }
+
+    #[test]
+    fn failed_migration_and_stale_creation_leave_the_legacy_snapshot_intact() {
+        let root = tempfile::tempdir().unwrap();
+        let mut original = fixture();
+        original["archivedTaxpayerIds"] = json!(["archived"]);
+        save_to_root(root.path(), original.clone()).unwrap();
+        let mut record = original["returns"][0].clone();
+        record["values"]["raw"] = json!("new draft");
+        assert!(save_one_to_root(root.path(), record.clone(), None).unwrap_err().contains("changed"));
+        record["id"] = json!("new");
+        record["taxpayerId"] = json!("archived");
+        assert!(save_one_to_root(root.path(), record, None).unwrap_err().contains("archived"));
+        let db = connect(root.path()).unwrap();
+        assert!(!has_record_table(&db).unwrap());
+        assert_eq!(load_from_root(root.path()).unwrap(), Some(original));
+    }
+
+    #[test]
+    fn normal_writes_to_different_records_survive_and_a_stale_bulk_action_fails() {
+        let root = tempfile::tempdir().unwrap();
+        let mut initial = fixture();
+        let first = initial["returns"][0].clone();
+        let mut second = first.clone();
+        second["id"] = json!("second");
+        initial["returns"] = json!([first, second]);
+        save_to_root(root.path(), initial.clone()).unwrap();
+        let mut next = initial.clone();
+        next["returns"][0]["updatedAt"] = json!(101);
+        next["returns"][1]["updatedAt"] = json!(105);
+        save_one_to_root(root.path(), next["returns"][0].clone(), Some(first.clone())).unwrap();
+        save_one_to_root(root.path(), next["returns"][1].clone(), Some(second.clone())).unwrap();
+        let previous = WorkingReturnsBaseline {
+            revisions: vec![("working-1".into(), 100, None), ("second".into(), 100, None)],
+            archived_taxpayer_ids: vec![],
+        };
+        initial["returns"][1]["archived"] = json!(true);
+        assert!(save_with_baseline(root.path(), initial, Some(previous)).unwrap_err().contains("changed"));
+        assert_eq!(load_from_root(root.path()).unwrap(), Some(next));
+    }
+
+    #[test]
+    fn a_stale_initializer_or_bulk_edit_cannot_replace_newly_prepared_xml() {
+        let root = tempfile::tempdir().unwrap();
+        let initial = fixture();
+        let mut prepared = initial["returns"][0].clone();
+        prepared["preparedXml"] = json!([{"id": "prepared-1"}]);
+        save_to_root(root.path(), json!({"version":1,"returns":[],"archivedTaxpayerIds":[]})).unwrap();
+        save_one_to_root(root.path(), prepared.clone(), None).unwrap();
+        let previous = WorkingReturnsBaseline {
+            revisions: vec![("working-1".into(), 100, None)],
+            archived_taxpayer_ids: vec![],
+        };
+        let empty = WorkingReturnsBaseline { revisions: vec![], archived_taxpayer_ids: vec![] };
+        assert!(save_with_baseline(root.path(), initial.clone(), Some(previous)).is_err());
+        assert!(save_with_baseline(root.path(), initial, Some(empty)).is_err());
+        assert_eq!(load_from_root(root.path()).unwrap().unwrap()["returns"][0], prepared);
+    }
+
+    #[test]
+    fn normalized_rows_follow_native_submission_and_legacy_bulk_lifecycle() {
+        let root = tempfile::tempdir().unwrap();
+        let mut doc = fixture();
+        save_to_root(root.path(), doc.clone()).unwrap();
+        let mut record = doc["returns"][0].clone();
+        record["status"] = json!("Final");
+        record["finalFlag"] = json!("1");
+        save_one_to_root(root.path(), record.clone(), Some(doc["returns"][0].clone())).unwrap();
+        let db = connect(root.path()).unwrap();
+        assert!(!crate::submission::commit_working_copy(&db, "working-1", 90, "historical", "native", 150).unwrap());
+        assert!(crate::submission::commit_working_copy(&db, "working-1", 100, "historical", "native", 150).unwrap());
+        let saved = load_from_root(root.path()).unwrap().unwrap();
+        assert_eq!(saved["returns"][0]["status"], "Submitted");
+        assert_eq!(saved["returns"][0]["submissionHistoryId"], "native");
+        assert_eq!(saved["returns"][0]["futureField"], "preserve");
+        doc = saved;
+        doc["returns"][0]["archived"] = json!(true);
+        save_to_root(root.path(), doc.clone()).unwrap();
+        assert_eq!(load_from_root(root.path()).unwrap(), Some(doc));
     }
 
     fn assert_preserved(root: &Path, raw: &[u8]) {

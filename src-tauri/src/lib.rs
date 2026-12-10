@@ -154,6 +154,7 @@ pub fn run() {
             submission::read_submission_log,
             submission::clear_submission_log,
             working_returns::load_working_returns,
+            working_returns::save_working_return,
             working_returns::save_working_returns,
             working_returns::delete_draft_working_returns,
             return_history::list_submitted_returns,

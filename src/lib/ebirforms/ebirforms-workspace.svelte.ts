@@ -576,7 +576,7 @@ class EbirformsWorkspace {
 			let data = store ? await store.load() : loadCreatedReturnsData();
 			if (data === null) {
 				data = loadCreatedReturnsData();
-				await store!.save(data);
+				await store!.save(data, { revisions: [], archivedTaxpayerIds: [] });
 			}
 			this.createdReturns = data.returns;
 			this.archivedTaxpayerIds = data.archivedTaxpayerIds;
@@ -599,12 +599,34 @@ class EbirformsWorkspace {
 			const data = { version: 1 as const, returns: JSON.parse(JSON.stringify(returns)) as CreatedReturn[], archivedTaxpayerIds: [...archivedTaxpayerIds],
 				...(externalFiling ? { externalFilings: [externalFiling] } : {}),
 				...(nativeReceipt ? { nativePaymentReceipts: [nativeReceipt] } : {}) };
-			if (isTauri()) await createWorkingReturnsClient().save(data);
+			if (isTauri()) await createWorkingReturnsClient().save(data, {
+				revisions: this.createdReturns.map(item => [item.id, item.updatedAt,
+					Array.isArray(item.preparedXml) ? item.preparedXml.at(-1)?.id ?? null : null]),
+				archivedTaxpayerIds: [...this.archivedTaxpayerIds]
+			});
 			else await saveBrowserWorkingReturns(data);
 			this.createdReturns = returns;
 			this.archivedTaxpayerIds = archivedTaxpayerIds;
 			if (externalFiling) this.#externalFilings = [...this.#externalFilings, externalFiling];
 			if (nativeReceipt) this.#nativePaymentReceipts = [...this.#nativePaymentReceipts, nativeReceipt];
+			return true;
+		} catch (error) {
+			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
+			return false;
+		} finally { this.isPersisting = false; }
+	}
+
+	async #persistEditorReturn(record: CreatedReturn, previous: CreatedReturn | null, index: number): Promise<boolean> {
+		if (!isTauri()) {
+			const returns = index < 0 ? [...this.createdReturns, record] : this.createdReturns.with(index, record);
+			return this.#persistWorkingCopies(returns);
+		}
+		if (!this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) return false;
+		this.isPersisting = true;
+		try {
+			await createWorkingReturnsClient().saveOne(record, previous);
+			if (index < 0) this.createdReturns.push(record);
+			else this.createdReturns[index] = record;
 			return true;
 		} catch (error) {
 			this.statusMessage = `Changes were not saved: ${formatSubmissionError(error)}`;
@@ -693,8 +715,9 @@ class EbirformsWorkspace {
 
 	async saveActiveReturn(status?: CreatedReturnStatus): Promise<boolean> {
 		if (this.isPersisting || this.#workingCopiesLoad) return false;
-		const active = this.createdReturns.find(item => item.id === this.activeReturnId)
-			?? (this.#pendingReturn?.id === this.activeReturnId ? this.#pendingReturn : undefined);
+		const index = this.createdReturns.findIndex(item => item.id === this.activeReturnId);
+		const previous = this.createdReturns[index] ?? null;
+		const active = previous ?? (this.#pendingReturn?.id === this.activeReturnId ? this.#pendingReturn : undefined);
 		if (!active || active.taxpayerId !== this.selectedProfileId) {
 			this.statusMessage = 'Open or create a saved form before saving changes.';
 			return false;
@@ -715,7 +738,7 @@ class EbirformsWorkspace {
 			}
 		} else Object.assign(values, calculated);
 		const record: CreatedReturn = { ...active, values, returnPeriod: this.returnPeriod,
-			status: nextStatus, finalFlag: nextStatus === 'Draft' ? '0' : this.finalFlag, updatedAt: Date.now() };
+			status: nextStatus, finalFlag: nextStatus === 'Draft' ? '0' : this.finalFlag, updatedAt: Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1) };
 		if (Object.keys(this.carryForward).length) record.carryForward = $state.snapshot(this.carryForward);
 		else delete record.carryForward;
 		const historyUnavailableConfirmed = !!this.#relatedContextKey && this.#relatedManualConfirmation === this.#relatedContextKey;
@@ -728,10 +751,7 @@ class EbirformsWorkspace {
 			};
 		} else delete record.filingReview;
 		if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
-		const returns = this.createdReturns.some(item => item.id === active.id)
-			? this.createdReturns.map(item => item.id === active.id ? record : item)
-			: [...this.createdReturns, record];
-		if (!await this.#persistWorkingCopies(returns)) return false;
+		if (!await this.#persistEditorReturn(record, previous, index)) return false;
 		this.#pendingReturn = null;
 		this.formValues = { ...values };
 		this.#openedValues = JSON.stringify(values);

@@ -451,6 +451,9 @@ pub(crate) fn commit_working_copy(
     attempt_id: &str,
     time: u64,
 ) -> Result<bool, String> {
+    if let Some(updated) = crate::working_returns::commit_record_submission(db, id, revision, form, attempt_id, time)? {
+        return Ok(updated);
+    }
     use rusqlite::OptionalExtension;
     let data: Option<String> = db.query_row("SELECT data FROM working_return_snapshot WHERE id=1", [], |row| row.get(0))
         .optional().map_err(|error| error.to_string())?;

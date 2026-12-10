@@ -114,7 +114,7 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 		Object.assign(window, { __TAURI_INTERNALS__: {
 			...(uiAgent && { metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } } }),
 			...(uiAgent && { transformCallback: (callback: (event: unknown) => unknown) => callbacks.push(callback) - 1 }),
-			invoke: async (command: string, args?: { profile?: typeof profile; data?: unknown; event?: string; handler?: number; response?: unknown; taxpayerId?: string; confirmedIds?: string[] }) => {
+			invoke: async (command: string, args?: { profile?: typeof profile; data?: unknown; record?: CreatedReturn; event?: string; handler?: number; response?: unknown; taxpayerId?: string; confirmedIds?: string[] }) => {
 				if (uiAgent && command === 'desktop_platform') return 'browser';
 				if (uiAgent && ['load_app_settings', 'save_app_setting', 'patch_operational_preferences'].includes(command)) {
 					const settingsKey = 'taxmate-test-native-settings';
@@ -171,6 +171,18 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 				if (command === 'load_working_returns') return JSON.parse(localStorage.getItem('ebirforms-created-returns-v1') || 'null');
 				if (command === 'query_filing_history') return [];
 				if (command === 'save_working_returns') { localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify(args?.data)); return; }
+				if (command === 'save_working_return') {
+					const record = args?.record;
+					if (!record) throw new Error('Missing working return.');
+					const key = 'ebirforms-created-returns-v1';
+					const data: CreatedReturnsData = JSON.parse(localStorage.getItem(key) ?? 'null')
+						?? { version: 1, returns: [], archivedTaxpayerIds: [] };
+					const index = data.returns.findIndex(item => item.id === record.id);
+					if (index < 0) data.returns.push(record);
+					else data.returns[index] = record;
+					localStorage.setItem(key, JSON.stringify(data));
+					return;
+				}
 				if (command === 'delete_draft_working_returns') {
 					if (!args?.taxpayerId || !args.confirmedIds) throw new Error('Missing draft deletion scope.');
 					const modulePath = '/src/lib/ebirforms/created-returns.ts';

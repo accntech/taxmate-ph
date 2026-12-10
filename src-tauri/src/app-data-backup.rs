@@ -44,6 +44,7 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
     db.backup(DatabaseName::Main, &snapshot, None)
         .map_err(|error| error.to_string())?;
     let snapshot_db = Connection::open(&snapshot).map_err(|error| error.to_string())?;
+    crate::working_returns::materialize_backup_snapshot(&snapshot_db)?;
     let data_key = secrets::backup_key(&snapshot_db)?;
     snapshot_db
         .pragma_update(None, "user_version", 1)
@@ -492,6 +493,36 @@ mod tests {
     use serde_json::json;
 
     const PASSPHRASE: &str = "synthetic backup passphrase";
+
+    #[test]
+    fn backup_restores_the_draft_saved_before_export() {
+        let root = tempfile::tempdir().unwrap();
+        let files = tempfile::tempdir().unwrap();
+        let archive = files.path().join("saved-draft.taxmate");
+        let draft = json!({
+            "id": "working-1601eq", "taxpayerId": "synthetic-taxpayer",
+            "formCode": "1601EQ", "returnPeriod": "2026Q1", "status": "Draft",
+            "updatedAt": 1, "finalFlag": "0", "values": { "synthetic": "before export" }
+        });
+        let mut original = draft.clone();
+        original["updatedAt"] = json!(0);
+        original["values"]["synthetic"] = json!("legacy snapshot");
+        crate::working_returns::save_to_root(
+            root.path(),
+            json!({"version": 1, "returns": [original.clone()], "archivedTaxpayerIds": []}),
+        ).unwrap();
+        crate::working_returns::save_one_to_root(root.path(), draft.clone(), Some(original)).unwrap();
+        export(root.path(), &archive, PASSPHRASE).unwrap();
+
+        let mut edited = draft.clone();
+        edited["updatedAt"] = json!(2);
+        edited["values"]["synthetic"] = json!("after export");
+        crate::working_returns::save_one_to_root(root.path(), edited, Some(draft.clone())).unwrap();
+        restore(root.path(), &archive, PASSPHRASE).unwrap();
+
+        let restored = crate::working_returns::load_from_root(root.path()).unwrap().unwrap();
+        assert_eq!(restored["returns"], json!([draft]));
+    }
 
     fn receipt(id: &str, supersedes: Option<&str>, amount: Option<&str>) -> Value {
         let mut event = json!({

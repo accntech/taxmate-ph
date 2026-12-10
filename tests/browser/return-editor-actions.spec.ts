@@ -203,7 +203,7 @@ test('announces a failed finalization without changing the saved draft', async (
 		const internals = Reflect.get(window, '__TAURI_INTERNALS__');
 		const invoke = internals.invoke;
 		internals.invoke = (command: string, ...args: unknown[]) => {
-			if (command === 'save_working_returns') throw new Error('Fixture storage unavailable');
+			if (command === 'save_working_return' || command === 'save_working_returns') throw new Error('Fixture storage unavailable');
 			return invoke(command, ...args);
 		};
 	});

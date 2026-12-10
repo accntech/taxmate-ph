@@ -18,11 +18,11 @@ test('shows the form skeleton while an editor module loads', async ({ page }) =>
  const skeleton = page.locator('[data-slot="form-skeleton"]');
  try {
   await expect(skeleton).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
  } finally {
   releaseEditor.resolve();
  }
- await expect(page.getByRole('button', { name: 'Save draft' })).toBeEnabled({ timeout: 15_000 });
+ await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled({ timeout: 15_000 });
  await expect(skeleton).toHaveCount(0);
 });
 
@@ -125,4 +125,31 @@ test('canceling edits preserves the saved BIR form', async ({ page }) => {
  await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
  await expect(page).toHaveURL(formsPath);
  expect(await page.evaluate(() => localStorage.getItem('ebirforms-created-returns-v1'))).toBe(before);
+});
+
+test('editing a saved draft sends only the changed return to native storage', async ({ page }) => {
+ await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+ await page.goto(formPath);
+ const year = page.getByRole('textbox', { name: 'Year', exact: true });
+ await expect(year).toHaveValue('2026');
+ await page.evaluate(() => {
+  const native = Reflect.get(window, '__TAURI_INTERNALS__');
+  const commands: { command: string; args: unknown }[] = [];
+  Reflect.set(window, 'draftSaveCalls', commands);
+  const invoke = native.invoke;
+  native.invoke = (command: string, args: unknown) => {
+   if (command.startsWith('save_working_return')) commands.push({ command, args });
+   return invoke(command, args);
+  };
+ });
+ await year.fill('2025');
+ await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+ await expect(page).toHaveURL(formsPath);
+ expect(await page.evaluate(() => Reflect.get(window, 'draftSaveCalls'))).toEqual([{
+  command: 'save_working_return',
+  args: {
+   previous: expect.objectContaining({ id: 'review-return', returnPeriod: '2026Q2' }),
+   record: expect.objectContaining({ id: 'review-return', returnPeriod: '2025Q2' }),
+  },
+ }]);
 });
