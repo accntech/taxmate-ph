@@ -2,7 +2,11 @@
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{fs, io, path::Path};
+use std::{
+    fs,
+    io::{self, Read, Write},
+    path::Path,
+};
 
 pub(crate) const ALPHALIST: &str = "alphalist/workspace.json";
 const ALPHALIST_SYNC: &str = "alphalist/synced-return-ids.json";
@@ -101,12 +105,75 @@ fn validate(source: &str, value: &Value) -> Result<(), String> {
     }
 }
 
+fn preserve_oversized(
+    db: &Connection,
+    source: &str,
+    file: &mut fs::File,
+    size: u64,
+) -> Result<(), String> {
+    // Leave room for the rest of the SQLite row, including the source and digest.
+    let max_blob = db
+        .limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH)
+        .saturating_sub(1024)
+        .max(0);
+    if size > max_blob as u64 {
+        return record_source(
+            db,
+            source,
+            "oversized_on_disk",
+            None,
+            false,
+            Some("Workspace exceeds SQLite's recovery capacity. Keep the original file."),
+        );
+    }
+    db.execute(
+        "INSERT INTO record_import(source, disposition, recovery_bytes, detail)
+         VALUES (?1, 'recoverable', zeroblob(?2), 'Workspace exceeds 32 MiB')",
+        params![source, size],
+    )
+    .map_err(sql_error)?;
+    let mut blob = db
+        .blob_open(
+            rusqlite::DatabaseName::Main,
+            "record_import",
+            "recovery_bytes",
+            db.last_insert_rowid(),
+            false,
+        )
+        .map_err(sql_error)?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 16 * 1024];
+    let mut copied = 0_u64;
+    loop {
+        let count = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        if count == 0 {
+            break;
+        }
+        blob.write_all(&buffer[..count])
+            .map_err(|e| e.to_string())?;
+        digest.update(&buffer[..count]);
+        copied += count as u64;
+    }
+    if copied != size {
+        return Err(format!(
+            "{source} changed size during migration. Retry the migration."
+        ));
+    }
+    blob.close().map_err(sql_error)?;
+    db.execute(
+        "UPDATE record_import SET sha256=?2 WHERE source=?1",
+        params![source, format!("{:x}", digest.finalize())],
+    )
+    .map_err(sql_error)?;
+    Ok(())
+}
+
 fn import(db: &Connection, root: &Path, source: &str) -> Result<(), String> {
     if disposition(db, source)?.is_some() {
         return Ok(());
     }
-    let bytes = match fs::read(root.join(source)) {
-        Ok(bytes) => bytes,
+    let mut file = match fs::File::open(root.join(source)) {
+        Ok(file) => file,
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             return record_source(db, source, "absent", None, false, None)
         }
@@ -116,13 +183,23 @@ fn import(db: &Connection, root: &Path, source: &str) -> Result<(), String> {
             ))
         }
     };
-    let parsed = if bytes.len() > LIMIT {
-        Err("Workspace exceeds 32 MB".into())
-    } else {
-        serde_json::from_slice::<Value>(&bytes)
-            .map_err(|e| e.to_string())
-            .and_then(|value| validate(source, &value).map(|_| value))
-    };
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    if size > LIMIT as u64 {
+        return preserve_oversized(db, source, &mut file, size);
+    }
+    let mut bytes = Vec::with_capacity(size as usize);
+    Read::by_ref(&mut file)
+        .take(LIMIT as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() > LIMIT {
+        return Err(format!(
+            "{source} grew during migration. Retry the migration."
+        ));
+    }
+    let parsed = serde_json::from_slice::<Value>(&bytes)
+        .map_err(|e| e.to_string())
+        .and_then(|value| validate(source, &value).map(|_| value));
     match parsed {
         Ok(value) => {
             let encoded = value.to_string();
@@ -190,10 +267,16 @@ fn load_snapshot(db: &Connection, source: &str) -> Result<Option<Value>, String>
         )
         .optional()
         .map_err(sql_error)?;
-    if saved.is_none() && disposition(db, source)?.as_deref() == Some("recoverable") {
-        return Err(format!(
-            "The original {source} needs recovery. Its bytes are preserved in SQLite."
-        ));
+    if saved.is_none() {
+        match disposition(db, source)?.as_deref() {
+            Some("recoverable") => return Err(format!(
+                "The original {source} needs recovery. Its bytes are preserved in SQLite."
+            )),
+            Some("oversized_on_disk") => return Err(format!(
+                "The workspace is too large for SQLite recovery. Keep the original file at {source} in the TaxMate app data directory."
+            )),
+            _ => {}
+        }
     }
     saved
         .map(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
@@ -340,6 +423,49 @@ fn migrate_alphalist_sync(tx: &Transaction<'_>) -> Result<(), String> {
 #[cfg(test)]
 mod read_tests {
     use super::*;
+
+    #[test]
+    fn streamed_recovery_retains_exact_bytes_and_digest() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join(TIN);
+        let original = vec![b'x'; 40 * 1024];
+        fs::write(&path, &original).unwrap();
+        transact(root.path(), |tx| {
+            preserve_oversized(
+                tx,
+                TIN,
+                &mut fs::File::open(&path).unwrap(),
+                original.len() as u64,
+            )
+        })
+        .unwrap();
+        let db = crate::app_data::connect(root.path()).unwrap();
+        let (digest, bytes): (String, Vec<u8>) = db.query_row(
+            "SELECT sha256, recovery_bytes FROM record_import WHERE source=?1 AND disposition='recoverable'",
+            [TIN], |row| Ok((row.get(0)?, row.get(1)?)),
+        ).unwrap();
+        assert_eq!(digest, format!("{:x}", Sha256::digest(&original)));
+        assert_eq!(bytes, original);
+    }
+
+    #[test]
+    fn recovery_exceeding_database_capacity_keeps_the_source_and_other_workspaces_available() {
+        let root = tempfile::tempdir().unwrap();
+        let file = fs::File::create(root.path().join(TIN)).unwrap();
+        file.set_len((LIMIT + 1) as u64).unwrap();
+        transact(root.path(), |tx| {
+            tx.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, 1024 * 1024);
+            import(tx, root.path(), TIN)
+        })
+        .unwrap();
+        assert!(load(&crate::app_data::connect(root.path()).unwrap(), TIN)
+            .unwrap_err()
+            .contains("original file"));
+        assert_eq!(file.metadata().unwrap().len(), (LIMIT + 1) as u64);
+        assert!(read_workspace(root.path(), RELIEF, |tx| load(tx, RELIEF))
+            .unwrap()
+            .is_none());
+    }
 
     #[test]
     fn initialized_suite_workspaces_read_during_a_writer_reservation() {

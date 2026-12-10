@@ -57,7 +57,10 @@ workspace, local Alphalist accounts, VAT Relief, and manual TIN Library entries
 in the shared `returns.sqlite3` database. Older workspace JSON from the
 app-data directory and eligible WebView profiles can still be imported. The
 app retains the original import sources and records malformed or conflicting
-entries in the database with source details and digests. Profiles saved only
+entries in the database with source details and digests. Native workspace files
+over 32 MiB are streamed into SQLite for recovery. If a source exceeds SQLite's
+maximum row size, its original file stays in the app-data directory and must be
+backed up separately. Profiles saved only
 in the old `profile/*.xml` files require an intermediate release that imports
 them into SQLite. Appearance and sidebar settings stay local to the WebView.
 
