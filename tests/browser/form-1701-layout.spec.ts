@@ -1,5 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
+import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
 const list = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 const filingYear = (page: Page) => page.getByRole('group', { name: 'Filing period', exact: true })
@@ -353,6 +356,82 @@ test('January 1701 saves two separate activities and consolidates their sales', 
 	await expect(sales).toBeFocused();
 	await sales.blur();
 	await expect(sales).toHaveValue('55,000');
+});
+
+test('January 1701 shows and prints exempt activity sales and net sales after reopening', async ({ page, context }, info) => {
+	await seedLegacyPrintArtwork(page);
+	await openReturn(page, '1701v2018');
+	await filingYear(page).fill('2025');
+	await enableAttachments(page);
+	await goToReturnPage(page, 5);
+	await multipleActivities(page).check();
+	await page.getByRole('button', { name: 'Open activity attachment', exact: true }).click();
+	const exempt = page.getByRole('radio', { name: 'Exempt', exact: true });
+	const sales = page.locator('[id="frm1701:txtPg3mSchedB_1ATYPE"]');
+	const returns = page.locator('[id="frm1701:txtPg3mSchedB_2ATYPE"]');
+	await exempt.check();
+	await expandSections(page);
+	await sales.fill('70000');
+	await sales.blur();
+	await returns.fill('5000');
+	await returns.blur();
+	await page.getByRole('button', { name: 'Add activity', exact: true }).click();
+	await exempt.check();
+	await expandSections(page);
+	await sales.fill('55000');
+	await sales.blur();
+	await returns.fill('2000');
+	await returns.blur();
+	await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+	await expect(page).toHaveURL(/\/forms$/);
+	await openSavedReturn(page, /^Edit BIR Form 1701v2018,/);
+	await expect(page.locator('.income-editor')).toBeVisible();
+	await goToReturnPage(page, 5);
+
+	const total = page.locator('[id="frm1701:txtPg1mI1DSchdB"]');
+	const netSales = page.locator('[id="frm1701:txtPg1mI3DSchdB"]');
+	const regime = page.getByRole('combobox', { name: 'Tax regime or total · Schedule B', exact: true });
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await regime.selectOption('Exempt');
+		await expect(page.locator('[id="frm1701:txtPg1mI3ASchdB"]')).toHaveText('₱118,000');
+		await regime.selectOption('Total');
+		await expect(total).toHaveText('₱125,000');
+		await expect(netSales).toHaveText('₱118,000');
+		await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await netSales.evaluate(element => element.scrollIntoView({ block: 'center' }));
+		await expect(netSales).toBeInViewport();
+		await page.screenshot({ path: info.outputPath(`1701-net-sales-${width}px.png`), animations: 'disabled' });
+	}
+
+	await page.evaluate(() => {
+		const native = (window as any).__TAURI_INTERNALS__;
+		const invoke = native.invoke;
+		native.transformCallback = () => 1;
+		native.unregisterCallback = () => {};
+		native.invoke = (command: string, args: { request: PdfExportRequest }) => {
+			if (command === 'plugin:dialog|save') return Promise.resolve('/tmp/synthetic-1701.pdf');
+			if (command === 'export_form_pdf') {
+				(window as Window & { pdfHtml?: string }).pdfHtml = args.request.html;
+				return Promise.resolve({ status: 'exported', paperSize: args.request.paperSize, path: '/tmp/synthetic-1701.pdf' });
+			}
+			return invoke(command, args);
+		};
+	});
+	await page.getByRole('button', { name: 'More return actions' }).click();
+	await page.getByRole('menuitem', { name: 'Print PDF', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible();
+	const html = await page.evaluate(() => (window as Window & { pdfHtml?: string }).pdfHtml);
+	expect(html).toBeTruthy();
+	const print = await context.newPage();
+	await print.setContent(html!);
+	await print.emulateMedia({ media: 'print' });
+	await print.evaluate(() => document.fonts.ready);
+	const pdf = await print.pdf({ path: info.outputPath('1701-consolidated-total.pdf'), preferCSSPageSize: true, printBackground: true });
+	const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: pdf, encoding: 'utf8' });
+	expect(text).toMatch(/Item 1A\/1B\)[^\S\n]+125[ ,]000[^\S\n]+0[^\S\n]+0[^\S\n]+125[ ,]000/);
+	expect(text).toMatch(/3 Net Sales[^\n]*Item 1 Less Item 2\)[^\S\n]+118[ ,]000[^\S\n]+0[^\S\n]+0[^\S\n]+118[ ,]000/);
+	await print.close();
 });
 
 test('June 1701 keeps optional descriptions and their amounts within the mobile drawer', async ({ page }) => {

@@ -29,7 +29,11 @@ describe('January Form 1701 activity consolidation', () => {
 			txtPg3mSchedB_15ATYPE: '5000.00',
 			txtPg3mSchedB_15AACT2: '1000.00',
 			txtPg1mI1BSchdB: '125000.00',
+			txtPg1mI1DSchdB: '125000.00',
+			txtPg1mI3BSchdB: '125000.00',
+			txtPg1mI3DSchdB: '125000.00',
 			txtPg1mI17BSchdB: '6000.00',
+			txtPg1mI17DSchdB: '6000.00',
 			txtPg2mI1BSchdC: '2500.00',
 			txtPg2mI18BSchdC: '2500.00',
 			txtPg1mI6BSchdB: '2500.00',
@@ -38,6 +42,37 @@ describe('January Form 1701 activity consolidation', () => {
 			txtPg1mI7BSchdB: '150.00',
 			txtPg2mI1DescSchdD: 'OTHERS',
 			txtPg2mI1LBSchdD: 'OTHERS'
+		}));
+	});
+
+	it('calculates net sales per regime before consolidating taxpayer and spouse totals', () => {
+		const result = calculateAnnual('1701v2018', values({
+			rdoPg1I18FilingStatus: 'Joint', rdoPg1m: '1',
+			txtPg1mI1ASchdB: '1000', txtPg1mI2ASchdB: '150',
+			txtPg1mI1BSchdB: '2000', txtPg1mI2BSchdB: '2000',
+			txtPg1mI1CSchdB: '4000', txtPg1mI2CSchdB: '500',
+			txtPg1mI3ASchdB: '0',
+			txtPg1mI1ESchdB: '50', txtPg1mI2ESchdB: '25',
+			txtPg1mI2FSchdB: '100', txtPg1mI3GSchdB: '200'
+		}));
+		expect(result).toMatchObject(values({
+			txtPg1mI3ASchdB: '850.00', txtPg1mI3BSchdB: '0.00',
+			txtPg1mI3CSchdB: '3500.00', txtPg1mI3DSchdB: '4350.00',
+			txtPg1mI3ESchdB: '25.00', txtPg1mI3FSchdB: '-100.00',
+			txtPg1mI3GSchdB: '200', txtPg1mI3HSchdB: '125.00'
+		}));
+	});
+
+	it('sums the three regimes separately for each filer and retains a total without source amounts', () => {
+		const result = calculateAnnual('1701v2018', values({
+			rdoPg1I18FilingStatus: 'Joint', rdoPg1m: '1',
+			txtPg1mI1ASchdB: '1000', txtPg1mI1BSchdB: '2000', txtPg1mI1CSchdB: '4000',
+			txtPg1mI1ESchdB: '50', txtPg1mI1FSchdB: '100', txtPg1mI1GSchdB: '200',
+			txtPg1mI8CSchdB: '175', txtPg1mI8GSchdB: '225', txtPg1mI4DSchdB: '350'
+		}));
+		expect(result).toMatchObject(values({
+			txtPg1mI1DSchdB: '7000.00', txtPg1mI1HSchdB: '350.00',
+			txtPg1mI8DSchdB: '175.00', txtPg1mI8HSchdB: '225.00', txtPg1mI4DSchdB: '350'
 		}));
 	});
 

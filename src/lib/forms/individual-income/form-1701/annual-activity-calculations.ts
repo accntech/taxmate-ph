@@ -73,7 +73,7 @@ export function calculateRevisedActivities(
 	values: Record<string, string>,
 	joint: boolean
 ) {
-	const { read, total, set, setText } = sheet;
+	const { read, total, derive, set, setText } = sheet;
 	const slots = revisedActivitySlots(values);
 	for (const slot of slots) calculateRevisedActivity(sheet, slot, revisedActivityRegime(values, slot));
 	if (usesRevisedActivityAttachments(values, joint)) {
@@ -112,6 +112,15 @@ export function calculateRevisedActivities(
 		}
 		for (const [target, sources] of textSources)
 			setText(target, sources.some(source => values[`frm1701:${source}`]?.trim()) ? 'OTHERS' : '');
+	}
+	for (const column of ['A', 'B', 'C', 'E', 'F', 'G']) {
+		const sales = scheduleB(1, column);
+		const returns = scheduleB(2, column);
+		derive(scheduleB(3, column), [sales, returns], () => read(sales) - read(returns));
+	}
+	for (const item of items(1, 17)) {
+		total(scheduleB(item, 'D'), ['A', 'B', 'C'].map(column => scheduleB(item, column)));
+		total(scheduleB(item, 'H'), ['E', 'F', 'G'].map(column => scheduleB(item, column)));
 	}
 	for (const column of ['A', 'B', 'C', 'D'])
 		total(scheduleC(18, column), ordinaryItems.map(item => scheduleC(item, column)));
