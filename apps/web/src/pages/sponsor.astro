@@ -127,8 +127,11 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 							<img src={gcashQr.src} alt="GCash QR code for sponsoring TaxMate PH" width="220" height="220" />
 						</div>
 						<figcaption class="sponsor-qr-meta">
-							<h3>GCash</h3>
-							<p>InstaPay QR</p>
+							<div class="sponsor-qr-title">
+								<h3>GCash</h3>
+								<p>InstaPay QR</p>
+							</div>
+							<a class="sponsor-qr-download" href={gcashQr.src} download="taxmate-ph-gcash-qr.svg">Save QR ↓</a>
 						</figcaption>
 					</figure>
 
@@ -137,8 +140,11 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 							<img src={mayaQr.src} alt="Maya QR code for sponsoring TaxMate PH" width="220" height="220" />
 						</div>
 						<figcaption class="sponsor-qr-meta">
-							<h3>Maya</h3>
-							<p>InstaPay QR</p>
+							<div class="sponsor-qr-title">
+								<h3>Maya</h3>
+								<p>InstaPay QR</p>
+							</div>
+							<a class="sponsor-qr-download" href={mayaQr.src} download="taxmate-ph-maya-qr.svg">Save QR ↓</a>
 						</figcaption>
 					</figure>
 				</div>
@@ -285,17 +291,23 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 	.sponsor-qr-grid {
 		display: flex;
 		flex-wrap: wrap;
-		gap: clamp(1.5rem, 4vw, 2.75rem);
+		gap: clamp(1rem, 3vw, 1.5rem);
 	}
 	.sponsor-qr-item {
 		margin: 0;
+		padding: 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: 1rem;
+		background: var(--card);
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: stretch;
 	}
 	.sponsor-qr-frame {
-		padding: 0.85rem;
-		border-radius: 0.9rem;
+		display: grid;
+		place-items: center;
+		padding: 0.75rem;
+		border-radius: 0.7rem;
 		background: #ffffff;
 		border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
 		box-shadow: 0 1px 2px color-mix(in srgb, #000000 8%, transparent);
@@ -307,17 +319,32 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 	}
 	.sponsor-qr-meta {
 		margin-top: 0.85rem;
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.5rem;
 	}
-	.sponsor-qr-meta h3 {
+	.sponsor-qr-title h3 {
 		margin: 0;
 		font-family: var(--headline);
 		font-size: 1.12rem;
 		font-weight: 500;
 	}
-	.sponsor-qr-meta p {
+	.sponsor-qr-title p {
 		margin: 0.15rem 0 0;
 		color: var(--muted);
 		font-size: 0.84rem;
+	}
+	.sponsor-qr-download {
+		color: var(--muted);
+		font-size: 0.8rem;
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		white-space: nowrap;
+	}
+	.sponsor-qr-download:hover {
+		color: var(--ink);
 	}
 	.sponsor-list {
 		display: grid;
@@ -369,7 +396,7 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 	}
 	@media (max-width: 720px) {
 		.sponsor-hero {
-			padding-block: 6.85rem 2rem;
+			padding-block: 7.75rem 2rem;
 		}
 		.sponsor-intro h1 {
 			font-size: clamp(1.95rem, 8vw, 2.55rem);
@@ -398,20 +425,40 @@ const [icon48, icon192, appleTouchIcon] = await Promise.all([
 		}
 		.sponsor-actions .button {
 			width: 100%;
-			justify-content: space-between;
+			justify-content: center;
+			gap: 0.55rem;
 			padding: 0.72rem 1.25rem;
 		}
 		.sponsor-qr-grid {
-			flex-direction: column;
-			align-items: flex-start;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.75rem;
+		}
+		.sponsor-qr-item {
+			padding: 0.65rem;
+			border-radius: 0.85rem;
 		}
 		.sponsor-qr-frame {
-			max-width: 100%;
+			width: 100%;
+			padding: 0.55rem;
+			border-radius: 0.6rem;
 		}
 		.sponsor-qr-frame img {
-			width: min(200px, 100%);
+			width: 100%;
 			height: auto;
 			aspect-ratio: 1;
+		}
+		.sponsor-qr-meta {
+			margin-top: 0.65rem;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.35rem;
+		}
+		.sponsor-qr-title h3 {
+			font-size: 1rem;
+		}
+		.sponsor-qr-title p {
+			font-size: 0.78rem;
 		}
 	}
 </style>
