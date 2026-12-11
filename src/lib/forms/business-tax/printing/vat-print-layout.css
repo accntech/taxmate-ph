@@ -18,6 +18,20 @@
 	white-space: nowrap;
 }
 
+.vat-legacy-print[data-business-tax-code="2550M"] font:is([size="1"], [size="1.5"]) {
+	font-size: 12px;
+}
+
+.vat-legacy-print[data-business-tax-code="2550M"] .vat-legacy-computation td[width="297"] {
+	padding-inline-end: 6px;
+}
+
+.vat-signature-line {
+	display: inline-block;
+	width: 86%;
+	border-bottom: 1px solid currentColor;
+}
+
 .vat-legacy-print #mainContent input[id*=":txtTax"]:not([id$="txtTaxPayerName"]) {
 	width: 15ch;
 	height: 17px;
@@ -36,6 +50,50 @@
 
 .vat-legacy-print [data-print-rows] > tr {
 	height: 26px;
+}
+
+.vat-legacy-print .vat-legacy-schedule {
+	width: calc(100% - 24px);
+	margin: 12px;
+	table-layout: fixed;
+}
+
+.vat-legacy-print .vat-legacy-schedule :is(th, td),
+.vat-legacy-print .vat-legacy-schedule [data-print-rows] > tr > td {
+	padding: 4px 6px;
+	border: 1px solid #999;
+}
+
+.vat-legacy-schedule .modalHeader th {
+	text-align: left;
+}
+
+.vat-legacy-schedule tfoot {
+	background: #e6e6e6;
+}
+
+.vat-legacy-schedule tfoot th {
+	text-align: right;
+}
+
+.vat-legacy-schedule .business-tax-print-cell-line {
+	padding-inline-end: 0;
+}
+
+.business-tax-print-form .vat-legacy-schedule input[data-business-tax-print-field] {
+	height: 18px;
+	border: 1px solid #999;
+}
+
+.business-tax-print-form .vat-legacy-schedule input.vat-schedule-computed {
+	background: #f2f2f2;
+}
+
+.business-tax-print-form #modalSched1 tfoot input[data-business-tax-print-field] {
+	padding-inline: 0;
+	border: 0;
+	background: transparent;
+	font-weight: bold;
 }
 
 :is(.vat-legacy-print, .vat-revised-print) input:is([id*="TIN"], [id$="RDOCode"]) {

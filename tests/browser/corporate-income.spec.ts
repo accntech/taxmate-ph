@@ -548,6 +548,10 @@ for (const [code, printedPages, savedValues, selectedPaper] of printCases) {
 				category: 'P', lineOfBusiness: 'Professional services', psicCode: '69200'
 			};
 			const values = { ...createInitialFormValues(profile, code), ...savedValues };
+			if (/^1702MXv2018C?$/.test(code)) {
+				values['frm1702MX:txtPg3Sc5It17d'] = 'Equipment repairs and maintenance for office space';
+				values['frm1702MX:txtPg3Sc5Itm17dC'] = '12500';
+			}
 			return buildReturnReport(getFormDefinition(code), values, 'Draft', paper);
 		}, { code, savedValues, paper });
 		if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
@@ -576,6 +580,29 @@ for (const [code, printedPages, savedValues, selectedPaper] of printCases) {
 				return form.getBoundingClientRect().width / sheet.getBoundingClientRect().width;
 			});
 			expect(widthUsed, 'the first page uses the available width independently of the schedules').toBeGreaterThan(0.95);
+		}
+		if (/^1702MXv2018C?$/.test(code)) {
+			const descriptions = output.locator('#BodyPage3 input[data-corporate-field^="frm1702MX:txtPg3Sc5It17"]');
+			const rows = await descriptions.evaluateAll(inputs => inputs.map(input => {
+				const row = input.closest('tr:has(> td > input.numbertext)')!;
+				const cell = row.children[1];
+				const { left, right, top, height } = input.getBoundingClientRect();
+				const amount = row.querySelector('input.numbertext')!.getBoundingClientRect();
+				return {
+					letter: cell.textContent!.trim().slice(0, 2), left, right, cellRight: cell.getBoundingClientRect().right,
+					centerOffset: Math.abs(top + height / 2 - amount.top - amount.height / 2)
+				};
+			}));
+			expect.soft(rows.map(row => row.letter)).toEqual(['d.', 'e.', 'f.', 'g.', 'h.', 'i.']);
+			for (const edge of ['left', 'right'] as const) {
+				const positions = rows.map(row => row[edge]);
+				expect.soft(Math.max(...positions) - Math.min(...positions), `${edge} edges of description boxes`).toBeLessThan(1);
+			}
+			for (const row of rows) expect(row.right).toBeLessThanOrEqual(row.cellRight);
+			expect(Math.max(...rows.map(row => row.centerOffset)), 'description and amount boxes share the same line').toBeLessThan(1);
+			await expect(descriptions.first()).toHaveValue('Equipment repairs and maintenance for office space');
+			await expect(descriptions.last()).toHaveValue('');
+			await expect(output.locator('[data-corporate-field="frm1702MX:txtPg3Sc5Itm17dC"]')).toHaveValue('12,500');
 		}
 		if (code === '1702MXv2018' || code === '1702MXv2018C') {
 			const frames = await output.locator('.withholding-print-page').evaluateAll(sheets => sheets.map(sheet => {

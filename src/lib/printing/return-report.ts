@@ -84,8 +84,8 @@ function fitSourceFrames(surface: HTMLElement): void {
 			throw new Error('The source print frame does not enclose its fixed tables.');
 		}
 	}
-	// Original pages in a return share a physical frame; continuation tables retain their own layout.
-	const sourceFrames = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content:not(.wh-continuation-page) #formPaper')];
+	// Pages with a form frame share its physical width, including 2552 stock overflow.
+	const sourceFrames = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content:is(:not(.wh-continuation-page), .stock-2018-continuation) #formPaper')];
 	if (sourceFrames.length < 2) return;
 	const commonWidth = Math.max(0, ...sourceFrames.map(frame => frame.getBoundingClientRect().width));
 	for (const frame of sourceFrames) {
@@ -320,6 +320,49 @@ function visibleFormBounds(content: HTMLElement): Pick<DOMRect, 'left' | 'right'
 	return (schedule ?? paper).getBoundingClientRect();
 }
 
+const mastheadSelector = 'img:is([src$="/header_logo.png"], [src$="/header_logo1.png"], [src$="/ebirforms-7.9.6.2-header-logo.png"])';
+
+function centerFormMastheads(mastheads: NodeListOf<HTMLImageElement>): void {
+	for (const image of mastheads) {
+		const page = image.closest<HTMLElement>('.withholding-print-page-content');
+		if (!page) continue;
+		const logo = image.getBoundingClientRect();
+		if (!logo.width) continue;
+		const frame = page.querySelector('.remittance-box.outer')?.getBoundingClientRect() ?? visibleFormBounds(page);
+		const offset = (frame.left + frame.right - logo.left - logo.right) / 2;
+		// Preserve the original row and convert the measured shift through its zoom and transforms.
+		if (Math.abs(offset) > 1) image.style.translate = `${offset * image.offsetWidth / logo.width}px`;
+	}
+}
+
+function centerRasterMasthead(image: HTMLImageElement, [left, top, right, bottom, frameCenter]: readonly number[]): void {
+	const width = right - left;
+	const height = bottom - top;
+	const shift = Math.round(frameCenter - (left + right) / 2);
+	const band = document.createElement('canvas');
+	band.width = width + Math.abs(shift);
+	band.height = height;
+	const context = band.getContext('2d')!;
+	context.fillStyle = '#fff';
+	context.fillRect(0, 0, band.width, height);
+	context.drawImage(image, left, top, width, height, Math.max(0, shift), 0, width, height);
+
+	// Replace only the standalone masthead band, keeping the artwork and field coordinates intact.
+	const overlay = document.createElement('span');
+	overlay.setAttribute('aria-hidden', 'true');
+	const scaleX = image.offsetWidth / image.naturalWidth;
+	const scaleY = image.offsetHeight / image.naturalHeight;
+	Object.assign(overlay.style, {
+		position: 'absolute',
+		left: `${image.offsetLeft + (left + Math.min(0, shift)) * scaleX}px`,
+		top: `${image.offsetTop + top * scaleY}px`,
+		width: `${band.width * scaleX}px`,
+		height: `${height * scaleY}px`,
+		background: `url("${band.toDataURL()}") 0 0 / 100% 100% no-repeat`
+	});
+	image.after(overlay);
+}
+
 function addFormBorder(frame: HTMLElement, inlineInset: string, top?: number, height?: number): HTMLElement {
 	const border = document.createElement('div');
 	border.className = 'pdf-form-border';
@@ -522,7 +565,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 		}
 	}
 	// Use the most constrained original page's fit throughout the return.
-	const originalPages = uniformMixedWidth ? pages : [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > :is(.withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr, .packaged-print-page), .packaged-print-page[data-packaged-code="2200Tv2020"])')];
+	const originalPages = uniformMixedWidth ? pages : [...surface.querySelectorAll<HTMLElement>('.withholding-print-page > :is(.withholding-print-page-content:not(.original-continuation, .wh-continuation-page, .corporate-ocr, .packaged-print-page), .stock-2018-continuation, .packaged-print-page[data-packaged-code="2200Tv2020"])')];
 	const sourcePages = originalPages.flatMap(content => {
 		const paper = content.querySelector<HTMLElement>('#formPaper, .corporate-source-frame')
 			?? (content.matches('.corporate-source-sheet') ? content : null);
@@ -714,6 +757,10 @@ export async function buildReturnReport(
 		}
 		await tick();
 		if (!businessTax) fitPrintedBranchCodes(surface);
+		const mastheads = surface.querySelectorAll<HTMLImageElement>(mastheadSelector);
+		const rasterMasthead = surface.querySelector<HTMLImageElement>(
+			'[data-form-code="1621"][data-source-page="1"] > img[data-form-1621-artwork], img[src$="/for-printing-2200-s-pg1.png"]'
+		);
 		const embedded = await embedAssets(surface, styles);
 		onProgress?.(2, 'Laying out pages');
 		sheetStyle.textContent = `.print-measure-surface { all: initial; display: block; font: 12px Arial, Helvetica, sans-serif; line-height: normal; letter-spacing: normal; }\n${arimoFontFaceCss}\n${embedded.styles}`;
@@ -754,6 +801,9 @@ export async function buildReturnReport(
 		connectPrintSectionDividers(surface);
 		alignVisibleFormBorders(surface, profile);
 		packagedTax?.fitPackagedImageTextToFrame(surface);
+		centerFormMastheads(mastheads);
+		if (rasterMasthead && definition.code === '1621') centerRasterMasthead(rasterMasthead, [689, 98, 1103, 180, 918.5]);
+		if (rasterMasthead && definition.code === '2200S') centerRasterMasthead(rasterMasthead, [665, 48, 1046, 124, 844.5]);
 		return buildPrintHtml({
 			title,
 			profile: definition.code === '1601EQ' ? profile : { ...profile, scale: '1' },

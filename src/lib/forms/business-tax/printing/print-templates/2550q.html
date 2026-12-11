@@ -2312,95 +2312,54 @@
 
 <section class="withholding-print-page-content vat-legacy-print" data-print-omit-empty="" data-print-section="Schedule 4 &mdash; Input tax on government sales" data-source-page="5">
  <div id="formPaper">
-  <div align="center" class="printSignFooterClass" id="modalSched4" style="width: 100%; margin: 10px auto 0; position: relative; display: block;">
-   <div style="width: 90%;">
-    <table border="1" cellpadding="3" cellspacing="3" id="tblTax" width="90%">
-     <tr class="modalHeader">
-      <td colspan="5">
-       Schedule 4 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                    Input Tax Attributable Sale to Government
-      </td>
-     </tr>
-     <tr>
-      <td align="right" class="modalContent" colspan="4" rowspan="2">
-       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            Input Tax directly attributable to sale to government
-       <br/>
-       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            Add: Ratable portion of Input Tax not directly attributable to any activity:
-      </td>
-      <td align="center">
-       <input id="txtinputtaxSched4" size="20" style="text-align: right;" type="text" value="0.00"/>
-      </td>
-     </tr>
-     <tr>
-      <td align="center">
-       &nbsp;
-      </td>
-     </tr>
-     <tr class="modalContent">
-      <td align="right">
-       Taxable sales to government
-      </td>
-      <td>
-       <input id="txtTaxableSaleSched4" size="20" style="text-align: right; background-color: rgb(220, 220, 220);" type="text" value="0.00"/>
-      </td>
-      <td rowspan="2">
-       X Amount of Input Tax not
-       <br/>
-       directly attributable
-      </td>
-      <td rowspan="2">
-       <input id="txtInputTaxnotDirectSched4" size="20" style="text-align: right;" type="text" value="0.00"/>
-      </td>
-      <td rowspan="2">
-       <input id="txtTotalInputTaxnotDirectSched4" size="20" style="text-align: right; background-color: rgb(220, 220, 220);" type="text" value="0.00"/>
-      </td>
-     </tr>
-     <tr class="modalContent">
-      <td align="right">
-       ----------------------------------------------
-       <br/>
-       Total Sales
-      </td>
-      <td>
-       <input data-print-reference-value="" id="txtTotalSaleSched4" size="20" style="text-align: right; background-color: rgb(220, 220, 220);" type="text" value="0.00"/>
-      </td>
-     </tr>
-     <tr>
-      <td align="right" class="modalContent" colspan="4">
-       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            Total Input Tax attributable to sale to government
-      </td>
-      <td>
-       <input id="txtTotalInputSaletoGovernmentSched4" size="20" style="text-align: right; background-color: rgb(220, 220, 220);" type="text" value="0.00"/>
-      </td>
-     </tr>
-     <tr>
-      <td align="right" class="modalContent" colspan="4">
-       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            Less: Standard Input Tax to sale to government
-      </td>
-      <td>
-       <input id="txtlessStdTaxSched4" size="20" style="text-align: right;" type="text" value="0.00"/>
-      </td>
-     </tr>
-     <tr>
-      <td align="right" class="modalContent" colspan="4">
-       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            Input Tax on Sale to Govt. closed to expense (To Item 20B)
-      </td>
-      <td>
-       <input id="txtTotal20BSched4" size="20" style="text-align: right; background-color: rgb(220, 220, 220);" type="text" value="0.00"/>
-      </td>
-     </tr>
-    </table>
-   </div>
-   <div align="center">
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-   </div>
-  </div>
+  <table class="vat-legacy-schedule" id="modalSched4">
+   <colgroup>
+    <col style="width: 28%;"/>
+    <col style="width: 16%;"/>
+    <col style="width: 21%;"/>
+    <col style="width: 16%;"/>
+    <col style="width: 19%;"/>
+   </colgroup>
+   <thead>
+    <tr class="modalHeader">
+     <th colspan="5">Schedule 4 — Input Tax Attributable to Sales to Government</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr>
+     <td align="right" colspan="4">Input tax directly attributable to sales to government</td>
+     <td><input id="txtinputtaxSched4" type="text" value="0.00"/></td>
+    </tr>
+    <tr>
+     <td colspan="5">Add: Ratable portion of input tax not directly attributable to any activity</td>
+    </tr>
+    <tr>
+     <td align="right">Taxable sales to government</td>
+     <td><input class="vat-schedule-computed" id="txtTaxableSaleSched4" type="text" value="0.00"/></td>
+     <td rowspan="2">× Amount of input tax not directly attributable</td>
+     <td rowspan="2"><input id="txtInputTaxnotDirectSched4" type="text" value="0.00"/></td>
+     <td rowspan="2"><input class="vat-schedule-computed" id="txtTotalInputTaxnotDirectSched4" type="text" value="0.00"/></td>
+    </tr>
+    <tr>
+     <td align="right">Total sales</td>
+     <td><input class="vat-schedule-computed" data-print-reference-value="" id="txtTotalSaleSched4" type="text" value="0.00"/></td>
+    </tr>
+    <tr>
+     <td align="right" colspan="4">Total input tax attributable to sales to government</td>
+     <td><input class="vat-schedule-computed" id="txtTotalInputSaletoGovernmentSched4" type="text" value="0.00"/></td>
+    </tr>
+    <tr>
+     <td align="right" colspan="4">Less: Standard input tax on sales to government</td>
+     <td><input class="vat-schedule-computed" id="txtlessStdTaxSched4" type="text" value="0.00"/></td>
+    </tr>
+   </tbody>
+   <tfoot>
+    <tr>
+     <th colspan="4" scope="row">Input tax on sales to government closed to expense (To Item 20B)</th>
+     <td><input id="txtTotal20BSched4" type="text" value="0.00"/></td>
+    </tr>
+   </tfoot>
+  </table>
  </div>
 </section>
 

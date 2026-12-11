@@ -47,8 +47,9 @@ function printRows(body: HTMLElement, rows: { number: number; cells: string[] }[
 }
 
 function addContinuation(
-	surface: HTMLElement, formNumber: string, title: string, columns: string[], rows: { number: number; cells: string[] }[]
+	surface: HTMLElement, formCode: string, title: string, columns: string[], rows: { number: number; cells: string[] }[]
 ): void {
+	const formNumber = formCode === '2551' ? '2551Q' : formCode.replace(/v\d+$/, '');
 	for (let offset = 0; offset < rows.length; offset += businessTaxContinuationRows) {
 		const page = document.createElement('section');
 		page.className = 'withholding-print-page-content business-tax-print-form wh-continuation-page original-continuation';
@@ -75,7 +76,15 @@ function addContinuation(
 			header.append(cell);
 		}
 		printRows(table.createTBody(), rows.slice(offset, offset + businessTaxContinuationRows));
-		page.append(heading, table);
+		if (formCode === '2552v2018') {
+			page.classList.add('stock-2018-continuation');
+			const paper = document.createElement('div');
+			paper.id = 'formPaper';
+			paper.append(heading, table);
+			page.append(paper);
+		} else {
+			page.append(heading, table);
+		}
 		surface.append(page);
 	}
 }
@@ -272,7 +281,7 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 			if (key === 'stockTradeRows1') {
 				printRows(body, printRowsForSource.map(row => ({ ...row, cells: row.cells.slice(1) })));
 				const mixed = printRowsForSource.filter(row => row.cells[0]).map(row => ({ ...row, cells: [row.cells[0]] }));
-				addContinuation(surface, formNumber, 'Taxable stock transactions · Transaction types', ['Type'], mixed);
+				addContinuation(surface, form.code, 'Taxable stock transactions · Transaction types', ['Type'], mixed);
 			} else {
 				printRows(body, printRowsForSource);
 			}
@@ -284,7 +293,7 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		const title = manualStock && key === 'stockTradeRows1'
 			? `Taxable stock transactions · ${stockExchangeDetails(form.code, values).atc}`
 			: section.title;
-		addContinuation(surface, formNumber, title, columns, remaining);
+		addContinuation(surface, form.code, title, columns, remaining);
 	}
 	const paymentDetails = [...fields.values()]
 		.filter(field => field.id.startsWith('taxmate:vat-payment:') && !boundFields.has(field.id) &&
@@ -292,7 +301,7 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		.map(field => [field.label, printValue(field, values)])
 		.filter(([, value]) => value.trim())
 		.map((cells, index) => ({ number: index + 1, cells }));
-	addContinuation(surface, formNumber, 'Additional payment details', ['Field', 'Value'], paymentDetails);
+	addContinuation(surface, form.code, 'Additional payment details', ['Field', 'Value'], paymentDetails);
 	for (const page of surface.querySelectorAll('[data-print-omit-empty]')) {
 		const hasRows = Boolean(page.querySelector('tbody[data-print-rows] > tr'));
 		const hasAmounts = [...page.querySelectorAll<HTMLInputElement>('input[data-business-tax-print-field]:not([data-print-reference-value])')]

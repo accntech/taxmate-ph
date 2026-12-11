@@ -11,6 +11,24 @@
 	box-sizing: border-box;
 }
 .corporate-source-sheet table { border-spacing: 0; }
+.corporate-deduction-description {
+	display: grid;
+	grid-template-columns: 1em minmax(0, 1fr);
+	align-items: center;
+	column-gap: 4px;
+	padding-inline-end: 4px;
+}
+.corporate-deduction-description > input {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+.corporate-deduction-description > a {
+	grid-column: 2;
+}
+td:has(> .corporate-deduction-description > a) ~ td {
+	vertical-align: top;
+}
 .corporate-source-sheet :is(input, textarea, select) {
 	box-sizing: border-box;
 	color: #000;

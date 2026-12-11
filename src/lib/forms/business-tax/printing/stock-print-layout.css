@@ -261,6 +261,37 @@
 	height: 19.5px;
 }
 
+.business-tax-print-form.stock-2018-continuation {
+	width: 846px;
+}
+
+.stock-2018-continuation h2 {
+	margin: 0;
+	padding: 2px 4px;
+	border-bottom: 1px solid #000;
+	font-size: 12px;
+	text-align: center;
+}
+
+.stock-2018-continuation caption {
+	padding: 2px 4px;
+	border-bottom: 1px solid #555;
+	font-weight: bold;
+	text-align: left;
+}
+
+.stock-2018-continuation :is(th, td) {
+	padding: 2px 4px;
+	border-color: #555;
+	font-size: 8pt;
+}
+
+.stock-2018-continuation :is(th, td):first-child { border-left: 0; }
+.stock-2018-continuation :is(th, td):last-child { border-right: 0; }
+.stock-2018-continuation tr:first-child th { border-top: 0; }
+.stock-2018-continuation tbody tr:last-child > :is(th, td) { border-bottom: 0; }
+.stock-2018-continuation th[scope="row"] { font-weight: normal; }
+
 .stock-1999[data-source-page="1"] {
 	width: 892px;
 	box-sizing: border-box;

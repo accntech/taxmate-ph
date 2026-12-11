@@ -179,7 +179,8 @@ for (const [code, title, pageCount, paper] of cases) {
 			expect(await tin.evaluate(element => {
 				const frame = element.closest<HTMLElement>('.withholding-print-page');
 				const scale = Number(frame?.style.getPropertyValue('--withholding-page-scale'));
-				return parseFloat(getComputedStyle(element).fontSize) * scale * 0.75;
+				const sizeInPoints = parseFloat(getComputedStyle(element).fontSize) * scale * 0.75;
+				return Number(sizeInPoints.toFixed(3));
 			})).toBeGreaterThanOrEqual(6.5);
 			const pdfPath = info.outputPath(`${code}-workpaper.pdf`);
 			await print.pdf({ path: pdfPath, preferCSSPageSize: true });
@@ -208,6 +209,7 @@ const populatedCases = [
 	}, 'frm2550m:txtTax26', '1,200.00'],
 	['2550Q', {
 		'frm2550q:txtTax16A': '10000', 'frm2550q:txtYear': '2019', 'frm2550q:OptQuarter': '1',
+		'txtinputtaxSched4': '500', 'txtInputTaxnotDirectSched4': '200',
 		'frm2550q:OptShortPrd': 'Y', 'taxmate:vat:short-period-from': '2019-02-01', 'taxmate:vat:short-period-to': '2019-03-15'
 	}, 'frm2550q:txtTax29', '1,200.00'],
 	['2550Qv2024', {
@@ -291,6 +293,21 @@ for (const [code, values, due, total] of populatedCases) {
 				}
 			}
 			if (code === '2550M') {
+				const undersizedLabels = await print.locator('.vat-legacy-print #formPaper').evaluateAll(papers =>
+					papers.flatMap(paper => {
+						const labels = [];
+						const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+						for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+							const label = node.textContent?.trim();
+							const parent = node.parentElement;
+							if (label && parent?.getClientRects().length && getComputedStyle(parent).fontSize === '10px') {
+								labels.push(label);
+							}
+						}
+						return labels;
+					})
+				);
+				expect(undersizedLabels).toEqual([]);
 				const declaration = print.getByText('I declare, under the penalties of perjury', { exact: false });
 				const separator = await declaration.evaluate(element => {
 					const table = element.closest('table')!;
@@ -308,12 +325,34 @@ for (const [code, values, due, total] of populatedCases) {
 				expect(separator.leftGap, 'separator joins the left form border').toBeLessThanOrEqual(0.5);
 				expect(separator.rightGap, 'separator joins the right form border').toBeLessThanOrEqual(0.5);
 				await expect(print.locator('[data-print-rows="taxmate:vat:legacy:1:count"]')).toContainText('VB010');
+				const salesSchedule = print.locator('#modalSched1');
+				const salesTotal = salesSchedule.locator('[id="frm2550M:txtmodaltxtTotal12A"]');
+				const outputTotal = salesSchedule.locator('[id="frm2550M:txtmodaltxtTotal12B"]');
+				await expect(salesTotal).toHaveValue('10,000.00');
+				await expect(outputTotal).toHaveValue('1,200.00');
+				for (const [column, total] of [[2, salesTotal], [3, outputTotal]] as const) {
+					const detail = salesSchedule.locator(`[data-print-rows] tr > td:nth-child(${column})`);
+					const detailBox = await detail.boundingBox();
+					const totalBox = await total.locator('xpath=ancestor::td').boundingBox();
+					expect(detailBox!.x).toBeCloseTo(totalBox!.x, 1);
+					expect(detailBox!.width).toBeCloseTo(totalBox!.width, 1);
+				}
 				await expect(print.locator('[data-business-tax-print-field="taxmate:vat-payment:27:number"]')).toHaveValue('BDM-007');
 				await expect(print.locator('[data-business-tax-print-page="6"]')).toHaveCount(0);
 			} else if (code === '2550Q') {
 				await expect(print.locator('[data-business-tax-print-field="frm2550q:RtnPeriodFrom"]')).toHaveValue('02/01/2019');
 				await expect(print.locator('[data-business-tax-print-field="frm2550q:RtnPeriodTo"]')).toHaveValue('03/15/2019');
-				await expect(print.locator('[data-business-tax-print-page="5"]')).toBeVisible();
+				const governmentSchedule = print.locator('[data-business-tax-print-page="5"]');
+				await expect(governmentSchedule).toBeVisible();
+				await expect(governmentSchedule.locator('#txtinputtaxSched4')).toHaveValue('500.00');
+				await expect(governmentSchedule.locator('#txtTotalSaleSched4')).toHaveValue('10,000.00');
+				await expect(governmentSchedule.locator('#txtTotalInputSaletoGovernmentSched4')).toHaveValue('700.00');
+				const amountWidths = await governmentSchedule.locator('input').evaluateAll(inputs =>
+					inputs.map(input => input.getBoundingClientRect().width)
+				);
+				expect(amountWidths).toHaveLength(8);
+				expect(Math.min(...amountWidths)).toBeGreaterThan(65);
+				await expectColumnEdges(governmentSchedule.locator('#txtinputtaxSched4, #txtTotalInputTaxnotDirectSched4, #txtTotalInputSaletoGovernmentSched4, #txtlessStdTaxSched4, #txtTotal20BSched4'));
 				await expect(print.locator('[data-business-tax-print-page="6"]')).toHaveCount(0);
 			} else if (code === '2550Qv2024') {
 				const quarters = print.locator('input[name="frm2550qv2024:OptQuarter"]');
