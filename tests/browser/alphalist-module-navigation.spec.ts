@@ -126,13 +126,17 @@ for (const { width, colorScheme } of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
     await page.screenshot({ path: info.outputPath("alphalist-new-taxpayer.png"), fullPage: true });
 
-    await name.fill("CANCELLED TAXPAYER");
-    await form.getByLabel("Authorized representative / signatory", { exact: true }).fill("CANCELLED SIGNATORY");
+    const signatory = form.getByLabel("Authorized representative / signatory", { exact: true });
+    await signatory.fill("CANCELLED SIGNATORY");
     await actions.getByRole("link", { name: "Cancel", exact: true }).click();
+    const discard = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+    await discard.getByRole("button", { name: "Keep editing", exact: true }).click();
+    await expect(signatory).toHaveValue("CANCELLED SIGNATORY");
+    await actions.getByRole("link", { name: "Cancel", exact: true }).click();
+    await discard.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(page).toHaveURL("/alphalist");
-    await expect(page.getByText("CANCELLED TAXPAYER", { exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: "New taxpayer", exact: true }).click();
     await expect(name).toHaveValue("");
-    await expect(form.getByLabel("Authorized representative / signatory", { exact: true })).toHaveValue("");
+    await expect(signatory).toHaveValue("");
   });
 }

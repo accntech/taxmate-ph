@@ -1,5 +1,14 @@
 import { getContext, onMount, setContext } from 'svelte';
 
+export function isSameUrlStateUpdate({ type, shallow, from, to }: {
+	type: string;
+	shallow: boolean;
+	from: { url: URL } | null;
+	to: { url: URL } | null;
+}) {
+	return type === 'goto' && shallow && !!from && from.url.href === to?.url.href;
+}
+
 export type MobileBack = {
 	href: string;
 	label?: string;

@@ -76,6 +76,65 @@ test('mobile header Back resumes an unsaved return from profile correction', asy
 	await expect(year).toHaveValue('2027');
 });
 
+test('dirty profile correction protects both drafts during mobile Back and Cancel', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	await page.goto(formPath);
+	const year = page.getByRole('textbox', { name: 'Year', exact: true });
+	await year.fill('2027');
+	await year.blur();
+	await page.getByRole('link', { name: 'Edit taxpayer information' }).click();
+	const name = page.getByRole('textbox', { name: 'Taxpayer name', exact: true });
+	await name.fill('Unsaved taxpayer name');
+	const back = page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Return', exact: true });
+	const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+	await back.click();
+	await expect(dialog).toBeVisible({ timeout: 3000 });
+	await dialog.getByRole('button', { name: 'Keep editing' }).click();
+	await expect(name).toHaveValue('Unsaved taxpayer name');
+	await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Discard changes' }).click();
+	await expect(page).toHaveURL(formPath);
+	await expect(year).toHaveValue('2027');
+	await expect(page.getByText('Example Services Corporation', { exact: true }).first()).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(formPath);
+	await expect(year).toHaveValue('2027');
+});
+
+test('browser Back protects taxpayer profile edits until they are reverted', async ({ page }) => {
+	await seedWorkspace(page);
+	await page.goto(profilePath);
+	await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
+	const name = page.getByRole('textbox', { name: 'Taxpayer name', exact: true });
+	const original = await name.inputValue();
+	await name.fill('Unsaved taxpayer name');
+	const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+	await page.evaluate(() => history.back());
+	await expect(dialog).toBeVisible({ timeout: 3000 });
+	await dialog.getByRole('button', { name: 'Keep editing' }).click();
+	await expect(name).toHaveValue('Unsaved taxpayer name');
+	await page.evaluate(() => history.back());
+	await dialog.getByRole('button', { name: 'Discard changes' }).click();
+	await expect(page).toHaveURL(profilePath);
+	await page.getByRole('link', { name: 'Edit profile', exact: true }).click();
+	await expect(name).toHaveValue(original);
+	await name.fill('Reverted taxpayer name');
+	await name.fill(original);
+	await page.evaluate(() => history.back());
+	await expect(page).toHaveURL(profilePath);
+});
+
+test('clearing a new taxpayer TIN restores the blank editor baseline', async ({ page }) => {
+	await seedWorkspace(page);
+	await page.goto(`${taxpayersPath}/new`);
+	const tin = page.getByRole('textbox', { name: 'TIN and branch code' });
+	await tin.fill('00123456300008');
+	await tin.clear();
+	await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+	await expect(page).toHaveURL(taxpayersPath, { timeout: 3000 });
+});
+
 test('a different taxpayer TIN does not replace the original identity in a suspended return', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { persistProfile: true });
 	await page.goto(formPath);

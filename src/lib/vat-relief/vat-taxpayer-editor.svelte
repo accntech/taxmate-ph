@@ -92,6 +92,7 @@
     {profileId}
     vatRelief
     fallbackProfile={owner ? reliefTaxpayerProfile(owner) : undefined}
+    getAdditionalValue={() => fiscalYearStart}
     validateAdditional={validateVatProfile}
     onSaved={afterProfileSave}
   >

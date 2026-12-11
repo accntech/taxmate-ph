@@ -80,6 +80,55 @@ test('mobile Tax Returns can go back to an explicitly opened taxpayer profile', 
 	await expect(page).toHaveURL(profile);
 });
 
+test('mobile Back unwinds the return editor to its original Tax Returns visit', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	const profile = `/ebirforms/taxpayers/${taxpayerId}`;
+	const header = page.getByRole('banner', { name: 'Mobile navigation' });
+	await page.goto(profile);
+	await page.getByRole('link', { name: 'Tax returns', exact: true }).click();
+	await page.getByRole('link', { name: 'Edit BIR Form 1601EQ, 2026Q2' }).click();
+	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled();
+	await header.getByRole('link', { name: 'Tax Returns', exact: true }).click();
+	await expect(page).toHaveURL(profile + '/forms');
+	await page.reload();
+	await expect(header.getByRole('link', { name: '001-234-563-0008', exact: true })).toHaveAttribute('href', profile);
+	await page.goBack();
+	await expect(page).toHaveURL(profile);
+});
+
+test('mobile VAT listings return to the profile they were opened from', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const profile = {
+		id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
+		taxpayerName: 'EXAMPLE CORPORATION', taxpayerClassification: 'N', rdoCode: '040',
+		address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', category: 'P'
+	};
+	await page.addInitScript(profile => localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([profile])), profile);
+	const details = `/vat-relief/taxpayers/${profile.id}`;
+	await page.goto(details);
+	await page.getByRole('link', { name: 'VAT listings', exact: true }).click();
+	await expect(page).toHaveURL(details + '/listings');
+	await page.getByRole('banner', { name: 'Mobile navigation' }).locator('a.parent').click();
+	await expect(page).toHaveURL(details, { timeout: 4000 });
+});
+
+test('mobile Alphalist filings return to the profile they were opened from', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.addInitScript(() => localStorage.setItem('taxmate.alphalist.v1', JSON.stringify({
+		version: 1,
+		profiles: [{ id: 'agent', name: 'EXAMPLE AGENT', tin: '123456789', branch: '0000', rdo: '039', classification: 'N', address: '', signatory: '', phone: '', firstName: '', lastName: '', middleName: '' }],
+		filings: [{ id: 'filing', profileId: 'agent', form: '1601EQ', year: 2026, month: 6, amended: false }],
+		entries: [], recipients: []
+	})));
+	const details = '/alphalist/taxpayers/agent';
+	await page.goto(details);
+	await page.getByRole('link', { name: 'Alphalist filings', exact: true }).click();
+	await expect(page).toHaveURL(details + '/filings');
+	await page.getByRole('banner', { name: 'Mobile navigation' }).locator('a.parent').click();
+	await expect(page).toHaveURL(details, { timeout: 4000 });
+});
+
 for (const { path, heading, action } of [
 	{ path: `/ebirforms/taxpayers/${taxpayerId}/forms`, heading: 'Tax Returns', action: 'Create return' },
 	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', action: 'New taxpayer' },

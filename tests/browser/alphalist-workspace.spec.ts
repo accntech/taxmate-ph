@@ -56,6 +56,7 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await expect(profile.getByLabel("Authorized representative / signatory", { exact: true })).toHaveValue("TEST SIGNATORY");
   await profile.getByLabel("Email", { exact: true }).fill("cancelled@example.test");
   await profile.getByRole("link", { name: "Cancel", exact: true }).click();
+  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard changes", exact: true }).click();
   await expect(row.getByText("taxpayer@example.test")).toBeVisible();
   await seedFiledWithholdingReturn(page, "999001111", "00000");
   await page.reload();

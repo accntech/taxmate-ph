@@ -27,10 +27,18 @@ export function activateReturnLink(event: MouseEvent, navigate: () => void | Pro
 	void navigate();
 }
 
-export async function selectReturnPage(id: string) {
+export async function selectReturnPage(id: string, reset = false) {
 	const url = returnPageUrl(id);
 	if (url.href !== page.url.href) {
-		await goto(url, { reset: false });
+		const previous = page.state.returnListHistory;
+		await goto(url, {
+			reset,
+			persistState: true,
+			state: {
+				taxpayerListProfile: page.state.taxpayerListProfile,
+				returnListHistory: { href: previous?.href, steps: (previous?.steps ?? 0) + 1 }
+			}
+		});
 	}
 }
 

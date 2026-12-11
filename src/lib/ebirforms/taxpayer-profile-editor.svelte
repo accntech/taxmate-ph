@@ -7,9 +7,9 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { buildTaxpayerRoute } from '#lib/apps/app-shell.ts';
-	import { useMobileBack } from '#lib/apps/mobile-back.ts';
+	import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
 	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
-	import { Button, ButtonLink, Card, Combobox, DateInput, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '#lib/components/ui/index.ts';
+	import { Button, ButtonLink, Card, Combobox, DateInput, Dialog, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '#lib/components/ui/index.ts';
 	import { formatTinInput, individualTaxpayerTypeOptions, normalizeTinParts, parseTinInput, validateTaxpayerProfile } from '#lib/profiles/profile.ts';
 	import { psocOptions } from '#lib/profiles/psoc.ts';
 	import { psicOptionsForCode } from '#lib/profiles/psic.ts';
@@ -22,6 +22,7 @@
 		alphalist = false,
 		fallbackProfile,
 		additionalFields,
+		getAdditionalValue,
 		validateAdditional,
 		onSaved
 	}: {
@@ -31,6 +32,7 @@
 		alphalist?: boolean;
 		fallbackProfile?: TaxpayerProfile;
 		additionalFields?: Snippet;
+		getAdditionalValue?: () => string;
 		validateAdditional?: (profile: TaxpayerProfile) => string | undefined;
 		onSaved?: (id: string) => Promise<void>;
 	} = $props();
@@ -70,6 +72,10 @@
 	let validationAttempted = $state(false);
 	let additionalError = $state('');
 	let isSavingProfile = $state(false);
+	let pendingExit = $state.raw<(() => void) | null>(null);
+	let discardDestination: string | undefined;
+	let savedProfileSnapshot: string | undefined;
+	let savedAdditionalValue: string | undefined;
 	let tinInput = $state(formatTinInput(workspace.profile));
 	let isIndividual = $derived(workspace.profile.taxpayerClassification === 'I');
 	let savedProfile = $derived(workspace.profiles.find((profile) => profile.id === profileId));
@@ -135,18 +141,54 @@
 			profile.email ??= '';
 			profile.contactNumber ??= '';
 			tinInput = profileId ? formatTinInput(workspace.profile) : '';
+			savedProfileSnapshot = profileSnapshot();
+			savedAdditionalValue = getAdditionalValue?.();
 		}
 		ready = true;
 	}
-	beforeNavigate(({ cancel, from, to }) => {
+
+	function profileSnapshot() {
+		// Blank optional fields and an empty spouse section are equivalent to absent fields.
+		return JSON.stringify({ ...profileToSave, ...parseTinInput(tinInput) }, (key, value) =>
+			value === '' || (key === 'spouse' && value && !Object.values(value).some(Boolean)) ? undefined : value
+		);
+	}
+
+	beforeNavigate((navigation) => {
+		if (isSameUrlStateUpdate(navigation)) return;
+		const { cancel, from, to, type, willUnload } = navigation;
 		if (isSavingProfile) {
 			workspace.statusMessage = 'Wait for the profile to finish saving before leaving.';
 			cancel();
 			return;
 		}
-		if (correctionReturnTo && (!to || to.url.origin !== from?.url.origin
-			|| to.url.pathname + to.url.search + to.url.hash !== correctionReturnTo)) workspace.discardReturnChanges();
+		const destination = to?.url;
+		const returnsToCorrection = !!destination && destination.origin === from?.url.origin
+			&& destination.pathname + destination.search + destination.hash === correctionReturnTo;
+		const confirmed = discardDestination !== undefined && discardDestination === (destination?.href ?? 'leave');
+		if (confirmed) discardDestination = undefined;
+		if (!confirmed && ready && !notFound && savedProfileSnapshot !== undefined
+			&& (profileSnapshot() !== savedProfileSnapshot || getAdditionalValue?.() !== savedAdditionalValue)) {
+			cancel();
+			// Reloading or closing a tab uses the browser's unsaved changes prompt.
+			if (type === 'leave' || !destination) return;
+			pendingExit ??= () => {
+				discardDestination = willUnload ? 'leave' : destination.href;
+				if (navigation.type === 'popstate') history.go(navigation.delta);
+				else if (willUnload) window.location.assign(destination);
+				else void goto(destination, { replace: returnsToCorrection }).finally(() => { discardDestination = undefined; });
+			};
+			return;
+		}
+		// A canceled profile edit can resume the exact suspended return with its unsaved values.
+		if (correctionReturnTo && !returnsToCorrection && !willUnload) workspace.discardReturnChanges();
 	});
+
+	function discardAndLeave() {
+		const leave = pendingExit;
+		pendingExit = null;
+		leave?.();
+	}
 
 	function updateTinParts(value: string) {
 		tinInput = value;
@@ -176,7 +218,11 @@
 		let saved = false;
 		try {
 			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave, registeredTin);
-			if (saved) await onSaved?.(workspace.profile.id);
+			if (saved) {
+				savedProfileSnapshot = profileSnapshot();
+				await onSaved?.(workspace.profile.id);
+				savedAdditionalValue = getAdditionalValue?.();
+			}
 		} catch (error) {
 			saved = false;
 			workspace.statusMessage = `Profile saved. Could not save ${appName} settings: ${error instanceof Error ? error.message : String(error)}`;
@@ -515,6 +561,15 @@
 		</form>
 	{/if}
 </Page>
+
+<Dialog open={!!pendingExit} onOpenChange={(open) => { if (!open) pendingExit = null; }} hideCloseButton
+	title="Discard unsaved changes?"
+	description="Your changes to this taxpayer profile will be lost if you leave without saving.">
+	{#snippet footer()}
+		<Button variant="secondary" onclick={() => pendingExit = null}>Keep editing</Button>
+		<Button variant="danger" onclick={discardAndLeave}>Discard changes</Button>
+	{/snippet}
+</Dialog>
 
 <style>
 	:global(.profile-editor-page) {

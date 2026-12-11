@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
 	import {
+		activateReturnLink,
 		mobileReturnPaginationContext,
 		returnPageUrl,
 		returnReadOnlyContext,
+		selectReturnPage,
 		type RegisterMobileReturnPagination
 	} from './return-page-navigation';
 	import { ButtonLink, Pagination } from '#lib/components/ui/index.ts';
@@ -23,9 +25,9 @@
 
 {#if pages.length > 1 && isReadOnly?.()}
 	<nav class="read-only-pagination" aria-label="Return pages">
-		{#if page > 1}<ButtonLink href={returnPageUrl(pages[page - 2].id).href} variant="secondary" size="sm">Previous page</ButtonLink>{/if}
+		{#if page > 1}{@render pageLink(pages[page - 2].id, 'Previous page')}{/if}
 		<span class="single-page-status">Page {page} of {pages.length}</span>
-		{#if page < pages.length}<ButtonLink href={returnPageUrl(pages[page].id).href} variant="secondary" size="sm">Next page</ButtonLink>{/if}
+		{#if page < pages.length}{@render pageLink(pages[page].id, 'Next page')}{/if}
 	</nav>
 {:else if pages.length > 1}
 	{@render pagination(registerMobilePagination ? 'return-pagination return-pagination-inline' : 'return-pagination')}
@@ -39,6 +41,13 @@
 			{@render pagination('return-pagination')}
 		</fieldset>
 	{/if}
+{/snippet}
+
+{#snippet pageLink(id: string, label: string)}
+	<ButtonLink href={returnPageUrl(id).href} variant="secondary" size="sm"
+		onclick={event => activateReturnLink(event, () => selectReturnPage(id, true))}>
+		{label}
+	</ButtonLink>
 {/snippet}
 
 {#snippet pagination(className: string)}

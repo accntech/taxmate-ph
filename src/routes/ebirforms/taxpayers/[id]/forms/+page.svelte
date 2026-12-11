@@ -10,6 +10,7 @@
 	import type { PageProps } from './$types';
 	import { ebirformsListData } from '#lib/ebirforms/list-data.ts';
 	import { buildTaxpayerFormsRoute } from '#lib/apps/app-shell.ts';
+	import { isSameUrlStateUpdate } from '#lib/apps/mobile-back.ts';
 	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import {
@@ -410,10 +411,11 @@
 			];
 		});
 	});
-	beforeNavigate(({ cancel }) => {
+	beforeNavigate(navigation => {
+		if (isSameUrlStateUpdate(navigation)) return;
 		if (busy || savingExternal) {
 			toast.info('Wait for the current operation to finish before leaving.');
-			cancel();
+			navigation.cancel();
 			return;
 		}
 		draftDeletion = null;

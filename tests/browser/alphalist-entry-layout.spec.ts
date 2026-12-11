@@ -521,6 +521,64 @@ test("mobile header Back returns to the filtered filing with no inline duplicate
   await expect(header.getByRole("link", { name: "Alphalist", exact: true })).toHaveAttribute("href", "/alphalist");
 });
 
+for (const exit of ["header Back", "footer Cancel", "browser Back"] as const) {
+  test(`dirty Alphalist records ask before leaving through ${exit}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(workspace => localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(workspace)), workspaceFor("1601EQ"));
+    const filing = "/alphalist/filings/filing";
+    await page.goto(filing + "?group=QAP");
+    await editRecipient(page, "TEST D1");
+    const editor = page.getByRole("form", { name: "Edit record", exact: true });
+    const name = editor.getByLabel("Registered name", { exact: true });
+    await name.fill("UNSAVED RECIPIENT");
+    const leave = () => {
+      if (exit === "browser Back") return page.evaluate(() => history.back());
+      if (exit === "footer Cancel") return editor.getByRole("button", { name: "Cancel", exact: true }).click();
+      return page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filing", exact: true }).click();
+    };
+    await leave();
+    const discard = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+    await expect(discard).toBeVisible({ timeout: 3_000 });
+    await discard.getByRole("button", { name: "Keep editing" }).click();
+    await expect(name).toHaveValue("UNSAVED RECIPIENT");
+    await leave();
+    await discard.getByRole("button", { name: "Discard changes" }).click();
+    await expect(page).toHaveURL(filing + "?group=QAP");
+    await expect(recipientActions(page, "TEST D1")).toBeFocused();
+  });
+}
+
+test("mobile Back from a record with a missing filing opens the scoped filings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(workspace => localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(workspace)), workspaceFor("1601EQ"));
+  const filings = "/alphalist/taxpayers/agent/filings";
+  await page.goto(filings + "/missing/records/D1/edit?group=QAP");
+  await expect(page.getByRole("heading", { name: "Filing not found", exact: true })).toBeVisible();
+  const back = page.getByRole("banner", { name: "Mobile navigation" }).locator("a.parent");
+  await expect(back).toHaveAttribute("href", filings + "?group=QAP", { timeout: 3_000 });
+  await back.click();
+  await expect(page).toHaveURL(filings + "?group=QAP");
+  await expect(page.getByRole("heading", { name: "Filings", exact: true })).toBeVisible();
+});
+
+test("mobile Back uses the filing after browser Back reopened a deep-linked record", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.addInitScript(workspace => localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(workspace)), workspaceFor("1601EQ"));
+  const filing = "/alphalist/filings/filing";
+  const record = filing + "/records/new";
+  await page.goto("/alphalist");
+  await page.goto(record);
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Filing", exact: true }).click();
+  await expect(page).toHaveURL(filing);
+  await page.goBack();
+  await expect(page).toHaveURL(record);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filing", exact: true }).click();
+  await expect(page).toHaveURL(filing, { timeout: 3_000 });
+  await page.goBack();
+  await expect(page).toHaveURL("/alphalist");
+});
+
 test("1601EQ filters recipient schedules from the table toolbar", async ({ page }) => {
   await page.addInitScript((workspace) => {
     if (!localStorage.getItem("taxmate.alphalist.v1")) {
@@ -1245,12 +1303,17 @@ test("Alphalist record routes survive reload and return to their filing", async 
   await expect(cancel).toBeVisible();
   await expect(cancel.locator("svg")).toHaveCount(0);
   await cancel.click();
+  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard changes" }).click();
   await expect(page).toHaveURL("/alphalist/taxpayers/agent/filings/filing");
   await expect(recipientActions(page, "TEST D1")).toBeFocused();
   await editRecipient(page, "TEST D1");
   await expect(tin).toHaveValue("987-654-321-0000");
   await page.goBack();
   await expect(recipientActions(page, "TEST D1")).toBeVisible();
+  await page.goForward();
+  await expect(tin).toHaveValue("987-654-321-0000");
+  await page.getByRole("button", { name: "Back to filing", exact: true }).click();
+  await expect(page).toHaveURL("/alphalist/taxpayers/agent/filings/filing");
   await page.goForward();
   await expect(tin).toHaveValue("987-654-321-0000");
   await page.goto("/alphalist/taxpayers/agent/filings/filing/records/missing/edit");

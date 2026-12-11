@@ -15,7 +15,7 @@
   import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
   import { loadAlphalistWorkspace, loadAnnualRemittanceReview, type AlphalistWorkspaceData } from './workspace-data';
   import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
-  import { useMobileBack } from '#lib/apps/mobile-back.ts';
+  import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
   import { onMount, tick, untrack } from "svelte";
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
@@ -26,7 +26,7 @@
   import { toast } from '#lib/components/ui/toaster/index.ts';
   import SdkModal from '#lib/components/ui/dialog/sdk-modal.svelte';
   import { formatRecordLabel } from '#lib/settings.svelte.ts';
-  import { Badge, Button, ButtonLink, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
+  import { Badge, Button, ButtonLink, Dialog, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
   import { alphaProfile, alphaTaxpayerProfile } from '#lib/profiles/linked-taxpayers.ts';
   import './workspace.css';
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
@@ -91,6 +91,8 @@
   let leavingEditor = false;
   let pendingConfirmation: { href: string; message: string } | undefined;
   let query = $state('');
+  let entryBaseline: Pick<Entry, 'schedule' | 'values'> | undefined;
+  let pendingEditorExit = $state<(() => void) | null>(null);
   let recipientTable = $state.raw<ReturnType<typeof RecordTable>>();
   let ready = $state(true),
     busy = $state(false),
@@ -113,16 +115,35 @@
   let access = $state(initial.access);
   const accountLocked = $derived(access.enabled && !access.username);
   beforeNavigate(navigation => {
-    if (busy) navigation.cancel();
+    if (isSameUrlStateUpdate(navigation)) return;
+    const { cancel, from, to, type, willUnload } = navigation;
+    if (busy) {
+      cancel();
+      return;
+    }
+    if (!hasEntryEdits() || (to && from?.url.href === to.url.href)) return;
+    cancel();
+    // The browser supplies its own confirmation for reloads and tab closes.
+    if (type === 'leave' || !to || pendingEditorExit) return;
+    const destination = to.url;
+    pendingEditorExit = () => {
+      if (type === 'popstate') history.go(navigation.delta);
+      else if (willUnload) window.location.assign(destination);
+      else void goto(destination);
+    };
   });
-  afterNavigate(({ from, to }) => {
+  afterNavigate((navigation) => {
+    if (isSameUrlStateUpdate(navigation)) return;
+    const { from, to, type } = navigation;
     if (!to) return;
     const confirmation = pendingConfirmation;
     pendingConfirmation = undefined;
     if (confirmation?.href === to.url.href) toast.success(confirmation.message);
     importDialogOpen = false;
     leavingEditor = false;
-    editorOrigin = from?.url?.href;
+    // Browser Back and multi-entry jumps don't tell us which URL is immediately behind the editor.
+    editorOrigin = type === 'link' || (type === 'popstate' && navigation.delta === 1)
+      ? from?.url.href : undefined;
     if (screen === 'profile-new' && from?.route.id !== to.route.id) signatory = '';
     initializeEditor();
     if (from?.params?.filingId !== to.params?.filingId || from?.params?.id !== to.params?.id) {
@@ -289,6 +310,10 @@
   );
   const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
   const editorTitle = $derived(recordId ? 'Edit record' : 'Add record');
+  const missingBack = $derived(activeProfile && !activeAgent
+    ? { href: resolve('/alphalist'), label: 'Taxpayers' }
+    : filing ? { href: withFilingContext(alphaFilingHref(filing.id, activeProfile)), label: 'Filing' }
+      : { href: withFilingGroup(filingsHref), label: activeProfile ? 'Filings' : 'All filings' });
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'profile-details' ? 'Taxpayer'
@@ -338,7 +363,25 @@
     else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
   }
   useMobileBack(() => {
-    if (editor) return { href: editorBack, disabled: busy, onBack: () => leaveEditor() };
+    if (editor && missing) return { ...missingBack, disabled: busy, replaceState: true };
+    if (editor) return { href: editorBack, disabled: busy, onBack: requestEditorExit };
+  function hasEntryEdits() {
+    if (!editor || editorKey !== initializedEditor || !entryBaseline) return false;
+    const { schedule, values } = entryBaseline;
+    return entryDraft.schedule !== schedule || Object.keys({ ...values, ...entryValues })
+      .some(key => (entryValues[key] ?? '') !== (values[key] ?? ''));
+  }
+  function requestEditorExit() {
+    if (hasEntryEdits()) pendingEditorExit ??= () => leaveEditor();
+    else leaveEditor();
+  }
+  function discardEntryAndLeave() {
+    const leave = pendingEditorExit;
+    pendingEditorExit = null;
+    if (!leave) return;
+    entryBaseline = undefined;
+    leave();
+  }
     if (screen === 'detail' && filing) return returnHref
       ? { href: returnHref, label: 'Back to return' }
       : { href: withFilingGroup(filingsHref) };
@@ -354,6 +397,7 @@
     initializedEditor = editorKey;
     modalError = '';
     if (!editorKey) return;
+    entryBaseline = undefined;
     if (filing && form) {
       const selectedSchedule = route.url.searchParams.get('schedule');
       entryDraft = currentEntry ? structuredClone($state.snapshot(currentEntry)) : {
@@ -368,6 +412,7 @@
       }
       compensationErrors = {};
     }
+      entryBaseline = { schedule: entryDraft.schedule, values: { ...entryValues } };
   }
   function newEntry(): Entry {
     return { id: "", filingId: "", schedule: "D1", values: {} };
@@ -603,8 +648,10 @@
         if (destination) pendingConfirmation = { href: new URL(destination, route.url.href).href, message: confirmation };
         else toast.success(confirmation);
       }
-      if (destination && isEditorSave) leaveEditor(destination);
-      else if (destination) await goto(destination, { replaceState: isDelete });
+      if (destination && isEditorSave) {
+        entryBaseline = undefined;
+        leaveEditor(destination);
+      } else if (destination) await goto(destination, { replaceState: isDelete });
       else if (isDelete && deleteType === 'filing') await focusFilingRow();
     } catch (e) {
       if (isEditorSave && compensationEditor && Object.keys(compensationErrors).length) {
@@ -810,6 +857,7 @@
     </TaxpayerProfileEditor>
   {/key}
 {:else}
+      getAdditionalValue={() => signatory}
 <Page><div class="alphalist-workspace">
 {#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
@@ -840,8 +888,8 @@
             : missing === 'Filing not found' ? 'This filing is no longer available at this address.'
             : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
             : 'This withholding agent is no longer available.'}
-          backHref={currentId && filing ? withFilingContext(alphaFilingHref(currentId, activeProfile)) : activeProfile && !activeAgent ? resolve('/alphalist') : filingsHref}
-          backLabel={currentId && filing ? 'Back to filing' : activeProfile && !activeAgent ? 'Back to taxpayers' : 'Back to filings'} />
+          backHref={missingBack.href}
+          backLabel={missingBack.label === 'All filings' ? 'Back to filings' : `Back to ${missingBack.label.toLowerCase()}`} />
       {:else if editor === 'entry' && filing?.archived}
         <section class="alpha-missing">
           <h1>This filing is archived</h1>
@@ -854,7 +902,7 @@
           {@const isPaymentEntry = filing && ['SAWT', '1601EQ', '1601FQ', '1604E', '1604F', '1621', '1600VT', '1600PT'].includes(filing.form)}
           {@const isPaperEditor = isCompensationEntry || isPaymentEntry}
           <div class={["alpha-editor", { "alpha-paper-editor": isPaperEditor }]}>
-            <Button class="mobile-inline-back" variant="ghost" size="sm" disabled={busy} onclick={() => leaveEditor()}>
+            <Button class="mobile-inline-back" variant="ghost" size="sm" disabled={busy} onclick={requestEditorExit}>
               <ArrowLeft size={16} aria-hidden="true" /> Back to filing
             </Button>
             <form
@@ -891,7 +939,7 @@
               </fieldset>
               <footer class="alpha-editor-actions">
                 {#snippet cancelAction()}
-                  <Button variant="secondary" disabled={busy} onclick={() => leaveEditor()}>
+                  <Button variant="secondary" disabled={busy} onclick={requestEditorExit}>
                     Cancel
                   </Button>
                 {/snippet}
@@ -1238,6 +1286,14 @@
 >
   <form bind:this={modalForm} data-record-editor onsubmit={saveOperation}>
     <div class="taxmate-modal-heading">
+<Dialog open={!!pendingEditorExit} onOpenChange={(open) => { if (!open) pendingEditorExit = null; }} hideCloseButton
+  title="Discard unsaved changes?"
+  description="Your changes to this recipient record will be lost if you leave without saving.">
+  {#snippet footer()}
+    <Button variant="secondary" onclick={() => pendingEditorExit = null}>Keep editing</Button>
+    <Button variant="danger" onclick={discardEntryAndLeave}>Discard changes</Button>
+  {/snippet}
+</Dialog>
       <h2 id="alphalist-dialog-title" class="taxmate-modal-title">
         {modal === "archive-filing" ? "Archive filing?"
           : modal === "sawt-return" ? "Set SAWT return form"

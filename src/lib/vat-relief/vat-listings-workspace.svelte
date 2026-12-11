@@ -4,6 +4,7 @@
 	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
 	import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
 	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
 	import { toast } from '#lib/components/ui/toaster/index.ts';
@@ -28,6 +29,7 @@
 	let workspace: ReturnType<typeof mountRelief> | undefined;
 	let listingScreen = $state.raw<ReturnType<typeof ListingScreen>>();
 	let addedEntryId: string | undefined;
+	let entryPage = $state.raw<ReturnType<typeof EntryPage>>();
 	let view = $state.raw<VatListingView>({ screen: 'loading' });
 	useTaxpayerBreadcrumb(() => {
 		if (page.params.id === taxpayerId && (view.screen === 'index' || view.screen === 'listing')) {
@@ -52,6 +54,7 @@
 	let pendingExit = $state<(() => void) | null>(null);
 	let entryNavigationPending = false;
 	const listingTypes = Object.entries(lists).map(([value, item]) => ({ value, label: item.title }));
+	let entryExitApproved = false;
 	const fiscalYearStart = $derived(view.screen === 'index' ? view.fiscalYearStart : 1);
 	const exportQuarters = $derived(fiscalQuarterOptions(fiscalYearStart));
 	const datPeriods = $derived(view.screen === 'index'
@@ -70,6 +73,15 @@
 		? wantsEntry ? `${entryMode === 'edit' ? 'Edit' : 'Add'} ${lists[listing.kind].singular}` : lists[listing.kind].summary
 		: 'VAT listings');
 
+	useMobileBack(() => {
+		if (!entryPage || !wantsEntry) return;
+		const target = listingUrl(page.url.href);
+		return {
+			href: target.pathname + target.search + target.hash,
+			disabled: entryPage.isSaving(),
+			onBack: requestCloseEntry
+		};
+	});
 	function listingUrl(href: string) {
 		const target = new URL(href);
 		if (target.searchParams.get('entry') === 'edit') target.searchParams.delete('row');
@@ -84,7 +96,7 @@
 		if (rowId) target.searchParams.set('row', rowId);
 		entryNavigationPending = true;
 		try {
-			await goto(target, { state: { vatEntryOrigin: page.url.href } as EntryPageState });
+			await goto(target, { state: { vatEntryOrigin: page.url.href } as EntryPageState, persistState: true });
 		} finally {
 			entryNavigationPending = false;
 		}
@@ -94,8 +106,18 @@
 		if (!wantsEntry || entryNavigationPending) return;
 		entryNavigationPending = true;
 		const target = listingUrl(page.url.href);
+		entryExitApproved = true;
 		if ((page.state as EntryPageState).vatEntryOrigin === target.href) history.back();
-		else void goto(target, { replaceState: true }).finally(() => { entryNavigationPending = false; });
+		else void goto(target, { replace: true }).finally(() => {
+			entryNavigationPending = false;
+			entryExitApproved = false;
+		});
+	}
+
+	function requestCloseEntry() {
+		if (entryPage?.isSaving() || entryNavigationPending || pendingExit) return;
+		if (entryPage?.hasEdits()) pendingExit = closeEntry;
+		else closeEntry();
 	}
 
 	async function saveEntry(values: Record<string, string>) {
@@ -162,27 +184,37 @@
 
 	beforeNavigate((navigation) => {
 		const { cancel, from, to, type, willUnload } = navigation;
-		if (workspace?.busy()) {
+		if (isSameUrlStateUpdate(navigation)) return;
+		if (entryExitApproved) {
+			entryExitApproved = false;
+			return;
+		}
+		if (workspace?.busy() || entryPage?.isSaving()) {
 			cancel();
 			return;
 		}
-		if (listing && from && to && listingUrl(from.url.href).href === listingUrl(to.url.href).href) return;
-		if (!workspace?.editing()) return;
+		const dirtyEntry = entryPage?.hasEdits();
+		const sameListing = listing && from && to && listingUrl(from.url.href).href === listingUrl(to.url.href).href;
+		if (!dirtyEntry && (sameListing || !workspace?.editing())) return;
 		cancel();
 		// Browsers supply their own confirmation for a reload or tab close.
 		if (type === 'leave' || !to || pendingExit) return;
 		const destination = to.url;
 		pendingExit = () => {
-			workspace?.discard();
+			if (dirtyEntry) entryExitApproved = true;
+			else workspace?.discard();
 			if (navigation.type === 'popstate') history.go(navigation.delta);
 			else if (willUnload) window.location.assign(destination);
 			else void goto(destination);
 		};
 	});
 
-	afterNavigate(({ from, to }) => {
+	afterNavigate(navigation => {
+		if (isSameUrlStateUpdate(navigation)) return;
+		const { from, to } = navigation;
 		entryNavigationPending = false;
 		const previousUrl = from?.url;
+		entryExitApproved = false;
 		if (listing && previousUrl && to?.url && listingUrl(previousUrl.href).href === to.url.href) {
 			const previousMode = previousUrl.searchParams.get('entry');
 			if (previousMode === 'add') {
@@ -295,7 +327,7 @@
 	<div class="vat-workspace-host">
 		{#if view.screen === 'listing' && !view.archived && (entryMode === 'add' || editedEntry)}
 			{#key editId}
-				<EntryPage listing={view} entry={editedEntry} oncancel={closeEntry} onsave={saveEntry} />
+				<EntryPage bind:this={entryPage} listing={view} entry={editedEntry} oncancel={requestCloseEntry} onsave={saveEntry} />
 			{/key}
 		{:else}
 			<ListingScreen bind:this={listingScreen} {view} {taxpayerId} listingRoute={!!listing} {query}

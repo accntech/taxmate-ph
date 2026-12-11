@@ -37,15 +37,32 @@ test('page changes preserve unsaved return edits', async ({ page }) => {
 	await page.goto(href);
 	const year = page.getByRole('group', { name: 'Filing period', exact: true })
 		.getByRole('spinbutton', { name: 'Year', exact: true });
-	await year.fill('2025', { timeout: 15_000 });
+	await expect(year).toBeVisible({ timeout: 30_000 });
+	await year.fill('2025');
 	await year.blur();
 	await goToReturnPage(page, 2);
 	await expect(page).toHaveURL(`${href}&page=2`);
 	await page.goBack();
 	await expect(year).toHaveValue('2025');
 	await page.goForward();
+	await expect(page.getByRole('navigation', { name: 'Return pages' }).locator('[aria-current="page"]')).toHaveText('2');
 	await goToReturnPage(page, 1);
 	await expect(year).toHaveValue('2025');
+});
+
+test('mobile Back closes a paginated return opened by a direct link', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await seedWorkspace(page);
+	const href = `${formsPath}/1701A?new=true`;
+	await page.goto('/settings');
+	await page.goto(href);
+	await page.getByRole('navigation', { name: 'Return pages' }).getByRole('button', { name: 'Next page' }).click();
+	await expect(page).toHaveURL(`${href}&page=2`);
+	await page.reload();
+	await page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'Tax Returns', exact: true }).click();
+	await expect(page).toHaveURL(formsPath);
+	await page.goBack();
+	await expect(page).toHaveURL('/settings');
 });
 
 test('January 1701 stores the conditional attachment page ID in the URL', async ({ page }) => {

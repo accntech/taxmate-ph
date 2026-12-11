@@ -195,13 +195,13 @@ test('desktop sidebar centers the brand, icons, and compact selection', async ({
 	}
 });
 
-test('desktop sidebar rows move in one vertical direction per toggle', async ({ page }) => {
+test('desktop workspace rows move steadily between expanded and compact spacing', async ({ page }) => {
 	await page.setViewportSize({ width: 1100, height: 800 });
 	await page.goto('/');
 	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
 
 	for (const expanded of [false, true]) {
-		const largestReversal = await toggle.evaluate(async (button, expanded) => {
+		const reversal = await toggle.evaluate(async (button, expanded) => {
 			await document.fonts.ready;
 			const icons = Array.from(document.querySelectorAll('aside.sidebar nav a > span:first-child'));
 			const positions = () => icons.map(icon => icon.getBoundingClientRect().y);
@@ -213,15 +213,15 @@ test('desktop sidebar rows move in one vertical direction per toggle', async ({ 
 				await new Promise(requestAnimationFrame);
 				const next = positions();
 				for (const [index, y] of next.entries()) {
-					const reversal = expanded ? previous[index] - y : y - previous[index];
-					largestReversal = Math.max(largestReversal, reversal);
+					const oppositeStep = expanded ? previous[index] - y : y - previous[index];
+					largestReversal = Math.max(largestReversal, oppositeStep);
 				}
 				previous = next;
 			} while (performance.now() < end);
 			return largestReversal;
 		}, expanded);
 		await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
-		expect(largestReversal).toBeLessThanOrEqual(0.5);
+		expect(reversal).toBeLessThanOrEqual(0.5);
 	}
 });
 
@@ -264,12 +264,56 @@ test('desktop sidebar spreads the slide across frames in both directions', async
 			offsets.push(width());
 			const distance = Math.abs(offsets.at(-1)! - start);
 			const largestStep = Math.max(...offsets.slice(1).map((value, i) => Math.abs(value - offsets[i])));
-			return { delay, distance, largestGap, stepFraction: largestStep / distance };
+			return {
+				delay,
+				distance,
+				largestGap,
+				progressAt100ms: Math.abs(offsets[6] - start) / distance,
+				firstStep: Math.abs(offsets[1] - start) / distance,
+				lastStep: Math.abs(offsets.at(-1)! - offsets.at(-2)!) / distance,
+				stepFraction: largestStep / distance
+			};
 		});
 		await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
 		expect(motion.delay).toBe(0);
 		expect(motion.distance).toBeGreaterThan(100);
 		expect(motion.largestGap).toBeLessThanOrEqual(0.5);
-		expect(motion.stepFraction).toBeLessThan(0.2);
+		expect(motion.progressAt100ms).toBeGreaterThan(0.55);
+		expect(motion.firstStep).toBeLessThan(0.05);
+		expect(motion.lastStep).toBeLessThan(0.05);
+		expect(motion.stepFraction).toBeLessThan(0.15);
+	}
+});
+
+test('collapsed selection stays square and centered when the desktop window resizes', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+	await expect.poll(() => page.locator('aside.sidebar nav a .sidebar-label').evaluateAll(
+		labels => labels.length === 5 && labels.every(label => label.scrollHeight <= label.clientHeight + 1)
+	)).toBe(true);
+	await toggle.press('Enter');
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+	const selected = page.getByRole('complementary', { name: 'Primary' }).locator('nav [aria-current="page"]');
+	for (const viewport of [{ width: 1100, height: 800 }, { width: 810, height: 550 }, { width: 1440, height: 900 }]) {
+		await page.setViewportSize(viewport);
+		await expect.poll(() => selected.evaluate(link => {
+			const tile = getComputedStyle(link, '::before');
+			const icon = link.firstElementChild!.getBoundingClientRect();
+			const bounds = link.getBoundingClientRect();
+			const rows = Array.from(link.closest('nav')!.querySelectorAll('a'));
+			const boxes = rows.map(row => row.getBoundingClientRect());
+			const gaps = boxes.slice(1).map((box, index) => box.top - boxes[index].bottom);
+			const width = Number.parseFloat(tile.width);
+			const height = Number.parseFloat(tile.height);
+			const center = bounds.left + link.clientLeft + Number.parseFloat(tile.left) + width / 2;
+			const logo = document.querySelector('aside.sidebar .brand img')!.getBoundingClientRect();
+			const toggleIcon = document.querySelector('button[aria-label="Toggle sidebar"] svg')!.getBoundingClientRect();
+			return boxes.every(box => Math.abs(box.width - box.height) < 0.5) &&
+				Math.max(...gaps) - Math.min(...gaps) < 0.5 &&
+				Math.abs(toggleIcon.width - toggleIcon.height) < 0.5 && tile.opacity === '1' && width >= 40 && Math.abs(width - height) < 0.5 &&
+				Math.abs(icon.left + icon.width / 2 - center) < 0.5 && Math.abs(logo.width - logo.height) < 0.5;
+		})).toBe(true);
 	}
 });

@@ -7,7 +7,7 @@
 	import { Dialog, type Crumb } from '#lib/components/ui/index.ts';
 	import { glyphs } from '#lib/components/ui/icons.ts';
 	import type { SuiteNavItem } from './app-shell';
-	import type { MobileBack } from './mobile-back';
+	import { isSameUrlStateUpdate, type MobileBack } from './mobile-back';
 
 	let {
 		compact,
@@ -45,8 +45,8 @@
 		if (!compact || !showTabs) moreOpen = false;
 	});
 
-	afterNavigate(() => {
-		moreOpen = false;
+	afterNavigate(navigation => {
+		if (!isSameUrlStateUpdate(navigation)) moreOpen = false;
 	});
 
 	function followParent(event: MouseEvent) {

@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
 	import { businessTaxFields } from '#lib/forms/business-tax/index.ts';
 	import { corporateFieldLabel } from '#lib/forms/corporate-income/index.ts';
 	import { getCarryForwardRule } from '#lib/forms/carry-forward/coverage.ts';
@@ -20,6 +21,7 @@
 	import FormSkeleton from '#lib/forms/shared/editor/form-skeleton.svelte';
 	import {
 		mobileReturnPaginationContext,
+		activateReturnLink,
 		returnHrefWithoutPage,
 		returnReadOnlyContext,
 		type RegisterMobileReturnPagination
@@ -54,6 +56,7 @@
 	let saving = $state(false);
 	let pendingExit = $state.raw<(() => void) | null>(null);
 	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
+	let replaceAfterHistoryStep: number | undefined;
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
 	let incomeEditor = $state<ReturnType<typeof IncomeEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
@@ -80,6 +83,13 @@
 	});
 	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
 	const unsavedPdfNoticeId = $derived(pdfExportAvailable && workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
+	const returnListHref = $derived(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
+	useMobileBack(() => ({
+		href: page.state.returnListHistory?.href ?? returnListHref,
+		label: 'Tax Returns',
+		disabled: busy,
+		onBack: backToReturnList
+	}));
 	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
@@ -249,7 +259,13 @@
 		}).catch(() => undefined);
 		return () => { void listener.then((unlisten) => unlisten?.()).catch(() => undefined); };
 	}
-	afterNavigate(loadRequestedReturn);
+	afterNavigate((navigation) => {
+		if (isSameUrlStateUpdate(navigation)) return;
+		const replace = navigation.type === 'popstate' && navigation.delta === replaceAfterHistoryStep;
+		replaceAfterHistoryStep = undefined;
+		if (replace) replaceReturnWithList();
+		else loadRequestedReturn();
+	});
 	function loadRequestedReturn() {
 		const href = returnHrefWithoutPage(page.url.href);
 		if (requestedHref === href) return;
@@ -269,6 +285,7 @@
 	}
 	beforeNavigate((navigation) => {
 		const { cancel, from, to, type, willUnload } = navigation;
+		if (isSameUrlStateUpdate(navigation)) return;
 		if (busy) {
 			workspace.statusMessage = 'Wait for the current operation to finish before leaving.';
 			cancel();
@@ -354,9 +371,29 @@
 		void goto(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
 	}
 
-	function cancel() {
-		if (busy) return;
-		void goto(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
+	function replaceReturnWithList() {
+		void goto(returnListHref, { replace: true, state: { replacedReturnEditor: true } });
+	}
+
+	function leaveReturnEditor() {
+		const trail = page.state.returnListHistory;
+		if (!trail) {
+			replaceReturnWithList();
+			return;
+		}
+		// For a direct link, replace the first editor visit after unwinding its pagination.
+		if (!trail.href) replaceAfterHistoryStep = -trail.steps;
+		history.go(-trail.steps);
+	}
+
+	function backToReturnList() {
+		if (busy || pendingExit || replaceAfterHistoryStep !== undefined) return;
+		if (ready && !recordError && workspace.hasReturnEdits) {
+			pendingExit = () => {
+				workspace.discardReturnChanges();
+				leaveReturnEditor();
+			};
+		} else leaveReturnEditor();
 	}
 </script>
 
@@ -365,7 +402,9 @@
 </svelte:head>
 
 {#snippet backToForms()}
-	<ButtonLink href={`/ebirforms/taxpayers/${params.id}/forms`} variant="ghost" size="sm" class={['return-editor-back', stylex.attrs(styles.backLink).class].join(' ')}>
+	<ButtonLink href={busy ? undefined : page.state.returnListHistory?.href ?? returnListHref}
+		aria-disabled={busy || undefined} onclick={event => activateReturnLink(event, backToReturnList)}
+		variant="ghost" size="sm" class={['return-editor-back', stylex.attrs(styles.backLink).class].join(' ')}>
 		← Back to forms
 	</ButtonLink>
 {/snippet}
@@ -650,7 +689,7 @@
 										</MenuItem>
 									{/if}
 									{#if !readOnly}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); cancel(); }}>
+										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); backToReturnList(); }}>
 											Cancel
 										</MenuItem>
 									{/if}
@@ -672,7 +711,7 @@
 									</Button>
 								{/if}
 							{#if !readOnly}
-								<Button variant="secondary" disabled={busy} onclick={cancel}>
+								<Button variant="secondary" disabled={busy} onclick={backToReturnList}>
 									Cancel
 								</Button>
 							{/if}

@@ -63,14 +63,23 @@
   let searchOpen = $state(false);
   let heading: HTMLHeadingElement;
   let errorTarget = $state<HTMLDivElement>();
-  let values = $state<Record<string, string>>(untrack(() => entry
+  const initialValues: Record<string, string> = untrack(() => entry
     ? { ...Object.fromEntries(listing.fields.map(({ key }) => [key, entry[key] ?? ''])), branch: entry.branch ?? '' }
-    : {}));
+    : {});
+  let values = $state<Record<string, string>>({ ...initialValues });
   let error = $state('');
   let saving = $state(false);
   let tinAtFocus = '';
 
   onMount(() => heading.focus());
+
+  export function hasEdits() {
+    return Object.entries(values).some(([key, value]) => value !== (initialValues[key] ?? ''));
+  }
+
+  export function isSaving() {
+    return saving;
+  }
 
   function update(key: string, value: string) {
     if ((values[key] ?? '') === value) return;

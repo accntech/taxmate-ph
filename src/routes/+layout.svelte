@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './layout.styles';
 	import { browser } from '$app/env';
-	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		listSuiteNavItems,
@@ -30,7 +30,7 @@
 	import { isTauri } from '@tauri-apps/api/core';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
-	import { setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
+	import { isSameUrlStateUpdate, setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
 	import TitlebarActions from '#lib/titlebar-actions.svelte';
 	import { Sidebar, Topbar, type Crumb } from '#lib/components/ui/index.ts';
 	import { Tooltip } from '#lib/components/ui/tooltip/index.ts';
@@ -61,26 +61,40 @@
 	let historyPosition = $state(0);
 	let firstHistoryPosition = $state(0);
 	let lastHistoryPosition = $state(0);
-	let returnsOpenedFromProfile = $state(false);
+	let departingState: App.PageState | undefined;
 	const desktopScrollPositions = new Map<number, number>();
-	beforeNavigate(() => {
+	beforeNavigate(navigation => {
+		if (isSameUrlStateUpdate(navigation)) return;
+		departingState = page.state;
 		if (document.documentElement.hasAttribute('data-tauri-platform')) {
 			desktopScrollPositions.set(historyPosition, document.body.scrollTop);
 		}
 	});
 	afterNavigate((navigation) => {
+		if (isSameUrlStateUpdate(navigation)) return;
 		const { from, to } = navigation;
 		if (to) toastState.dismissOutsidePage(to.url);
-		if (to?.route.id === '/ebirforms/taxpayers/[id]/forms' &&
-			(from?.route.id !== to.route.id || from.params?.id !== to.params?.id)) {
-			returnsOpenedFromProfile = from?.route.id === '/ebirforms/taxpayers/[id]' &&
-				from.params?.id === to.params?.id;
+		if (from && to && navigation.type !== 'popstate' && from.url.href !== to.url.href && !page.state.returnListHistory) {
+			const profilePath = to.url.pathname.match(/^(\/(?:alphalist|ebirforms|vat-relief)\/taxpayers\/[^/]+)\/(?:filings|forms|listings)(?:\/|$)/)?.[1];
+			const previousProfile = departingState?.taxpayerListProfile;
+			const returnListHistory = nextReturnListHistory(from, to, departingState?.returnListHistory);
+			const profile = returnListHistory?.suspendedReturn ? previousProfile
+				: to.route.id && profilePath && (from.url.pathname === profilePath || previousProfile === profilePath)
+					? profilePath : undefined;
+			if (profile || returnListHistory) {
+				// Attach context to this visit so browser Back and Forward restore the right origin.
+				void goto(to.url, {
+					shallow: true, replace: true, persistState: true,
+					state: { ...page.state, taxpayerListProfile: profile, returnListHistory }
+				});
+			}
 		}
 		if (navigation.type === 'popstate') {
 			historyPosition += navigation.delta;
 			firstHistoryPosition = Math.min(firstHistoryPosition, historyPosition);
 			lastHistoryPosition = Math.max(lastHistoryPosition, historyPosition);
-		} else if (navigation.type !== 'enter' && navigation.from?.url.href !== navigation.to?.url.href) {
+		} else if (navigation.type !== 'enter' && !page.state.replacedReturnEditor &&
+			navigation.from?.url.href !== navigation.to?.url.href) {
 			historyPosition += 1;
 			lastHistoryPosition = historyPosition;
 		}
@@ -93,6 +107,27 @@
 			}
 		}
 	});
+
+	type NavigationTarget = { route: { id: string | null }; params: { id?: string } | null; url: URL };
+	function nextReturnListHistory(
+		from: NavigationTarget,
+		to: NavigationTarget,
+		previous: App.PageState['returnListHistory']
+	): App.PageState['returnListHistory'] {
+		if (!to.params?.id || from.params?.id !== to.params.id) return;
+		const list = '/ebirforms/taxpayers/[id]/forms';
+		const editor = '/ebirforms/taxpayers/[id]/forms/[formCode]';
+		const correction = '/ebirforms/taxpayers/[id]/edit';
+		if (to.route.id === correction && from.route.id === editor) {
+			return { href: previous?.href, steps: (previous?.steps ?? 0) + 1, suspendedReturn: from.url.href };
+		}
+		if (to.route.id !== editor) return;
+		if (from.route.id === list) return { href: from.url.pathname + from.url.search + from.url.hash, steps: 1 };
+		if (from.route.id === editor) return { href: previous?.href, steps: (previous?.steps ?? 0) + 1 };
+		if (from.route.id === correction && previous && previous.suspendedReturn === to.url.href) {
+			return { href: previous.href, steps: previous.steps };
+		}
+	}
 
 	function skipToContent(event: MouseEvent) {
 		const main = document.getElementById('main-content');
@@ -208,12 +243,17 @@
 	});
 
 	const currentWorkspace = $derived(navItems.find(isCurrent));
-	// Profile editor links are shortcuts, so keep mobile Back on the workspace hierarchy.
-	const mobileParent = $derived(
-		page.route?.id === '/ebirforms/taxpayers/[id]/forms' && !returnsOpenedFromProfile
-			? crumbs[0]
-			: crumbs.slice(0, -1).findLast(crumb => crumb.href && crumb !== taxpayerCrumbs[0])
-	);
+	const mobileParent = $derived.by(() => {
+		const route = page.route.id;
+		if (route === '/ebirforms/taxpayers/[id]/forms' ||
+			route === '/vat-relief/taxpayers/[id]/listings' ||
+			route === '/alphalist/taxpayers/[id]/filings') {
+			const profile = page.state.taxpayerListProfile;
+			if (!profile) return crumbs[0];
+			return crumbs.find(crumb => crumb.href === profile) ?? { label: 'Taxpayer details', href: profile };
+		}
+		return crumbs.slice(0, -1).findLast(crumb => crumb.href && crumb !== taxpayerCrumbs[0]);
+	});
 	const mobileBack = $derived(mobileBackReaders.map(read => read()).findLast(Boolean));
 	const vatEntry = $derived(page.url.searchParams.get('entry'));
 	const focusedEditor = $derived(

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('VAT listings keep the selected month after a fiscal year change', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	const taxpayer = {
 		id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
 		taxpayerName: 'FISCAL YEAR EXAMPLE', taxpayerClassification: 'N', rdoCode: '040',
@@ -32,6 +33,9 @@ test('VAT listings keep the selected month after a fiscal year change', async ({
 	const profile = page.getByRole('form', { name: 'Taxpayer profile' });
 	await profile.getByLabel('Fiscal year starts').click();
 	await page.getByRole('option', { name: 'February', exact: true }).click();
+	await page.getByRole('banner', { name: 'Mobile navigation' }).getByRole('link', { name: 'VAT Relief', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Discard unsaved changes?' }).getByRole('button', { name: 'Keep editing', exact: true }).click();
+	await expect(profile.getByLabel('Fiscal year starts')).toContainText('February');
 	await profile.getByRole('button', { name: 'Save profile', exact: true }).click();
 	await expect(page).toHaveURL('/vat-relief');
 

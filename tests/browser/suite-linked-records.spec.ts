@@ -320,6 +320,8 @@ for (const width of [390, 1440]) {
 		await page.getByRole('dialog', { name: 'Search payees', exact: true }).getByText('SHARED COUNTERPARTY', { exact: true }).click();
 		await expect(record.getByRole('textbox', { name: 'TIN / branch' })).toHaveValue('999-002-222-0000');
 		await record.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Discard unsaved changes?' }).getByRole('button', { name: 'Discard changes' }).click();
+		await expect(record).toBeHidden();
 		await page.screenshot({ path: info.outputPath('alphalist-light.png'), fullPage: true });
 		await page.evaluate(() => { localStorage.setItem('taxmate-ph-theme', 'dark'); document.documentElement.dataset.theme = 'dark'; });
 		await page.screenshot({ path: info.outputPath('alphalist-dark.png'), fullPage: true });
