@@ -171,19 +171,19 @@ test('shows the standalone TaxMate screenshot without JavaScript', async ({ page
 	await expect(page.locator('#device-access .legacy-badge img:visible')).toHaveAttribute('src', /foxpro-badge-ebirforms-light/);
 });
 
-test('show icon-only GitHub, bug report, and Ko-fi links with custom tooltips in the header and none in the footer', async ({ page }) => {
-	for (const path of ['./', './download/']) {
+test('show icon-only GitHub, bug report, and sponsor links with custom tooltips in the header and none in the footer', async ({ page }) => {
+	for (const path of ['./', './download/', './sponsor/']) {
 		await page.goto(path);
 		const footer = page.locator('.site-footer');
 		await expect(footer.getByRole('navigation', { name: 'Project links' })).toHaveCount(0);
-		await expect(footer.getByRole('link', { name: /GitHub|Report an issue|Ko-fi/ })).toHaveCount(0);
+		await expect(footer.getByRole('link', { name: /GitHub|Report an issue|Sponsor/ })).toHaveCount(0);
 
 		const header = page.locator('.site-header');
 		const projectLinks = header.getByRole('navigation', { name: 'Project links' });
 		const actions = [
 			{ label: 'GitHub', href: repository },
 			{ label: 'Report an issue', href: `${repository}/issues` },
-			{ label: 'Sponsor on Ko-fi', href: sponsorUrl },
+			{ label: 'Sponsor', href: '/taxmate-ph/sponsor/' },
 		];
 
 		for (const { label, href } of actions) {

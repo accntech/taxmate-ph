@@ -1,0 +1,417 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/source-serif-4/standard.css';
+import '@fontsource-variable/source-serif-4/standard-italic.css';
+import { getImage } from 'astro:assets';
+import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
+import accountechLogo from '../../../taxmate/static/brand/accountech-logo.png';
+import gcashQr from '../assets/sponsor-gcash.svg';
+import mayaQr from '../assets/sponsor-maya.svg';
+import SiteFooter from '../components/site-footer.astro';
+import SiteHeader from '../components/site-header.astro';
+import SponsorHeart from '../components/sponsor-heart.astro';
+import { appearancePalettes } from '../appearance-palettes';
+import { getBasePath, resolvePageUrl, siteConfig } from '../site-seo';
+import '../styles/site.css';
+
+const basePath = getBasePath();
+const pageTitle = `Sponsor ${siteConfig.name} – Support open-source Philippine tax software`;
+const pageDescription = `Support the ongoing development of ${siteConfig.name}, a free and open-source Philippine BIR tax preparation app, via Ko-fi, GCash, or Maya.`;
+const canonicalUrl = resolvePageUrl('sponsor/', Astro.site);
+const ogImageUrl = resolvePageUrl('og-card.png', Astro.site);
+const [icon48, icon192, appleTouchIcon] = await Promise.all([
+	getImage({ src: taxmateIcon512, width: 48, height: 48, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 192, height: 192, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 180, height: 180, format: 'png' }),
+]);
+---
+
+<!doctype html>
+<html lang={siteConfig.language} data-site-palette="ebirforms">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={pageDescription} />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta name="author" content={siteConfig.name} />
+		<meta name="theme-color" content={siteConfig.themeColor} />
+		<link rel="canonical" href={canonicalUrl} />
+		<link rel="sitemap" href={`${basePath}sitemap.xml`} />
+		<link rel="manifest" href={`${basePath}site.webmanifest`} />
+		<link rel="icon" href={`${basePath}favicon.ico`} sizes="any" />
+		<link rel="icon" type="image/png" sizes="48x48" href={icon48.src} />
+		<link rel="icon" type="image/png" sizes="192x192" href={icon192.src} />
+		<link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon.src} />
+		<script define:vars={{ paletteIds: appearancePalettes.map(({ id }) => id) }}>
+			(() => {
+				let savedMode;
+				let savedPalette;
+				try {
+					savedMode = localStorage.getItem('taxmate-web-appearance');
+					savedPalette = localStorage.getItem('taxmate-web-palette');
+				} catch {}
+				const preference = savedMode === 'light' || savedMode === 'dark' ? savedMode : 'system';
+				const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				const root = document.documentElement;
+				root.dataset.siteMode = preference;
+				root.dataset.siteTheme = preference === 'system' ? systemTheme : preference;
+				root.dataset.sitePalette = paletteIds.includes(savedPalette) ? savedPalette : 'ebirforms';
+			})();
+		</script>
+		<meta property="og:site_name" content={siteConfig.name} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={pageDescription} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:locale" content={siteConfig.locale} />
+		<meta property="og:image" content={ogImageUrl} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={siteConfig.ogImageAlt} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={pageTitle} />
+		<meta name="twitter:description" content={pageDescription} />
+		<meta name="twitter:image" content={ogImageUrl} />
+		<meta name="twitter:image:alt" content={siteConfig.ogImageAlt} />
+	</head>
+	<body id="top">
+		<a class="skip-link" href="#main">Skip to content</a>
+		<SiteHeader currentPage="sponsor" />
+
+		<main id="main" tabindex="-1">
+			<section class="shell sponsor-hero" aria-labelledby="sponsor-heading">
+				<div class="sponsor-intro">
+					<h1 id="sponsor-heading">Sponsor TaxMate PH</h1>
+					<p class="sponsor-lead">
+						Free and open-source, forever. If TaxMate PH helps you, consider supporting ongoing development via Ko-fi,
+						GCash, or Maya.
+					</p>
+				</div>
+
+				<div class="sponsor-spotlight">
+					<div class="sponsor-actions">
+						<a class="button button-primary" href={siteConfig.sponsor} target="_blank" rel="noopener noreferrer">
+							<!-- Adapted from the Simple Icons Ko-fi brand mark, CC0. -->
+							<svg width="20" height="20" viewBox="-0.5 -0.5 25 25" fill="currentColor" aria-hidden="true">
+								<path
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.35"
+									vector-effect="non-scaling-stroke"
+									stroke-linejoin="round"
+									d="M11.35 3.69c-2.76 0-4.9.03-6.62.26C2.42 4.26.97 5.87.97 8.62c0 3.43.2 5.82 1.44 8 1.33 2.5 3.79 3.69 6.84 3.69h.82c3.79 0 5.75-1.94 6.78-3.53.48-.78.9-1.65 1.17-2.65 2.9-.07 5.02-2.17 5.02-4.92V8.8c0-2.81-1.82-4.58-4.98-4.9-1.52-.14-2.5-.21-6.71-.21Z"
+								/>
+								<path
+									d="M17.898 6.949c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.051-2.026ZM7.508 7.131c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298Z"
+								/>
+							</svg>
+							<span>Sponsor on Ko-fi</span>
+							<span aria-hidden="true">↗</span>
+						</a>
+					</div>
+					<p class="sponsor-meta">One-time or monthly via card or PayPal · No account required</p>
+				</div>
+			</section>
+
+			<section class="shell sponsor-section" aria-labelledby="sponsor-qr-heading">
+				<header class="sponsor-section-header">
+					<h2 id="sponsor-qr-heading">Direct via GCash or Maya</h2>
+					<p>Scan with GCash, Maya, or any InstaPay-compatible banking app.</p>
+				</header>
+
+				<div class="sponsor-qr-grid">
+					<figure class="sponsor-qr-item">
+						<div class="sponsor-qr-frame">
+							<img src={gcashQr.src} alt="GCash QR code for sponsoring TaxMate PH" width="220" height="220" />
+						</div>
+						<figcaption class="sponsor-qr-meta">
+							<h3>GCash</h3>
+							<p>InstaPay QR</p>
+						</figcaption>
+					</figure>
+
+					<figure class="sponsor-qr-item">
+						<div class="sponsor-qr-frame">
+							<img src={mayaQr.src} alt="Maya QR code for sponsoring TaxMate PH" width="220" height="220" />
+						</div>
+						<figcaption class="sponsor-qr-meta">
+							<h3>Maya</h3>
+							<p>InstaPay QR</p>
+						</figcaption>
+					</figure>
+				</div>
+			</section>
+
+			<section class="shell sponsor-section sponsor-directory" aria-labelledby="sponsors-heading">
+				<header class="sponsor-section-header">
+					<h2 id="sponsors-heading">Sponsors</h2>
+					<p>
+						To be listed here, email <a href={`mailto:${siteConfig.supportEmail}`}>{siteConfig.supportEmail}</a> after
+						making your sponsorship payment. Include your website URL and attach your payment receipt and logo.
+					</p>
+				</header>
+				<ul class="sponsor-list" role="list">
+					<li>
+						<a class="sponsor-card" href={siteConfig.accountech}>
+							<img class="sponsor-logo" src={accountechLogo.src} width="52" height="52" alt="" />
+							<span class="sponsor-identity">
+								<strong>accountech</strong>
+								<span class="sponsor-website">{new URL(siteConfig.accountech).hostname} <span aria-hidden="true">↗</span></span>
+							</span>
+							<span class="sponsor-tier"><SponsorHeart size={15} /> Gold sponsor</span>
+						</a>
+					</li>
+				</ul>
+			</section>
+		</main>
+
+		<SiteFooter currentPage="sponsor" />
+
+		<script>
+			const root = document.documentElement;
+			const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+			const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+
+			function updateThemeColor() {
+				if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--paper').trim();
+			}
+
+			const siteControls = document.querySelector<HTMLElement>('[data-appearance-control]');
+			if (siteControls) {
+				const palettes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-palette"]')];
+				const modes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-mode"]')];
+
+				function syncChoices() {
+					for (const radio of palettes) radio.checked = radio.value === root.dataset.sitePalette;
+					for (const radio of modes) radio.checked = radio.value === root.dataset.siteMode;
+				}
+
+				function applyAppearance() {
+					const palette = palettes.find((radio) => radio.checked)?.value;
+					const mode = modes.find((radio) => radio.checked)?.value;
+					if (!palette || !mode) return;
+					const theme = mode === 'system' ? (systemAppearance.matches ? 'dark' : 'light') : mode;
+					root.dataset.sitePalette = palette;
+					root.dataset.siteMode = mode;
+					root.dataset.siteTheme = theme;
+					updateThemeColor();
+					try {
+						localStorage.setItem('taxmate-web-palette', palette);
+						if (mode === 'system') localStorage.removeItem('taxmate-web-appearance');
+						else localStorage.setItem('taxmate-web-appearance', mode);
+					} catch {}
+				}
+
+				syncChoices();
+				for (const radio of [...palettes, ...modes]) radio.addEventListener('change', applyAppearance);
+				updateThemeColor();
+				siteControls.hidden = false;
+				systemAppearance.addEventListener('change', () => {
+					if (modes.some((radio) => radio.checked && radio.value === 'system')) applyAppearance();
+				});
+			}
+		</script>
+	</body>
+</html>
+
+<style>
+	.sponsor-hero {
+		padding-block: clamp(7.5rem, 11vw, 9.75rem) clamp(2.5rem, 5vw, 3.75rem);
+	}
+	.sponsor-intro {
+		max-width: 38rem;
+	}
+	.sponsor-intro h1 {
+		margin: 0;
+		font-family: var(--headline);
+		font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+		font-weight: 500;
+		line-height: 1.06;
+		letter-spacing: -0.025em;
+	}
+	.sponsor-lead {
+		margin: 0.9rem 0 0;
+		color: var(--muted);
+		font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+		line-height: 1.6;
+	}
+	.sponsor-spotlight {
+		margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.85rem;
+	}
+	.sponsor-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+	}
+	.sponsor-meta {
+		margin: 0;
+		color: var(--muted);
+		font-size: 0.86rem;
+		line-height: 1.5;
+	}
+	.sponsor-section {
+		padding-block: clamp(2rem, 4vw, 3rem);
+		border-top: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
+	}
+	.sponsor-directory {
+		padding-bottom: clamp(4rem, 8vw, 6rem);
+	}
+	.sponsor-directory .sponsor-section-header p {
+		max-width: 60ch;
+	}
+	.sponsor-section-header {
+		margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+	}
+	.sponsor-section-header h2 {
+		margin: 0;
+		font-family: var(--headline);
+		font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+		font-weight: 500;
+		letter-spacing: -0.015em;
+	}
+	.sponsor-section-header p {
+		margin: 0.35rem 0 0;
+		color: var(--muted);
+		font-size: 0.94rem;
+		line-height: 1.55;
+	}
+	.sponsor-qr-grid {
+		display: flex;
+		flex-wrap: wrap;
+		gap: clamp(1.5rem, 4vw, 2.75rem);
+	}
+	.sponsor-qr-item {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.sponsor-qr-frame {
+		padding: 0.85rem;
+		border-radius: 0.9rem;
+		background: #ffffff;
+		border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+		box-shadow: 0 1px 2px color-mix(in srgb, #000000 8%, transparent);
+	}
+	.sponsor-qr-frame img {
+		display: block;
+		width: 210px;
+		height: 210px;
+	}
+	.sponsor-qr-meta {
+		margin-top: 0.85rem;
+	}
+	.sponsor-qr-meta h3 {
+		margin: 0;
+		font-family: var(--headline);
+		font-size: 1.12rem;
+		font-weight: 500;
+	}
+	.sponsor-qr-meta p {
+		margin: 0.15rem 0 0;
+		color: var(--muted);
+		font-size: 0.84rem;
+	}
+	.sponsor-list {
+		display: grid;
+		gap: 0.75rem;
+		max-width: 32rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.sponsor-card {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: 'logo identity tier';
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: 0.9rem;
+		background: var(--card);
+		text-decoration: none;
+	}
+	.sponsor-card:hover {
+		border-color: var(--accent);
+	}
+	.sponsor-logo {
+		grid-area: logo;
+		display: block;
+	}
+	.sponsor-identity {
+		grid-area: identity;
+		display: grid;
+		gap: 0.15rem;
+		overflow-wrap: anywhere;
+	}
+	.sponsor-website {
+		color: var(--muted);
+		font-size: 0.84rem;
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
+	}
+	.sponsor-tier {
+		grid-area: tier;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		color: light-dark(#80540e, #f1c475);
+		font-size: 0.84rem;
+		font-weight: 650;
+	}
+	@media (max-width: 720px) {
+		.sponsor-hero {
+			padding-block: 6.85rem 2rem;
+		}
+		.sponsor-intro h1 {
+			font-size: clamp(1.95rem, 8vw, 2.55rem);
+			line-height: 1.08;
+		}
+		.sponsor-lead {
+			font-size: 0.94rem;
+			line-height: 1.6;
+		}
+		.sponsor-section {
+			padding-block: 1.75rem 2rem;
+			border-top-color: var(--mobile-hairline);
+		}
+		.sponsor-directory {
+			padding-bottom: 2.75rem;
+		}
+	}
+	@media (max-width: 520px) {
+		.sponsor-card {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-areas: 'logo identity' 'logo tier';
+			column-gap: 0.8rem;
+		}
+		.sponsor-actions {
+			width: 100%;
+		}
+		.sponsor-actions .button {
+			width: 100%;
+			justify-content: space-between;
+			padding: 0.72rem 1.25rem;
+		}
+		.sponsor-qr-grid {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.sponsor-qr-frame {
+			max-width: 100%;
+		}
+		.sponsor-qr-frame img {
+			width: min(200px, 100%);
+			height: auto;
+			aspect-ratio: 1;
+		}
+	}
+</style>

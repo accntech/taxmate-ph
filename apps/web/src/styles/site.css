@@ -272,6 +272,8 @@ a:focus-visible, :target:focus-visible {
 	text-decoration: none;
 }
 .header-icon-action:hover { background: var(--glass-hover-fill); }
+.header-sponsor-action,
+.header-sponsor-action:hover { color: var(--footer-heart); }
 .header-icon-action:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
@@ -1030,6 +1032,9 @@ a:focus-visible, :target:focus-visible {
 	.header-icon-action,
 	.appearance-trigger {
 		color: var(--muted);
+	}
+	.header-sponsor-action {
+		color: var(--footer-heart);
 	}
 	.header-icon-action:hover,
 	.appearance-trigger:hover,

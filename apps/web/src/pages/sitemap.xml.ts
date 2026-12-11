@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { resolvePageUrl } from '../site-seo';
 
 export const GET: APIRoute = ({ site }) => {
-	const urls = [resolvePageUrl('', site), resolvePageUrl('download/', site)];
+	const urls = [resolvePageUrl('', site), resolvePageUrl('download/', site), resolvePageUrl('sponsor/', site)];
 	const lastmod = new Date().toISOString().slice(0, 10);
 	const xml = [
 		'<?xml version="1.0" encoding="UTF-8"?>',
