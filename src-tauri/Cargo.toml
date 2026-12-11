@@ -1,6 +1,6 @@
 [package]
 name = "taxmate-ph"
-version = "0.1.8"
+version = "0.2.0"
 description = "TaxMate PH desktop toolkit for Philippine tax forms and compliance workflows."
 authors = ["you"]
 edition = "2021"
