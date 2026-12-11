@@ -324,6 +324,7 @@ a:focus-visible, :target:focus-visible {
 	top: calc(100% + 0.65rem);
 	left: 50%;
 	z-index: 20;
+	width: max-content;
 	padding: 0.34rem 0.62rem;
 	border: 1px solid var(--line);
 	border-radius: 0.55rem;
@@ -774,6 +775,7 @@ a:focus-visible, :target:focus-visible {
 	display: flex;
 	align-items: center;
 	gap: 0.3rem;
+	width: max-content;
 	padding: 0.15rem 0.45rem 0.15rem 0.2rem;
 	border: 1px solid var(--line);
 	border-radius: 0.4rem;
@@ -782,7 +784,7 @@ a:focus-visible, :target:focus-visible {
 	font-weight: 700;
 	white-space: nowrap;
 }
-.legacy-badge img { width: 1.55rem; height: 1.55rem; }
+.legacy-badge img { width: 1.55rem; height: 1.55rem; flex-shrink: 0; }
 .story-meta {
 	display: flex;
 	align-items: baseline;

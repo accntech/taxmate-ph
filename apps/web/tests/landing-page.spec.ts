@@ -537,3 +537,23 @@ test.describe('illustration motion', () => {
 		await expect(art).toHaveCSS('animation-name', 'none');
 	});
 });
+
+test('keeps the Visual FoxPro badge and header tooltips within their own boxes', async ({ page }) => {
+	for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+		await page.setViewportSize(viewport);
+		await page.goto('./');
+		await page.evaluate(() => document.fonts.ready);
+
+		const badge = page.locator('.legacy-badge');
+		await expect(badge).toBeVisible();
+		const badgeOverflow = await badge.evaluate((el) => el.scrollWidth - el.clientWidth);
+		expect(badgeOverflow).toBeLessThanOrEqual(0);
+
+		const tooltips = page.locator('.header-tooltip');
+		const count = await tooltips.count();
+		for (let i = 0; i < count; i++) {
+			const overflow = await tooltips.nth(i).evaluate((el) => el.scrollWidth - el.clientWidth);
+			expect(overflow).toBeLessThanOrEqual(0);
+		}
+	}
+});
