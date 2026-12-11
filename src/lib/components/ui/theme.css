@@ -332,7 +332,7 @@
 	@media (min-width: 48rem) {
 		.app-shell {
 			grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-			transition: grid-template-columns 190ms var(--ease-sidebar) var(--sidebar-width-delay, 0ms);
+			transition: grid-template-columns var(--sidebar-slide-duration) var(--sidebar-slide-easing);
 		}
 
 		.app-shell[data-collapsed='true'] {

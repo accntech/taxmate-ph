@@ -224,3 +224,52 @@ test('desktop sidebar rows move in one vertical direction per toggle', async ({ 
 		expect(largestReversal).toBeLessThanOrEqual(0.5);
 	}
 });
+
+test('desktop sidebar spreads the slide across frames in both directions', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.addInitScript(() => {
+		document.documentElement.dataset.tauriPlatform = 'macos';
+	});
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+	for (const expanded of [false, true]) {
+		const motion = await toggle.evaluate(async button => {
+			const shell = document.querySelector('.app-shell')!;
+			const sidebar = shell.querySelector('aside.sidebar')!;
+			const main = shell.querySelector('main')!;
+			let largestGap = 0;
+			const width = () => {
+				const edge = sidebar.getBoundingClientRect().right;
+				const divider = Number.parseFloat(getComputedStyle(shell, '::after').left);
+				const content = main.parentElement!.getBoundingClientRect().left;
+				largestGap = Math.max(largestGap, Math.abs(edge - divider), Math.abs(edge - content));
+				return edge;
+			};
+			const start = width();
+			(button as HTMLButtonElement).click();
+			await new Promise(requestAnimationFrame);
+			const slide = shell.getAnimations().find(
+				animation => animation instanceof CSSTransition && animation.transitionProperty === '--app-frame-left'
+			)!;
+			const { delay = 0, duration } = slide.effect!.getTiming();
+			slide.pause();
+			const offsets = [start];
+			for (let elapsed = 1000 / 60; elapsed < Number(duration); elapsed += 1000 / 60) {
+				slide.currentTime = delay + elapsed;
+				offsets.push(width());
+			}
+			slide.finish();
+			offsets.push(width());
+			const distance = Math.abs(offsets.at(-1)! - start);
+			const largestStep = Math.max(...offsets.slice(1).map((value, i) => Math.abs(value - offsets[i])));
+			return { delay, distance, largestGap, stepFraction: largestStep / distance };
+		});
+		await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+		expect(motion.delay).toBe(0);
+		expect(motion.distance).toBeGreaterThan(100);
+		expect(motion.largestGap).toBeLessThanOrEqual(0.5);
+		expect(motion.stepFraction).toBeLessThan(0.2);
+	}
+});

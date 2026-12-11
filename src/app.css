@@ -42,10 +42,16 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	--app-frame-border: color-mix(in oklch, var(--border) 25%, transparent);
 }
 
+@property --app-frame-left {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
 .app-shell {
 	--app-frame-left: 0px;
-	--sidebar-close-delay: 65ms;
-	--sidebar-width-delay: 0ms;
+	--sidebar-slide-duration: 240ms;
+	--sidebar-slide-easing: cubic-bezier(0.42, 0, 0.58, 1);
 	padding-top: var(--app-shell-top);
 }
 
@@ -59,7 +65,7 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	pointer-events: none;
 	border: 1px solid var(--app-frame-border);
 	border-width: 1px 0 0 1px;
-	transition: left 190ms var(--ease-sidebar) var(--sidebar-width-delay);
+	transition: left var(--sidebar-slide-duration) var(--sidebar-slide-easing);
 }
 
 .app-shell .sidebar {
@@ -177,9 +183,18 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 		--app-frame-left: var(--sidebar-w);
 	}
 
+	/* Keep the grid, fixed sidebar and frame divider on the same interpolation. */
+	.app-shell[data-shared-sidebar-motion] {
+		grid-template-columns: var(--app-frame-left) minmax(0, 1fr);
+		transition: --app-frame-left var(--sidebar-slide-duration) var(--sidebar-slide-easing);
+	}
+
+	.app-shell[data-shared-sidebar-motion]::after {
+		transition: none;
+	}
+
 	.app-shell[data-collapsed='true'] {
 		--app-frame-left: var(--sidebar-w-collapsed);
-		--sidebar-width-delay: var(--sidebar-close-delay);
 	}
 
 	.app-shell .sidebar {
@@ -200,12 +215,15 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 		top: var(--app-shell-top);
 		left: 0;
 		width: var(--app-frame-left);
-		transition: width 190ms var(--ease-sidebar) var(--sidebar-width-delay);
+		transition: width var(--sidebar-slide-duration) var(--sidebar-slide-easing);
+	}
+
+	html[data-tauri-platform='macos'] .app-shell[data-shared-sidebar-motion] .sidebar {
+		transition: none;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.app-shell { --sidebar-close-delay: 0ms; }
 	.app-shell::after { transition: none; }
 }
 

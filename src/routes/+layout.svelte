@@ -47,6 +47,7 @@
 	let { children } = $props();
 	const waitForStyleX = browser && import.meta.env.DEV;
 	const native = browser && isTauri();
+	const sharedSidebarMotion = browser && typeof CSS.registerProperty === 'function';
 	const android = native && (
 		document.documentElement.hasAttribute('data-android-system-bars') || navigator.userAgent.includes('Android')
 	);
@@ -396,7 +397,12 @@
 		{/snippet}
 	</MobileNavigation>
 
-	<div class="app-shell" data-mobile-tabs={!focusedEditor || undefined} data-collapsed={settings.sidebarCollapsed && !isMobile ? 'true' : undefined}>
+	<div
+		class="app-shell"
+		data-mobile-tabs={!focusedEditor || undefined}
+		data-collapsed={settings.sidebarCollapsed && !isMobile ? 'true' : undefined}
+		data-shared-sidebar-motion={sharedSidebarMotion || undefined}
+	>
 		<Sidebar
 			collapsed={settings.sidebarCollapsed}
 			bind:mobileOpen
@@ -491,36 +497,39 @@
 	}
 
 	.sidebar-label {
+		--sidebar-label-duration: 70ms;
+		--sidebar-label-delay: 170ms;
 		overflow: hidden;
 		white-space: nowrap;
-		transition: opacity 80ms var(--ease-ui) 110ms;
+		transition: opacity var(--sidebar-label-duration) var(--ease-ui) var(--sidebar-label-delay);
 	}
 
 	.app-shell[data-collapsed='true'] .sidebar-label {
+		--sidebar-label-duration: 65ms;
+		--sidebar-label-delay: 0ms;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity var(--sidebar-close-delay) var(--ease-ui);
 	}
 
 	@media (min-width: 48rem) {
 		.sidebar-workspace-copy {
-			max-block-size: 4.5rem;
+			grid-template-rows: minmax(0, 1fr);
 			transition:
-				max-block-size 190ms var(--ease-sidebar),
-				opacity 80ms var(--ease-ui) 110ms;
+				grid-template-rows var(--sidebar-slide-duration) var(--sidebar-slide-easing),
+				opacity var(--sidebar-label-duration) var(--ease-ui) var(--sidebar-label-delay);
+		}
+
+		.sidebar-workspace-copy > span {
+			overflow: hidden;
 		}
 
 		.app-shell[data-collapsed='true'] .sidebar-workspace-copy {
-			max-block-size: 0;
-			transition:
-				max-block-size 190ms var(--ease-sidebar) var(--sidebar-close-delay),
-				opacity var(--sidebar-close-delay) var(--ease-ui);
+			grid-template-rows: minmax(0, 0fr);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.sidebar-label,
-		.app-shell[data-collapsed='true'] .sidebar-label {
+		.sidebar-label {
 			transition: none;
 		}
 	}
