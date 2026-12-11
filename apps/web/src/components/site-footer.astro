@@ -1,0 +1,35 @@
+---
+import taxmateIcon from '../../../taxmate/src-tauri/icons/64x64.png';
+import { getBasePath, siteConfig } from '../site-seo';
+
+interface Props {
+	currentPage: 'home' | 'download';
+}
+
+const { currentPage } = Astro.props;
+const basePath = getBasePath();
+const brandHref = currentPage === 'home' ? '#top' : basePath;
+const { accountech } = siteConfig;
+---
+
+<footer class="site-footer">
+	<div class="shell footer-inner">
+		<div class="footer-brand">
+			<a class="brand" href={brandHref}>
+				<img src={taxmateIcon.src} width="32" height="32" alt="" />
+				<span>TaxMate <span class="brand-country">PH</span></span>
+			</a>
+			<p>An independent open-source project.</p>
+		</div>
+		<p class="footer-credit">
+			<span>Brought to you with</span>
+			<span class="footer-heart" role="img" aria-label="love">
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+					<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+				</svg>
+			</span>
+			<span>by</span>
+			<a class="footer-accountech" href={accountech}>accoun<span class="footer-accountech-accent">tech.</span></a>
+		</p>
+	</div>
+</footer>

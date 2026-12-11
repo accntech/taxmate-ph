@@ -13,7 +13,7 @@
   <a href="https://github.com/accntech/taxmate-ph/releases">Download TaxMate PH</a>
 </p>
 
-## An appeal to the BIR
+## A note to the BIR
 
 I built TaxMate PH on my own to show how free, open-source software can make tax
 preparation easier and more transparent. Anyone can inspect the code to see how
@@ -35,6 +35,12 @@ On macOS, the development runner uses a local Apple Development or Developer ID 
 The `taxmate` workspace lives in [apps/taxmate](apps/taxmate). From the repository root, run `bun run dev` for the browser, `bun run build` for the static frontend, `bun run check` for type checks, and `bun run test:run` for unit tests. Turborepo runs these tasks from the workspace. For app-relative commands such as `cargo` or direct scripts, start in `apps/taxmate`. Put any local app environment file in that directory.
 
 See [PDF renderer setup](apps/taxmate/src-tauri/binaries/README.md) and [release documentation](apps/taxmate/docs/app-updates.md) for contributor setup and publishing.
+
+## Astro website
+
+The `web` workspace in [apps/web](apps/web) contains TaxMate PH’s note to the BIR and the sourced filing stories. From the repository root, run `bun run --filter web dev` to develop the site or `bun run --filter web build` to generate it in `apps/web/build/`. Run `bun run --filter web test:browser` to check the site in Chromium.
+
+The footer uses the [Tabler Icons GitHub mark](https://tabler.io/icons/icon/brand-github) (MIT) and the [Solar Icons linear bug by 480 Design](https://www.figma.com/community/file/1166831539721848736) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 ## Support
 

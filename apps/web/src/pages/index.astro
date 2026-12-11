@@ -1,0 +1,470 @@
+---
+import { Image, getImage } from 'astro:assets';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/source-serif-4/standard.css';
+import '@fontsource-variable/source-serif-4/standard-italic.css';
+import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
+import ebirformsWorkspaceLight from '../assets/taxmate-ebirforms.webp';
+import ebirformsHeroLight from '../assets/hero-ebirforms-light.webp';
+import ebirformsHeroDark from '../assets/hero-ebirforms-dark.webp';
+import tealHeroLight from '../assets/hero-teal-light.webp';
+import tealHeroDark from '../assets/hero-teal-dark.webp';
+import catppuccinHeroLight from '../assets/hero-catppuccin-light.webp';
+import catppuccinHeroDark from '../assets/hero-catppuccin-dark.webp';
+import heroGrain from '../assets/hero-grain.png';
+import ebirformsReceiptLight from '../assets/story-receipt-ebirforms-light.webp';
+import ebirformsReceiptDark from '../assets/story-receipt-ebirforms-dark.webp';
+import tealReceiptLight from '../assets/story-receipt-teal-light.webp';
+import tealReceiptDark from '../assets/story-receipt-teal-dark.webp';
+import catppuccinReceiptLight from '../assets/story-receipt-catppuccin-light.webp';
+import catppuccinReceiptDark from '../assets/story-receipt-catppuccin-dark.webp';
+import ebirformsVatLight from '../assets/story-vat-ebirforms-light.webp';
+import ebirformsVatDark from '../assets/story-vat-ebirforms-dark.webp';
+import tealVatLight from '../assets/story-vat-teal-light.webp';
+import tealVatDark from '../assets/story-vat-teal-dark.webp';
+import catppuccinVatLight from '../assets/story-vat-catppuccin-light.webp';
+import catppuccinVatDark from '../assets/story-vat-catppuccin-dark.webp';
+import ebirformsAlphalistLight from '../assets/story-alphalist-ebirforms-light.webp';
+import ebirformsAlphalistDark from '../assets/story-alphalist-ebirforms-dark.webp';
+import tealAlphalistLight from '../assets/story-alphalist-teal-light.webp';
+import tealAlphalistDark from '../assets/story-alphalist-teal-dark.webp';
+import catppuccinAlphalistLight from '../assets/story-alphalist-catppuccin-light.webp';
+import catppuccinAlphalistDark from '../assets/story-alphalist-catppuccin-dark.webp';
+import ebirformsDevicesLight from '../assets/story-devices-ebirforms-light.webp';
+import ebirformsDevicesDark from '../assets/story-devices-ebirforms-dark.webp';
+import tealDevicesLight from '../assets/story-devices-teal-light.webp';
+import tealDevicesDark from '../assets/story-devices-teal-dark.webp';
+import catppuccinDevicesLight from '../assets/story-devices-catppuccin-light.webp';
+import catppuccinDevicesDark from '../assets/story-devices-catppuccin-dark.webp';
+import ebirformsFoxBadgeLight from '../assets/foxpro-badge-ebirforms-light.webp';
+import ebirformsFoxBadgeDark from '../assets/foxpro-badge-ebirforms-dark.webp';
+import tealFoxBadgeLight from '../assets/foxpro-badge-teal-light.webp';
+import tealFoxBadgeDark from '../assets/foxpro-badge-teal-dark.webp';
+import catppuccinFoxBadgeLight from '../assets/foxpro-badge-catppuccin-light.webp';
+import catppuccinFoxBadgeDark from '../assets/foxpro-badge-catppuccin-dark.webp';
+import SiteFooter from '../components/site-footer.astro';
+import SiteHeader from '../components/site-header.astro';
+import WorkspaceShowcase from '../components/workspace-showcase.astro';
+import { appearancePalettes } from '../appearance-palettes';
+import { filingStories } from '../filing-stories';
+import {
+	buildStructuredData,
+	getBasePath,
+	resolveAssetUrl,
+	resolvePageUrl,
+	siteConfig,
+} from '../site-seo';
+import '../styles/site.css';
+
+const basePath = getBasePath();
+const { title, description, ogImageAlt, locale, language, name: siteName, themeColor } = siteConfig;
+const canonicalUrl = resolvePageUrl('', Astro.site);
+const downloadUrl = resolvePageUrl('download/', Astro.site);
+const downloadHref = `${basePath}download/`;
+const ogImageUrl = resolvePageUrl('og-card.png', Astro.site);
+const [icon48, icon192, appleTouchIcon, workspaceScreenshot] = await Promise.all([
+	getImage({ src: taxmateIcon512, width: 48, height: 48, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 192, height: 192, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 180, height: 180, format: 'png' }),
+	getImage({ src: ebirformsWorkspaceLight, width: 1536, format: 'webp', quality: 85 }),
+]);
+const structuredData = buildStructuredData({
+	canonicalUrl,
+	downloadUrl,
+	ogImageUrl,
+	logoUrl: resolveAssetUrl(taxmateIcon512.src, Astro.site),
+	screenshotUrl: resolveAssetUrl(workspaceScreenshot.src, Astro.site),
+});
+const structuredDataJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+const heroArtwork = {
+	ebirforms: { light: ebirformsHeroLight, dark: ebirformsHeroDark },
+	teal: { light: tealHeroLight, dark: tealHeroDark },
+	catppuccin: { light: catppuccinHeroLight, dark: catppuccinHeroDark },
+};
+const heroWidths = { small: 960, wide: 1536 };
+const resolvedHeroImages = await Promise.all(
+	appearancePalettes.flatMap(({ id }) =>
+		Object.entries(heroArtwork[id]).flatMap(([mode, src]) =>
+			Object.entries(heroWidths).map(async ([size, width]) => {
+				const image = await getImage({ src, width, format: 'webp', quality: 85 });
+				return { id, mode, size, src: image.src };
+			}),
+		),
+	),
+);
+const heroImages = {
+	...Object.fromEntries(
+		resolvedHeroImages.map(({ id, mode, size, src }) => [`--hero-${id}-${mode}-${size}`, `url("${src}")`]),
+	),
+	'--hero-grain-source': `url("${heroGrain.src}")`,
+};
+const defaultHeroPreloads = resolvedHeroImages
+	.filter(({ id }) => id === 'ebirforms')
+	.map(({ mode, size, src }) => ({
+		src,
+		media: `(prefers-color-scheme: ${mode}) and (${size === 'small' ? 'max-width: 940px' : 'min-width: 941px'})`,
+	}));
+const themedStoryArt = {
+	ebirforms: {
+		ebirforms: { light: ebirformsReceiptLight, dark: ebirformsReceiptDark },
+		teal: { light: tealReceiptLight, dark: tealReceiptDark },
+		catppuccin: { light: catppuccinReceiptLight, dark: catppuccinReceiptDark },
+	},
+	'vat-relief': {
+		ebirforms: { light: ebirformsVatLight, dark: ebirformsVatDark },
+		teal: { light: tealVatLight, dark: tealVatDark },
+		catppuccin: { light: catppuccinVatLight, dark: catppuccinVatDark },
+	},
+	alphalist: {
+		ebirforms: { light: ebirformsAlphalistLight, dark: ebirformsAlphalistDark },
+		teal: { light: tealAlphalistLight, dark: tealAlphalistDark },
+		catppuccin: { light: catppuccinAlphalistLight, dark: catppuccinAlphalistDark },
+	},
+	'device-access': {
+		ebirforms: { light: ebirformsDevicesLight, dark: ebirformsDevicesDark },
+		teal: { light: tealDevicesLight, dark: tealDevicesDark },
+		catppuccin: { light: catppuccinDevicesLight, dark: catppuccinDevicesDark },
+	},
+};
+const foxBadge = {
+	ebirforms: { light: ebirformsFoxBadgeLight, dark: ebirformsFoxBadgeDark },
+	teal: { light: tealFoxBadgeLight, dark: tealFoxBadgeDark },
+	catppuccin: { light: catppuccinFoxBadgeLight, dark: catppuccinFoxBadgeDark },
+};
+---
+
+<!doctype html>
+<html lang={language} data-site-palette="ebirforms">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta name="author" content={siteName} />
+		<meta name="theme-color" content={themeColor} />
+		<link rel="canonical" href={canonicalUrl} />
+		<link rel="sitemap" href={`${basePath}sitemap.xml`} />
+		<link rel="manifest" href={`${basePath}site.webmanifest`} />
+		<link rel="icon" href={`${basePath}favicon.ico`} sizes="any" />
+		<link rel="icon" type="image/png" sizes="48x48" href={icon48.src} />
+		<link rel="icon" type="image/png" sizes="192x192" href={icon192.src} />
+		<link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon.src} />
+		{defaultHeroPreloads.map(({ src, media }) => (
+			<link rel="preload" as="image" type="image/webp" href={src} media={media} fetchpriority="high" />
+		))}
+		<script define:vars={{ paletteIds: appearancePalettes.map(({ id }) => id) }}>
+			(() => {
+				let savedMode;
+				let savedPalette;
+				try {
+					savedMode = localStorage.getItem('taxmate-web-appearance');
+					savedPalette = localStorage.getItem('taxmate-web-palette');
+				} catch {}
+				const preference = savedMode === 'light' || savedMode === 'dark' ? savedMode : 'system';
+				const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				const root = document.documentElement;
+				root.dataset.siteMode = preference;
+				root.dataset.siteTheme = preference === 'system' ? systemTheme : preference;
+				root.dataset.sitePalette = paletteIds.includes(savedPalette) ? savedPalette : 'ebirforms';
+			})();
+		</script>
+		<meta property="og:site_name" content={siteName} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:locale" content={locale} />
+		<meta property="og:image" content={ogImageUrl} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={ogImageAlt} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImageUrl} />
+		<meta name="twitter:image:alt" content={ogImageAlt} />
+		<script is:inline type="application/ld+json" set:html={structuredDataJson} />
+	</head>
+	<body id="top">
+		<a class="skip-link" href="#main">Skip to content</a>
+		<SiteHeader currentPage="home" />
+
+		<main id="main" tabindex="-1">
+			<section class="hero" aria-labelledby="hero-heading">
+				<div class="shell hero-inner">
+					<div class="hero-copy">
+						<p class="eyebrow hero-kicker">A note to the BIR</p>
+						<h1 id="hero-heading">We want to file. <em>Help us get it right.</em></h1>
+						<p class="hero-lead">Let us file on the devices we have and see what happened after we hit send.</p>
+						<div class="hero-actions">
+							<a class="button button-primary" href="#note-to-bir">
+								Read our note <span aria-hidden="true">↓</span>
+							</a>
+							<a class="text-action glass-surface" href="#filing-stories">
+								Read the filing stories <span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</div>
+				</div>
+				<div
+					class="hero-visual"
+					role="img"
+					aria-label="Illustration of a filer at a desk with tax forms, an empty envelope, and a loop of paper overhead."
+					style={heroImages}
+				></div>
+			</section>
+
+			<section class="shell stories" id="filing-stories" aria-labelledby="story-heading">
+				<header class="section-heading">
+					<h2 id="story-heading">What it feels like to file.</h2>
+					<nav class="story-directory" aria-label="Filing stories by tool">
+						{filingStories.map(({ id, name }) => (
+							<a href={'#' + id}>{name} <span aria-hidden="true">↓</span></a>
+						))}
+					</nav>
+				</header>
+				<div class="story-list">
+					{filingStories.map((story) => (
+						<article class="filing-story" id={story.id} tabindex="-1" aria-labelledby={story.id + '-heading'}>
+							<div class="story-art">
+								{appearancePalettes.flatMap(({ id }) =>
+									Object.entries(themedStoryArt[story.id][id]).map(([mode, src]) => (
+										<Image
+											class="appearance-image"
+											data-palette={id}
+											data-mode={mode}
+											src={src}
+											alt=""
+											widths={[240, 480, 720]}
+											sizes={story.id === 'ebirforms' ? '(max-width: 680px) 65vw, 40vw' : '(max-width: 680px) min(31vw, 9rem), 10rem'}
+											loading="lazy"
+										/>
+									)),
+								)}
+								{story.id === 'device-access' && (
+									<span class="legacy-badge">
+										{appearancePalettes.flatMap(({ id }) =>
+											Object.entries(foxBadge[id]).map(([mode, src]) => (
+												<Image
+													class="appearance-image"
+													data-palette={id}
+													data-mode={mode}
+													src={src}
+													alt=""
+													widths={[32, 64, 80]}
+													sizes="1.55rem"
+													loading="lazy"
+												/>
+											)),
+										)}
+										Visual FoxPro 6
+									</span>
+								)}
+							</div>
+							<div class="story-copy">
+								<p class="story-meta">
+									<span>{story.name}{story.id === 'ebirforms' && ' · Form 1701Q'}</span>
+									{story.date && <time datetime={story.machineDate}>{story.date}</time>}
+								</p>
+								<h3 id={story.id + '-heading'}>{story.problem}</h3>
+								<p>{story.summary}</p>
+								<details class="story-notes">
+									<summary>Account and sources</summary>
+									<p>{story.account}</p>
+									<ul class="story-links" role="list">
+										{story.sources.map(({ href, label }) => (
+											<li><a href={href}>{label} <span aria-hidden="true">↗</span></a></li>
+										))}
+									</ul>
+								</details>
+							</div>
+						</article>
+					))}
+				</div>
+			</section>
+
+			<section class="appeal" id="note-to-bir" aria-labelledby="appeal-heading">
+				<div class="shell appeal-letter" id="appeal">
+					<header class="appeal-copy">
+						<h2 id="appeal-heading">To the Bureau of Internal Revenue</h2>
+						<p>We want to get our taxes right. Here are four changes that would make filing easier.</p>
+						<p>If a single CPA developer without funding can create a modern, centralized tool for compliance, why can’t the BIR with billions in budget for IT development?</p>
+					</header>
+					<dl class="appeal-requests">
+						<div>
+							<dt>Let us use the device we already have.</dt>
+							<dd>Make preparation and validation work in a browser on desktop and mobile.</dd>
+						</div>
+						<div>
+							<dt>Confirm receipt of our eBIRForms returns.</dt>
+							<dd>Email the Tax Return Receipt Confirmation and let us look it up if it’s delayed.</dd>
+						</div>
+						<div>
+							<dt>Show receipt and validation for each DAT file.</dt>
+							<dd>Email us which DAT files arrived and whether each is pending, passed, or failed.</dd>
+						</div>
+						<div>
+							<dt>Tell us what to fix when a file fails.</dt>
+							<dd>Name the file, field, and expected format in the validation report.</dd>
+						</div>
+					</dl>
+				</div>
+			</section>
+
+			<WorkspaceShowcase downloadHref={downloadHref} />
+
+		</main>
+
+		<SiteFooter currentPage="home" />
+		<script>
+			const siteControls = document.querySelector<HTMLElement>('[data-appearance-control]');
+			const heroVisual = document.querySelector<HTMLElement>('.hero-visual');
+			const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+			const root = document.documentElement;
+			const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+			function updateThemeColor() {
+				if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--paper').trim();
+			}
+
+			if (siteControls && heroVisual) {
+				const palettes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-palette"]')];
+				const modes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-mode"]')];
+				const panel = siteControls.querySelector<HTMLElement>('#site-appearance');
+				const trigger = siteControls.querySelector<HTMLButtonElement>('.appearance-trigger');
+				const status = siteControls.querySelector('.appearance-status');
+				const heroSize = () => getComputedStyle(heroVisual, '::before').getPropertyValue('--hero-size').trim();
+				const heroStyles = heroVisual.style;
+				const pendingBackgrounds = new Map<string, { image: HTMLImageElement; ready: Promise<void> }>();
+				let appearanceRequest = 0;
+				let warmedChoices = '';
+
+				function syncChoices() {
+					for (const radio of palettes) radio.checked = radio.value === root.dataset.sitePalette;
+					for (const radio of modes) radio.checked = radio.value === root.dataset.siteMode;
+				}
+
+				function decodeBackground(property: string, priority: 'low' | 'high') {
+					const pending = pendingBackgrounds.get(property);
+					if (pending) {
+						if (priority === 'high') pending.image.fetchPriority = priority;
+						return pending.ready;
+					}
+					const image = new Image();
+					const background = heroStyles.getPropertyValue(property).trim();
+					// Astro stores each background as url("…") on the hero.
+					image.fetchPriority = priority;
+					image.src = background.slice(5, -2);
+					const ready = image.decode().finally(() => pendingBackgrounds.delete(property));
+					pendingBackgrounds.set(property, { image, ready });
+					return ready;
+				}
+
+				function prepareAppearance(palette: string, theme: string, size: string, priority: 'low' | 'high') {
+					const artwork = document.querySelectorAll<HTMLImageElement>(
+						`.appearance-image[data-palette="${palette}"][data-mode="${theme}"]`,
+					);
+					const images = [decodeBackground(`--hero-${palette}-${theme}-${size}`, priority)];
+					for (const image of artwork) {
+						if (priority === 'high' || image.loading === 'lazy') image.fetchPriority = priority;
+						image.loading = 'eager';
+						if (image.complete && image.currentSrc && !image.naturalWidth) image.src = image.src;
+						images.push(image.decode());
+					}
+					if (theme === 'dark' && root.dataset.siteTheme !== 'dark') {
+						images.push(decodeBackground('--hero-grain-source', priority));
+					}
+					return Promise.all(images);
+				}
+
+				function warmAppearanceChoices() {
+					const { sitePalette, siteTheme } = root.dataset;
+					if (!sitePalette || !siteTheme) return;
+					const size = heroSize();
+					const choices = `${sitePalette}-${siteTheme}-${size}`;
+					if (choices === warmedChoices) return;
+					warmedChoices = choices;
+
+					const alternatives = palettes
+						.filter(radio => radio.value !== sitePalette)
+						.map(radio => prepareAppearance(radio.value, siteTheme, size, 'low'));
+					const oppositeTheme = siteTheme === 'dark' ? 'light' : 'dark';
+					alternatives.push(prepareAppearance(sitePalette, oppositeTheme, size, 'low'));
+					void Promise.all(alternatives).catch(() => {
+						if (warmedChoices === choices) warmedChoices = '';
+					});
+				}
+
+				function scheduleAppearanceWarmup() {
+					if (typeof window.requestIdleCallback === 'function') {
+						window.requestIdleCallback(warmAppearanceChoices, { timeout: 300 });
+					} else {
+						window.setTimeout(warmAppearanceChoices, 0);
+					}
+				}
+
+				async function applyAppearance(): Promise<void> {
+					const palette = palettes.find(radio => radio.checked)?.value;
+					const mode = modes.find(radio => radio.checked)?.value;
+					if (!palette || !mode) return;
+					const theme = mode === 'system' ? (systemAppearance.matches ? 'dark' : 'light') : mode;
+					const request = ++appearanceRequest;
+					if (status) status.textContent = '';
+
+					if (palette !== root.dataset.sitePalette || theme !== root.dataset.siteTheme) {
+						const size = heroSize();
+						try {
+							await prepareAppearance(palette, theme, size, 'high');
+						} catch {
+							if (request !== appearanceRequest) return;
+							syncChoices();
+							if (status) status.textContent = 'Couldn’t load this appearance. Try again.';
+							return;
+						}
+						if (request !== appearanceRequest) return;
+						if (heroSize() !== size) return applyAppearance();
+					}
+
+					root.dataset.sitePalette = palette;
+					root.dataset.siteMode = mode;
+					root.dataset.siteTheme = theme;
+					updateThemeColor();
+					try {
+						localStorage.setItem('taxmate-web-palette', palette);
+						if (mode === 'system') localStorage.removeItem('taxmate-web-appearance');
+						else localStorage.setItem('taxmate-web-appearance', mode);
+					} catch {}
+				}
+
+				syncChoices();
+				for (const radio of [...palettes, ...modes]) radio.addEventListener('change', applyAppearance);
+				trigger?.addEventListener('pointerenter', warmAppearanceChoices);
+				trigger?.addEventListener('focus', warmAppearanceChoices);
+				panel?.addEventListener('beforetoggle', (event) => {
+					if (event.newState === 'open') warmAppearanceChoices();
+				});
+				if (document.readyState === 'complete') scheduleAppearanceWarmup();
+				else window.addEventListener('load', scheduleAppearanceWarmup, { once: true });
+				updateThemeColor();
+				siteControls.hidden = false;
+				systemAppearance.addEventListener('change', () => {
+					if (modes.some(radio => radio.checked && radio.value === 'system')) void applyAppearance();
+				});
+			}
+
+			if ('IntersectionObserver' in window) {
+				const illustrations = new IntersectionObserver((entries, observer) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						entry.target.setAttribute('data-in-view', '');
+						observer.unobserve(entry.target);
+					}
+				}, { threshold: 0.35 });
+
+				document.querySelectorAll('.story-art').forEach((art) => illustrations.observe(art));
+			}
+		</script>
+	</body>
+</html>

@@ -1,0 +1,67 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/source-serif-4/standard.css';
+import '@fontsource-variable/source-serif-4/standard-italic.css';
+import { getImage } from 'astro:assets';
+import taxmateIcon from '../../../taxmate/src-tauri/icons/64x64.png';
+import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
+import { getBasePath, siteConfig } from '../site-seo';
+import '../styles/site.css';
+
+const basePath = getBasePath();
+const icon48 = await getImage({ src: taxmateIcon512, width: 48, height: 48, format: 'png' });
+---
+
+<!doctype html>
+<html lang={siteConfig.language} data-site-palette="ebirforms">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, follow" />
+		<meta name="theme-color" content={siteConfig.themeColor} />
+		<link rel="icon" href={`${basePath}favicon.ico`} sizes="any" />
+		<link rel="icon" type="image/png" sizes="48x48" href={icon48.src} />
+		<title>Page not found – {siteConfig.name}</title>
+	</head>
+	<body>
+		<main class="shell not-found">
+			<a class="brand" href={basePath}>
+				<img src={taxmateIcon.src} width="36" height="36" alt="" />
+				<span>TaxMate <span class="brand-country">PH</span></span>
+			</a>
+			<p class="eyebrow">404</p>
+			<h1>This page doesn’t exist.</h1>
+			<p class="not-found-copy">
+				Return to TaxMate PH’s note to the BIR and sourced filing stories.
+			</p>
+			<a class="button button-primary" href={basePath}>Back to TaxMate PH</a>
+		</main>
+	</body>
+</html>
+
+<style>
+	.not-found {
+		min-height: 100svh;
+		display: grid;
+		align-content: center;
+		justify-items: start;
+		gap: 1rem;
+		padding-block: 3rem;
+	}
+	.not-found .eyebrow {
+		margin-top: 1.5rem;
+		color: var(--accent);
+	}
+	.not-found h1 {
+		font-family: var(--headline);
+		font-size: clamp(2.1rem, 5vw, 3.6rem);
+		font-weight: 620;
+		letter-spacing: -0.025em;
+		line-height: 1.08;
+	}
+	.not-found-copy {
+		max-width: 42ch;
+		color: var(--muted);
+		line-height: 1.6;
+	}
+</style>

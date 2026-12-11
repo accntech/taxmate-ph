@@ -1,0 +1,172 @@
+---
+import { Image } from 'astro:assets';
+import ebirformsLight from '../assets/taxmate-ebirforms.webp';
+import ebirformsDark from '../assets/taxmate-ebirforms-dark.webp';
+import tealLight from '../assets/taxmate-teal.webp';
+import tealDark from '../assets/taxmate-teal-dark.webp';
+import catppuccinLight from '../assets/taxmate-catppuccin-light.webp';
+import catppuccinDark from '../assets/taxmate-catppuccin.webp';
+import { appearancePalettes } from '../appearance-palettes';
+
+interface Props {
+	downloadHref: string;
+}
+
+const { downloadHref } = Astro.props;
+const screenshots = {
+	ebirforms: { light: ebirformsLight, dark: ebirformsDark },
+	teal: { light: tealLight, dark: tealDark },
+	catppuccin: { light: catppuccinLight, dark: catppuccinDark },
+};
+const modes = [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }] as const;
+---
+
+<section class="shell product" id="taxmate" aria-labelledby="product-heading">
+	<header class="product-intro">
+		<div class="product-masthead">
+			<div class="product-copy">
+				<h2 id="product-heading">TaxMate PH</h2>
+				<p class="product-lead">Prepare eBIRForms returns, VAT listings, and withholding schedules in one workspace.</p>
+			</div>
+			<div class="product-download">
+				<a class="button button-primary" href={downloadHref}>
+					Download TaxMate <span aria-hidden="true">→</span>
+				</a>
+			</div>
+		</div>
+		<div class="product-boundary" role="note" aria-label="Filing boundary">
+			<span class="product-boundary-label">Important</span>
+			<p>BIR controls its confirmation emails and eSubmission validation results.</p>
+		</div>
+	</header>
+
+	{appearancePalettes.flatMap(palette => modes.map(mode => (
+		<Image
+			class="preview-image appearance-image"
+			data-palette={palette.id}
+			data-mode={mode.id}
+			src={screenshots[palette.id][mode.id]}
+			alt={'TaxMate workspace in ' + palette.name + ' ' + mode.name}
+			widths={[400, 720, 1152, 1536]}
+			sizes="min(92vw, 68rem)"
+			loading="lazy"
+		/>
+	)))}
+</section>
+
+<style>
+	.product { padding-block: clamp(3rem, 6.7vw, 6rem); }
+	.product-intro {
+		display: grid;
+		gap: clamp(1.25rem, 2.2vw, 1.65rem);
+		margin-bottom: clamp(1.75rem, 3.4vw, 2.65rem);
+	}
+	.product-masthead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1.25rem 2rem;
+	}
+	.product-copy { min-width: 0; }
+	.product h2 {
+		margin-bottom: 0.65rem;
+		font-family: var(--headline);
+		font-size: clamp(3rem, 6vw, 5rem);
+		font-weight: 620;
+		letter-spacing: -0.035em;
+		line-height: 0.98;
+	}
+	.product-lead {
+		max-width: 44ch;
+		color: var(--muted);
+		font-size: clamp(1rem, 1.25vw, 1.1rem);
+		line-height: 1.55;
+	}
+	.product-download { flex: none; }
+
+	.product-boundary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.4rem 1.25rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+	.product-boundary-label {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--accent);
+		font-size: 0.72rem;
+		font-weight: 750;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		line-height: 1.3;
+	}
+	.product-boundary-label::before {
+		content: '';
+		width: 0.38rem;
+		height: 0.38rem;
+		border-radius: 50%;
+		background: currentColor;
+	}
+	.product-boundary p {
+		color: var(--ink);
+		font-size: clamp(0.95rem, 1.15vw, 1.03rem);
+		font-weight: 560;
+		line-height: 1.55;
+	}
+
+	.preview-image {
+		width: min(100%, 68rem);
+		height: auto;
+		margin-inline: auto;
+		border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+		border-radius: 0.6rem;
+		transform: perspective(83rem) rotateX(3deg);
+	}
+
+	@media (max-width: 720px) {
+		.product { padding-block: 2.5rem 2.75rem; }
+		.product-intro {
+			gap: 1.15rem;
+			margin-bottom: 1.5rem;
+		}
+		.product-masthead {
+			align-items: flex-start;
+			gap: 1.1rem;
+		}
+		.product h2 {
+			margin-bottom: 0.5rem;
+			font-size: clamp(2rem, 8.2vw, 2.7rem);
+			line-height: 1.06;
+		}
+		.product-lead { font-size: 0.94rem; line-height: 1.6; }
+		.product-boundary {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.35rem;
+			padding-top: 0.95rem;
+			border-top-color: var(--mobile-hairline);
+		}
+		.product-boundary p { font-size: 0.92rem; line-height: 1.55; }
+		.preview-image {
+			border-radius: 0.45rem;
+			transform: none;
+		}
+	}
+	@media (max-width: 540px) {
+		.product-download { width: 100%; }
+		.product-download .button { width: 100%; }
+		.preview-image { border-radius: 0.35rem; }
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.preview-image { transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+		.preview-image:hover { transform: none; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.preview-image { transform: none; }
+	}
+</style>

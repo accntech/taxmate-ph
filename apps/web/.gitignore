@@ -1,0 +1,4 @@
+/.astro/
+/build/
+/playwright-report/
+/test-results/

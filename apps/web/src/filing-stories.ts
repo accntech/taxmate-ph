@@ -1,0 +1,56 @@
+export const filingStories = [
+	{
+		id: 'ebirforms',
+		name: 'eBIRForms',
+		problem: 'Did BIR receive my return?',
+		date: 'May 2026',
+		machineDate: '2026-05',
+		summary: 'The return is sent. BIR’s receipt email still hasn’t arrived.',
+		account: 'A first-time filer waited more than two hours after sending Form 1701Q. They called their revenue district office and sent it again. They later reported that BIR recorded both submissions.',
+		sources: [
+			{ label: 'The filer’s account of submitting twice', href: 'https://www.reddit.com/r/taxPH/comments/1tbjp8w/ebirforms_confirmation_email/' },
+			{ label: 'BIR advisory on delayed confirmation', href: 'https://bir-cdn.bir.gov.ph/BIR/pdf/Advisory%20Non-receipt.%20Delay%20in%20eMail%20Confirmation.pdf' },
+		],
+	},
+	{
+		id: 'vat-relief',
+		name: 'VAT RELIEF',
+		problem: 'The email came. Did my files pass?',
+		date: '2026',
+		machineDate: '2026',
+		summary: 'An automated reply arrives. Your DAT validation report is still missing.',
+		account: 'A filer handling three companies resent their sales and purchase lists and quarterly alphalists. An automated reply arrived. The filer was still waiting for the validation report after the deadline.',
+		sources: [
+			{ label: 'The filer’s account of waiting for validation', href: 'https://www.reddit.com/r/taxPH/comments/1utznpp/' },
+			{ label: 'BIR guide on missing eSubmission acknowledgments', href: 'https://bir-cdn.bir.gov.ph/local/pdf/RMO%20No.%204-%20Annex%20B.pdf#page=6' },
+		],
+	},
+	{
+		id: 'alphalist',
+		name: 'Alphalist',
+		problem: 'Why did BIR mark my files invalid?',
+		date: 'April 2025',
+		machineDate: '2025-04',
+		summary: 'The desktop check finds no errors. BIR’s email marks the attachments invalid.',
+		account: 'A first-time SAWT filer saw no errors in Alphalist 7.4. BIR’s emailed report marked every attachment invalid. The filer later realized they had sent a different DAT output.',
+		sources: [
+			{ label: 'The filer’s account of the validation email', href: 'https://www.reddit.com/r/taxPH/comments/1k2lydd/my_sawt_is_invalid_how_to_fix/' },
+			{ label: 'BIR circular on SAWT acknowledgments and validation reports', href: 'https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.%2051-2024%20%281%29.pdf#page=4' },
+		],
+	},
+	{
+		id: 'device-access',
+		name: 'Device access',
+		problem: 'What if I don’t use Windows?',
+		date: null,
+		machineDate: null,
+		summary: 'BIR’s desktop tools require Windows. RELIEF and Alphalist still include Visual FoxPro 6 runtime files.',
+		account: 'An eBIRForms user described their Mac running slowly with VirtualBox. VAT RELIEF 2.3 and Alphalist 7.4 include the FoxPro runtime. BIR’s 2006 RELIEF job aid describes installing from four diskettes.',
+		sources: [
+			{ label: 'The filer’s account of using a Mac', href: 'https://www.reddit.com/r/taxPH/comments/qn1whi/nagana_po_ba_ang_ebirforms_sa_macbook/' },
+			{ label: 'BIR eBIRForms installation guide', href: 'https://bir-cdn.bir.gov.ph/BIR/pdf/eBIRForms_Package_Installation%20User%20Guide.pdf#page=3' },
+			{ label: 'BIR RELIEF and Alphalist downloads', href: 'https://www.bir.gov.ph/Downloadables' },
+			{ label: 'Historical RELIEF job aid (ZIP)', href: 'https://bir-cdn.bir.gov.ph/local/pdf/job_aid_relief.zip' },
+		],
+	},
+] as const;

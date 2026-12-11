@@ -1,0 +1,861 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/source-serif-4/standard.css';
+import '@fontsource-variable/source-serif-4/standard-italic.css';
+import { execFileSync } from 'node:child_process';
+import { getImage } from 'astro:assets';
+import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
+import ebirformsWorkspaceLight from '../assets/taxmate-ebirforms.webp';
+import SiteFooter from '../components/site-footer.astro';
+import SiteHeader from '../components/site-header.astro';
+import { appearancePalettes } from '../appearance-palettes';
+import { GITHUB_RELEASES_URL, fetchLatestDownloadData } from '../downloads';
+import {
+	buildDownloadStructuredData,
+	getBasePath,
+	resolveAssetUrl,
+	resolvePageUrl,
+	siteConfig,
+} from '../site-seo';
+import '../styles/site.css';
+
+function resolveGitHubToken(): string | undefined {
+	const envToken = process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim();
+	if (envToken) return envToken;
+	try {
+		return execFileSync('gh', ['auth', 'token'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore'],
+			timeout: 3000,
+		}).trim() || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+const initialReleaseData = await fetchLatestDownloadData({
+	token: resolveGitHubToken(),
+});
+const releaseInfo = initialReleaseData?.releaseInfo ?? null;
+const downloadPlatforms = initialReleaseData?.platforms ?? [];
+const basePath = getBasePath();
+const pageTitle = `Download ${siteConfig.name} – Windows, macOS, Linux, and Android`;
+const pageDescription = releaseInfo
+	? `Download ${siteConfig.name} v${releaseInfo.version} for Windows, macOS, Linux, or Android. Free, open-source Philippine BIR tax preparation on the device you already have.`
+	: `Download ${siteConfig.name} for Windows, macOS, Linux, or Android. Free, open-source Philippine BIR tax preparation on the device you already have.`;
+const canonicalUrl = resolvePageUrl('download/', Astro.site);
+const ogImageUrl = resolvePageUrl('og-card.png', Astro.site);
+const [icon48, icon192, appleTouchIcon, workspaceScreenshot] = await Promise.all([
+	getImage({ src: taxmateIcon512, width: 48, height: 48, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 192, height: 192, format: 'png' }),
+	getImage({ src: taxmateIcon512, width: 180, height: 180, format: 'png' }),
+	getImage({ src: ebirformsWorkspaceLight, width: 1536, format: 'webp', quality: 85 }),
+]);
+const structuredData = buildDownloadStructuredData({
+	canonicalUrl,
+	homeUrl: resolvePageUrl('', Astro.site),
+	ogImageUrl,
+	logoUrl: resolveAssetUrl(taxmateIcon512.src, Astro.site),
+	screenshotUrl: resolveAssetUrl(workspaceScreenshot.src, Astro.site),
+	title: pageTitle,
+	description: pageDescription,
+	version: releaseInfo?.version,
+});
+const structuredDataJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang={siteConfig.language} data-site-palette="ebirforms">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={pageDescription} />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta name="author" content={siteConfig.name} />
+		<meta name="theme-color" content={siteConfig.themeColor} />
+		<link rel="canonical" href={canonicalUrl} />
+		<link rel="sitemap" href={`${basePath}sitemap.xml`} />
+		<link rel="manifest" href={`${basePath}site.webmanifest`} />
+		<link rel="icon" href={`${basePath}favicon.ico`} sizes="any" />
+		<link rel="icon" type="image/png" sizes="48x48" href={icon48.src} />
+		<link rel="icon" type="image/png" sizes="192x192" href={icon192.src} />
+		<link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon.src} />
+		<script define:vars={{ paletteIds: appearancePalettes.map(({ id }) => id) }}>
+			(() => {
+				let savedMode;
+				let savedPalette;
+				try {
+					savedMode = localStorage.getItem('taxmate-web-appearance');
+					savedPalette = localStorage.getItem('taxmate-web-palette');
+				} catch {}
+				const preference = savedMode === 'light' || savedMode === 'dark' ? savedMode : 'system';
+				const systemTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				const root = document.documentElement;
+				root.dataset.siteMode = preference;
+				root.dataset.siteTheme = preference === 'system' ? systemTheme : preference;
+				root.dataset.sitePalette = paletteIds.includes(savedPalette) ? savedPalette : 'ebirforms';
+			})();
+		</script>
+		<meta property="og:site_name" content={siteConfig.name} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={pageDescription} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:locale" content={siteConfig.locale} />
+		<meta property="og:image" content={ogImageUrl} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={siteConfig.ogImageAlt} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={pageTitle} />
+		<meta name="twitter:description" content={pageDescription} />
+		<meta name="twitter:image" content={ogImageUrl} />
+		<meta name="twitter:image:alt" content={siteConfig.ogImageAlt} />
+		<script is:inline type="application/ld+json" set:html={structuredDataJson} />
+	</head>
+	<body id="top">
+		<a class="skip-link" href="#main">Skip to content</a>
+		<SiteHeader currentPage="download" />
+
+		<main id="main" tabindex="-1">
+			<section class="shell download-hero" aria-labelledby="download-heading">
+				<div class="download-intro">
+					<h1 id="download-heading">Download TaxMate PH</h1>
+					<p class="download-lead">
+						Free, open-source BIR tax preparation for Windows, macOS, Linux, and Android.
+					</p>
+				</div>
+
+				<div class="download-spotlight" data-device-spotlight>
+					<p class="device-status" data-device-status>
+						<span class="device-status-dot" aria-hidden="true"></span>
+						<span data-device-status-text>Available for Windows, macOS, Linux, and Android</span>
+					</p>
+					<p class="device-message" data-device-message hidden></p>
+
+					<div class="download-actions">
+						<a class="button button-primary" href="#platforms" data-primary-download>
+							<span data-primary-download-label>Choose your platform</span>
+							<span aria-hidden="true" data-primary-download-arrow>↓</span>
+						</a>
+						<a class="quiet-link" href={releaseInfo?.releaseUrl ?? GITHUB_RELEASES_URL} data-release-notes-link>
+							Release notes <span aria-hidden="true">↗</span>
+						</a>
+					</div>
+
+					<p class="device-meta" data-device-meta>
+						Direct installers from GitHub Releases · Free and open source
+					</p>
+					<div class="device-alternates" data-device-alternates hidden></div>
+				</div>
+			</section>
+
+			<section class="shell platforms-section" id="platforms" aria-labelledby="platforms-heading">
+				<header class="platforms-header">
+					<h2 id="platforms-heading">All platforms</h2>
+					<a class="quiet-link" href={releaseInfo?.releasesUrl ?? GITHUB_RELEASES_URL}>
+						All releases <span aria-hidden="true">↗</span>
+					</a>
+				</header>
+
+				<div class="platform-list">
+					{downloadPlatforms.length === 0 && (
+						<p class="platform-footnote">
+							Download installers directly from{' '}
+							<a class="platform-verification-link" href={`${GITHUB_RELEASES_URL}/latest`}>
+								GitHub Releases <span aria-hidden="true">↗</span>
+							</a>
+							.
+						</p>
+					)}
+					{downloadPlatforms.map((platform) => (
+						<article
+							class="platform-row"
+							id={`platform-${platform.id}`}
+							data-platform-card={platform.id}
+							aria-labelledby={`platform-${platform.id}-heading`}
+						>
+							<header class="platform-identity">
+								<div class="platform-heading-row">
+									<h3 id={`platform-${platform.id}-heading`}>{platform.name}</h3>
+									<span class="current-device-tag" data-current-badge hidden>Your device</span>
+								</div>
+								<p class="platform-requirements">{platform.requirements}</p>
+							</header>
+
+							<div class="platform-content">
+								<ul class="artifact-list" role="list">
+									{platform.artifacts.map((artifact) => (
+										<li class="artifact-item" data-artifact-item={artifact.id}>
+											<a class="artifact-link" href={artifact.url} data-artifact-link={artifact.id}>
+												<span class="artifact-label">{artifact.label}</span>
+												<span class="artifact-right">
+													<span class="artifact-meta">{artifact.architecture} · {artifact.sizeLabel}</span>
+													<span class="artifact-arrow" aria-hidden="true">↓</span>
+												</span>
+											</a>
+											{artifact.signatureUrl && (
+												<a
+													class="artifact-sig"
+													href={artifact.signatureUrl}
+													data-artifact-sig={artifact.id}
+													aria-label={`OpenPGP signature for ${artifact.filename}`}
+												>
+													.asc
+												</a>
+											)}
+										</li>
+									))}
+								</ul>
+
+								<p class="platform-footnote">
+									<span>{platform.installNote}</span>
+									{platform.verification && (
+										<>
+											{' '}
+											<a class="platform-verification-link" href={platform.verification.url} data-platform-verification>
+												{platform.verification.label} <span aria-hidden="true">↗</span>
+											</a>
+										</>
+									)}
+								</p>
+							</div>
+						</article>
+					))}
+				</div>
+			</section>
+
+			<section class="shell download-notes" aria-labelledby="download-notes-heading">
+				<h2 id="download-notes-heading" class="eyebrow download-notes-heading">Built to stay out of the way</h2>
+				<dl class="notes-grid">
+					<div>
+						<dt>Automatic desktop updates</dt>
+						<dd>Windows, macOS, and Linux builds verify signed updates in the background and install on restart.</dd>
+					</div>
+					<div>
+						<dt>Local-first, no account</dt>
+						<dd>Taxpayer profiles, draft returns, and generated DAT files stay on your device.</dd>
+					</div>
+					<div>
+						<dt>Open source</dt>
+						<dd>
+							Built from the public repository on <a href={siteConfig.repository}>GitHub</a>. BIR controls its confirmation emails and eSubmission validation.
+						</dd>
+					</div>
+				</dl>
+			</section>
+		</main>
+
+		<SiteFooter currentPage="download" />
+
+		<script is:inline type="application/json" id="download-platforms-data" set:html={serializedReleaseData} />
+		<script>
+			import { detectCurrentBrowserDevice } from '../device-detection';
+			import type { DownloadPlatform, DownloadReleaseData } from '../downloads';
+
+			const root = document.documentElement;
+			const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+			const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+
+			function updateThemeColor() {
+				if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--paper').trim();
+			}
+
+			const siteControls = document.querySelector<HTMLElement>('[data-appearance-control]');
+			if (siteControls) {
+				const palettes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-palette"]')];
+				const modes = [...siteControls.querySelectorAll<HTMLInputElement>('input[name="site-mode"]')];
+
+				function syncChoices() {
+					for (const radio of palettes) radio.checked = radio.value === root.dataset.sitePalette;
+					for (const radio of modes) radio.checked = radio.value === root.dataset.siteMode;
+				}
+
+				function applyAppearance() {
+					const palette = palettes.find((radio) => radio.checked)?.value;
+					const mode = modes.find((radio) => radio.checked)?.value;
+					if (!palette || !mode) return;
+					const theme = mode === 'system' ? (systemAppearance.matches ? 'dark' : 'light') : mode;
+					root.dataset.sitePalette = palette;
+					root.dataset.siteMode = mode;
+					root.dataset.siteTheme = theme;
+					updateThemeColor();
+					try {
+						localStorage.setItem('taxmate-web-palette', palette);
+						if (mode === 'system') localStorage.removeItem('taxmate-web-appearance');
+						else localStorage.setItem('taxmate-web-appearance', mode);
+					} catch {}
+				}
+
+				syncChoices();
+				for (const radio of [...palettes, ...modes]) radio.addEventListener('change', applyAppearance);
+				updateThemeColor();
+				siteControls.hidden = false;
+				systemAppearance.addEventListener('change', () => {
+					if (modes.some((radio) => radio.checked && radio.value === 'system')) applyAppearance();
+				});
+			}
+
+			const dataElement = document.getElementById('download-platforms-data');
+			const initialData: DownloadReleaseData | null = dataElement?.textContent
+				? JSON.parse(dataElement.textContent)
+				: null;
+
+			async function enableDetectedDevice(platforms: DownloadPlatform[]) {
+				const detected = await detectCurrentBrowserDevice();
+				const spotlight = document.querySelector<HTMLElement>('[data-device-spotlight]');
+				const statusText = document.querySelector<HTMLElement>('[data-device-status-text]');
+				const messageEl = document.querySelector<HTMLElement>('[data-device-message]');
+				const primaryLink = document.querySelector<HTMLAnchorElement>('[data-primary-download]');
+				const primaryLabel = document.querySelector<HTMLElement>('[data-primary-download-label]');
+				const primaryArrow = document.querySelector<HTMLElement>('[data-primary-download-arrow]');
+				const metaEl = document.querySelector<HTMLElement>('[data-device-meta]');
+				const alternatesEl = document.querySelector<HTMLElement>('[data-device-alternates]');
+
+				if (!spotlight || !statusText || !primaryLink || !primaryLabel || !primaryArrow || !metaEl) return;
+
+				spotlight.dataset.detectedOs = detected.os;
+				spotlight.dataset.detectedSupported = detected.supported ? 'true' : 'false';
+
+				if (detected.supported && detected.platformId) {
+					const platform = platforms.find((item) => item.id === detected.platformId);
+					if (!platform) return;
+					const primaryArtifact =
+						platform.artifacts.find((item) => item.id === detected.artifactId) ?? platform.artifacts[0];
+					if (!primaryArtifact) return;
+
+					statusText.textContent = `Current device: ${detected.label}`;
+					primaryLink.href = primaryArtifact.url;
+					primaryLabel.textContent = primaryArtifact.shortLabel;
+					primaryArrow.textContent = '↓';
+					metaEl.textContent = `${primaryArtifact.filename} · ${primaryArtifact.sizeLabel} · ${platform.requirements}`;
+
+					if (alternatesEl) {
+						const others = platform.artifacts.filter((item) => item.id !== primaryArtifact.id);
+						if (others.length > 0) {
+							alternatesEl.replaceChildren();
+							const prefix = document.createElement('span');
+							prefix.textContent = `Other ${platform.name} builds:`;
+							alternatesEl.append(prefix);
+							for (const alt of others) {
+								const link = document.createElement('a');
+								link.href = alt.url;
+								link.textContent = alt.sizeLabel ? `${alt.label} (${alt.sizeLabel})` : alt.label;
+								alternatesEl.append(link);
+							}
+							alternatesEl.hidden = false;
+						} else {
+							alternatesEl.replaceChildren();
+							alternatesEl.hidden = true;
+						}
+					}
+
+					const cards = document.querySelectorAll<HTMLElement>('[data-platform-card]');
+					for (const card of cards) {
+						const isCurrent = card.dataset.platformCard === platform.id;
+						card.dataset.currentDevice = isCurrent ? 'true' : 'false';
+						const badge = card.querySelector<HTMLElement>('[data-current-badge]');
+						if (badge) badge.hidden = !isCurrent;
+
+						const artifactLinks = card.querySelectorAll<HTMLAnchorElement>('[data-artifact-link]');
+						for (const link of artifactLinks) {
+							const isPrimaryArtifact = isCurrent && link.dataset.artifactLink === primaryArtifact.id;
+							link.dataset.recommendedArtifact = isPrimaryArtifact ? 'true' : 'false';
+						}
+					}
+					return;
+				}
+
+				if (detected.os === 'ios') {
+					statusText.textContent = `Current device: ${detected.label}`;
+					if (messageEl) {
+						messageEl.textContent = `TaxMate PH isn’t available for ${detected.label} yet. Download it on Windows, macOS, Linux, or Android.`;
+						messageEl.hidden = false;
+					}
+					primaryLink.href = '#platforms';
+					primaryLabel.textContent = 'View available platforms';
+					primaryArrow.textContent = '↓';
+					metaEl.textContent = 'Supported platforms: Windows, macOS, Linux, and Android.';
+				}
+			}
+
+			if (initialData) {
+				void enableDetectedDevice(initialData.platforms);
+			}
+		</script>
+	</body>
+</html>
+
+<style>
+	.download-hero {
+		display: grid;
+		gap: clamp(1.75rem, 3.2vw, 2.5rem);
+		padding-block: clamp(7.5rem, 11vw, 9.75rem) clamp(2.75rem, 5.5vw, 4.25rem);
+	}
+	.download-intro {
+		max-width: 44rem;
+	}
+	.download-hero h1 {
+		margin-bottom: 0.9rem;
+		font-family: var(--headline);
+		font-size: clamp(2.35rem, 5.4vw, 4.5rem);
+		font-weight: 620;
+		letter-spacing: -0.028em;
+		line-height: 1.03;
+	}
+	.download-lead {
+		max-width: 44ch;
+		color: var(--muted);
+		font-size: clamp(1.02rem, 1.3vw, 1.15rem);
+		line-height: 1.6;
+	}
+
+	.download-spotlight {
+		display: grid;
+		gap: 0.85rem;
+		max-width: 44rem;
+	}
+	.device-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: fit-content;
+		color: var(--muted);
+		font-size: 0.84rem;
+		font-weight: 560;
+		line-height: 1.4;
+	}
+	.download-spotlight[data-detected-supported='true'] .device-status {
+		color: var(--ink);
+	}
+	.device-status-dot {
+		flex: none;
+		width: 0.42rem;
+		height: 0.42rem;
+		border-radius: 50%;
+		background: var(--line);
+	}
+	.download-spotlight[data-detected-supported='true'] .device-status-dot {
+		background: var(--accent);
+	}
+	.device-message {
+		max-width: 48ch;
+		color: var(--ink);
+		font-size: 0.94rem;
+		line-height: 1.55;
+	}
+	.download-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.4rem;
+	}
+	.download-actions .button {
+		max-width: 100%;
+		text-align: left;
+	}
+	.quiet-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 2.75rem;
+		color: var(--muted);
+		font-size: 0.88rem;
+		font-weight: 580;
+		text-decoration: none;
+	}
+	.quiet-link:hover {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+	.device-meta {
+		color: var(--muted);
+		font-size: 0.82rem;
+		line-height: 1.5;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: anywhere;
+	}
+	.device-alternates {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.95rem;
+		color: var(--muted);
+		font-size: 0.83rem;
+	}
+	.device-alternates :global(a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--accent);
+		font-weight: 580;
+		font-variant-numeric: tabular-nums;
+	}
+	.device-alternates :global(a:hover) {
+		text-decoration-thickness: 2px;
+	}
+	.current-device-tag[hidden],
+	.device-alternates[hidden],
+	.device-message[hidden],
+	.platform-row[hidden],
+	.artifact-item[hidden],
+	.artifact-sig[hidden],
+	.platform-verification-link[hidden] {
+		display: none;
+	}
+
+	.platforms-section {
+		padding-block: clamp(1rem, 2.5vw, 1.75rem) clamp(2.5rem, 5vw, 4rem);
+		scroll-margin-top: 1.4rem;
+	}
+	.platforms-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem 1.25rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.platforms-header h2 {
+		font-family: var(--headline);
+		font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.platform-list {
+		display: grid;
+	}
+	.platform-row {
+		display: grid;
+		grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr);
+		align-items: start;
+		gap: 0.85rem clamp(1.5rem, 4.5vw, 4rem);
+		padding-block: clamp(1.5rem, 3vw, 2.2rem);
+		border-bottom: 1px solid var(--line);
+		scroll-margin-top: 1.4rem;
+	}
+	.platform-identity {
+		min-width: 0;
+		padding-top: 0.35rem;
+	}
+	.platform-heading-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.35rem 0.7rem;
+	}
+	.platform-row h3 {
+		font-family: var(--headline);
+		font-size: clamp(1.35rem, 2vw, 1.6rem);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+	}
+	.current-device-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		color: var(--accent);
+		font-size: 0.72rem;
+		font-weight: 720;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.current-device-tag::before {
+		content: '';
+		width: 0.36rem;
+		height: 0.36rem;
+		border-radius: 50%;
+		background: currentColor;
+	}
+	.platform-requirements {
+		margin-top: 0.35rem;
+		color: var(--muted);
+		font-size: 0.84rem;
+		line-height: 1.45;
+	}
+
+	.platform-content {
+		min-width: 0;
+	}
+	.artifact-list {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.artifact-item {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
+	}
+	.artifact-item + .artifact-item {
+		border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+	}
+	.artifact-link {
+		flex: 1 1 auto;
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.4rem 1.25rem;
+		min-height: 2.9rem;
+		padding-block: 0.6rem;
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.artifact-label {
+		font-size: 0.96rem;
+		font-weight: 560;
+		line-height: 1.35;
+	}
+	.artifact-right {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.7rem;
+		flex: none;
+	}
+	.artifact-meta {
+		color: var(--muted);
+		font-size: 0.82rem;
+		line-height: 1.35;
+		font-variant-numeric: tabular-nums;
+	}
+	.artifact-arrow {
+		color: var(--muted);
+		font-size: 0.98rem;
+		font-weight: 600;
+	}
+	.artifact-link:hover .artifact-label {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 0.22em;
+	}
+	.artifact-link:hover .artifact-arrow {
+		color: var(--accent);
+	}
+	.artifact-link[data-recommended-artifact='true'] .artifact-label {
+		color: var(--accent);
+		font-weight: 680;
+	}
+	.artifact-link[data-recommended-artifact='true'] .artifact-arrow {
+		color: var(--accent);
+	}
+
+	.artifact-sig {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		color: var(--muted);
+		font-size: 0.78rem;
+		font-weight: 580;
+		text-decoration: none;
+	}
+	.artifact-sig:hover {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+
+	.platform-footnote {
+		margin-top: 0.65rem;
+		color: var(--muted);
+		font-size: 0.83rem;
+		line-height: 1.55;
+	}
+	.platform-verification-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		color: var(--accent);
+		font-weight: 580;
+		white-space: nowrap;
+	}
+	.platform-verification-link:hover {
+		text-decoration-thickness: 2px;
+	}
+
+	.download-notes {
+		padding-block: clamp(1rem, 2.5vw, 1.5rem) clamp(3rem, 6vw, 4.75rem);
+	}
+	.download-notes-heading {
+		margin-bottom: 1.25rem;
+		color: var(--muted);
+	}
+	.notes-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.35rem clamp(1.5rem, 4vw, 3.5rem);
+		margin: 0;
+	}
+	.notes-grid dt {
+		font-size: 0.92rem;
+		font-weight: 640;
+		line-height: 1.35;
+		color: var(--ink);
+	}
+	.notes-grid dd {
+		margin: 0.35rem 0 0;
+		color: var(--muted);
+		font-size: 0.85rem;
+		line-height: 1.6;
+	}
+	.notes-grid dd a {
+		color: var(--accent);
+		font-weight: 580;
+	}
+
+	@media (max-width: 780px) {
+		.platform-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.platform-identity {
+			padding-top: 0;
+		}
+		.notes-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 720px) {
+		.download-hero {
+			gap: 1.35rem;
+			padding-block: 6.85rem 2rem;
+		}
+		.download-hero h1 {
+			margin-block: 0.55rem 0.65rem;
+			font-size: clamp(1.95rem, 8vw, 2.55rem);
+			line-height: 1.08;
+		}
+		.download-lead {
+			font-size: 0.94rem;
+			line-height: 1.6;
+		}
+		.download-spotlight {
+			gap: 0.75rem;
+		}
+		.device-meta {
+			font-size: 0.78rem;
+			line-height: 1.55;
+		}
+		.device-alternates {
+			gap: 0.15rem 0.85rem;
+			font-size: 0.8rem;
+		}
+		.platforms-section {
+			padding-block: 0.75rem 2rem;
+		}
+		.platforms-header {
+			padding-bottom: 0.8rem;
+			border-bottom-color: var(--mobile-hairline);
+		}
+		.platforms-header h2 {
+			font-size: clamp(1.4rem, 5.8vw, 1.7rem);
+		}
+		.platform-row {
+			gap: 0.65rem;
+			padding-block: 1.35rem;
+			border-bottom-color: var(--mobile-hairline);
+		}
+		.platform-row h3 {
+			font-size: 1.25rem;
+		}
+		.platform-requirements {
+			margin-top: 0.2rem;
+			font-size: 0.8rem;
+		}
+		.artifact-item + .artifact-item {
+			border-top-color: color-mix(in srgb, var(--line) 36%, transparent);
+		}
+		.platform-footnote {
+			margin-top: 0.5rem;
+			font-size: 0.79rem;
+			line-height: 1.55;
+		}
+		.download-notes {
+			padding-block: 1.25rem 2.5rem;
+		}
+		.download-notes-heading {
+			margin-bottom: 1rem;
+		}
+		.notes-grid {
+			gap: 1.15rem;
+		}
+		.notes-grid dt {
+			font-size: 0.88rem;
+		}
+		.notes-grid dd {
+			font-size: 0.82rem;
+		}
+	}
+	@media (max-width: 520px) {
+		.download-actions {
+			gap: 0.35rem 1.15rem;
+		}
+		.download-actions .button {
+			width: 100%;
+			justify-content: space-between;
+			padding: 0.72rem 1.25rem;
+		}
+		.artifact-item {
+			align-items: center;
+			gap: 0.35rem;
+		}
+		.artifact-link {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-rows: auto auto;
+			align-items: center;
+			gap: 0.12rem 0.75rem;
+			padding-block: 0.68rem;
+		}
+		.artifact-label {
+			grid-column: 1;
+			grid-row: 1;
+			font-size: 0.9rem;
+		}
+		.artifact-right {
+			display: contents;
+		}
+		.artifact-meta {
+			grid-column: 1;
+			grid-row: 2;
+			font-size: 0.77rem;
+		}
+		.artifact-arrow {
+			grid-column: 2;
+			grid-row: 1 / -1;
+			align-self: center;
+		}
+		.artifact-sig {
+			align-self: center;
+			min-width: 2.5rem;
+			padding-inline: 0.35rem;
+			border-left: 1px solid color-mix(in srgb, var(--line) 36%, transparent);
+		}
+		.platform-verification-link {
+			white-space: normal;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.quiet-link,
+		.artifact-label,
+		.artifact-arrow,
+		.artifact-sig {
+			transition:
+				color 150ms ease,
+				transform 150ms ease;
+		}
+		.artifact-link:hover .artifact-arrow {
+			transform: translateY(2px);
+		}
+	}
+</style>
