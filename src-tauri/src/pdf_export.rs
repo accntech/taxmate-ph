@@ -14,6 +14,8 @@ use tauri_plugin_opener::OpenerExt;
 mod windows;
 
 const RENDER_TIMEOUT: Duration = Duration::from_secs(60);
+#[cfg(desktop)]
+const MAX_AGENT_PDF_BYTES: usize = 32 * 1024 * 1024;
 const PDF_NETWORK_POLICY: &[u8] = br#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#;
 const PDF_FOOTER_PLACEHOLDER: &str =
     r#"<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>"#;
@@ -757,10 +759,107 @@ pub async fn export_form_pdf(
     request.output_path = output_path
         .as_ref()
         .map(|path| path.to_string_lossy().into_owned());
+    let job_id = request.job_id.clone();
+    let mut receipt =
+        run_export_form_pdf(window.app_handle().clone(), request, on_progress).await?;
+    if let Some(output_path) = output_path {
+        if let Some(id) = job_id {
+            window.state::<PendingGeneratedPdf>().remember(
+                window.label().to_owned(),
+                id,
+                output_path,
+            );
+        }
+    }
+    if let Some(selected_path) = selected_path {
+        receipt.path = selected_path.to_string_lossy().into_owned();
+    }
+    Ok(receipt)
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn export_form_pdf_bytes(
+    window: tauri::WebviewWindow,
+    mut request: PdfExportRequest,
+    on_progress: OptionalPdfProgress,
+) -> Result<tauri::ipc::Response, PdfExportError> {
+    if window.label() != "main" || request.output_path.is_some() {
+        return Err(PdfExportError::new(
+            "This PDF export uses a TaxMate-owned destination.",
+        ));
+    }
+    validate_export_request(&request)?;
+    let directory = tempfile::Builder::new()
+        .prefix("taxmate-agent-pdf-")
+        .tempdir()
+        .map_err(|error| PdfExportError::new(format!("Could not stage PDF export: {error}")))?;
+    let path = directory.path().join("return.pdf");
+    request.output_path = Some(
+        path.to_str()
+            .ok_or_else(|| PdfExportError::new("PDF staging path is unavailable."))?
+            .to_owned(),
+    );
+    run_export_form_pdf(window.app_handle().clone(), request, on_progress).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _directory = directory;
+        read_agent_pdf(&path).map(tauri::ipc::Response::new)
+    })
+    .await
+    .map_err(|error| PdfExportError::new(format!("PDF transfer worker failed: {error}")))?
+}
+
+#[cfg(desktop)]
+fn read_agent_pdf(path: &Path) -> Result<Vec<u8>, PdfExportError> {
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| {
+            file.take(MAX_AGENT_PDF_BYTES as u64 + 1)
+                .read_to_end(&mut bytes)
+        })
+        .map_err(|error| PdfExportError::new(format!("Could not read generated PDF: {error}")))?;
+    if bytes.len() > MAX_AGENT_PDF_BYTES {
+        return Err(PdfExportError::new(
+            "Generated PDF exceeds the 32 MiB bridge limit.",
+        ));
+    }
+    if !bytes.starts_with(b"%PDF-") {
+        return Err(PdfExportError::new(
+            "Renderer did not produce a valid PDF file.",
+        ));
+    }
+    Ok(bytes)
+}
+
+#[cfg(all(test, desktop))]
+#[test]
+fn agent_pdf_read_requires_a_pdf_header_and_rejects_oversized_output() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), b"invalid").unwrap();
+    assert!(read_agent_pdf(file.path())
+        .unwrap_err()
+        .message
+        .contains("valid PDF"));
+    let pdf = b"%PDF-1.7\n";
+    std::fs::write(file.path(), pdf).unwrap();
+    assert_eq!(read_agent_pdf(file.path()).unwrap(), pdf);
+    file.as_file()
+        .set_len(MAX_AGENT_PDF_BYTES as u64 + 1)
+        .unwrap();
+    assert!(read_agent_pdf(file.path())
+        .unwrap_err()
+        .message
+        .contains("32 MiB"));
+}
+
+async fn run_export_form_pdf(
+    app: tauri::AppHandle,
+    request: PdfExportRequest,
+    on_progress: OptionalPdfProgress,
+) -> Result<PdfExportReceipt, PdfExportError> {
     let permit = RenderPermit::acquire()?;
     let job = Arc::new(PdfExportJob::default());
     let job_id = request.job_id.clone();
-    let app = window.app_handle().clone();
     if let Some(id) = &job_id {
         let mut registered = jobs().lock().unwrap_or_else(|error| error.into_inner());
         if registered.contains_key(id) {
@@ -791,20 +890,7 @@ pub async fn export_form_pdf(
             .unwrap_or_else(|error| error.into_inner())
             .remove(id);
     }
-    let mut receipt = result??;
-    if let Some(output_path) = output_path {
-        if let Some(id) = job_id {
-            window.state::<PendingGeneratedPdf>().remember(
-                window.label().to_owned(),
-                id,
-                output_path,
-            );
-        }
-    }
-    if let Some(selected_path) = selected_path {
-        receipt.path = selected_path.to_string_lossy().into_owned();
-    }
-    Ok(receipt)
+    result?
 }
 
 fn render_with_default_engine(

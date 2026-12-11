@@ -31,6 +31,9 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewWindow};
 
 #[cfg(any(windows, test))]
 mod loopback;
+mod claude_desktop;
+mod client_setup;
+mod codex;
 mod mcp_credentials;
 mod mcp_http;
 
@@ -51,6 +54,8 @@ enum AgentRequest {
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         offset: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        read: Option<bool>,
     },
     Act {
         target: String,
@@ -63,6 +68,7 @@ enum AgentRequest {
 #[derive(Clone, Serialize)]
 struct WebviewRequest {
     id: String,
+    session: String,
     request: AgentRequest,
 }
 
@@ -75,9 +81,11 @@ struct PendingReply {
 pub struct AgentBridge {
     runtime: Mutex<BridgeRuntime>,
     clipboard: Mutex<Option<arboard::Clipboard>>,
+    client_setup: Mutex<()>,
     dispatch: Mutex<()>,
     pending: Mutex<Option<PendingReply>>,
     next_request_id: AtomicU64,
+    file_session: AtomicU64,
 }
 
 #[derive(Default)]
@@ -210,7 +218,7 @@ fn handle_request<S: Read + Write>(
 }
 
 #[cfg(unix)]
-fn bind_socket(path: &Path) -> io::Result<(UnixListener, SocketFile)> {
+fn verify_socket_directory(path: &Path) -> io::Result<()> {
     let parent = path
         .parent()
         .filter(|_| path.is_absolute())
@@ -226,6 +234,15 @@ fn bind_socket(path: &Path) -> io::Result<(UnixListener, SocketFile)> {
             "Socket directory must be owned by the app user with permissions 0700",
         ));
     }
+
+    Ok(())
+}
+
+#[cfg(unix)]
+fn bind_socket(path: &Path) -> io::Result<(UnixListener, SocketFile)> {
+    verify_socket_directory(path)?;
+    // SAFETY: geteuid reads the effective process user ID.
+    let uid = unsafe { libc::geteuid() };
 
     let lock = OpenOptions::new()
         .read(true)
@@ -416,7 +433,7 @@ fn start_worker(
     spawn_worker(move |active| {
         let _socket = &socket;
         let (stream, _) = listener.accept()?;
-        if stream.set_write_timeout(Some(SOCKET_TIMEOUT)).is_ok() {
+        if stream.set_nonblocking(false).is_ok() && stream.set_write_timeout(Some(SOCKET_TIMEOUT)).is_ok() {
             let _ = handle_request(stream, UnixStream::set_read_timeout, |request| {
                 dispatch(active, request)
             });
@@ -469,7 +486,11 @@ fn stop_worker(bridge: &AgentBridge, runtime: &mut BridgeRuntime) {
     if let Some(worker) = &http_worker {
         worker.signal_stop();
     }
-    drop(bridge.pending.lock().unwrap().take());
+    {
+        let mut pending = bridge.pending.lock().unwrap();
+        bridge.file_session.fetch_add(1, Ordering::Relaxed);
+        pending.take();
+    }
     if let Some(worker) = worker {
         let _ = worker.thread.join();
     }
@@ -595,7 +616,11 @@ fn request_webview(app: &AppHandle, active: &AtomicBool, request: AgentRequest) 
         app.emit_to(
             EventTarget::webview_window("main"),
             REQUEST_EVENT,
-            WebviewRequest { id, request },
+            WebviewRequest {
+                id,
+                session: bridge.file_session.load(Ordering::Relaxed).to_string(),
+                request,
+            },
         )
     };
     let response = match emitted {
@@ -641,37 +666,125 @@ pub async fn taxmate_ui_agent_set_enabled(
     .map_err(|error| error.to_string())?
 }
 
-#[tauri::command]
-pub async fn taxmate_ui_agent_copy_access_token(window: WebviewWindow) -> Result<(), &'static str> {
-    if window.label() != "main" {
-        return Err("Only the main window can copy the MCP access token");
-    }
+pub use codex::run_stdio_if_requested;
 
-    const COPY_ERROR: &str = "Could not copy the MCP access token to the clipboard";
+#[tauri::command]
+pub async fn taxmate_ui_agent_connect_codex(
+    window: WebviewWindow,
+) -> Result<Option<AgentStatus>, String> {
+    configure_local_agent(window, client_setup::Client::Codex).await
+}
+
+#[tauri::command]
+pub(crate) async fn taxmate_ui_agent_connect_client(
+    window: WebviewWindow,
+    client: client_setup::Client,
+) -> Result<Option<AgentStatus>, String> {
+    configure_local_agent(window, client).await
+}
+
+async fn configure_local_agent(
+    window: WebviewWindow,
+    client: client_setup::Client,
+) -> Result<Option<AgentStatus>, String> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+
+    if window.label() != "main" {
+        return Err("Only the main window can set up an MCP client.".into());
+    }
     let app = window.app_handle().clone();
+    let approval = app.dialog()
+        .message(client.approval_message())
+        .title(format!("Set up TaxMate for {}?", client.name()))
+        .parent(&window)
+        .buttons(MessageDialogButtons::OkCancelCustom("Allow".into(), "Cancel".into()));
     tauri::async_runtime::spawn_blocking(move || {
         let bridge = app.state::<AgentBridge>();
-        let mut clipboard = bridge.clipboard.lock().map_err(|_| COPY_ERROR)?;
-        let token = bridge
-            .runtime
-            .lock()
-            .map_err(|_| "The agent bridge is unavailable")?
-            .running_http_worker()
-            .ok_or("The embedded TaxMate MCP server is not running")?
-            .access_token()
-            .to_owned();
+        let _setup = bridge.client_setup.try_lock().map_err(|_| "Agent setup is already open.")?;
+        if !approval.blocking_show() {
+            return Ok(None);
+        }
 
+        let claude_config = if matches!(client, client_setup::Client::Claude) {
+            let Some(path) = claude_desktop::select_config(&window)? else {
+                return Ok(None);
+            };
+            Some(path)
+        } else {
+            None
+        };
+        let endpoint = endpoint_path(&app).map_err(|_| "Could not locate the local Agent bridge.")?;
+        let executable = codex::application_executable().map_err(|_| "Could not locate the TaxMate app.")?;
+        let configuration = codex::StdioConfig::new(&executable, &endpoint)?;
+        let mut runtime = bridge.runtime.lock().map_err(|_| "The Agent bridge is unavailable.")?;
+        let mut db = database(&app)?;
+        let was_enabled = runtime.enabled;
+        if !runtime.legacy_running() {
+            apply_enabled(&app, &mut db, &bridge, &mut runtime, true);
+        }
+        let result = (|| {
+            if !runtime.legacy_running() {
+                return Err("Could not start the local Agent bridge. Check the bridge in Settings.".into());
+            }
+            client.deliver(&app, &configuration, &bridge, claude_config.as_deref())?;
+            write_preference(&db, true).map_err(|_| "Could not save the Agent bridge setting.".into())
+        })();
+        if let Err(error) = result {
+            if !was_enabled {
+                apply_enabled(&app, &mut db, &bridge, &mut runtime, false);
+            }
+            return Err(error);
+        }
+        Ok(Some(runtime.status()))
+    })
+    .await
+    .map_err(|_| "Could not finish agent setup.")?
+}
+
+impl AgentBridge {
+    fn copy_to_clipboard(&self, text: String, error: &'static str) -> Result<(), &'static str> {
+        let mut clipboard = self.clipboard.lock().map_err(|_| error)?;
         // The clipboard owner must stay alive for the destination to paste on X11 and Wayland.
         let clipboard = match clipboard.as_mut() {
             Some(clipboard) => clipboard,
-            None => clipboard.insert(arboard::Clipboard::new().map_err(|_| COPY_ERROR)?),
+            None => clipboard.insert(arboard::Clipboard::new().map_err(|_| error)?),
         };
         let write = clipboard.set();
         #[cfg(windows)]
         let write = write.exclude_from_monitoring();
         #[cfg(not(windows))]
         let write = write.exclude_from_history();
-        write.text(token).map_err(|_| COPY_ERROR)
+        write.text(text).map_err(|_| error)
+    }
+}
+
+#[tauri::command]
+pub async fn taxmate_ui_agent_copy_access_token(window: WebviewWindow) -> Result<(), &'static str> {
+    copy_mcp_credential(window, |worker| worker.access_token().to_owned()).await
+}
+
+#[tauri::command]
+pub async fn taxmate_ui_agent_copy_server_url(window: WebviewWindow) -> Result<(), &'static str> {
+    copy_mcp_credential(window, mcp_http::HttpWorker::authenticated_url).await
+}
+
+async fn copy_mcp_credential(
+    window: WebviewWindow,
+    credential: impl FnOnce(&mcp_http::HttpWorker) -> String + Send + 'static,
+) -> Result<(), &'static str> {
+    if window.label() != "main" {
+        return Err("Only the main window can copy MCP connection details");
+    }
+
+    const COPY_ERROR: &str = "Could not copy the MCP connection details to the clipboard";
+    let app = window.app_handle().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let bridge = app.state::<AgentBridge>();
+        let text = {
+            let runtime = bridge.runtime.lock().map_err(|_| "The agent bridge is unavailable")?;
+            credential(runtime.running_http_worker().ok_or("The embedded TaxMate MCP server is not running")?)
+        };
+        bridge.copy_to_clipboard(text, COPY_ERROR)
     })
     .await
     .map_err(|_| COPY_ERROR)?
@@ -760,7 +873,7 @@ mod tests {
             |request| {
                 assert!(matches!(
                     request,
-                    AgentRequest::Query { text, offset: None } if text == "Create return"
+                    AgentRequest::Query { text, offset: None, .. } if text == "Create return"
                 ));
                 json!({"ok": true, "result": []})
             },
@@ -776,7 +889,7 @@ mod tests {
             |request| {
                 assert!(matches!(
                     request,
-                    AgentRequest::Query { text, offset: Some(20) } if text == "Draft"
+                    AgentRequest::Query { text, offset: Some(20), .. } if text == "Draft"
                 ));
                 json!({"ok": true, "result": []})
             },

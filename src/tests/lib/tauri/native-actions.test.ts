@@ -22,7 +22,10 @@ const document: pdf.PdfExportRequest = {
 const cases = [
 	{ name: 'taxmate_ui_agent_status', args: [], run: agent.getAgentBridgeStatus },
 	{ name: 'taxmate_ui_agent_set_enabled', args: [{ enabled: true }], run: () => agent.setAgentBridgeEnabled(true) },
+	{ name: 'taxmate_ui_agent_copy_server_url', args: [], run: agent.copyAgentServerUrl },
 	{ name: 'taxmate_ui_agent_copy_access_token', args: [], run: agent.copyAgentAccessToken },
+	{ name: 'taxmate_ui_agent_connect_codex', args: [], run: agent.connectAgentBridgeToCodex },
+	{ name: 'taxmate_ui_agent_connect_client', args: [{ client: 'claude' }], run: () => agent.connectAgentBridgeToClient('claude') },
 	{ name: 'export_form_pdf', args: [{ request: document }], run: () => pdf.createPdfExportClient()(document) },
 	{ name: 'cancel_pdf_export', args: [{ jobId: 'j' }], run: () => pdf.cancelPdfExport('j') },
 	{ name: 'open_generated_pdf', args: [{ jobId: 'j' }], run: () => pdf.openGeneratedPdf('j') },

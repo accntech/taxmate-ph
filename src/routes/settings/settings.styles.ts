@@ -74,26 +74,38 @@ export const styles = stylex.create({
     "gridTemplateColumns": "auto minmax(0, 1fr) auto",
     "alignItems": "center"
   },
+  "agentBridgeHeadingAlone": {
+    "borderBottomWidth": "0px",
+    "paddingBottom": "0px"
+  },
   "agentSetup": {
     "display": "grid",
     "gap": "calc(var(--spacing) * 3)",
     "paddingTop": "calc(var(--spacing) * 3)"
   },
+  "agentHttpSetup": {
+    "display": "grid",
+    "gap": "calc(var(--spacing) * 1.5)",
+    "minInlineSize": "0px"
+  },
   "agentEndpoint": {
-    "display": "flex",
-    "alignItems": "baseline",
-    "flexWrap": "wrap",
-    "columnGap": "calc(var(--spacing) * 3)",
-    "rowGap": "calc(var(--spacing) * 1)",
-    "paddingBlock": "calc(var(--spacing) * 2)",
-    "paddingInline": "calc(var(--spacing) * 3)",
+    "display": "inline-flex",
+    "justifySelf": "start",
+    "alignItems": "center",
+    "gap": "calc(var(--spacing) * 3)",
+    "minInlineSize": "0px",
+    "maxInlineSize": "100%",
+    "paddingBlock": "calc(var(--spacing) * 0.5)",
+    "paddingInlineStart": "calc(var(--spacing) * 3)",
+    "paddingInlineEnd": "calc(var(--spacing) * 1)",
+    "borderStyle": "solid",
+    "borderWidth": "1px",
+    "borderColor": "var(--border-soft)",
     "borderRadius": "var(--radius-md)",
     "backgroundColor": "var(--bg-elev-2)"
   },
-  "agentEndpointLabel": {
-    "fontSize": "0.8125rem",
-    "fontWeight": 500,
-    "color": "var(--fg-muted)"
+  "agentCopyIcon": {
+    "flexShrink": 0
   },
   "settingsActions": {
     "display": "flex",

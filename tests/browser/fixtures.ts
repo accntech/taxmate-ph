@@ -98,9 +98,9 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 		if (uiAgent) {
 			Object.assign(window, {
 				isTauri: true,
-				sendUiAgentRequest: (request: unknown) => new Promise(resolve => {
+				sendUiAgentRequest: (request: unknown, session?: string) => new Promise(resolve => {
 					agentReply = resolve;
-					agentListener?.({ payload: { id: 'test-request', request } });
+					agentListener?.({ payload: { id: 'test-request', session, request } });
 				})
 			});
 			Object.assign(window, {

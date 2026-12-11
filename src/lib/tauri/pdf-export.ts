@@ -63,6 +63,17 @@ export function createPdfExportClient(
 	})
 }
 
+export async function exportPdfBytes(
+	request: Omit<PdfExportRequest, 'outputPath'>,
+	onProgress: (progress: PdfExportProgress) => void
+): Promise<Uint8Array> {
+	const bytes = await invoke<ArrayBuffer>('export_form_pdf_bytes', {
+		request,
+		onProgress: new Channel<PdfExportProgress>(onProgress)
+	});
+	return new Uint8Array(bytes);
+}
+
 export function cancelPdfExport(jobId: string): Promise<boolean> {
 	return invoke<boolean>('cancel_pdf_export', { jobId })
 }

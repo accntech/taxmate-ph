@@ -259,7 +259,7 @@
 
 {#if panelRole === "menu"}
   <SdkMenu bind:open controller={menuController} {presentation} modal={presentation === "sheet"} onOpenChange={(next) => onopenchange?.(next)}>
-    <div bind:this={root} class={["menu-root", rootClass]}>
+    <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
       <MenuTrigger {disabled} aria-label={label} title={tooltip} class={["menu-trigger", triggerClass]}>
         {#snippet render({ props })}
           <button {...props} bind:this={triggerBtn}>

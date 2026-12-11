@@ -107,6 +107,11 @@ test('stdio MCP lists UI tools and routes validated calls through the Unix socke
   assert.deepEqual(requests[2], { method: 'query', text: 'Draft', offset: 20 });
   const invalidOffset = await client.request('tools/call', { name: 'taxmate_ui_query', arguments: { text: '', offset: -1 } });
   assert.equal(invalidOffset.result.isError, true);
+  const review = await client.request('tools/call', { name: 'taxmate_ui_query', arguments: { text: 'totals', read: true } });
+  assert.equal(review.result.isError, false);
+  assert.deepEqual(requests[3], { method: 'query', text: 'totals', read: true });
+  const invalidRead = await client.request('tools/call', { name: 'taxmate_ui_query', arguments: { text: '', read: 'true' } });
+  assert.equal(invalidRead.result.isError, true);
 
   const failure = await client.request('tools/call', { name: 'taxmate_ui_query', arguments: { text: 'fail' } });
   assert.equal(failure.result.isError, true);

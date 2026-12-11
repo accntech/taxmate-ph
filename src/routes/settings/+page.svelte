@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import AppDataBackup from './app-data-backup.svelte';
+	import ClaudeIcon from './claude-icon.svelte';
 	import * as stylex from '@stylexjs/stylex';
+	import { MenuSeparator, type MenuActionDetails } from '@ui-sdk/svelte/menu';
 	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
 	import { styles } from './settings.styles';
-	import { Badge, Button, Card, Dialog, Input, Page, PageHeader, Select } from '#lib/components/ui/index.ts';
+	import { Badge, Button, Card, Dialog, Input, Menu, MenuItem, Page, PageHeader, Select } from '#lib/components/ui/index.ts';
 	import { settings, type ColorTheme, type PaperSize, type Prefs } from '#lib/settings.svelte.ts';
 	import { isBirClientVersion, isDispatcherAddress } from '#lib/ebirforms/bir-dispatcher-config.ts';
 	import {
@@ -12,7 +14,7 @@
 		saveSubmissionPasswords, testDispatcherConnection, type DispatcherConnection, type DispatcherConnectionTest,
 		type SubmissionLog, type SubmissionPasswordStatus
 	} from '#lib/tauri/submission.ts';
-	import { copyAgentAccessToken, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus } from '#lib/tauri/agent-bridge.ts';
+	import { connectAgentBridgeToClient, connectAgentBridgeToCodex, copyAgentAccessToken, copyAgentServerUrl, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus, type LocalMcpClient } from '#lib/tauri/agent-bridge.ts';
 	import { getVersion } from '@tauri-apps/api/app';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { version as packageVersion } from '../../../package.json';
@@ -23,6 +25,7 @@
 	import InfoCircle from '@solar-icons/svelte/linear/info-circle';
 	import TrashBin from '@solar-icons/svelte/linear/trash-bin-minimalistic';
 	import Copy from '@solar-icons/svelte/linear/copy';
+	import CodexIcon from './codex-icon.svelte';
 	import Key from '@solar-icons/svelte/linear/key';
 	import Sun from '@solar-icons/svelte/linear/sun';
 	import Moon from '@solar-icons/svelte/linear/moon';
@@ -63,9 +66,12 @@
 	let agentBridgePending = $state(false);
 	let dispatcherTestAvailable = $state(false);
 	let agentBridgeError = $state('');
-	type AgentSetupItem = 'prompt' | 'token';
+	let clientConnecting = $state(false);
+	let agentSetupNotice = $state('');
+	let agentSetupError = $state('');
+	type AgentSetupItem = 'url' | 'token';
 	let agentSetupCopy = $state<{ item: AgentSetupItem; status: 'copying' | 'copied' | 'error' } | null>(null);
-	const agentSetupCopyDisabled = $derived(!agentBridge?.mcp_url || agentBridgePending || agentSetupCopy?.status === 'copying');
+	const agentSetupCopyDisabled = $derived(!agentBridge?.mcp_url || agentBridgePending || clientConnecting || agentSetupCopy?.status === 'copying');
 
 	onMount(() => {
 		dispatcherTestAvailable = isTauri();
@@ -76,9 +82,11 @@
 	});
 
 	async function toggleAgentBridge() {
-		if (!agentBridge || agentBridgePending) return;
+		if (!agentBridge || agentBridgePending || clientConnecting) return;
 		agentBridgePending = true;
 		agentBridgeError = '';
+		agentSetupNotice = '';
+		agentSetupError = '';
 		agentSetupCopy = null;
 		try {
 			agentBridge = await setAgentBridgeEnabled(!agentBridge.enabled);
@@ -89,18 +97,59 @@
 		}
 	}
 
+	const connectionNotices = {
+		codex: 'TaxMate was added to Codex. Restart Codex to load the connection.',
+		claude: 'TaxMate was added to Claude Desktop. Quit Claude Desktop completely, then reopen it.',
+		clipboard: 'MCP configuration copied. Paste and save it in your client’s local MCP settings.'
+	} satisfies Record<'codex' | LocalMcpClient, string>;
+
+	const agentClientOptions = [
+		{ client: 'codex', label: 'Connect to Codex', icon: CodexIcon },
+		{ client: 'claude', label: 'Connect to Claude Desktop', icon: ClaudeIcon }
+	] as const;
+
+	function selectAgentMenuItem(
+		event: Event,
+		details: MenuActionDetails | undefined,
+		close: () => void,
+		action: 'codex' | LocalMcpClient | 'token'
+	) {
+		// The menu SDK forwards trusted keyboard activation through a synthesized click.
+		if (!event.isTrusted && details?.source !== 'keyboard') {
+			event.preventDefault();
+			return;
+		}
+		close();
+		if (action === 'token') void copyAgentSetup('token');
+		else void connectLocalAgent(action);
+	}
+
+	async function connectLocalAgent(client: 'codex' | LocalMcpClient) {
+		if (clientConnecting || agentBridgePending || agentSetupCopy?.status === 'copying') return;
+		clientConnecting = true;
+		agentSetupNotice = '';
+		agentSetupError = '';
+		agentSetupCopy = null;
+		try {
+			const status = await (client === 'codex' ? connectAgentBridgeToCodex() : connectAgentBridgeToClient(client));
+			if (status) {
+				agentBridge = status;
+				agentBridgeError = '';
+				agentSetupNotice = connectionNotices[client];
+			}
+		} catch (error) {
+			agentSetupError = typeof error === 'string' ? error : 'Could not set up TaxMate. Try again.';
+		} finally {
+			clientConnecting = false;
+		}
+	}
+
 	async function copyAgentSetup(item: AgentSetupItem) {
-		const url = agentBridge?.mcp_url;
-		if (!url || agentSetupCopyDisabled) return;
+		if (agentSetupCopyDisabled) return;
 		agentSetupCopy = { item, status: 'copying' };
 		try {
-			if (item === 'prompt') {
-				const prompt =
-					`Connect to the TaxMate MCP server at ${url} using Streamable HTTP and Bearer token authentication. ` +
-					'If you need me to register the server, tell me which settings to open. ' +
-					'Guide me to enter my TaxMate access token in your credential settings. ' +
-					'Once connected, call taxmate_ui_query with the text "Settings" and tell me whether TaxMate responded.';
-				await navigator.clipboard.writeText(prompt);
+			if (item === 'url') {
+				await copyAgentServerUrl();
 			} else {
 				await copyAgentAccessToken();
 			}
@@ -560,7 +609,7 @@
 		class="settings-switch"
 		aria-label="Enable agent bridge"
 		checked={agentBridge?.enabled ?? false}
-		disabled={agentBridgePending || agentSetupCopy?.status === 'copying'}
+		disabled={agentBridgePending || clientConnecting || agentSetupCopy?.status === 'copying'}
 		data-agent-confirm="agent-bridge"
 		onCheckedChange={(_checked, details) => {
 			details.cancel();
@@ -569,29 +618,6 @@
 	>
 		{@render switchThumb()}
 	</Switch>
-{/snippet}
-
-{#snippet agentSetupControls()}
-	<div class={stylex.attrs(styles.settingsActions).class}>
-		<Button
-			variant="primary"
-			disabled={agentSetupCopyDisabled}
-			data-agent-confirm="copy-agent-setup"
-			onclick={() => void copyAgentSetup('prompt')}
-		>
-			<Copy size={14} color="currentColor" aria-hidden="true" />
-			Copy setup prompt
-		</Button>
-		<Button
-			variant="secondary"
-			disabled={agentSetupCopyDisabled}
-			data-agent-confirm="copy-agent-setup"
-			onclick={() => void copyAgentSetup('token')}
-		>
-			<Key size={14} color="currentColor" aria-hidden="true" />
-			Copy access token
-		</Button>
-	</div>
 {/snippet}
 
 {#snippet resetControl()}
@@ -913,7 +939,7 @@
 
 	{#if agentBridge}
 		<Card variant="panel" padding="lg" class={stylex.attrs(styles.card).class}>
-			<div class={stylex.attrs(styles.sectionHeading, styles.agentBridgeHeading).class}>
+			<div class={stylex.attrs(styles.sectionHeading, styles.agentBridgeHeading, !agentBridge.mcp_url && styles.agentBridgeHeadingAlone).class}>
 				<span class={stylex.attrs(styles.sectionIcon).class} aria-hidden="true">
 					<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
 						<rect x="4" y="7" width="16" height="13" rx="3" />
@@ -924,35 +950,102 @@
 				</span>
 				<div class={stylex.attrs(styles.copy).class}>
 					<h2 class={stylex.attrs(styles.sectionTitle).class}>Agent bridge</h2>
-					<p class={stylex.attrs(styles.sectionDescription).class}>Allow local MCP clients to use TaxMate while the app is open.</p>
+					<p class={stylex.attrs(styles.sectionDescription).class}>Connect an AI agent on this device while TaxMate is open.</p>
 				</div>
 				{@render agentBridgeControl()}
 			</div>
-			<section aria-labelledby="ai-agent-connection" class={stylex.attrs(styles.agentSetup).class}>
-				<div>
-					<h3 id="ai-agent-connection" class={stylex.attrs(styles.settingLabel).class}>Connect an AI agent</h3>
-					<p class={stylex.attrs(styles.settingDescription).class}>
-						{agentBridge.mcp_url
-							? 'Paste the setup prompt into your agent. Enter the access token in your client’s credential settings.'
-							: agentBridge.enabled
-								? 'Connection details appear when the MCP server is running.'
-								: 'Enable the bridge to copy the setup prompt and access token.'}
-					</p>
-				</div>
+			<div class={stylex.attrs(styles.agentSetup).class}>
+				<Menu
+					label="Connect an agent"
+					align="left"
+					disabled={agentBridgePending || clientConnecting || agentSetupCopy?.status === 'copying'}
+					triggerClass="agent-connect-trigger"
+					panelClass="agent-connect-menu"
+				>
+					{#snippet trigger()}
+						Connect an agent
+						<ChevronDown size={14} aria-hidden="true" />
+					{/snippet}
+					{#snippet content({ close })}
+						{#each agentClientOptions as { client, label, icon: Icon } (client)}
+							<MenuItem
+								variant="ghost"
+								size="compact"
+								class="agent-connect-action"
+								data-agent-confirm="connect-agent"
+								onSelect={(event, details) => selectAgentMenuItem(event, details, close, client)}
+							>
+								<span class="agent-menu-icon" aria-hidden="true">
+									<Icon />
+								</span>
+								<span class="agent-menu-label">{label}</span>
+							</MenuItem>
+						{/each}
+						<MenuSeparator class="agent-menu-separator" />
+						<MenuItem
+							variant="ghost"
+							size="compact"
+							class="agent-connect-action"
+							data-agent-confirm="connect-agent"
+							onSelect={(event, details) => selectAgentMenuItem(event, details, close, 'clipboard')}
+						>
+							<Copy size={16} color="currentColor" aria-hidden="true" />
+							Copy MCP configuration
+						</MenuItem>
+						{#if agentBridge?.mcp_url}
+							<MenuItem
+								variant="ghost"
+								size="compact"
+								class="agent-connect-action"
+								data-agent-confirm="copy-agent-setup"
+								onSelect={(event, details) => selectAgentMenuItem(event, details, close, 'token')}
+							>
+								<Key size={16} color="currentColor" aria-hidden="true" />
+								Copy access token
+							</MenuItem>
+						{/if}
+					{/snippet}
+				</Menu>
 				{#if agentBridge.mcp_url}
-					<dl class={stylex.attrs(styles.agentEndpoint).class}>
-						<dt class={stylex.attrs(styles.agentEndpointLabel).class}>Server URL</dt>
-						<dd><code class={stylex.attrs(styles.agentServerUrl).class}>{agentBridge.mcp_url}</code></dd>
-					</dl>
+					<div class={stylex.attrs(styles.agentHttpSetup).class}>
+						<h3 class={stylex.attrs(styles.settingLabel).class}>HTTP server URL</h3>
+						<div class={stylex.attrs(styles.agentEndpoint).class}>
+							<code class={stylex.attrs(styles.agentServerUrl).class}>{agentBridge.mcp_url}</code>
+							<Button
+								variant="ghost"
+								size="icon"
+								class={stylex.attrs(styles.agentCopyIcon).class}
+								aria-label="Copy server URL"
+								aria-describedby="agent-url-hint"
+								title="Copy server URL with access token"
+								disabled={agentSetupCopyDisabled}
+								data-agent-confirm="copy-agent-setup"
+								onclick={() => void copyAgentSetup('url')}
+							>
+								<Copy size={16} color="currentColor" aria-hidden="true" />
+							</Button>
+						</div>
+						<p id="agent-url-hint" class={stylex.attrs(styles.settingDescription).class}>
+							The copied URL includes its access token.
+						</p>
+					</div>
+				{:else if agentBridge.enabled && !agentBridge.error && !agentBridgeError}
+					<p role="status" class={stylex.attrs(styles.logStatus).class}>The HTTP MCP server is unavailable.</p>
 				{/if}
-				{@render agentSetupControls()}
-			</section>
+			</div>
+			{#if clientConnecting}
+				<p role="status" class={stylex.attrs(styles.logStatus).class}>Waiting for setup…</p>
+			{:else if agentSetupNotice}
+				<p role="status" class={stylex.attrs(styles.logStatus).class}>{agentSetupNotice}</p>
+			{:else if agentSetupError}
+				<ErrorState variant="inline" description={agentSetupError} />
+			{/if}
 			{#if agentSetupCopy?.status === 'copied'}
 				<p role="status" class={stylex.attrs(styles.logStatus).class}>
-					{agentSetupCopy.item === 'prompt' ? 'Setup prompt copied.' : 'Access token copied.'}
+					{agentSetupCopy.item === 'url' ? 'Server URL copied.' : 'Access token copied.'}
 				</p>
 			{:else if agentSetupCopy?.status === 'error'}
-				<ErrorState variant="inline" description={`Could not copy the ${agentSetupCopy.item === 'prompt' ? 'setup prompt' : 'access token'}. Try again.`} />
+				<ErrorState variant="inline" description={`Could not copy the ${agentSetupCopy.item === 'url' ? 'server URL' : 'access token'}. Try again.`} />
 			{/if}
 			{#if agentBridgeError || agentBridge.error}
 				<ErrorState variant="inline" description={agentBridgeError || agentBridge.error} />
@@ -1078,6 +1171,68 @@
 	:global(.settings-page) {
 		grid-template-columns: minmax(0, min(100%, var(--container-4xl)));
 		justify-content: center;
+	}
+
+	:global(.menu-trigger.agent-connect-trigger) {
+		min-block-size: var(--control-height-md, 2.125rem);
+		padding-inline: .75rem;
+		font-size: .875rem;
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-fg);
+	}
+
+	:global(.menu-trigger.agent-connect-trigger:hover) {
+		background: var(--accent-hover);
+	}
+
+	:global(.menu-trigger.agent-connect-trigger:active) {
+		scale: 1;
+		background: color-mix(in oklch, var(--accent-hover) 94%, var(--accent-fg));
+	}
+
+	:global(.menu-panel.agent-connect-menu) {
+		inline-size: 14.5rem;
+		max-inline-size: calc(100vw - 1rem);
+	}
+
+	:global(.sdk-menu-panel.agent-connect-menu) {
+		transform-origin: left top;
+	}
+
+	:global(.sdk-menu-panel.agent-connect-menu[data-side='top']) {
+		transform-origin: left bottom;
+	}
+
+	:global(.agent-connect-menu .agent-connect-action[data-button-size='compact']) {
+		inline-size: 100%;
+		min-height: 32px;
+		justify-content: flex-start;
+		gap: .5rem;
+		padding-inline: .625rem;
+	}
+
+	.agent-menu-icon {
+		display: grid;
+		flex: none;
+		inline-size: 1rem;
+		block-size: 1rem;
+		place-items: center;
+	}
+
+	.agent-menu-icon :global(svg) {
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.agent-menu-label {
+		white-space: nowrap;
+		text-align: start;
+	}
+
+	:global(.agent-connect-menu .agent-menu-separator) {
+		margin: .25rem;
+		border-block-start: 1px solid var(--border-soft);
 	}
 
 	:global(.submission-settings) {

@@ -57,6 +57,8 @@
     type Entry,
   } from "./lib/domain";
   import { persist, download } from "./lib/storage";
+  import { agentFileExport, type AgentFileDelivery } from "#lib/agent-files.ts";
+  import { isTauri } from "@tauri-apps/api/core";
   import { certificateImportKind, certificateOptions, type CertificateKind } from "./lib/certificate-options";
   import { buildFilingZip, recipientCertificate } from "./lib/filing-zip";
   import birLookups from "./lib/bir-lookups.json";
@@ -89,10 +91,10 @@
   let compensationErrors = $state<Record<string, string>>({});
   let editorOrigin: string | undefined;
   let leavingEditor = false;
-  let pendingConfirmation: { href: string; message: string } | undefined;
-  let query = $state('');
   let entryBaseline: Pick<Entry, 'schedule' | 'values'> | undefined;
   let pendingEditorExit = $state<(() => void) | null>(null);
+  let pendingConfirmation: { href: string; message: string } | undefined;
+  let query = $state('');
   let recipientTable = $state.raw<ReturnType<typeof RecordTable>>();
   let ready = $state(true),
     busy = $state(false),
@@ -308,12 +310,12 @@
       : currentId && !filing ? 'Filing not found'
         : recordId && !currentEntry ? 'Record not found' : ''
   );
-  const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
-  const editorTitle = $derived(recordId ? 'Edit record' : 'Add record');
   const missingBack = $derived(activeProfile && !activeAgent
     ? { href: resolve('/alphalist'), label: 'Taxpayers' }
     : filing ? { href: withFilingContext(alphaFilingHref(filing.id, activeProfile)), label: 'Filing' }
       : { href: withFilingGroup(filingsHref), label: activeProfile ? 'Filings' : 'All filings' });
+  const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
+  const editorTitle = $derived(recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'profile-details' ? 'Taxpayer'
@@ -362,9 +364,6 @@
     if (editorOrigin && new URL(destination, route.url.href).href === editorOrigin) history.back();
     else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
   }
-  useMobileBack(() => {
-    if (editor && missing) return { ...missingBack, disabled: busy, replaceState: true };
-    if (editor) return { href: editorBack, disabled: busy, onBack: requestEditorExit };
   function hasEntryEdits() {
     if (!editor || editorKey !== initializedEditor || !entryBaseline) return false;
     const { schedule, values } = entryBaseline;
@@ -382,6 +381,9 @@
     entryBaseline = undefined;
     leave();
   }
+  useMobileBack(() => {
+    if (editor && missing) return { ...missingBack, disabled: busy, replaceState: true };
+    if (editor) return { href: editorBack, disabled: busy, onBack: requestEditorExit };
     if (screen === 'detail' && filing) return returnHref
       ? { href: returnHref, label: 'Back to return' }
       : { href: withFilingGroup(filingsHref) };
@@ -395,9 +397,9 @@
   function initializeEditor() {
     if (!ready || loadFailed || accountLocked || missing || editorKey === initializedEditor) return;
     initializedEditor = editorKey;
+    entryBaseline = undefined;
     modalError = '';
     if (!editorKey) return;
-    entryBaseline = undefined;
     if (filing && form) {
       const selectedSchedule = route.url.searchParams.get('schedule');
       entryDraft = currentEntry ? structuredClone($state.snapshot(currentEntry)) : {
@@ -410,9 +412,9 @@
         const rate = referenceRate(filing.form, entryDraft.schedule, '');
         if (rate) entryValues.tax_rate = rate;
       }
+      entryBaseline = { schedule: entryDraft.schedule, values: { ...entryValues } };
       compensationErrors = {};
     }
-      entryBaseline = { schedule: entryDraft.schedule, values: { ...entryValues } };
   }
   function newEntry(): Entry {
     return { id: "", filingId: "", schedule: "D1", values: {} };
@@ -545,26 +547,7 @@
         return;
       }
       if (operation === 'annual-remittances') {
-        if (filing?.form !== '1604E' || remittanceReview?.form !== '1604E' || !hasReconciledRemittances) return;
-        const profile = agent(filing);
-        if (!profile) return;
-        busy = true;
-        let saved: boolean;
-        try {
-          const { buildAnnualRemittancePdf } = await import('./lib/return-pdf');
-          const target = $state.snapshot(filing);
-          const agentProfile = $state.snapshot(profile);
-          const workspace = $state.snapshot(data);
-          const pdf = await buildAnnualRemittancePdf(target, agentProfile, workspace, remittanceReview.rows);
-          saved = await download(pdf.name, pdf.bytes);
-        } finally {
-          busy = false;
-        }
-        if (saved) {
-          await tick();
-          closeModal();
-          toast.success('1604-E PDF saved');
-        }
+        await saveAnnualRemittancePdf();
         return;
       }
       let destination: string | undefined;
@@ -673,32 +656,58 @@
       error = e instanceof Error ? e.message : String(e);
     }
   }
-  async function saveCertificate(kind: CertificateKind, entry: Entry) {
+  function writeExport(name: string, content: string | Uint8Array, deliver?: AgentFileDelivery) {
+    if (!deliver) return download(name, content);
+    deliver(name, content);
+    return true;
+  }
+  async function saveAnnualRemittancePdf(deliver?: AgentFileDelivery) {
+    if (busy || filing?.form !== '1604E' || remittanceReview?.form !== '1604E' || !hasReconciledRemittances) return;
+    const profile = agent(filing);
+    if (!profile) return;
+    const target = $state.snapshot(filing);
+    const agentProfile = $state.snapshot(profile);
+    const workspace = $state.snapshot(data);
+    const rows = remittanceReview.rows;
+    busy = true;
+    let saved: boolean;
+    try {
+      const { buildAnnualRemittancePdf } = await import('./lib/return-pdf');
+      const pdf = await buildAnnualRemittancePdf(target, agentProfile, workspace, rows);
+      saved = await writeExport(pdf.name, pdf.bytes, deliver);
+    } finally {
+      busy = false;
+    }
+    if (saved && !deliver) {
+      await tick();
+      closeModal();
+      toast.success('1604-E PDF saved');
+    }
+  }
+  async function saveCertificate(kind: CertificateKind, entry: Entry, deliver?: AgentFileDelivery) {
     if (!filing) return;
     const origin = route.url;
     const { name, content } = await recipientCertificate(filing, agent(filing)!, data, kind, entry);
-    if (await download(name, content) && route.url === origin) toast.success(`Form ${kind} exported`);
+    if (await writeExport(name, content, deliver) && !deliver && route.url === origin) toast.success(`Form ${kind} exported`);
   }
-  async function generateFiling(target: Filing) {
+  async function generateFiling(target: Filing, deliver?: AgentFileDelivery) {
     if (generating || busy) return;
     const origin = route.url;
     generating = true;
     try {
-      await action(async () => {
-        const zip = await buildFilingZip($state.snapshot(target), $state.snapshot(data));
-        if (await download(zip.name, zip.bytes) && route.url === origin) toast.success("Alphalist ZIP saved");
-      });
+      const zip = await buildFilingZip($state.snapshot(target), $state.snapshot(data));
+      if (await writeExport(zip.name, zip.bytes, deliver) && !deliver && route.url === origin) toast.success("Alphalist ZIP saved");
     } finally {
       generating = false;
     }
   }
-  async function downloadImportTemplate(target: Filing) {
+  async function downloadImportTemplate(target: Filing, deliver?: AgentFileDelivery) {
     const { exportWorksheet } = await import("./lib/worksheets");
-    await download(`${target.sawtReturn || target.form}-template.xlsx`, await exportWorksheet(target, []));
+    await writeExport(`${target.sawtReturn || target.form}-template.xlsx`, await exportWorksheet(target, []), deliver);
   }
-  async function downloadPayrollTemplate(target: Filing) {
+  async function downloadPayrollTemplate(target: Filing, deliver?: AgentFileDelivery) {
     const { exportCertificateWorksheet } = await import('./lib/certificate-import');
-    await download('form-2316-import-template.xlsx', await exportCertificateWorksheet(target));
+    await writeExport('form-2316-import-template.xlsx', await exportCertificateWorksheet(target), deliver);
   }
   async function reviewAnnualRemittances(target: Filing) {
     const profile = agent(target);
@@ -848,6 +857,7 @@
       alphalist
       profileId={editingTaxpayerId}
       fallbackProfile={historicalProfile}
+      getAdditionalValue={() => signatory}
       validateAdditional={validateTaxpayer}
       onSaved={taxpayerSaved}
     >
@@ -857,7 +867,6 @@
     </TaxpayerProfileEditor>
   {/key}
 {:else}
-      getAdditionalValue={() => signatory}
 <Page><div class="alphalist-workspace">
 {#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
@@ -1170,7 +1179,10 @@
                       </Button>
                     {/if}
                     <Button variant="secondary" size="sm" disabled={busy}
-                      aria-disabled={generating} aria-busy={generating} onclick={() => generateFiling(filing)}>
+                      aria-disabled={generating} aria-busy={generating}
+                      data-agent-native-dialog={isTauri() ? '' : undefined}
+                      {@attach agentFileExport(deliver => generateFiling(filing, deliver))}
+                      onclick={() => action(() => generateFiling(filing))}>
                       <Download size={16} />{generating ? "Generating…" : "Generate"}
                     </Button>
                   {/snippet}
@@ -1206,6 +1218,8 @@
                           {#each certificates as certificate (certificate)}
                             <MenuItem variant="ghost" size="compact" aria-label={`Generate Form ${certificate} for ${row.name}`}
                               title={`Save unsigned BIR Form ${certificate} PDF`}
+                              data-agent-native-dialog={isTauri() ? '' : undefined}
+                              {@attach agentFileExport(deliver => saveCertificate(certificate, record, deliver))}
                               onSelect={() => { close(); void action(() => saveCertificate(certificate, record)); }}>
                               <FileCheck size={16} aria-hidden="true" />Generate Form {certificate}
                             </MenuItem>
@@ -1246,6 +1260,7 @@
       duplicateNote={certificateKind ? 'Certificate imports check for records already in this filing.' : undefined}
       formatImportLabel={count => `Import ${count} ${count === 1 ? 'record' : 'records'}`}
       downloadImportTemplate={() => downloadImportTemplate(target)}
+      exportImportTemplate={deliver => downloadImportTemplate(target, deliver)}
       previewImport={input => previewExcelImport(target, input)}
       commitImport={input => commitExcelImport(target, input)}
     >
@@ -1253,7 +1268,9 @@
         {#if hasPayrollTemplate || needsSawtSetup}
           <div class="alpha-inline-actions" role="group" aria-label="Import options">
             {#if hasPayrollTemplate}
-              <Button variant="ghost" size="sm" onclick={() => void action(() => downloadPayrollTemplate(target))}>
+              <Button variant="ghost" size="sm" data-agent-native-dialog={isTauri() ? '' : undefined}
+                {@attach agentFileExport(deliver => downloadPayrollTemplate(target, deliver))}
+                onclick={() => void action(() => downloadPayrollTemplate(target))}>
                 Download 2316 / payroll template
               </Button>
             {:else}
@@ -1269,6 +1286,14 @@
     </ImportDialog>
   {/key}
 {/if}
+<Dialog open={!!pendingEditorExit} onOpenChange={(open) => { if (!open) pendingEditorExit = null; }} hideCloseButton
+  title="Discard unsaved changes?"
+  description="Your changes to this recipient record will be lost if you leave without saving.">
+  {#snippet footer()}
+    <Button variant="secondary" onclick={() => pendingEditorExit = null}>Keep editing</Button>
+    <Button variant="danger" onclick={discardEntryAndLeave}>Discard changes</Button>
+  {/snippet}
+</Dialog>
 <SdkModal
   class={['taxmate-native-modal taxmate-modal-panel alphalist-dialog', { 'alpha-remittance-dialog': modal === 'annual-remittances' }]}
   aria-labelledby="alphalist-dialog-title"
@@ -1286,14 +1311,6 @@
 >
   <form bind:this={modalForm} data-record-editor onsubmit={saveOperation}>
     <div class="taxmate-modal-heading">
-<Dialog open={!!pendingEditorExit} onOpenChange={(open) => { if (!open) pendingEditorExit = null; }} hideCloseButton
-  title="Discard unsaved changes?"
-  description="Your changes to this recipient record will be lost if you leave without saving.">
-  {#snippet footer()}
-    <Button variant="secondary" onclick={() => pendingEditorExit = null}>Keep editing</Button>
-    <Button variant="danger" onclick={discardEntryAndLeave}>Discard changes</Button>
-  {/snippet}
-</Dialog>
       <h2 id="alphalist-dialog-title" class="taxmate-modal-title">
         {modal === "archive-filing" ? "Archive filing?"
           : modal === "sawt-return" ? "Set SAWT return form"
@@ -1325,9 +1342,9 @@
           options={sawtReturns.map((code) => ({ value: code, label: code }))}
           help="Select the return this SAWT is attached to before using DAT files." />
       {:else if modal === 'archive-filing' && filingToArchive}
-        <p id="alpha-archive-impact">Archive {filingToArchive.form} · {filingLabel(filingToArchive)}? You can view it and export its records while it is archived.</p>
+        <p id="alpha-archive-impact" data-taxmate-agent-read="Confirmation details">Archive {filingToArchive.form} · {filingLabel(filingToArchive)}? You can view it and export its records while it is archived.</p>
       {:else if modal === "delete"}
-        <div class="confirmation alpha-delete-confirmation">
+        <div class="confirmation alpha-delete-confirmation" data-taxmate-agent-read="Confirmation details">
           {#if deleteSubject}<p><strong data-record-text>{deleteSubject}</strong></p>{/if}
           <p id="alpha-delete-impact">
             {deleteType === "filing"
@@ -1337,25 +1354,25 @@
           </p>
         </div>
       {:else if modal === 'annual-payees' && filing && annualPreview}
-        <p>Use saved {filing.form === '1604E' ? '1601-EQ' : '1601-FQ'} payee records for this taxpayer and year.</p>
+        <p data-taxmate-agent-read="Related filing review">Use saved {filing.form === '1604E' ? '1601-EQ' : '1601-FQ'} payee records for this taxpayer and year.</p>
         {#if annualPreview.missingMonths.length}
-          <p>No saved payee records for {listMonths(annualPreview.missingMonths)}.</p>
+          <p data-taxmate-agent-read="Related filing review">No saved payee records for {listMonths(annualPreview.missingMonths)}.</p>
         {/if}
         {#if annualPreview.ambiguousMonths.length}
-          <p>Multiple source filings need review for {listMonths(annualPreview.ambiguousMonths)}.</p>
+          <p data-taxmate-agent-read="Related filing review">Multiple source filings need review for {listMonths(annualPreview.ambiguousMonths)}.</p>
         {/if}
         {#if annualPreview.invalidRows}
-          <p>Correct {annualPreview.invalidRows} {annualPreview.invalidRows === 1 ? 'source record' : 'source records'} before importing the affected groups.</p>
+          <p data-taxmate-agent-read="Related filing review">Correct {annualPreview.invalidRows} {annualPreview.invalidRows === 1 ? 'source record' : 'source records'} before importing the affected groups.</p>
         {/if}
         {#if annualPreview.missingStatus}
-          <p>{annualPreview.missingStatus} {annualPreview.missingStatus === 1 ? 'record needs' : 'records need'} a residence and nationality status from the source records.</p>
+          <p data-taxmate-agent-read="Related filing review">{annualPreview.missingStatus} {annualPreview.missingStatus === 1 ? 'record needs' : 'records need'} a residence and nationality status from the source records.</p>
         {/if}
         {#if annualPreview.conflicts}
           <details>
-            <summary>{annualPreview.conflicts} {annualPreview.conflicts === 1 ? 'group needs' : 'groups need'} manual review</summary>
+            <summary data-taxmate-agent-read="Related filing conflicts">{annualPreview.conflicts} {annualPreview.conflicts === 1 ? 'group needs' : 'groups need'} manual review</summary>
             <ul>
               {#each annualPreview.conflictRows as { row, saved, sourceAvailable } (row)}
-                <li>
+                <li data-taxmate-agent-read={`Related filing conflict · ${displayName(row.values) || row.values.tin}`}>
                   <strong>{displayName(row.values) || row.values.tin}</strong>
                   <span> · {row.schedule} · {row.values.atc_code}</span>
                   {#if sourceAvailable}
@@ -1374,13 +1391,13 @@
           </details>
         {/if}
         {#if annualPreview.existing}
-          <p>Matching groups already in this filing: {annualPreview.existing}.</p>
+          <p data-taxmate-agent-read="Related filing review">Matching groups already in this filing: {annualPreview.existing}.</p>
         {/if}
         {#if annualChangeCount}
-          <p>{annualPreview.rows.length} to add · {annualPreview.updates.length} to refresh</p>
+          <p data-taxmate-agent-read="Related filing review">{annualPreview.rows.length} to add · {annualPreview.updates.length} to refresh</p>
           <ul>
             {#each [...annualPreview.rows, ...annualPreview.updates].slice(0, 20) as row (row)}
-              <li>
+              <li data-taxmate-agent-read={`Related filing review · ${displayName(row.values) || row.values.tin}`}>
                 <strong>{displayName(row.values) || row.values.tin}</strong>
                 <span> · {row.schedule} · {row.values.atc_code}</span>
                 {#if 'id' in row}<span> · Refresh</span>{/if}
@@ -1389,9 +1406,9 @@
               </li>
             {/each}
           </ul>
-          {#if annualChangeCount > 20}<p>Showing the first 20 records.</p>{/if}
+          {#if annualChangeCount > 20}<p data-taxmate-agent-read="Related filing review">Showing the first 20 records.</p>{/if}
         {:else}
-          <p>No new records to add.</p>
+          <p data-taxmate-agent-read="Related filing review">No new records to add.</p>
         {/if}
         {#if canReviewAnnualRemittances}
           <Button variant="secondary" size="sm" type="button" onclick={() => reviewAnnualRemittances(filing)}>
@@ -1402,7 +1419,7 @@
         {#if remittanceReview === undefined}
           <p role="status">Checking filing history…</p>
         {:else if remittanceReview}
-          <p class="alpha-remittance-count" role="status">
+          <p class="alpha-remittance-count" role="status" data-taxmate-agent-read="Remittance review summary">
             {reconciledRemittanceCount} of {remittanceReview.rows.length}
             {remittanceReview.form === '1604C' ? 'months' : 'quarters'} verified
           </p>
@@ -1415,9 +1432,10 @@
             </thead>
             <tbody>
               {#each remittanceReview.rows as row ('month' in row ? row.month : row.quarter)}
-                <tr>
+                {@const period = 'month' in row ? fullMonth.format(Date.UTC(2020, row.month - 1, 1)) : `Quarter ${row.quarter}`}
+                <tr data-taxmate-agent-read={`Remittance review · ${period}`}>
                   <th scope="row">
-                    {'month' in row ? fullMonth.format(Date.UTC(2020, row.month - 1, 1)) : `Quarter ${row.quarter}`}
+                    {period}
                   </th>
                   <td>
                     {#if row.status === 'reconciled'}
@@ -1488,6 +1506,9 @@
           variant={modal === "delete" ? "danger" : "primary"}
           class="taxmate-modal-action"
           type="submit"
+          data-agent-native-dialog={modal === 'annual-remittances' && isTauri() ? '' : undefined}
+          {@attach agentFileExport(modal === 'annual-remittances' ? saveAnnualRemittancePdf : undefined)}
+          data-agent-confirm={modal === 'delete' ? 'delete' : undefined}
           disabled={busy || (modal === "sawt-return" && !sawtReturnDraft) ||
             (modal === 'annual-payees' && !annualChangeCount) ||
             (modal === 'annual-remittances' && !hasReconciledRemittances)}

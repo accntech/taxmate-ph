@@ -3,12 +3,13 @@
 	import { save } from '@tauri-apps/plugin-dialog';
 	import { Button, Dialog } from '#lib/components/ui/index.ts';
 	import { toast } from '#lib/components/ui/toaster/index.ts';
+	import type { AgentFileDelivery } from '#lib/agent-files.ts';
 	import type { CreatedReturnStatus } from '#lib/ebirforms/created-returns.ts';
 	import type { FormDefinition } from '#lib/forms/index.ts';
 	import { getReturnPeriod, getReturnTin } from '#lib/forms/form-runtime.ts';
 	import { normalizeTinParts, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 	import { settings } from '#lib/settings.svelte.ts';
-	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, openGeneratedPdf as openSavedPdf, type PdfExportProgress } from '#lib/tauri/pdf-export.ts';
+	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, exportPdfBytes, formatPdfExportError, openGeneratedPdf as openSavedPdf, type PdfExportProgress } from '#lib/tauri/pdf-export.ts';
 
 	let { busy = $bindable(false) }: { busy?: boolean } = $props();
 	let isGenerating = $state(false);
@@ -23,9 +24,13 @@
 		values: Record<string, string>,
 		status: CreatedReturnStatus,
 		profile: TaxpayerProfile,
-		trigger?: HTMLElement
+		trigger?: HTMLElement,
+		deliver?: AgentFileDelivery
 	) {
-		if (busy || generatedPdf) return;
+		if (busy || generatedPdf) {
+			if (deliver) throw new Error('Finish the current PDF export first.');
+			return;
+		}
 		const active = document.activeElement;
 		focusTarget = trigger ?? (active instanceof HTMLElement ? active : null);
 		busy = true;
@@ -35,8 +40,8 @@
 		try {
 			const suggestedFilename = buildPdfExportFilename({ tin: normalizeTinParts(getReturnTin(definition.code, values, profile)), formCode: definition.code,
 				period: getReturnPeriod(definition.code, values) });
-			const outputPath = await save({ defaultPath: suggestedFilename, filters: [{ name: 'PDF document', extensions: ['pdf'] }] });
-			if (!outputPath) { toast.info('PDF export canceled.'); return; }
+			const outputPath = deliver ? undefined : await save({ defaultPath: suggestedFilename, filters: [{ name: 'PDF document', extensions: ['pdf'] }] }) ?? undefined;
+			if (!deliver && !outputPath) { toast.info('PDF export canceled.'); return; }
 			pdfProgress = { completedSteps: 0, totalSteps: 7, stage: 'Loading print template' };
 			isGenerating = true;
 			const updateProgress = (progress: PdfExportProgress) => {
@@ -47,15 +52,20 @@
 				showHeaderFooter: showPdfHeaderFooter,
 				onProgress: (completedSteps, stage) => updateProgress({ completedSteps, totalSteps: 7, stage })
 			});
-			if (job.canceled) { toast.info('PDF export canceled.'); return; }
+			if (job.canceled) throw new Error('PDF export canceled.');
 			updateProgress({ completedSteps: 4, totalSteps: 7, stage: 'Starting PDF renderer' });
 			job.submitted = true;
-			const receipt = await createPdfExportClient()({ jobId: job.id, formCode: definition.code, paperSize,
-				html, suggestedFilename, outputPath }, updateProgress);
+			const request = { jobId: job.id, formCode: definition.code, paperSize, html, suggestedFilename };
+			if (deliver) {
+				deliver(suggestedFilename, await exportPdfBytes(request, updateProgress));
+				return;
+			}
+			const receipt = await createPdfExportClient()({ ...request, outputPath }, updateProgress);
 			toast.success(`PDF saved to ${receipt.path}`);
 			generatedPdf = { jobId: job.id, path: receipt.path };
 		} catch (error) {
 			const message = formatPdfExportError(error);
+			if (deliver) throw new Error(message);
 			if (message === 'PDF export canceled.') toast.info(message);
 			else toast.error(`PDF export failed: ${message}`);
 		} finally {

@@ -1,4 +1,5 @@
 import * as Effect from 'effect/Effect';
+import type { AgentFileDelivery } from '#lib/agent-files.ts';
 import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
 import { toast } from '#lib/components/ui/toaster/index.ts';
@@ -86,7 +87,7 @@ function render() {
 }
 
 function workbenchMarkup() {
-  return `<dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="print-report"></div>`;
+  return `<dialog id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description"></dialog><div id="print-report"></div>`;
 }
 
 const taxpayerIdentifier = ({ tin, branch }: Pick<ReliefOwner, 'tin' | 'branch'>) => formatTinValue(tin + (branch ?? ''));
@@ -172,7 +173,7 @@ function entryCounterparties(taxpayerTin: string) {
   });
 }
 
-function showDialog(title: string, content: string, label: string, onSubmit: DialogAction, { danger = false } = {}) {
+function showDialog(title: string, content: string, label: string, onSubmit: DialogAction, { danger = false, irreversible = false } = {}) {
   const dialog = host.querySelector<HTMLDialogElement>('#dialog');
   if (!dialog) return;
   dialog.className = 'taxmate-native-modal taxmate-modal-panel';
@@ -182,15 +183,16 @@ function showDialog(title: string, content: string, label: string, onSubmit: Dia
     <div class="taxmate-modal-body dialog-body">${content}<p class="dialog-error" role="alert" tabindex="-1"></p></div>
     <div class="taxmate-modal-footer">
       <button type="button" class="button taxmate-modal-action taxmate-modal-cancel" data-action="close-dialog">Cancel</button>
-      <button type="submit" class="button taxmate-modal-action ${danger ? 'taxmate-destructive-action' : 'primary'}">${label}</button></div>
+      <button type="submit" class="button taxmate-modal-action ${danger ? 'taxmate-destructive-action' : 'primary'}"${irreversible ? ' data-agent-confirm="delete"' : ''}>${label}</button></div>
     </form>`;
   dialogAction = onSubmit;
   dialog.oncancel = (event) => { if (state.busy) event.preventDefault(); };
   dialog.showModal();
 }
 
-function confirm(title: string, detail: string, label: string, onSubmit: DialogAction, danger = false) {
-  showDialog(title, '<p class="taxmate-modal-description">' + html(detail) + '</p>', label, onSubmit, { danger });
+function confirm(title: string, detail: string, label: string, onSubmit: DialogAction, options?: { danger: boolean; irreversible: boolean }) {
+  const description = '<p id="dialog-description" class="taxmate-modal-description" data-taxmate-agent-read="Confirmation details">' + html(detail) + '</p>';
+  showDialog(title, description, label, onSubmit, options);
 }
 
 async function updateWorkspace(next: ReliefWorkspace, revision: string) {
@@ -235,7 +237,7 @@ function whileBusy<A>(action: () => Promise<A>) {
   return runPromiseWithCause(Effect.ensuring(Effect.tryPromise(action), release));
 }
 
-async function downloadQuarter(year: string, quarter: string) {
+async function downloadQuarter(year: string, quarter: string, deliver?: AgentFileDelivery) {
   if (state.busy) return false;
   return whileBusy(async () => {
     const latest = await loadWorkspace();
@@ -243,8 +245,25 @@ async function downloadQuarter(year: string, quarter: string) {
     if (!taxpayer) throw new Error('This taxpayer is no longer available.');
     if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
     const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
+    if (deliver) {
+      deliver(name, bytes);
+      return true;
+    }
     return await saveDocument(name, bytes);
   });
+}
+
+function datFile() {
+  const data = currentMonth();
+  if (disposed || !listing || state.loadError || !data.rows.length) {
+    throw new Error('Open a VAT listing with entries before exporting a DAT file.');
+  }
+  const taxpayer = requireOwner();
+  const name = filename(taxpayer.tin, state.month, state.kind);
+  const content = exportDat(taxpayer, state.month, state.kind, data);
+  const result = validateDat(content, name);
+  if (result.errors.length) throw new Error(result.errors[0].message);
+  return { name, bytes: encodeDat(content) };
 }
 
 async function updateEntry(values: Record<string, string>, existing?: ListingEntry) {
@@ -326,7 +345,7 @@ async function handleAction(action: string, item?: string): Promise<EntryAction 
         confirm('Delete listing', `Permanently delete ${name} and all its entries?`, 'Delete listing', async () => {
           await saveMonth(item, null);
           toast.success(`${name} deleted.`);
-        }, true);
+        }, { danger: true, irreversible: true });
       }
       break;
     }
@@ -359,7 +378,7 @@ async function handleAction(action: string, item?: string): Promise<EntryAction 
         }
         removedEntry = { row, index };
         dismissRestoredEntry();
-      }, true);
+      }, { danger: true, irreversible: rows.length === 0 });
       break;
     }
     case 'row-undo': {
@@ -379,12 +398,8 @@ async function handleAction(action: string, item?: string): Promise<EntryAction 
       break;
     }
     case 'export-dat': {
-      const taxpayer = requireOwner();
-      const name = filename(taxpayer.tin, state.month, state.kind);
-      const content = exportDat(taxpayer, state.month, state.kind, data);
-      const result = validateDat(content, name);
-      if (result.errors.length) throw new Error(result.errors[0].message);
-      if (await saveDocument(name, encodeDat(content)) && !disposed) toast.success('DAT file saved.');
+      const { name, bytes } = datFile();
+      if (await saveDocument(name, bytes) && !disposed) toast.success('DAT file saved.');
       break;
     }
     case 'archive':
@@ -537,6 +552,7 @@ void initialize();
 return {
   action: perform,
   createListingHref,
+  datFile,
   downloadQuarter,
   importEntries,
   ownerTin: () => owner()?.tin,

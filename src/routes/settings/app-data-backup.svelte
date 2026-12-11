@@ -112,7 +112,7 @@
 				{#if item.detail}
 					<p>{item.detail}</p>
 				{/if}
-				<Button variant="secondary" disabled={recoveryBusy} onclick={() => void downloadRecovered(item.source)}>
+				<Button variant="secondary" data-agent-native-dialog disabled={recoveryBusy} onclick={() => void downloadRecovered(item.source)}>
 					Download original
 				</Button>
 			</li>
@@ -134,17 +134,19 @@
 		: 'Restore replaces current workspace records and keeps available filing evidence. Review filing history before sending from restored data.'}
 >
 	<form id={formId} class="backup-form" onsubmit={(event) => { event.preventDefault(); void perform(); }}>
-		<Field id={`${formId}-passphrase`} label="Backup passphrase" required>
-			{#snippet children(inputAttrs)}
-				<PasswordInput
-					{...inputAttrs}
-					required
-					autocomplete={mode === 'backup' ? 'new-password' : 'current-password'}
-					bind:value={passphrase}
-					bind:visible={passphraseVisible}
-				/>
-			{/snippet}
-		</Field>
+		<div data-agent-confirm="backup-passphrase">
+			<Field id={`${formId}-passphrase`} label="Backup passphrase" required>
+				{#snippet children(inputAttrs)}
+					<PasswordInput
+						{...inputAttrs}
+						required
+						autocomplete={mode === 'backup' ? 'new-password' : 'current-password'}
+						bind:value={passphrase}
+						bind:visible={passphraseVisible}
+					/>
+				{/snippet}
+			</Field>
+		</div>
 		{#if error}
 			<ErrorState variant="inline" description={error} />
 		{/if}
@@ -153,7 +155,7 @@
 		<Button variant="secondary" disabled={busy} onclick={() => { dialogOpen = false; passphrase = ''; }}>
 			Cancel
 		</Button>
-		<Button type="submit" form={formId} disabled={busy || !passphrase}>
+		<Button type="submit" form={formId} data-agent-native-dialog disabled={busy || !passphrase}>
 			{busy ? 'Working…' : mode === 'backup' ? 'Choose destination' : 'Choose backup and restore'}
 		</Button>
 	{/snippet}

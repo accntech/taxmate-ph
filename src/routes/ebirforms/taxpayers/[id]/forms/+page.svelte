@@ -23,6 +23,7 @@
 	import { getFormDefinition } from '#lib/forms/index.ts';
 	import { isManualStockReturn } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
 	import { registerAgentControls } from '#lib/ui-agent.ts';
+	import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
 	import FormCommand from '#lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
 	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
@@ -104,7 +105,7 @@
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
 		access: getReturnAccess(record), canRecordExternal: Number(canRecordExternalSubmission(record)),
 		canRecordNativePayment: Number(canRecordNativePayment(record)),
-		hasPreparedXml: Number(!!record.preparedXml?.length), hasWorkingXml: Number(!hasReturnUpload(record)),
+		preparedXmlCount: record.preparedXml?.length ?? 0, hasWorkingXml: Number(!hasReturnUpload(record)),
 		submissionHistoryId: record.submissionHistoryId ?? '',
 		submissionChannel: record.submissionChannel ? externalSubmissionChannels[record.submissionChannel] : '',
 		manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
@@ -340,17 +341,23 @@
 		};
 	}
 
-	function downloadXml(id: string, prepared = false) {
+	async function downloadXml(id: string, prepared = false, deliver?: AgentFileDelivery) {
 		const record = recordForAction(id);
-		if (!record) return;
-		if (prepared) xmlExport.downloadPrepared(record.preparedXml);
-		else void xmlExport.generate(workspace.workingReturnXml(record.id));
+		if (!record) {
+			if (deliver) throw new Error('This return is no longer available.');
+			return;
+		}
+		if (prepared) await xmlExport.downloadPrepared(record.preparedXml, deliver);
+		else await xmlExport.generate(workspace.workingReturnXml(record.id), deliver);
 	}
 
-	async function print(id: string) {
+	async function print(id: string, deliver?: AgentFileDelivery) {
 		const record = recordForAction(id);
 		const definition = record && getFormDefinition(record.formCode);
-		if (!record || !definition || !profile) return;
+		if (!record || !definition || !profile) {
+			if (deliver) throw new Error('This return is no longer available to print.');
+			return;
+		}
 		const values = getReturnAccess(record) === 'editable'
 			? { ...record.values, ...getManagedTaxpayerValues(record.formCode, profile, record.status, record.values) }
 			: { ...record.values };
@@ -361,11 +368,12 @@
 			if (Object.keys(errors).length) {
 				errorRecordId = id;
 				actionErrors = errors;
+				if (deliver) throw new Error('Correct the highlighted fields before printing this return.');
 				return;
 			}
 		}
 		// Use the unwatermarked PDF format for filing without changing the saved return's status.
-		await pdfExport.generate(definition, values, manualFiling ? 'Final' : record.status, profile);
+		await pdfExport.generate(definition, values, manualFiling ? 'Final' : record.status, profile, undefined, deliver);
 	}
 	function date(timestamp: number) { return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Manila' }).format(timestamp); }
 	function amount(value: number) { return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value); }
@@ -554,20 +562,23 @@
 							{/if}
 						{/if}
 						{#if row.hasWorkingXml}
-							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); downloadXml(row.id); }}>
+							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog onSelect={() => { close(); void downloadXml(row.id); }}
+								{@attach agentFileExport(deliver => { close(); return downloadXml(row.id, false, deliver); })}>
 								<span class="action-icon"><Icon icon={Download} /></span>Download XML
 							</MenuItem>
 						{/if}
-						{#if row.hasPreparedXml}
-							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); downloadXml(row.id, true); }}>
+						{#if Number(row.preparedXmlCount) > 0}
+							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog={row.preparedXmlCount === 1 ? '' : undefined}
+								onSelect={() => { close(); void downloadXml(row.id, true); }}
+								{@attach row.preparedXmlCount === 1 ? agentFileExport(deliver => { close(); return downloadXml(row.id, true, deliver); }) : undefined}>
 								<span class="action-icon"><Icon icon={Download} /></span>Download prepared XML
 							</MenuItem>
 						{/if}
 						{#if row.submissionHistoryId}
-							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => {
+							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog onSelect={() => {
 								close();
 								void xmlExport.generateFiled(String(row.submissionHistoryId));
-							}}>
+							}} {@attach agentFileExport(deliver => { close(); return xmlExport.generateFiled(String(row.submissionHistoryId), deliver); })}>
 								<span class="action-icon"><Icon icon={Download} /></span>Download filed XML
 							</MenuItem>
 						{/if}
@@ -584,7 +595,10 @@
 							</MenuItem>
 						{/if}
 						{#if pdfExportAvailable}
-							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void print(row.id); }}><span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}</MenuItem>
+							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog onSelect={() => { close(); void print(row.id); }}
+								{@attach agentFileExport(deliver => { close(); return print(row.id, deliver); })}>
+								<span class="action-icon"><Icon icon={glyphs.printer} /></span>{row.manualStock ? 'Print for manual filing' : 'Print PDF'}
+							</MenuItem>
 						{/if}
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>

@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
 	import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
+	import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
 	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
 	import { toast } from '#lib/components/ui/toaster/index.ts';
 	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
@@ -28,8 +29,8 @@
 	let root: HTMLDivElement;
 	let workspace: ReturnType<typeof mountRelief> | undefined;
 	let listingScreen = $state.raw<ReturnType<typeof ListingScreen>>();
-	let addedEntryId: string | undefined;
 	let entryPage = $state.raw<ReturnType<typeof EntryPage>>();
+	let addedEntryId: string | undefined;
 	let view = $state.raw<VatListingView>({ screen: 'loading' });
 	useTaxpayerBreadcrumb(() => {
 		if (page.params.id === taxpayerId && (view.screen === 'index' || view.screen === 'listing')) {
@@ -53,8 +54,8 @@
 	let listingError = $state('');
 	let pendingExit = $state<(() => void) | null>(null);
 	let entryNavigationPending = false;
-	const listingTypes = Object.entries(lists).map(([value, item]) => ({ value, label: item.title }));
 	let entryExitApproved = false;
+	const listingTypes = Object.entries(lists).map(([value, item]) => ({ value, label: item.title }));
 	const fiscalYearStart = $derived(view.screen === 'index' ? view.fiscalYearStart : 1);
 	const exportQuarters = $derived(fiscalQuarterOptions(fiscalYearStart));
 	const datPeriods = $derived(view.screen === 'index'
@@ -72,7 +73,6 @@
 	const title = $derived(listing?.kind
 		? wantsEntry ? `${entryMode === 'edit' ? 'Edit' : 'Add'} ${lists[listing.kind].singular}` : lists[listing.kind].summary
 		: 'VAT listings');
-
 	useMobileBack(() => {
 		if (!entryPage || !wantsEntry) return;
 		const target = listingUrl(page.url.href);
@@ -82,6 +82,7 @@
 			onBack: requestCloseEntry
 		};
 	});
+
 	function listingUrl(href: string) {
 		const target = new URL(href);
 		if (target.searchParams.get('entry') === 'edit') target.searchParams.delete('row');
@@ -105,8 +106,8 @@
 	function closeEntry() {
 		if (!wantsEntry || entryNavigationPending) return;
 		entryNavigationPending = true;
-		const target = listingUrl(page.url.href);
 		entryExitApproved = true;
+		const target = listingUrl(page.url.href);
 		if ((page.state as EntryPageState).vatEntryOrigin === target.href) history.back();
 		else void goto(target, { replace: true }).finally(() => {
 			entryNavigationPending = false;
@@ -183,8 +184,8 @@
 	});
 
 	beforeNavigate((navigation) => {
-		const { cancel, from, to, type, willUnload } = navigation;
 		if (isSameUrlStateUpdate(navigation)) return;
+		const { cancel, from, to, type, willUnload } = navigation;
 		if (entryExitApproved) {
 			entryExitApproved = false;
 			return;
@@ -213,8 +214,8 @@
 		if (isSameUrlStateUpdate(navigation)) return;
 		const { from, to } = navigation;
 		entryNavigationPending = false;
-		const previousUrl = from?.url;
 		entryExitApproved = false;
+		const previousUrl = from?.url;
 		if (listing && previousUrl && to?.url && listingUrl(previousUrl.href).href === to.url.href) {
 			const previousMode = previousUrl.searchParams.get('entry');
 			if (previousMode === 'add') {
@@ -252,21 +253,30 @@
 		void workspace?.action(action, item);
 	}
 
-	async function downloadQuarter(event: SubmitEvent) {
-		event.preventDefault();
-		if (!workspace || generating || !hasQuarterEntries) return;
+	async function downloadQuarter(deliver?: AgentFileDelivery) {
+		if (!workspace || generating || !hasQuarterEntries) {
+			if (deliver) throw new Error('Choose a quarter with exportable sales or purchases.');
+			return;
+		}
 		generating = true;
 		exportError = '';
 		try {
-			if (await workspace.downloadQuarter(exportYear, exportQuarter)) {
+			if (await workspace.downloadQuarter(exportYear, exportQuarter, deliver) && !deliver) {
 				quarterExportSaved = true;
 				choosingQuarter = false;
 			}
 		} catch (error) {
+			if (deliver) throw error;
 			exportError = error instanceof Error ? error.message : String(error);
 		} finally {
 			generating = false;
 		}
+	}
+
+	async function exportDat(deliver: AgentFileDelivery) {
+		if (!workspace || workspace.busy()) throw new Error('Wait for the VAT listing to finish loading or saving.');
+		const { name, bytes } = workspace.datFile();
+		deliver(name, bytes);
 	}
 
 	function reportQuarterExport(open: boolean) {
@@ -275,11 +285,15 @@
 		toast.success('VAT Relief ZIP saved.');
 	}
 
-	async function downloadImportTemplate() {
+	async function downloadImportTemplate(deliver?: AgentFileDelivery) {
 		if (view.screen !== 'listing') throw new Error('Open a VAT listing first.');
 		const kind = view.kind;
 		const { listingWorkbookTemplate } = await import('./listing-workbook');
 		const template = await listingWorkbookTemplate(kind);
+		if (deliver) {
+			deliver(template.filename, template.buffer);
+			return;
+		}
 		if (desktop) {
 			await saveDocument(template.filename, template.buffer);
 			return;
@@ -333,6 +347,7 @@
 			<ListingScreen bind:this={listingScreen} {view} {taxpayerId} listingRoute={!!listing} {query}
 				onquery={value => { query = value; workspace?.setQuery(value); }}
 				onaction={runListingAction}
+				{exportDat}
 			/>
 		{/if}
 		<div class="vat-relief-workspace">
@@ -348,6 +363,7 @@
 		description={`Add entries to ${view.taxpayer.name} · ${view.month}. The blank template includes an Instructions sheet.`}
 		formatImportLabel={count => `Import ${count} ${count === 1 ? 'entry' : 'entries'}`}
 		{downloadImportTemplate}
+		exportImportTemplate={async deliver => { await downloadImportTemplate(deliver); }}
 		{previewImport}
 		{commitImport}
 	/>
@@ -388,7 +404,7 @@
 	closedByEscape={!generating}
 	hideCloseButton
 >
-	<form id="vat-quarter-export" onsubmit={downloadQuarter}>
+	<form id="vat-quarter-export" onsubmit={event => { event.preventDefault(); void downloadQuarter(); }}>
 		<div class="listing-fields quarter-fields">
 			<Select label="Fiscal year" options={exportYears.length ? exportYears : [{ value: exportYear, label: fiscalYearLabel(exportYear, fiscalYearStart) }]}
 				bind:value={exportYear} disabled={generating || !exportYears.length} wrapLabels onchange={() => (exportError = '')} />
@@ -403,7 +419,9 @@
 	</form>
 	{#snippet footer()}
 		<Button variant="secondary" disabled={generating} onclick={() => (choosingQuarter = false)}>Cancel</Button>
-		<Button type="submit" form="vat-quarter-export" disabled={generating || !hasQuarterEntries}>
+		<Button type="submit" form="vat-quarter-export" disabled={generating || !hasQuarterEntries}
+			data-agent-native-dialog={desktop ? '' : undefined}
+			{@attach agentFileExport(downloadQuarter)}>
 			{generating ? 'Generating…' : 'Download ZIP'}
 		</Button>
 	{/snippet}

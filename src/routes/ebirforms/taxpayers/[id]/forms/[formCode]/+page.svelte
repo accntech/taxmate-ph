@@ -27,6 +27,7 @@
 		type RegisterMobileReturnPagination
 	} from '#lib/forms/shared/editor/return-page-navigation.ts';
 	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
+	import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
 	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
 	import ReturnXmlExport from '#lib/ebirforms/return-xml-export.svelte';
 	import Download from '@solar-icons/svelte/linear/download';
@@ -55,8 +56,8 @@
 	let saveError = $state('');
 	let saving = $state(false);
 	let pendingExit = $state.raw<(() => void) | null>(null);
-	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
 	let replaceAfterHistoryStep: number | undefined;
+	let businessTaxEditor = $state<ReturnType<typeof BusinessTaxEditor>>();
 	let corporateEditor = $state<ReturnType<typeof CorporateEditor>>();
 	let incomeEditor = $state<ReturnType<typeof IncomeEditor>>();
 	let withholdingEditor = $state<ReturnType<typeof WithholdingEditor>>();
@@ -82,7 +83,6 @@
 		};
 	});
 	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
-	const unsavedPdfNoticeId = $derived(pdfExportAvailable && workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
 	const returnListHref = $derived(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
 	useMobileBack(() => ({
 		href: page.state.returnListHistory?.href ?? returnListHref,
@@ -90,6 +90,7 @@
 		disabled: busy,
 		onBack: backToReturnList
 	}));
+	const unsavedPdfNoticeId = $derived(pdfExportAvailable && workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
 	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
@@ -284,8 +285,8 @@
 		ready = true;
 	}
 	beforeNavigate((navigation) => {
-		const { cancel, from, to, type, willUnload } = navigation;
 		if (isSameUrlStateUpdate(navigation)) return;
+		const { cancel, from, to, type, willUnload } = navigation;
 		if (busy) {
 			workspace.statusMessage = 'Wait for the current operation to finish before leaving.';
 			cancel();
@@ -341,15 +342,21 @@
 		if (workspace.june1701CpaNoticeOpen) return;
 		workspace.statusMessage = passed ? 'Return passed validation.' : 'Correct the highlighted fields and validate again.';
 	}
-	async function print(trigger?: HTMLElement) {
+	async function print(trigger?: HTMLElement, deliver?: AgentFileDelivery) {
 		const definition = workspace.selectedForm;
-		if (busy || !definition) return;
-		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, trigger);
+		if (busy || !definition) {
+			if (deliver) throw new Error('The return is unavailable to print right now.');
+			return;
+		}
+		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, trigger, deliver);
 	}
-	function downloadXml(prepared = false) {
-		if (busy || !savedReturn) return;
-		if (prepared) xmlExport.downloadPrepared(savedReturn.preparedXml);
-		else void xmlExport.generate(workspace.workingReturnXml(savedReturn.id));
+	async function downloadXml(prepared = false, deliver?: AgentFileDelivery) {
+		if (busy || !savedReturn) {
+			if (deliver) throw new Error('The saved return is unavailable to export right now.');
+			return;
+		}
+		if (prepared) await xmlExport.downloadPrepared(savedReturn.preparedXml, deliver);
+		else await xmlExport.generate(workspace.workingReturnXml(savedReturn.id), deliver);
 	}
 
 	async function save() {
@@ -663,27 +670,32 @@
 										</MenuItem>
 									{/if}
 									{#if pdfExportAvailable}
-										<MenuItem variant="ghost" size="compact" aria-describedby={unsavedPdfNoticeId}
-											onSelect={() => { close(); void print(); }}>
+										<MenuItem variant="ghost" size="compact" data-agent-native-dialog aria-describedby={unsavedPdfNoticeId}
+											onSelect={() => { close(); void print(); }}
+											{@attach agentFileExport(deliver => { close(); return print(undefined, deliver); })}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 											Print PDF
 										</MenuItem>
 									{/if}
 									{#if savedReturn && !hasReturnUpload(savedReturn)}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); downloadXml(); }}>
+										<MenuItem variant="ghost" size="compact" data-agent-native-dialog onSelect={() => { close(); void downloadXml(); }}
+											{@attach agentFileExport(deliver => { close(); return downloadXml(false, deliver); })}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
 											Download saved XML
 										</MenuItem>
 									{/if}
 									{#if savedReturn?.preparedXml?.length}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); downloadXml(true); }}>
+										<MenuItem variant="ghost" size="compact" data-agent-native-dialog={savedReturn.preparedXml?.length === 1 ? '' : undefined}
+											onSelect={() => { close(); void downloadXml(true); }}
+											{@attach savedReturn.preparedXml?.length === 1 ? agentFileExport(deliver => { close(); return downloadXml(true, deliver); }) : undefined}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
 											Download prepared XML
 										</MenuItem>
 									{/if}
 									{#if savedReturn?.submissionHistoryId}
 										{@const historyId = savedReturn.submissionHistoryId}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); void xmlExport.generateFiled(historyId); }}>
+										<MenuItem variant="ghost" size="compact" data-agent-native-dialog onSelect={() => { close(); void xmlExport.generateFiled(historyId); }}
+											{@attach agentFileExport(deliver => { close(); return xmlExport.generateFiled(historyId, deliver); })}>
 											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
 											Download filed XML
 										</MenuItem>
@@ -704,8 +716,9 @@
 								</Button>
 							{/if}
 								{#if pdfExportAvailable}
-									<Button variant="secondary" disabled={busy} aria-describedby={unsavedPdfNoticeId}
-										onclick={event => void print(event.currentTarget)}>
+									<Button variant="secondary" data-agent-native-dialog disabled={busy} aria-describedby={unsavedPdfNoticeId}
+										onclick={event => void print(event.currentTarget)}
+										{@attach agentFileExport(deliver => print(undefined, deliver))}>
 										<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
 										Print PDF
 									</Button>

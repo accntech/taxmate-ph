@@ -45,12 +45,13 @@ arboard = { version = "3.7", default-features = false, features = ["wayland-data
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-rmcp = { version = "3.13", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.13", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
 subtle = "2"
 tauri-plugin-process = "2.4"
 tauri-plugin-updater = "2.14.1"
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tokio-util = "0.7"
+toml_edit = "0.25"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 ssh2 = "0.9"

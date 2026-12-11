@@ -10,7 +10,7 @@ const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
 	taxpayerName: 'SAMPLE COMPANY', taxpayerClassification: 'N', rdoCode: '040',
 	address: '123 TEST STREET', address2: 'TEST CITY', zipCode: '1000', category: 'P'
-};
+} as const;
 const listingsPath = `/vat-relief/taxpayers/${profile.id}/listings`;
 const salesPath = listingsPath + '/2025-03/sales';
 const salesKey = profile.id + ':2025-03:S';
@@ -409,6 +409,69 @@ async function chooseWorkbook(dialog: Locator, buffer: Buffer) {
 		name: 'listing.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer
 	});
 }
+
+test('MCP uploads an Excel workbook into the existing VAT import preview', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', profile, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		native.invoke = (command: string, args: { workspace?: unknown }) => {
+			if (command === 'relief_save_workspace') {
+				localStorage.setItem('taxmate.vat-relief.v1', JSON.stringify(args.workspace));
+				return Promise.resolve('saved');
+			}
+			if (['relief_load_workspace', 'alphalist_load_workspace', 'load_tin_library'].includes(command)) {
+				return Promise.resolve({ data: null, revision: 'empty' });
+			}
+			return invoke(command, args);
+		};
+	});
+	await page.goto(salesPath + '?new=true');
+	const trigger = page.getByRole('button', { name: 'Import Excel', exact: true });
+	await expect(trigger).toBeVisible();
+	await trigger.click();
+	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'uiAgentReady'))).toBe(true);
+	let session = 'first-session';
+	const request = (message: object) => page.evaluate(({ message, session }) =>
+		Reflect.get(window, 'sendUiAgentRequest')(message, session), { message, session });
+	const target = 'Choose .xlsx or .xls file';
+	const queryChooser = () => request({ method: 'query', text: target });
+	let chooser = await queryChooser();
+	expect(chooser).toMatchObject({
+		result: { controls: [{ target, controlId: expect.any(String), actions: expect.arrayContaining(['begin_upload', 'upload_chunk']) }] }
+	});
+	const workbook = await salesWorkbook([['009002222', '00017', 'EXCEL CUSTOMER', '', '', '', '', '', '', '', 1000, 120]]);
+	const begin = () => request({ method: 'act', target, action: 'begin_upload',
+		args: { controlId: chooser.result.controls[0].controlId, filename: 'listing.xlsx', size: workbook.length } });
+	const old = await begin();
+	session = 'new-session';
+	await expect(request({ method: 'act', target, action: 'upload_chunk',
+		args: { uploadId: old.result.uploadId, offset: 0, base64: 'QQ==' } })).resolves.toMatchObject({ ok: false });
+	chooser = await queryChooser();
+	const start = await begin();
+	expect(start).toMatchObject({ ok: true, result: { uploadId: expect.any(String), nextOffset: 0 } });
+	await expect(begin()).resolves.toMatchObject({ ok: false });
+	const { uploadId } = start.result;
+	const half = Math.ceil(workbook.length / 2);
+	const send = (offset: number, bytes: Buffer) => request({ method: 'act', target, action: 'upload_chunk', args: { uploadId, offset, base64: bytes.toString('base64') } });
+	await expect(send(1, workbook.subarray(0, half))).resolves.toMatchObject({ ok: false });
+	await expect(send(0, workbook.subarray(0, half))).resolves.toMatchObject({ ok: true, result: { nextOffset: half } });
+	await expect(send(half, workbook.subarray(half))).resolves.toMatchObject({ ok: true, result: { status: 'previewing' } });
+	const dialog = page.getByRole('dialog', { name: 'Import Sales' });
+	await expect(dialog.getByRole('button', { name: 'Import 1 entry' })).toBeEnabled();
+	await expect(request({ method: 'query', text: 'Spreadsheet import totals', read: true })).resolves.toMatchObject({
+		result: { data: [{ label: 'Spreadsheet import totals', text: /^will create 1$/i }] }
+	});
+	await expect(page.evaluate(() => localStorage.getItem('taxmate.vat-relief.v1'))).resolves.toBeNull();
+	await expect(request({ method: 'act', target: 'Import 1 entry', action: 'press' })).resolves.toMatchObject({ ok: true });
+	await expect.poll(() => request({ method: 'query', text: 'Spreadsheet import', read: true })).toMatchObject({
+		result: { data: [
+			{ label: 'Spreadsheet import receipt', text: 'Import complete listing.xlsx' },
+			{ label: 'Spreadsheet import result', text: /^created 1$/i }
+		] }
+	});
+	expect(await savedSales(page)).toMatchObject({ rows: [{ registered: 'EXCEL CUSTOMER', tin: '009002222' }] });
+});
 
 test('Excel import keeps keyboard focus visible around the entire drop zone', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 700 });
@@ -1195,6 +1258,11 @@ test('the VAT rate in Settings applies to new calculations without changing save
 	await expect(output).toHaveValue('1.01');
 	await expect(taxable).toHaveValue('10.05');
 	await add.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Discard unfinished changes?' })
+		.getByRole('button', { name: 'Discard changes' }).click();
+	await expect(page).toHaveURL(`${listingsPath}/2025-04/sales?new=true`);
+	await page.goBack();
+	await expect(page).toHaveURL('/settings');
 
 	await page.goto(salesPath);
 	await expect(customer.getByRole('cell', { name: '₱74.25', exact: true })).toBeVisible();
@@ -1258,11 +1326,6 @@ test('VAT purchases identify suppliers and retain saved input VAT amounts in DAT
 for (const rowCount of [2, 72]) {
 	test(`VAT Print listing paginates ${rowCount} entries without a blank page`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width: 800, height: 600 });
-	await page.getByRole('dialog', { name: 'Discard unfinished changes?' })
-		.getByRole('button', { name: 'Discard changes' }).click();
-	await expect(page).toHaveURL(`${listingsPath}/2025-04/sales?new=true`);
-	await page.goBack();
-	await expect(page).toHaveURL('/settings');
 		await page.addInitScript(({ profile, rowCount }) => {
 			window.print = () => {};
 			localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([profile]));
@@ -1353,9 +1416,13 @@ test('Add sale discards canceled input and keeps a failed save available for ret
 	const name = editor.getByLabel('Registered name', { exact: true });
 	const amount = editor.getByLabel('VATable sales', { exact: true });
 	const submit = editor.getByRole('button', { name: 'Add entry', exact: true });
+	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
 	await name.fill('DISCARDED CUSTOMER');
 	await page.evaluate(() => history.back());
-	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
+	await expect(discard).toBeVisible();
+	await discard.getByRole('button', { name: 'Keep editing' }).click();
+	await expect(name).toHaveValue('DISCARDED CUSTOMER');
+	await page.evaluate(() => history.back());
 	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(add).toBeFocused();
 	expect(await savedSales(page)).toBeNull();
@@ -1364,6 +1431,7 @@ test('Add sale discards canceled input and keeps a failed save available for ret
 	await expect(name).toHaveValue('');
 	await name.fill('CANCELED CUSTOMER');
 	await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(salesPath + '?new=true');
 	await expect(add).toBeFocused();
 	await page.getByRole('link', { name: 'Back to VAT listings', exact: true }).click();
@@ -1409,10 +1477,7 @@ test('Edit sale uses a full page and returns to the edited row', async ({ page }
 	await expect(editor.getByRole('button', { name: 'Search customers', exact: true })).toBeVisible();
 	await name.fill('DISCARDED EDIT');
 	await page.evaluate(() => history.back());
-	await expect(discard).toBeVisible();
-	await discard.getByRole('button', { name: 'Keep editing' }).click();
-	await expect(name).toHaveValue('DISCARDED CUSTOMER');
-	await page.evaluate(() => history.back());
+	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
 	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(salesPath);
 	await expect(actions).toBeFocused();
@@ -1422,8 +1487,8 @@ test('Edit sale uses a full page and returns to the edited row', async ({ page }
 	await expect(name).toHaveValue('LEDGER CUSTOMER 1');
 	await name.fill('CANCELED EDIT');
 	await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(actions).toBeFocused();
-	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
 	expect((await savedSales(page)).rows).toEqual([original]);
 
 	await selectEntryAction(page, 'Edit entry', row);
@@ -1433,7 +1498,6 @@ test('Edit sale uses a full page and returns to the edited row', async ({ page }
 	await expect(editor.getByRole('alert')).toContainText('Simulated workspace write failure');
 	await expect(page).toHaveURL(editUrl);
 	await expect(name).toHaveValue('RETRIED EDIT');
-	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	expect((await savedSales(page)).rows).toEqual([original]);
 	await update.click();
 	await expect(page).toHaveURL(salesPath);
@@ -1487,7 +1551,6 @@ test('the customer search dialog supports keyboard selection and preserves the e
 	await expect(dialog.getByRole('option', { name: /Current taxpayer other branch/i })).toHaveCount(0);
 	for (const query of ['Rainbow Retail', '009-001-234', '009001234']) {
 		await search.fill(query);
-	await discard.getByRole('button', { name: 'Discard changes' }).click();
 		await expect(candidate).toBeVisible();
 		await expect(otherCustomer).toHaveCount(0);
 	}
@@ -1862,8 +1925,19 @@ test('phone VAT listings offer a direct listing link and keep entry actions in v
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await expect(inlineBack).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 720 });
+	const name = editor.getByLabel('Registered name', { exact: true });
+	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
+	await name.fill('UNSAVED SALE');
 	await headerBack.click();
+	await discard.getByRole('button', { name: 'Keep editing' }).click();
+	await expect(name).toHaveValue('UNSAVED SALE');
+	await headerBack.click();
+	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(salesPath);
+	await expect(add).toBeFocused();
+	await page.goBack();
+	await expect(page).toHaveURL(listingsPath);
+	await listings.getByRole('link', { name: /Sales.*March 2025/ }).click();
 	await add.click();
 	await expect(submit).toBeInViewport();
 	await page.screenshot({ path: info.outputPath('vat-mobile-entry.png'), animations: 'disabled' });
@@ -1876,20 +1950,9 @@ test('phone VAT listings offer a direct listing link and keep entry actions in v
 	const edit = page.getByRole('form', { name: 'Edit sale', exact: true });
 	await edit.getByLabel('Registered name', { exact: true }).fill('UNSAVED CUSTOMER');
 	await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(salesPath);
 	await expect(entryMenuTrigger(row)).toBeFocused();
 	expect((await savedSales(page)).rows[0].registered).toBe('MOBILE CUSTOMER');
 	expect(errors).toEqual([]);
 });
-	const name = editor.getByLabel('Registered name', { exact: true });
-	const discard = page.getByRole('dialog', { name: 'Discard unfinished changes?' });
-	await name.fill('UNSAVED SALE');
-	await headerBack.click();
-	await discard.getByRole('button', { name: 'Keep editing' }).click();
-	await expect(name).toHaveValue('UNSAVED SALE');
-	await discard.getByRole('button', { name: 'Discard changes' }).click();
-	await expect(add).toBeFocused();
-	await page.goBack();
-	await expect(page).toHaveURL(listingsPath);
-	await listings.getByRole('link', { name: /Sales.*March 2025/ }).click();
-	await discard.getByRole('button', { name: 'Discard changes' }).click();

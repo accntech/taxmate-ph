@@ -1,7 +1,7 @@
 use super::{handle_request, write_json, AgentRequest, SOCKET_TIMEOUT};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use hmac::{Hmac, KeyInit, Mac};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::Sha256;
 use std::{
@@ -16,7 +16,7 @@ use std::{
 pub(super) const ENDPOINT_FILE: &str = "agent-bridge-endpoint.json";
 type Secret = [u8; 32];
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 struct ConnectionSettings {
     port: u16,
     key: String,
@@ -137,6 +137,32 @@ fn authenticate(stream: &mut TcpStream, key: &Secret) -> io::Result<()> {
         .map_err(|_| io::ErrorKind::PermissionDenied.into())
 }
 
+pub(super) fn connect(path: &Path) -> io::Result<TcpStream> {
+    let file = File::open(path)?;
+    let settings: ConnectionSettings =
+        serde_json::from_reader(file.take(4_096)).map_err(io::Error::other)?;
+    let key: Secret = STANDARD
+        .decode(settings.key)
+        .ok()
+        .and_then(|key| key.try_into().ok())
+        .ok_or(io::ErrorKind::InvalidData)?;
+
+    let address = (Ipv4Addr::LOCALHOST, settings.port).into();
+    let mut stream = TcpStream::connect_timeout(&address, SOCKET_TIMEOUT)?;
+    stream.set_write_timeout(Some(SOCKET_TIMEOUT))?;
+    let client_nonce = random_secret()?;
+    let deadline = Instant::now() + SOCKET_TIMEOUT;
+    stream.write_all(&client_nonce)?;
+    let server_nonce = read_auth_field(&mut stream, deadline)?;
+    let server_proof = read_auth_field(&mut stream, deadline)?;
+    proof(&key, b"server", &client_nonce, &server_nonce)
+        .verify_slice(&server_proof)
+        .map_err(|_| io::ErrorKind::PermissionDenied)?;
+    let client_proof = proof(&key, b"client", &client_nonce, &server_nonce).finalize();
+    stream.write_all(&client_proof.into_bytes())?;
+    Ok(stream)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,11 +184,6 @@ mod tests {
             );
             let settings: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
             let port = u16::try_from(settings["port"].as_u64().unwrap()).unwrap();
-            let key: Secret = STANDARD
-                .decode(settings["key"].as_str().unwrap())
-                .unwrap()
-                .try_into()
-                .unwrap();
             runtime.worker =
                 Some(
                     spawn_worker(move |active| {
@@ -189,20 +210,7 @@ mod tests {
             unauthorized.read_to_end(&mut reply).unwrap();
             assert!(reply.is_empty());
 
-            let mut client = connect();
-            client.write_all(&client_nonce).unwrap();
-            client.read_exact(&mut challenge).unwrap();
-            let nonce = challenge[..32].try_into().unwrap();
-            proof(&key, b"server", &client_nonce, &nonce)
-                .verify_slice(&challenge[32..])
-                .unwrap();
-            client
-                .write_all(
-                    &proof(&key, b"client", &client_nonce, &nonce)
-                        .finalize()
-                        .into_bytes(),
-                )
-                .unwrap();
+            let mut client = super::connect(&path).unwrap();
             client
                 .write_all(b"{\"method\":\"query\",\"text\":\"draft\"}\n")
                 .unwrap();

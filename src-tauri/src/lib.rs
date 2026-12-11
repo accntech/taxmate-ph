@@ -19,6 +19,8 @@ mod vat_relief;
 mod tin_library;
 #[cfg(desktop)]
 mod agent_bridge;
+#[cfg(desktop)]
+pub use agent_bridge::run_stdio_if_requested;
 pub mod pdf_export;
 pub mod profile_store;
 pub mod return_history;
@@ -143,6 +145,8 @@ pub fn run() {
             window_chrome::window_chrome_sync,
             window_chrome::window_chrome_pointer_enter,
             pdf_export::export_form_pdf,
+            #[cfg(desktop)]
+            pdf_export::export_form_pdf_bytes,
             pdf_export::cancel_pdf_export,
             pdf_export::open_generated_pdf,
             profile_store::list_taxpayer_profiles,
@@ -168,6 +172,12 @@ pub fn run() {
             agent_bridge::taxmate_ui_agent_set_enabled,
             #[cfg(desktop)]
             agent_bridge::taxmate_ui_agent_copy_access_token,
+            #[cfg(desktop)]
+            agent_bridge::taxmate_ui_agent_copy_server_url,
+            #[cfg(desktop)]
+            agent_bridge::taxmate_ui_agent_connect_codex,
+            #[cfg(desktop)]
+            agent_bridge::taxmate_ui_agent_connect_client,
             #[cfg(desktop)]
             agent_bridge::taxmate_ui_agent_reply
         ])

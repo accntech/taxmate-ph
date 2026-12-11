@@ -194,14 +194,17 @@
 				emptyMessage="No TINs yet. Add a taxpayer or save a record in Alphalist or VAT Relief."
 			>
 				{#snippet cell(row, key)}
+					{@const name = `TIN Library · ${row.name}`}
 					{#if key === 'tin'}
-						<span class={stylex.attrs(styles.tin).class}>{row.tin}</span>
+						<span class={stylex.attrs(styles.tin).class} data-taxmate-agent-read={`${name} · TIN / branch`}>{row.tin}</span>
 					{:else if key === 'name' || key === 'address'}
-						<span data-record-text>{row[key]}</span>
+						<span data-record-text data-taxmate-agent-read={`${name} · ${key === 'name' ? 'Name' : 'Address'}`}>{row[key]}</span>
 					{:else if key === 'status'}
-						<Badge size="sm" tone={row.status === 'Active' ? 'success' : 'neutral'}>{row.status}</Badge>
-					{:else}
-						{row[key]}
+						<Badge size="sm" tone={row.status === 'Active' ? 'success' : 'neutral'}>
+							<span data-taxmate-agent-read={`${name} · Status`}>{row.status}</span>
+						</Badge>
+					{:else if key === 'sources'}
+						<span data-taxmate-agent-read={`${name} · Used in`}>{row.sources}</span>
 					{/if}
 				{/snippet}
 				{#snippet actions(row)}

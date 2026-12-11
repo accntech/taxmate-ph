@@ -22,6 +22,8 @@
   } from ".";
   import { Dialog } from "../dialog/base";
   import { saveBlob, XLSX_MIME } from "./save-as";
+  import { agentFileExport, agentFileImport, type AgentFileDelivery } from "#lib/agent-files.ts";
+  import { isTauri } from "@tauri-apps/api/core";
 
   type Props = {
     open: boolean;
@@ -32,6 +34,7 @@
     otherFormats?: Snippet<[{ close: () => void }]>;
     formatImportLabel: (count: number) => string;
     downloadImportTemplate: () => Promise<ImportDialogTemplateResult | void>;
+    exportImportTemplate?: (deliver: AgentFileDelivery) => Promise<void>;
     previewImport: (input: ImportDialogFileInput) => Promise<Preview>;
     commitImport: (
       input: ImportDialogFileInput,
@@ -47,6 +50,7 @@
     otherFormats,
     formatImportLabel,
     downloadImportTemplate,
+    exportImportTemplate,
     previewImport,
     commitImport,
   }: Props = $props();
@@ -257,6 +261,8 @@
         sx={[importDialog.dropzone, dragging ? importDialog.dragging : null]}
         class="excel-import-dropzone"
         aria-label="Choose .xlsx or .xls file"
+        data-agent-native-dialog
+        {@attach agentFileImport(ingestFile)}
       >
         <span
           data-icon
@@ -281,6 +287,8 @@
           size="compact"
           variant="ghost"
           onclick={handleTemplateDownload}
+          data-agent-native-dialog={exportImportTemplate && isTauri() ? '' : undefined}
+          {@attach agentFileExport(exportImportTemplate)}
           disabled={templateDownloading}
           sx={importDialog.templateButton}
         >
@@ -306,7 +314,7 @@
       {@render otherFormats?.({ close: closeDialog })}
     </div>
   {:else if stage === "previewing"}
-    <div class={[stylex.attrs(importDialog.pending).class]}>
+    <div class={[stylex.attrs(importDialog.pending).class]} role="status">
       <span
         class={[stylex.attrs(importDialog.spinner).class]}
         aria-hidden="true"
@@ -315,7 +323,7 @@
     </div>
   {:else if stage === "preview" && preview}
     <div class={[stylex.attrs(importDialog.stage).class]}>
-      <div class={[stylex.attrs(importDialog.fileSummary).class]}>
+      <div class={[stylex.attrs(importDialog.fileSummary).class]} data-taxmate-agent-read="Spreadsheet preview file">
         <span
           data-icon
           class={[stylex.attrs([importDialog.fileIcon]).class]}
@@ -353,14 +361,14 @@
           </ul>
         </ErrorState>
       {:else if duplicateNote && preview.willCreate === 0}
-        <div class={[stylex.attrs(importDialog.duplicateNotice).class]}>
+        <div class={[stylex.attrs(importDialog.duplicateNotice).class]} data-taxmate-agent-read="Spreadsheet duplicate rows">
           Nothing new to import - all {preview.willSkipDuplicate} row{preview.willSkipDuplicate ===
           1
             ? ""
             : "s"} already exist.
         </div>
       {:else}
-        <div class={[stylex.attrs(importDialog.stats).class]}>
+        <div class={[stylex.attrs(importDialog.stats).class]} data-taxmate-agent-read="Spreadsheet import totals">
           <div class={[stylex.attrs(importDialog.stat).class]}>
             <div class={[stylex.attrs(importDialog.statLabel).class]}>
               Will create
@@ -411,7 +419,7 @@
       </div>
     </div>
   {:else if stage === "committing"}
-    <div class={[stylex.attrs(importDialog.pending).class]}>
+    <div class={[stylex.attrs(importDialog.pending).class]} role="status">
       <span
         class={[stylex.attrs(importDialog.spinner).class]}
         aria-hidden="true"
@@ -431,7 +439,7 @@
             ><SolarIcon icon={glyphs.doubleCheck} /></span
           >
         </span>
-        <div class={[stylex.attrs(importDialog.successCopy).class]}>
+        <div class={[stylex.attrs(importDialog.successCopy).class]} data-taxmate-agent-read="Spreadsheet import receipt">
           <div class={[stylex.attrs(importDialog.title).class]}>
             Import complete
           </div>
@@ -441,7 +449,7 @@
         </div>
       </div>
 
-      <div class={[stylex.attrs(importDialog.stats).class]}>
+      <div class={[stylex.attrs(importDialog.stats).class]} data-taxmate-agent-read="Spreadsheet import result">
         <div class={[stylex.attrs(importDialog.stat).class]}>
           <div class={[stylex.attrs(importDialog.statLabel).class]}>
             Created
@@ -469,6 +477,13 @@
             size="normal"
             variant="outlined"
             onclick={handleLogDownload}
+            {@attach agentFileExport(async deliver => {
+              const result = summary;
+              if (result?.log !== undefined) {
+                const bytes = new Uint8Array(await new Blob([result.log]).arrayBuffer());
+                deliver(result.filename, bytes);
+              }
+            })}
           >
             <span
               data-icon

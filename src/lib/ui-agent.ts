@@ -5,9 +5,10 @@ import { createAgent } from '@ui-sdk/svelte/agent';
 import { tick } from 'svelte';
 import { getAgentBridgeStatus } from '#lib/tauri/agent-bridge.ts';
 import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+import { canExportAgentFile, canImportAgentFile, createAgentFileTransfers, exportedFileTarget } from '#lib/agent-files.ts';
 
 type Request =
-	| { method: 'query'; text: string; offset?: number }
+	| { method: 'query'; text: string; offset?: number; read?: boolean }
 	| { method: 'act'; target: string; action: string; args?: Record<string, unknown> };
 
 type Reply = { ok: true; result: unknown } | { ok: false; error: string };
@@ -46,6 +47,16 @@ const controlSelector = [
 
 const controlIds = new WeakMap<HTMLElement, number>();
 let nextControlId = 1;
+let fileControlIds = new WeakMap<HTMLElement, { url: string; id: string }>();
+
+function getFileControlId(element: HTMLElement) {
+	const url = location.href;
+	const entry = fileControlIds.get(element);
+	if (entry?.url === url) return entry.id;
+	const id = crypto.randomUUID();
+	fileControlIds.set(element, { url, id });
+	return id;
+}
 
 function controlLabel(element: HTMLElement) {
 	const labelledBy = element.getAttribute('aria-labelledby')?.trim().split(/\s+/)
@@ -61,8 +72,11 @@ function controlLabel(element: HTMLElement) {
 }
 
 function activeDialog() {
-	return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
-		.filter(visible).at(-1);
+	const native = CSS.supports('selector(dialog:modal)') ? 'dialog:modal' : 'dialog[open]';
+	const selector = `${native}, [role="dialog"][aria-modal="true"]`;
+	const focused = document.activeElement?.closest<HTMLElement>(selector);
+	if (focused && visible(focused)) return focused;
+	return Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(visible).at(-1);
 }
 
 function controls(dialog = activeDialog()) {
@@ -102,6 +116,24 @@ function describe(control: ReturnType<typeof controls>[number]) {
 	if (element.closest('[data-agent-confirm]')) {
 		return { target, actions: [], requiresUserConsent: true };
 	}
+	if (canImportAgentFile(element)) {
+		return {
+			target, controlId: getFileControlId(element),
+			actions: ['begin_upload', 'upload_chunk', 'cancel_upload', 'press'], requiresNativeDialogOnPress: true,
+			actionArgs: {
+				begin_upload: { controlId: 'string (from query)', filename: 'string (.xlsx or .xls)', size: 'integer (bytes)' },
+				upload_chunk: { uploadId: 'string', offset: 'integer (use nextOffset)', base64: 'string' },
+				cancel_upload: { uploadId: 'string' }
+			}
+		};
+	}
+	const requiresNativeDialog = element.hasAttribute('data-agent-native-dialog');
+	if (canExportAgentFile(element)) {
+		return { target, controlId: getFileControlId(element), actions: ['press', 'export_file'], exportResultTarget: exportedFileTarget,
+			actionArgs: { export_file: { controlId: 'string (from query)' } },
+			...(requiresNativeDialog && { requiresNativeDialogOnPress: true }) };
+	}
+	if (requiresNativeDialog) return { target, actions: ['press'], requiresNativeDialog: true };
 	const keys = element.dataset.taxmateAgentKeys?.split(' ');
 	if (keys?.length) return { target, actions: ['key'], args: { key: keys } };
 	if (element instanceof HTMLOutputElement) {
@@ -140,36 +172,81 @@ function normalize(value: string) {
 	return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 }
 
+function reviewData(scope: ParentNode, matches: (text: string) => boolean) {
+	const maxTextLength = 1000;
+	return Array.from(scope.querySelectorAll<HTMLElement>('[data-taxmate-agent-read]')).flatMap(element => {
+		if (!visible(element)) return [];
+		const label = element.dataset.taxmateAgentRead?.trim().slice(0, 220);
+		const text = element.innerText.replace(/\s+/g, ' ').trim();
+		if (!label || !text || !matches(`${label} ${text}`)) return [];
+		if (text.length <= maxTextLength) return [{ label, text }];
+		const parts: string[] = [];
+		let part = '';
+		for (const character of text) {
+			if (part.length + character.length > maxTextLength) {
+				parts.push(part);
+				part = '';
+			}
+			part += character;
+		}
+		if (part) parts.push(part);
+		return parts.map((text, index) => ({ label, text, part: index + 1, parts: parts.length }));
+	});
+}
+
+const fileReaderControl = {
+	target: exportedFileTarget,
+	actions: ['read_file', 'release_file'],
+	actionArgs: {
+		read_file: { fileId: 'string', offset: 'integer (start at 0, then use nextOffset)' },
+		release_file: { fileId: 'string' }
+	}
+};
+
 export async function listenForUiAgentRequests() {
 	const status = await getAgentBridgeStatus().catch(() => null);
 	if (!status) return;
 
 	const agent = createAgent();
+	const files = createAgentFileTransfers();
+	let fileSession: string | undefined;
 	async function handle(request: Request): Promise<Reply> {
 		const dialog = activeDialog();
-		const available = controls(dialog);
+		const scope = dialog ?? document;
 		if (request.method === 'query') {
 			const words = normalize(request.text).split(/[\s,]+/);
-			const matches = available.filter(({ target }) => words.every(word => normalize(target).includes(word)));
+			const matchesText = (text: string) => {
+				const normalized = normalize(text);
+				return words.every(word => normalized.includes(word));
+			};
 			const offset = request.offset ?? 0;
 			const end = offset + 20;
-			const more = Math.max(0, matches.length - end);
-			const messages = Array.from((dialog ?? document).querySelectorAll<HTMLElement>('[role="alert"], [role="status"]'))
+			const review = request.read ? reviewData(scope, matchesText) : undefined;
+			const matches = request.read ? [] : controls(dialog).filter(({ target }) => matchesText(target));
+			const includeFileReader = !request.read && files.hasExports() && matchesText(exportedFileTarget);
+			const more = Math.max(0, (review?.length ?? matches.length + Number(includeFileReader)) - end);
+			const pageControls: (ReturnType<typeof describe> | typeof fileReaderControl)[] = matches.slice(offset, end).map(describe);
+			if (includeFileReader && matches.length >= offset && matches.length < end) pageControls.push(fileReaderControl);
+			const messages = Array.from(scope.querySelectorAll<HTMLElement>('[role="alert"], [role="status"]'))
 				.filter(visible).map(element => element.innerText.trim().slice(0, 400)).filter(Boolean).slice(0, 10);
+			const heading = dialog ? dialog.querySelector('h1, h2') : document.querySelector('main h1');
 			return { ok: true, result: {
-				screen: (dialog?.querySelector('h1, h2') ?? document.querySelector('main h1'))?.textContent?.trim() || undefined,
-				controls: matches.slice(offset, end).map(describe),
+				screen: heading?.textContent?.trim() || dialog?.getAttribute('aria-label') || undefined,
+				...(review ? { data: review.slice(offset, end) } : { controls: pageControls }),
 				more,
 				...(more > 0 && { nextOffset: end }),
 				...(messages.length && { messages })
 			} };
 		}
-		const matching = available.filter(({ target }) => normalize(target) === normalize(request.target));
+		if (normalize(request.target) === normalize(exportedFileTarget) && ['read_file', 'release_file'].includes(request.action)) {
+			return files.readFile(request.action, request.args ?? {});
+		}
+		const matching = controls(dialog).filter(({ target }) => normalize(target) === normalize(request.target));
 		if (matching.length !== 1) {
 			return { ok: false, error: 'Query the current screen for a unique, enabled control.' };
 		}
 		const [control] = matching;
-		const { target, actions, requiresUserConsent } = describe(control);
+		const { target, actions, requiresUserConsent, controlId } = describe(control);
 		if ('confirm' in control) {
 			const { confirmationId, approved } = request.args ?? {};
 			if (request.action !== 'confirm' || Object.keys(request.args ?? {}).length !== 2 ||
@@ -183,6 +260,18 @@ export async function listenForUiAgentRequests() {
 		}
 		if (!actions.some(action => action === request.action)) {
 			return { ok: false, error: 'This control does not support the requested action.' };
+		}
+		if ('element' in control && (request.action === 'export_file' || request.action === 'begin_upload')) {
+			const { controlId: requestedId, ...args } = request.args ?? {};
+			if (!controlId || requestedId !== controlId) {
+				return { ok: false, error: 'Query the current screen for the current file control ID.' };
+			}
+			return request.action === 'export_file'
+				? files.exportFile(control.element, args)
+				: files.uploadFile(control.element, request.action, args);
+		}
+		if ('element' in control && ['upload_chunk', 'cancel_upload'].includes(request.action)) {
+			return files.uploadFile(control.element, request.action, request.args ?? {});
 		}
 		if (request.action === 'set_value' || request.action === 'select') {
 			const value = request.args?.value;
@@ -255,10 +344,17 @@ export async function listenForUiAgentRequests() {
 		} else {
 			element.click();
 		}
-		return { ok: true, result: { pressed: target } };
+		return { ok: true, result: { pressed: target,
+			...(element.hasAttribute('data-agent-native-dialog') && { status: 'requires_native_dialog',
+				message: 'Ask the user to complete or cancel the system file dialog, then query TaxMate again.' }) } };
 	}
 
-	return getCurrentWebviewWindow().listen<{ id: string; request: Request }>('taxmate-ui-agent-request', async ({ payload }) => {
+	return getCurrentWebviewWindow().listen<{ id: string; session?: string; request: Request }>('taxmate-ui-agent-request', async ({ payload }) => {
+		if (payload.session !== fileSession) {
+			files.clear();
+			fileControlIds = new WeakMap();
+			fileSession = payload.session;
+		}
 		let response: Reply;
 		try {
 			response = await handle(payload.request);

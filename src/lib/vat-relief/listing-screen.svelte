@@ -9,17 +9,20 @@
   import { glyphs } from '#lib/components/ui/icons.ts';
   import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
   import { Tooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
   import { decimal, displayMonth, displayName, peso, totals } from './relief';
   import { vatListingsHref } from './routes';
   import type { VatListingView } from './listing-view';
+  import { desktop } from './storage';
 
-  let { view, taxpayerId, listingRoute, query, onquery, onaction }: {
+  let { view, taxpayerId, listingRoute, query, onquery, onaction, exportDat }: {
     view: VatListingView;
     taxpayerId?: string;
     listingRoute: boolean;
     query: string;
     onquery: (value: string) => void;
     onaction: (action: string, item?: string) => void;
+    exportDat: (deliver: AgentFileDelivery) => Promise<void>;
   } = $props();
 
   const columns: RecordColumn[] = [
@@ -192,7 +195,10 @@
               </MenuItem>
             {/if}
             {#if detail.rows.length}
-              <MenuItem variant="ghost" size="compact" class="listing-overflow-item" onSelect={() => { close(); onaction('export-dat'); }}>
+              <MenuItem variant="ghost" size="compact" class="listing-overflow-item"
+                data-agent-native-dialog={desktop ? '' : undefined}
+                {@attach agentFileExport(exportDat)}
+                onSelect={() => { close(); onaction('export-dat'); }}>
                 <span class="action-icon"><Icon icon={Download} /></span>Export DAT
               </MenuItem>
               <MenuItem variant="ghost" size="compact" class="listing-overflow-item" onSelect={() => { close(); onaction('print-listing'); }}>
@@ -238,6 +244,8 @@
               {@render addEntry()}
               {#if detail.rows.length}
                 <Button class="mobile-export-dat" variant="secondary" disabled={detail.saving}
+                  data-agent-native-dialog={desktop ? '' : undefined}
+                  {@attach agentFileExport(exportDat)}
                   onclick={() => onaction('export-dat')}>
                   <span class="action-icon"><Icon icon={Download} /></span>Export DAT
                 </Button>
@@ -254,7 +262,7 @@
             {#each detail.statistics as item (item.label)}
               <div>
                 <dt>{item.label}</dt>
-                <dd class="font-mono">{item.value}</dd>
+                <dd class="font-mono" data-taxmate-agent-read={`Monthly totals · ${item.label}`}>{item.value}</dd>
               </div>
             {/each}
           </dl>
@@ -280,13 +288,16 @@
               toolbarActions={entryTools}
             >
               {#snippet cell(row, column)}
+                {@const entryLabel = ['VAT entry', row.counterparty, row.entryDetail || row.entry].filter(Boolean).join(' · ')}
                 {#if column === 'counterparty'}
-                  <strong data-record-text>{row.counterparty}</strong>
+                  <strong data-record-text data-taxmate-agent-read={`${entryLabel} · ${partyColumnLabel}`}>{row.counterparty}</strong>
                   {#if row.entry}<small data-record-text>{row.entry}</small>{/if}
                 {:else if column === 'entryDetail'}
-                  <span data-record-text class={['muted font-mono', { identifier: hasCounterpartyTin }]}>{row.entryDetail || '—'}</span>
+                  <span data-record-text class={['muted font-mono', { identifier: hasCounterpartyTin }]}
+                    data-taxmate-agent-read={row.entryDetail ? `${entryLabel} · ${entryColumns[1].label}` : undefined}>{row.entryDetail || '—'}</span>
                 {:else}
-                  <span class="identifier">{column === 'netAmount' ? row.netDisplay : row.vatDisplay}</span>
+                  <span class="identifier" data-taxmate-agent-read={`${entryLabel} · ${column === 'netAmount' ? 'Net amount' : 'VAT'}`}
+                    >{column === 'netAmount' ? row.netDisplay : row.vatDisplay}</span>
                 {/if}
               {/snippet}
             </RecordTable>
