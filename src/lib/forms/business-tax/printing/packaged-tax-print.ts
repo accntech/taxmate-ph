@@ -6,7 +6,7 @@ import { prepareStockDeclaration } from './packaged-stock-print';
 import { renderReturnWorkpaper, returnWorkpaperStyles } from './return-workpaper';
 import { scheduleRecords, scheduleRollup, type ContinuationSection } from './packaged-schedule-layout';
 import type { BusinessTaxDefinition, BusinessTaxField, Values } from '../types';
-import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { fillImageSchedule } from './packaged-image-schedule-print';
 import { fillBeveragePaymentArtwork, fillLegacyPaymentArtwork, reuseStockPaymentArtwork } from './packaged-image-payment-print';
 import capitalFields from '../packaged-data/packaged-capital-fields.json';
@@ -90,7 +90,7 @@ function putValue(slot: HTMLElement, field: BusinessTaxField, value: string, raw
 	return true;
 }
 
-function indexSlots(surface: HTMLElement, fields: Map<string, BusinessTaxField>): Map<string, HTMLElement[]> {
+function indexSlots(surface: HTMLElement, fields: Map<string, BusinessTaxField>, paymentAmounts: ReadonlySet<string>): Map<string, HTMLElement[]> {
 	for (const slot of surface.querySelectorAll('.packaged-image-coordinate-layer :is(span, font)[id]')) {
 		slot.textContent = '';
 	}
@@ -111,7 +111,8 @@ function indexSlots(surface: HTMLElement, fields: Map<string, BusinessTaxField>)
 				const field = fields.get(slot.id) ?? fields.get(slot.name);
 				// Source-only amount cells use a literal decimal zero in the packaged template.
 				const amount = field ? field.type === 'money' : slot.defaultValue === '0.00';
-				slot.value = amount ? formatPrintAmount(undefined) : '';
+				const payment = (field && paymentAmounts.has(field.id)) || slot.closest('[data-package-payment]');
+				slot.value = amount && !payment ? formatPrintAmount(undefined) : '';
 				slot.setAttribute('value', slot.value);
 			}
 		} else if (slot instanceof HTMLSelectElement) {
@@ -159,9 +160,9 @@ export function fitPackagedImageTextToFrame(surface: HTMLElement): void {
 	}
 }
 
-function hasValue(field: BusinessTaxField, values: Values): boolean {
+function hasValue(field: BusinessTaxField, values: Values, payment = false): boolean {
 	const value = printableValue(field, values);
-	if (!value.trim()) return false;
+	if (!value.trim() || (payment && !formatPrintPaymentAmount(value))) return false;
 	return field.computed ? !/^[+-]?0+(?:\.0+)?%?$/.test(value)
 		: values[field.id] !== field.defaultValue;
 }
@@ -176,12 +177,12 @@ function preparePaymentArtwork(surface: HTMLElement, form: BusinessTaxDefinition
 	const image = surface.querySelector<HTMLImageElement>('.packaged-legacy-payment-artwork > img, [data-package-page="image"] .packaged-image-coordinate-layer > img');
 	const legacyPayment = code === '1706' || code === '1707' || code === '2000' || code === '2000OT';
 	if (!image || (!legacyPayment && code !== '2200S')) return;
-	const paymentFields = form.sections.filter(section => /details of payment/i.test(section.title))
+	const paymentFields = form.sections.filter(section => isPaymentDetailsSection(section.title))
 		.flatMap(section => businessTaxSectionFields(section, values))
 		.filter(field => field.type === 'money' || hasValue(field, values))
 		.map(field => {
 			const value = printableValue(field, values);
-			return { id: field.id, value: field.type === 'money' ? formatPrintAmount(value) : value };
+			return { id: field.id, value: field.type === 'money' ? formatPrintPaymentAmount(value) : value };
 		});
 	if (legacyPayment) {
 		fillLegacyPaymentArtwork(code, image,
@@ -204,17 +205,17 @@ function mineralScheduleDue(form: string, atc: string, date: string): string | u
 	}
 }
 
-function remainingSections(form: BusinessTaxDefinition, values: Values, bound: Set<string>, overflow: Set<string>): ContinuationSection[] {
+function remainingSections(form: BusinessTaxDefinition, values: Values, bound: Set<string>, overflow: Set<string>, paymentAmounts: ReadonlySet<string>): ContinuationSection[] {
 	const needsPrint = (field: BusinessTaxField) => (!bound.has(field.id) || overflow.has(field.id))
 		&& !(alwaysPrintPayments.has(form.code) && /:paymentType[012]$/.test(field.id))
 		&& !(form.code === '1800v2018' && /:paymentMethod2[0-2]$/.test(field.id))
 		&& !(form.code === '1801v2018' && /:(?:cash|check|tax)Method$/.test(field.id))
 		&& !((form.code === '2000' || form.code === '2000v2018') && /:paymentMode2[0-3]$/.test(field.id))
 		&& !((form.code === '2000OT' || form.code === '2000OTv2018') && /:paymentMode2[2-5]$/.test(field.id))
-		&& hasValue(field, values);
+		&& hasValue(field, values, paymentAmounts.has(field.id));
 	return form.sections.flatMap<ContinuationSection>(section => {
 		if (section.visible?.(values) === false || section.editorContentsVisible?.(values) === false) return [];
-		if ((stockPaymentFirstItems.has(form.code) || form.code === '1706' || form.code === '1707' || form.code === '2000' || form.code === '2000OT' || form.code === '2200S') && /details of payment/i.test(section.title)) {
+		if ((stockPaymentFirstItems.has(form.code) || form.code === '1706' || form.code === '1707' || form.code === '2000' || form.code === '2000OT' || form.code === '2200S') && isPaymentDetailsSection(section.title)) {
 			const details = businessTaxSectionFields(section, values).filter(needsPrint);
 			const part = form.category === 'Excise Tax' || form.code === '2000' || form.code === '2000OT' ? 'IV' : 'III';
 			return details.length ? [{ ...section, title: `Part ${part} — Supplemental payment details`,
@@ -245,7 +246,9 @@ export async function renderPackagedTaxPaper(
 	const allFields = new Map(form.sections
 		.flatMap(section => [...businessTaxSectionFields(section, values), ...section.editorTotals ?? []])
 		.map(field => [field.id, field]));
-	const slots = indexSlots(surface, allFields);
+	const paymentAmounts = new Set(form.sections.filter(section => isPaymentDetailsSection(section.title))
+		.flatMap(section => businessTaxSectionFields(section, values).filter(field => field.type === 'money').map(field => field.id)));
+	const slots = indexSlots(surface, allFields, paymentAmounts);
 	const fields = new Map(form.sections.filter(section => section.visible?.(values) !== false &&
 		section.editorContentsVisible?.(values) !== false)
 		.flatMap(section => [...businessTaxSectionFields(section, values), ...section.editorTotals ?? []])
@@ -261,7 +264,8 @@ export async function renderPackagedTaxPaper(
 		if (choice !== undefined && choice !== raw) return;
 		const display = part ? compositePart(printedValues[field.id] ?? raw, part)
 			: printableValue(field, printedValues, override);
-		const value = field.type === 'money' && !part ? formatPrintAmount(display) : display;
+		const format = paymentAmounts.has(field.id) ? formatPrintPaymentAmount : formatPrintAmount;
+		const value = field.type === 'money' && !part ? format(display) : display;
 		for (const id of typeof targets === 'string' ? [targets] : targets) {
 			for (const slot of slots.get(id.toLowerCase()) ?? []) {
 				if (!surface.contains(slot)) continue;
@@ -314,7 +318,10 @@ export async function renderPackagedTaxPaper(
 		if (row.parentElement?.hasAttribute('data-package-payment')) continue;
 		const group = [...row.parentElement!.children].filter(child => child.hasAttribute('data-package-payment'));
 		const hasPayment = group.some(part => [...part.querySelectorAll<HTMLElement>('[data-packaged-field]')]
-			.some(slot => hasValue(fields.get(slot.dataset.packagedField!)!, values)));
+			.some(slot => {
+				const field = fields.get(slot.dataset.packagedField!)!;
+				return hasValue(field, values, paymentAmounts.has(field.id));
+			}));
 		if (!hasPayment && !alwaysPrintPayments.has(form.code)) row.hidden = true;
 	}
 	preparePaymentArtwork(surface, form, values, bound);
@@ -330,7 +337,7 @@ export async function renderPackagedTaxPaper(
 	}
 	const continuationSubtotals = { ...structuredContinuationValues, ...imageContinuationValues };
 	const continuationValues = { ...values, ...continuationSubtotals };
-	const sections = remainingSections(form, continuationValues, bound, continuationIds);
+	const sections = remainingSections(form, continuationValues, bound, continuationIds, paymentAmounts);
 	if (sections.length) {
 		const sourcePage = surface.querySelector<HTMLElement>('.packaged-print-page:last-child');
 		const continuation = document.createElement('div');

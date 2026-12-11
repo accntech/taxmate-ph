@@ -166,7 +166,7 @@ test('2200S prints saved payment details in the original Part IV artwork', async
 		'taxmate:vat-payment:30:bank': 'Other Collection Bank',
 		'taxmate:vat-payment:30:number': '0004312',
 		'taxmate:vat-payment:30:date': '2024-07-08',
-		'taxmate:vat-payment:30:amount': '1.05'
+		'taxmate:vat-payment:30:amount': '0.00'
 	});
 	const main = print.locator('[data-package-page="image"]');
 	await expect(main.locator('.packaged-image-coordinate-layer > img')).toHaveCount(1);
@@ -177,6 +177,8 @@ test('2200S prints saved payment details in the original Part IV artwork', async
 	await expect(main.locator('[data-packaged-field="taxmate:vat-payment:28:amount"]')).toHaveText(['1,618', '53']);
 	await expect(main.locator('[data-packaged-field="taxmate:vat-payment:30:description"]')).toHaveText('Electronic deposit');
 	await expect(print.locator('.return-workpaper')).toHaveCount(0);
+	await expect(main.locator('[data-packaged-field="taxmate:vat-payment:29:amount"]')).toHaveText(['420', '00']);
+	await expect(main.locator('[data-packaged-field="taxmate:vat-payment:30:amount"]')).toHaveCount(0);
 	const text = await pdfText(print, info, '2200S-payment-artwork.pdf');
 	for (const number of ['0000123', '0002468', '0003521', '0004312']) expect(text).toContain(number);
 	expect(text).toMatch(/Sample Collection Bank\s+0002468\s+03\s+04\s+2024\s+1,618\s+53/);

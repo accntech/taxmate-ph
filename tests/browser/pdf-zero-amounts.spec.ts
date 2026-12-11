@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 
-test('1601-EQ prints empty tax and payment amounts as zeros', async ({ page, context }) => {
+test('1601-EQ leaves payment amounts blank and prints zero tax amounts', async ({ page, context }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
 	await seedLegacyPrintArtwork(page);
 	await page.goto('/');
@@ -20,18 +20,18 @@ test('1601-EQ prints empty tax and payment amounts as zeros', async ({ page, con
 		const values = await report.locator('.legacy-payment-input.legacy-right').evaluateAll(
 			elements => elements.map(element => (element as HTMLInputElement).value)
 		);
-		expect.soft(values).toEqual(Array(4).fill('0.00'));
+		expect.soft(values).toEqual(Array(4).fill(''));
 		const bytes = await report.pdf({ preferCSSPageSize: true, printBackground: true });
 		const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: bytes, encoding: 'utf8' });
 		expect(text).toContain('123.45');
-		expect(text.match(/\b0\.00\b/g)?.length ?? 0).toBeGreaterThanOrEqual(24);
+		expect(text.match(/\b0\.00\b/g)?.length ?? 0).toBeGreaterThanOrEqual(20);
 	} finally {
 		await report.close();
 	}
 });
 
 
-test('renders zero amounts across the registered return PDFs', async ({ page, context }) => {
+test('prints blank payment amounts and zero tax amounts across registered return PDFs', async ({ page, context }) => {
 	test.setTimeout(600_000);
 	await page.routeWebSocket('**/*', socket => socket.close());
 	await seedLegacyPrintArtwork(page);
@@ -63,24 +63,40 @@ test('renders zero amounts across the registered return PDFs', async ({ page, co
 						: businessForm ? business.businessTaxFields(businessForm).filter(field => field.type === 'money').map(field => field.id)
 						: withholdingForm ? withholding.withholdingFields(withholdingForm, {}).filter(field => field.type === 'money').map(field => field.id)
 						: [];
+					const isPayment = (title: string) => /\b(?:details of payment|payment details)\b/i.test(title);
+					const paymentIds = corporateForm ? corporateForm.pages.flatMap(page => page.sections
+						.filter(section => isPayment(section.title)).flatMap(section => section.rows.flatMap(row => row.fields.map(field => field.id))))
+						: incomeForm ? [...income.incomePaymentFieldIds(code)]
+						: businessForm ? businessForm.sections.filter(section => isPayment(section.title))
+							.flatMap(section => business.businessTaxSectionFields(section).map(field => field.id))
+						: [];
 					const html = await buildReturnReport(definition, {}, 'Draft', paper);
-					return { html, amountIds };
+					return { html, amountIds, paymentIds };
 				}, { code, paper }).catch(error => {
 					issues.push(`${code}/${paper}: ${error.message}`);
 					return undefined;
 				});
 				if (!output) continue;
 				await report.setContent(output.html);
-				const blanks = await report.evaluate(ids => {
-					const amounts = new Set(ids);
-					return [...document.querySelectorAll<HTMLElement>('input, [data-print-value], [data-legacy-print-id], [data-workpaper-field], [data-packaged-field]')]
-						.filter(element => element.getClientRects().length > 0 &&
-							[element.id, element.dataset.fieldId, element.dataset.incomeField, element.dataset.corporateField,
-								element.dataset.packagedField, element.dataset.workpaperField].some(id => id && amounts.has(id)))
-						.filter(element => !(element instanceof HTMLInputElement ? element.value : element.textContent)?.trim())
-						.map(element => element.id || element.dataset.fieldId || element.dataset.packagedField || element.dataset.workpaperField);
-				}, output.amountIds);
-				for (const id of blanks) issues.push(`${code}/${paper}: empty amount ${id}`);
+				const amountIssues = await report.evaluate(({ amountIds, paymentIds }) => {
+					const amounts = new Set(amountIds);
+					const payments = new Set(paymentIds);
+					const issues: string[] = [];
+					const selector = 'input, [data-print-value], [data-legacy-print-id], [data-workpaper-field], [data-packaged-field], [data-form-1621-field]';
+					for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+						if (!element.getClientRects().length) continue;
+						const ids = [element.id, element.dataset.fieldId, element.dataset.incomeField, element.dataset.corporateField,
+							element.dataset.packagedField, element.dataset.workpaperField, element.dataset.businessTaxPrintField,
+							element.dataset.legacyPrintId && `frm1701:${element.dataset.legacyPrintId}`];
+						const payment = ids.some(id => id && payments.has(id)) ||
+							/^txtPaymentAmount/.test(element.dataset.form1621Field ?? '');
+						const value = (element instanceof HTMLInputElement ? element.value : element.textContent)?.trim();
+						if (payment && /^[+-]?0+(?:\.0+)?$/.test(value ?? '')) issues.push(`zero payment amount ${ids.find(Boolean) ?? element.dataset.form1621Field}`);
+						if (!payment && !value && ids.some(id => id && amounts.has(id))) issues.push(`empty amount ${ids.find(Boolean)}`);
+					}
+					return issues;
+				}, { amountIds: output.amountIds, paymentIds: output.paymentIds });
+				for (const issue of amountIssues) issues.push(`${code}/${paper}: ${issue}`);
 				const path = process.env.TAXMATE_PDF_EVIDENCE && `${process.env.TAXMATE_PDF_EVIDENCE}/${code}-${paper}.pdf`;
 				const bytes = await report.pdf({ path, preferCSSPageSize: true, printBackground: true });
 				const text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: bytes, encoding: 'utf8' });

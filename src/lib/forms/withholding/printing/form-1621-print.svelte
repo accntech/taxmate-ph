@@ -1,7 +1,7 @@
 <script lang="ts">
 	import pageOne from './artwork/form-1621-2019-page-1.png?inline';
 	import pageTwo from './artwork/form-1621-2019-page-2.png?inline';
-	import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+	import { formatPrintAmount, formatPrintPaymentAmount } from '#lib/printing/print-amount.ts';
 	import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
 	import { getWithholdingDefinition, withholdingSchedules, withholdingSchedulesEnabled } from '../withholding-definitions';
 
@@ -106,8 +106,7 @@
 	{@render boxes(id, [rules[0], rules[rules.length - 1], top, bottom], value, rules.length - 1, false, columns)}
 {/snippet}
 
-{#snippet printedAmount(id: string, [left, decimalStart, decimalEnd, right]: readonly number[], top: number, bottom: number)}
-	{@const value = amount(id)}
+{#snippet printedAmount(id: string, [left, decimalStart, decimalEnd, right]: readonly number[], top: number, bottom: number, value = amount(id))}
 	{#if value}
 		{@const [whole, fraction] = value.replaceAll(',', '').split('.')}
 		{@render boxes(id, [left, decimalStart, top, bottom], whole, Math.round((decimalStart - left) / 14.4), true)}
@@ -152,10 +151,11 @@
 	{@render fieldValue('dateAccreditationExpiry', [506, 594, 681, 701], date('dateAccreditationExpiry'), 'center')}
 	{#each paymentRows as [top, bottom], index (top)}
 		{@const item = index + 24}
+		{@const amountId = `txtPaymentAmount${item}`}
 		{#if item !== 26}{@render fieldValue(`txtPaymentBank${item}`, [119, 190, top, bottom], text(`txtPaymentBank${item}`))}{/if}
 		{@render fieldValue(`txtPaymentNumber${item}`, [190, 276, top, bottom], text(`txtPaymentNumber${item}`))}
 		{@render fieldValue(`datePayment${item}`, [276, 391, top, bottom], date(`datePayment${item}`), 'center')}
-		{@render printedAmount(`txtPaymentAmount${item}`, [391, 549, 564, 594], top, bottom)}
+		{@render printedAmount(amountId, [391, 549, 564, 594], top, bottom, formatPrintPaymentAmount(text(amountId)))}
 	{/each}
 	{@render fieldValue('txtPaymentOther27', [19, 118, 800, 819], text('txtPaymentOther27'))}
 	{@render fieldValue('txtReceiptDetails', [20, 390, 832, 850], text('txtReceiptDetails'))}

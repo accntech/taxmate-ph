@@ -1,5 +1,5 @@
 import { normalizeCurrencyInput } from "#lib/components/ui/currency-input/currency.ts";
-import { formatPrintAmount } from "./print-amount";
+import { formatPrintAmount, formatPrintPaymentAmount } from "./print-amount";
 import {
   getWithholdingAtcs,
   getWithholdingDefinition,
@@ -431,6 +431,9 @@ function printDate(value: string): string {
     : value;
 }
 
+// These source-only payment controls may still have values in archived drafts.
+const paymentAmountBindings = /^(?:frm1600(?:PT|VT):txtPg1Pt3I(?:28CashC3|29CheckC3|30TaxDebitC3|31OthersC4)|frm1601c:txtAmount(?:37|38|39|40)|frm1601FQ:txtAmount3[3-6]|frm1603Q:txtAmount2[4-7])$/i;
+
 const reliefScheduleIds = new Set(["treaty", "interest-treaty", "interest-preferential"]);
 const withholdingScheduleIds = new Set([
   "atc", "payees", "fringe", "interest", "interest-books", ...reliefScheduleIds,
@@ -541,7 +544,9 @@ export function createWithholdingPrintModel(
     }
     value = binding.options?.[value] ?? value;
     value = printDate(value);
-    if (binding.moneyPart !== undefined) {
+    if (paymentAmountBindings.test(binding.source ?? binding.id)) {
+      value = formatPrintPaymentAmount(value);
+    } else if (binding.moneyPart !== undefined) {
       const amount = normalizeCurrencyInput(value, true) || "0";
       value = formatPrintAmount(amount).split(".")[binding.moneyPart];
     } else if (monetary) {

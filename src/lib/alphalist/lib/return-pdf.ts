@@ -420,7 +420,7 @@ export async function buildReturnPdf(
         field(first, `Payment ${i + 1} bank or agency`, [121, isMonthly ? 184 : 190], line);
       field(first, `Payment ${i + 1} reference number`, [isMonthly ? 185 : 191, isMonthly ? 285 : 276], line);
       field(first, `Payment ${i + 1} date MMDDYYYY`, [isMonthly ? 285 : 276, withheldSpan[0]], line, "", 8);
-      decimalField(first, `Payment ${i + 1} amount`, withheldSpan[0], withheldSpan[1], withheldSpan[2], line, undefined);
+      decimalField(first, `Payment ${i + 1} amount`, withheldSpan[0], withheldSpan[1], withheldSpan[2], line, undefined, { defaultAmount: false });
     }
     if (second && code === "1601FQ") {
       const columns = ["treaty code or country", "ATC", "nature of payment", "amount", "rate", "tax withheld"];

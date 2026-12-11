@@ -19,6 +19,18 @@ describe('source-native withholding print controls', () => {
  it('identifies populated fields omitted from the original 0605 print bindings', () => {
   expect(() => createWithholdingPrintModel('0605', { 'frm0605:itemModeOfPayment': 'Full payment' }, [])).toThrow(/unmapped return fields: .*itemModeOfPayment/);
  });
+ it('leaves archived zero payment amounts blank and preserves payment reference numbers', () => {
+  const cash = 'frm1601FQ:txtAmount33';
+  const check = 'frm1601FQ:txtAmount34';
+  const reference = 'frm1601FQ:txtNumber34';
+  const model = createWithholdingPrintModel('1601FQ', {
+   [cash]: '0.00',
+   [check]: '125.00',
+   [reference]: '000'
+  }, [cash, check, reference].map(id => ({ id })));
+  expect(model.text).toMatchObject({ [cash]: '', [check]: '125.00', [reference]: '000' });
+ });
+
  it('prints the full 1601FQ ATC reference at the filing-period rates', () => {
   const model = createWithholdingPrintModel('1601FQ', {
    'frm1601FQ:txtYear': '2025',

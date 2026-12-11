@@ -69,7 +69,7 @@ describe("Official BIR return sheets", { timeout: 15_000 }, () => {
     expect(amounts.length).toBeGreaterThan(0);
     for (const name of amounts) {
       expect(form.getTextField(name).getText(), name).toBe(
-        name.endsWith(" - pesos") ? "0" : name.endsWith(" - centavos") ? "00" : "0.00");
+        /^Payment \d+ amount - /.test(name) ? undefined : name.endsWith(" - pesos") ? "0" : name.endsWith(" - centavos") ? "00" : "0.00");
     }
     if (code === "1601FQ") expect(form.getTextField("Item 14 tax rate - pesos").getText()).toBeUndefined();
     if (process.env.TAXMATE_PDF_EVIDENCE) await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/alphalist-${code}.pdf`, bytes);

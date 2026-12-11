@@ -1,4 +1,4 @@
-import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { businessTaxDisplayValue, businessTaxFormNumber, businessTaxProfileField, businessTaxSectionRows } from '..';
 import type { BusinessTaxDefinition, BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { scheduleLayout, type ContinuationSection, type ScheduleLayout, type ScheduleRecord } from './packaged-schedule-layout';
@@ -21,7 +21,7 @@ type WorkpaperOptions = {
 	separateSchedules?: boolean;
 };
 const numberedLabel = /^(\d+[A-Z]?)\s+(.+)$/;
-const optionalSection = /(?:details of payment|^tax agent\b|^schedule\b|allowable deductions)/i;
+const optionalSection = /(?:^tax agent\b|^schedule\b|allowable deductions)/i;
 
 function hasEnteredValue(field: BusinessTaxField, values: Values): boolean {
 	return !field.computed && field.visible?.(values) !== false &&
@@ -42,16 +42,17 @@ function valueOf(field: BusinessTaxField, values: Values): string {
 	return field.type === 'date' ? display.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1') : display;
 }
 
-function valueElement(field: BusinessTaxField, values: Values): HTMLElement {
+function valueElement(field: BusinessTaxField, values: Values, payment: boolean): HTMLElement {
 	const display = valueOf(field, values);
-	const value = label('span', (field.type === 'money' ? formatPrintAmount(display) : display) || '—');
+	const value = label('span', field.type !== 'money' ? display || '—'
+		: payment ? formatPrintPaymentAmount(display) : formatPrintAmount(display));
 	value.dataset.workpaperField = field.id;
 	if (['money', 'decimal', 'number'].includes(field.type)) value.classList.add('workpaper-number');
 	if (field.computed) value.classList.add('workpaper-total');
 	return value;
 }
 
-function fieldRows(fields: BusinessTaxField[], values: Values): HTMLElement[] {
+function fieldRows(fields: BusinessTaxField[], values: Values, payment: boolean): HTMLElement[] {
 	const compositeChildren = new Set(fields.flatMap(field => field.editorDateSegments
 		? Object.values(field.editorDateSegments).filter(id => id !== field.id)
 		: field.editorMonthYear ? [field.editorMonthYear.monthId] : []));
@@ -60,7 +61,7 @@ function fieldRows(fields: BusinessTaxField[], values: Values): HTMLElement[] {
 		const row = document.createElement('div');
 		row.className = 'workpaper-field';
 		const [, number = '', description = field.label] = numberedLabel.exec(field.label) ?? [];
-		const value = valueElement(field, values);
+		const value = valueElement(field, values, payment);
 		if (field.profileKey === 'tin1') {
 			const tin = ['tin1', 'tin2', 'tin3', 'branchCode'].map(key => fields.find(part => part.profileKey === key))
 				.map(part => part ? values[part.id] : '');
@@ -79,9 +80,9 @@ function fieldRows(fields: BusinessTaxField[], values: Values): HTMLElement[] {
 	});
 }
 
-function amountLayout(section: BusinessTaxSection, values: Values): { nodes: HTMLElement[]; columns?: HTMLElement } {
+function amountLayout(section: BusinessTaxSection, values: Values, payment: boolean): { nodes: HTMLElement[]; columns?: HTMLElement } {
 	const layout = section.editorAmounts;
-	if (!layout) return { nodes: fieldRows(section.fields, values) };
+	if (!layout) return { nodes: fieldRows(section.fields, values, payment) };
 	const fields = new Map(section.fields.filter(field => field.visible?.(values) !== false).map(field => [field.id, field]));
 	const details = new Set(Object.values(layout.descriptionFields ?? {}));
 	const rows = layout.rows ?? section.fields.filter(field => !details.has(field.id)).map(field => [field.id]);
@@ -105,15 +106,15 @@ function amountLayout(section: BusinessTaxSection, values: Values): { nodes: HTM
 		item.append(label('span', number), label('span', noteText ? `${description} · ${noteText}` : description));
 		for (let column = 0; column < layout.columns.length; column++) {
 			const field = cells[column];
-			item.append(field ? valueElement(field, values) : label('span', '—'));
+			item.append(field ? valueElement(field, values, payment) : label('span', '—'));
 		}
 		return [item];
 	});
 	return { columns: nodes.length ? heading : undefined,
-		nodes: [...nodes, ...fieldRows(section.fields.filter(field => !included.has(field.id) && !details.has(field.id)), values)] };
+		nodes: [...nodes, ...fieldRows(section.fields.filter(field => !included.has(field.id) && !details.has(field.id)), values, payment)] };
 }
 
-function scheduleRows(section: BusinessTaxSection, values: Values): HTMLElement[] {
+function scheduleRows(section: BusinessTaxSection, values: Values, payment: boolean): HTMLElement[] {
 	const rows = businessTaxSectionRows(section, values);
 	return rows.flatMap((row, index) => {
 		const fields = row.filter(field => field.visible?.(values) !== false);
@@ -128,7 +129,7 @@ function scheduleRows(section: BusinessTaxSection, values: Values): HTMLElement[
 			const column = section.columns?.[row.indexOf(field)];
 			const entry = document.createElement('div');
 			const value = document.createElement('dd');
-			value.append(valueElement(field, values));
+			value.append(valueElement(field, values, payment));
 			entry.append(label('dt', column || field.label), value);
 			const primary = section.editorDrawer?.amount;
 			if (primary && /^(?:[A-Z] )?(?:Excise )?tax due$/i.test(primary) && field.label === primary) {
@@ -157,8 +158,9 @@ function sectionBlocks(form: BusinessTaxDefinition, values: Values): PrintBlock[
 			return [{ title: section.title, section: section.page ?? '1', groups: [],
 				schedule: { section: continuation, layout, records: continuation.scheduleRecords, totals } }];
 		}
-		const rows = scheduleRows(section, values);
-		const optional = optionalSection.test(section.title);
+		const payment = isPaymentDetailsSection(section.title);
+		const rows = scheduleRows(section, values, payment);
+		const optional = payment || optionalSection.test(section.title);
 		if (optional && !rows.length && !section.fields.some(field => {
 			if (hasEnteredValue(field, values)) return true;
 			return field.computed && field.visible?.(values) !== false && field.type === 'money' &&
@@ -167,9 +169,9 @@ function sectionBlocks(form: BusinessTaxDefinition, values: Values): PrintBlock[
 		if (!optional && !rows.length && (section.repeat || section.rows?.some(row => row.some(field => field.required)))) {
 			rows.push(label('p', 'No entries'));
 		}
-		const { nodes: fields, columns } = amountLayout(section, values);
+		const { nodes: fields, columns } = amountLayout(section, values, payment);
 		const included = new Set(section.fields.map(field => field.id));
-		const extra = fieldRows((section.editorTotals ?? []).filter(field => !included.has(field.id)), values);
+		const extra = fieldRows((section.editorTotals ?? []).filter(field => !included.has(field.id)), values, payment);
 		const nodes = [...rows, ...fields, ...extra];
 		if (!nodes.length) return [];
 		const tailStart = section.printKeepTogetherFrom
@@ -226,7 +228,7 @@ export function renderReturnWorkpaper(
 			const { section, layout, records, totals } = block.schedule;
 			if (separateSchedules && page.querySelector('[data-packaged-schedule]')) page = addPage(block.section);
 			page = appendPackagedSchedule(page, () => addPage(block.section), section, layout, scheduleTemplates.get(section.title) ?? [], records, totals,
-				values, height, field => valueElement(field, values));
+				values, height, field => valueElement(field, values, false));
 			continue;
 		}
 		let currentPage = page;

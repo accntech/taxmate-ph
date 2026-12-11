@@ -1,10 +1,10 @@
 import * as Effect from 'effect/Effect';
 
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
-import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+import { formatPrintAmount, formatPrintPaymentAmount } from '#lib/printing/print-amount.ts';
 import type { IncomeForm } from '..';
 import { legacy1700IncomeSourceChecked } from '../form-1700/compensation';
-import { calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeOutputValues, incomePageApplies, isIncomeAmount } from '..';
+import { calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeOutputValues, incomePageApplies, incomePaymentFieldIds, isIncomeAmount } from '..';
 import { revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivitySlots } from '../form-1701/annual-2018-activities';
 import { juneActivityFieldId, juneActivityRegimeId, juneActivitySlots, juneActivityTemplateId } from '../form-1701/annual-june-activities';
 import { incomeIncludesSpouse } from '../profile-fields';
@@ -130,6 +130,7 @@ export function renderIndividualIncomeValues(root: ParentNode, form: IncomeForm,
 	const calculated = incomeOutputValues(form, calculateIndividualIncome(form, values));
 	const computed = incomeCalculatedFields(form, values);
 	const profileFields = new Set(Object.values(form.identity));
+	const paymentFields = incomePaymentFieldIds(form.code);
 	// Legacy profile names occupy separate boxes and the taxpayer may complete those boxes.
 	if (form.code === '1700' || form.code === '1701') profileFields.delete(form.identity.taxpayerName!);
 	for (const control of paperControls(root)) {
@@ -141,7 +142,10 @@ export function renderIndividualIncomeValues(root: ParentNode, form: IncomeForm,
 		} else if (!value && template !== key && /^frm1701:txtPg[1-5]m(?:TIN[1-4]|BranchCode|RegisteredName)TYPE$/.test(template)) {
 			value = values[template] ?? '';
 		}
-		if (isIncomeAmount(form, template)) value = formatPrintAmount(value, incomeAmountDecimals(form));
+		if (isIncomeAmount(form, template)) {
+			const format = paymentFields.has(template) ? formatPrintPaymentAmount : formatPrintAmount;
+			value = format(value, incomeAmountDecimals(form));
+		}
 		if (key === form.year && /^\d{2}$/.test(value) === false && ['1700', '1701'].includes(form.code) && value.length === 4) value = value.slice(-2);
 		if (/^\d{4}-\d{2}-\d{2}$/.test(value)) value = value.slice(5).replace('-', '/') + '/' + value.slice(0, 4);
 		const incomingError = errors[key] ?? errors[control.id];

@@ -635,7 +635,6 @@
 													<td class="tblFormTd">
 														<input
 															class="legacy-right legacy-input legacy-payment-input"
-															value="0.00"
 															readonly
 														/>
 													</td>
@@ -657,7 +656,6 @@
 													<td class="tblFormTd">
 														<input
 															class="legacy-right legacy-input legacy-payment-input"
-															value="0.00"
 															readonly
 														/>
 													</td>
@@ -679,7 +677,6 @@
 													<td class="tblFormTd">
 														<input
 															class="legacy-right legacy-input legacy-payment-input"
-															value="0.00"
 															readonly
 														/>
 													</td>
@@ -706,7 +703,6 @@
 													<td class="tblFormTd">
 														<input
 															class="legacy-right legacy-input legacy-payment-input"
-															value="0.00"
 															readonly
 														/>
 													</td>

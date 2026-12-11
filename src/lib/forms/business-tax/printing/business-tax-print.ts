@@ -1,5 +1,5 @@
-import { formatPrintAmount } from '#lib/printing/print-amount.ts';
-import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionRows } from '..';
+import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
+import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionFields, businessTaxSectionRows } from '..';
 import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRate } from '../percentage/percentage-stock';
 import { businessTaxContinuationRows, type BusinessTaxDefinition, type BusinessTaxField, type Values } from '../types';
 import paginationStyles from '../../shared/withholding-print.css?raw';
@@ -18,9 +18,13 @@ const transactionChoices: Record<string, string> = {
 	'frm2552:rdoPg1I11TransactionSecondary': 'Secondary'
 };
 
-function printValue(field: BusinessTaxField, values: Values, format?: string): string {
-	if (format !== 'stored' && field.visible?.(values) === false) return field.type === 'money' ? formatPrintAmount(undefined) : '';
-	if (field.type === 'money') return formatPrintAmount(values[field.id]);
+function printValue(field: BusinessTaxField, values: Values, format?: string, payment = false): string {
+	const visible = format === 'stored' || field.visible?.(values) !== false;
+	if (field.type === 'money') {
+		const formatAmount = payment ? formatPrintPaymentAmount : formatPrintAmount;
+		return formatAmount(visible ? values[field.id] : undefined);
+	}
+	if (!visible) return '';
 	if (format === 'raw') return values[field.id] ?? '';
 	const value = businessTaxDisplayValue(field, values[field.id]);
 	if (format === 'code') return value.split(' · ', 1)[0];
@@ -89,7 +93,7 @@ function addContinuation(
 	}
 }
 
-function fillControls(surface: HTMLElement, fields: Map<string, BusinessTaxField>, values: Values): void {
+function fillControls(surface: HTMLElement, fields: Map<string, BusinessTaxField>, values: Values, paymentAmounts: ReadonlySet<string>): void {
 	for (const input of surface.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')) {
 		const choice = input instanceof HTMLInputElement && (input.type === 'radio' || input.type === 'checkbox');
 		const field = fields.get(input.dataset.printField ?? input.id) ?? fields.get(input.name);
@@ -108,7 +112,7 @@ function fillControls(surface: HTMLElement, fields: Map<string, BusinessTaxField
 				: sourceChoice === selected);
 			continue;
 		}
-		const value = printValue(field, values, input.dataset.printFormat);
+		const value = printValue(field, values, input.dataset.printFormat, paymentAmounts.has(field.id));
 		if (input instanceof HTMLSelectElement) {
 			const label = document.createElement('span');
 			label.id = input.id;
@@ -240,7 +244,9 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 
 	if (form.code === '2550Qv2024') expandRevisedVatSchedules(surface, form, values);
 	const fields = new Map(businessTaxFields(form, values).map(field => [field.id, field]));
-	fillControls(surface, fields, values);
+	const paymentAmounts = new Set(form.sections.filter(section => isPaymentDetailsSection(section.title))
+		.flatMap(section => businessTaxSectionFields(section, values).filter(field => field.type === 'money').map(field => field.id)));
+	fillControls(surface, fields, values, paymentAmounts);
 	const manualStock = isManualStockReturn(form.code, values);
 	if (manualStock) labelManualStockCopy(surface, form.code, values);
 	alignTableFields(surface, fields);
@@ -298,7 +304,7 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 	const paymentDetails = [...fields.values()]
 		.filter(field => field.id.startsWith('taxmate:vat-payment:') && !boundFields.has(field.id) &&
 			(field.type !== 'money' || (field.visible?.(values) !== false && values[field.id]?.trim())))
-		.map(field => [field.label, printValue(field, values)])
+		.map(field => [field.label, printValue(field, values, undefined, true)])
 		.filter(([, value]) => value.trim())
 		.map((cells, index) => ({ number: index + 1, cells }));
 	addContinuation(surface, form.code, 'Additional payment details', ['Field', 'Value'], paymentDetails);

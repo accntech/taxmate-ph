@@ -1,5 +1,5 @@
 import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
-import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { corporateAttachmentInstances, corporateFields } from '..';
 import { legacyMixedRateLabel, legacyMixedSpecialRate } from '../mixed/atc';
 import { corporateContinuationRowsPerPage as rowsPerPage } from '../continuation-pagination';
@@ -83,6 +83,9 @@ export async function renderCorporatePaper(surface: HTMLElement, form: Corporate
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
 	const template = await loadPrintTemplate(load, 'corporate-paper', form.code);
 	const fields = corporateFields(form);
+	const paymentFields = new Set(form.pages.flatMap(page => page.sections
+		.filter(section => isPaymentDetailsSection(section.title))
+		.flatMap(section => section.rows.flatMap(row => row.fields.map(field => field.id)))));
 	const definitions = new Map(fields.map(field => [field.id, field]));
 	const byChoiceId = new Map(fields.flatMap(field => field.options
 		?.filter(option => option.value.includes(':')).map(option => [option.value, field] as const) ?? []));
@@ -138,7 +141,8 @@ export async function renderCorporatePaper(surface: HTMLElement, form: Corporate
 			value = legacyMixedRateLabel(Number(value) * 100);
 		}
 		if (definition?.kind === 'money') {
-			value = formatPrintAmount(value, form.decimals ?? 2);
+			const format = paymentFields.has(id) ? formatPrintPaymentAmount : formatPrintAmount;
+			value = format(value, form.decimals ?? 2);
 			control.style.textAlign = 'right';
 		}
 		if (sourceId === form.year && (form.code === '1702EX' || form.code.startsWith('1702RT') || control.getAttribute('maxlength') === '2' || sourceId.endsWith(':txtYrEndYear'))) {

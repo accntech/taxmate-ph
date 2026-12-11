@@ -48,6 +48,7 @@ for (const { paper, estateCount } of cases) {
 				[prefix + 'txtPaymentBank25']: 'Sample Bank',
 				[prefix + 'txtPaymentNumber25']: '160006789',
 				[prefix + 'datePayment25']: '2026-07-12',
+				[prefix + 'txtPaymentAmount24']: '0',
 				[prefix + 'txtPaymentAmount25']: '50',
 				[prefix + 'txtSignatory']: 'Jane Teller',
 				[prefix + 'txtReceiptDetails']: 'OR SAMPLE-123'
@@ -92,6 +93,10 @@ for (const { paper, estateCount } of cases) {
 		}
 		await expect(field('txt23')).toHaveAttribute('aria-label', estateCount === 6 ? '350' : '290');
 		await expect(field('txt23-centavos')).toHaveAttribute('aria-label', '00');
+		await expect(field('txtPaymentAmount24')).toHaveCount(0);
+		await expect(field('txtPaymentAmount24-centavos')).toHaveCount(0);
+		await expect(field('txtPaymentAmount25')).toHaveAttribute('aria-label', '50');
+		await expect(field('txtPaymentAmount25-centavos')).toHaveAttribute('aria-label', '00');
 		await expect(field('txt16')).toHaveCount(0);
 		await expect(field('txtScheduleTax')).toHaveText(estateCount === 6 ? '360.00' : '300.00');
 		expect(pages[0].replace(/\s+/g, '')).toContain('MakatiCity,MetroManila');
