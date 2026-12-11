@@ -1,3 +1,8 @@
+dialog.taxmate-dialog::backdrop,
+dialog.taxmate-base-dialog[data-backdrop="blur"]::backdrop {
+  backdrop-filter: blur(2px);
+}
+
 .taxmate-modal-panel {
   --modal-padding: 1.25rem;
   --modal-radius: 0.75rem;

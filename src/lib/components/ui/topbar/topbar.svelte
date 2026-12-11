@@ -91,7 +91,7 @@
 
 <style>
 	.sidebar-divider {
-		transition: transform 190ms var(--ease-sidebar);
+		transition: transform var(--sidebar-slide-duration) var(--sidebar-slide-easing);
 	}
 
 	button[aria-expanded='false'] .sidebar-divider {

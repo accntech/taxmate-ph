@@ -35,7 +35,7 @@
     size = "md",
     closedByBackdrop = true,
     closedByEscape = true,
-    backdrop = "dim",
+    backdrop = "blur",
     hideCloseButton = false,
     overflowVisible = false,
     scrollBody = false,

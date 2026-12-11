@@ -388,7 +388,8 @@
 			transform 140ms var(--ease-ui),
 			grid-template-columns 190ms var(--ease-sidebar),
 			padding 190ms var(--ease-sidebar),
-			gap 190ms var(--ease-sidebar);
+			gap 190ms var(--ease-sidebar),
+			block-size var(--sidebar-slide-duration) var(--sidebar-slide-easing);
 	}
 
 	.sidebar-reveal-anim {

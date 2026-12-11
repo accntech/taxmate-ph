@@ -45,7 +45,6 @@ dialog.taxmate-base-dialog[data-open]:not([data-starting-style])::backdrop {
 
 dialog.taxmate-base-dialog[data-backdrop="blur"]::backdrop {
   background: rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(12px);
 }
 
 dialog.taxmate-base-dialog[data-backdrop="transparent"]::backdrop,

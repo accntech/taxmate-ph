@@ -5,6 +5,7 @@ import { readWorkbook } from 'minkexcel';
 async function downloadSawtTemplate(page: Page, returnCode: string) {
 	await page.getByRole('button', { name: 'Import', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Import records', exact: true });
+	expect(await dialog.evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter)).toBe('blur(2px)');
 	await expect(dialog.getByRole('button', { name: /^(Download 2307 template|(Change|Set) return form)$/ })).toHaveCount(0);
 	const pending = page.waitForEvent('download');
 	await dialog.getByRole('button', { name: `Download ${returnCode} SAWT template`, exact: true }).click();

@@ -34,6 +34,8 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 :root {
+	--sidebar-slide-duration: 220ms;
+	--sidebar-slide-easing: cubic-bezier(0.28, 0, 0.45, 1);
 	--app-shell-top: var(--desktop-titlebar-height, 35px);
 	--app-frame-border: color-mix(in oklch, var(--border) 45%, transparent);
 }
@@ -50,8 +52,6 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 
 .app-shell {
 	--app-frame-left: 0px;
-	--sidebar-slide-duration: 240ms;
-	--sidebar-slide-easing: cubic-bezier(0.42, 0, 0.58, 1);
 	padding-top: var(--app-shell-top);
 }
 

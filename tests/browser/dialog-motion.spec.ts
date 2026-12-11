@@ -23,6 +23,7 @@ for (const width of [1440, 390]) {
 		await dialog.evaluate(async el => {
 			await Promise.all(el.getAnimations().map(a => a.finished));
 		});
+		expect(await dialog.evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter)).toBe('blur(2px)');
 		await page.screenshot({ path: testInfo.outputPath('dialog-open.png') });
 		for (const dismissal of ['cancel', 'escape', 'backdrop']) {
 			if (dismissal !== 'cancel') {

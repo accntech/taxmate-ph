@@ -471,12 +471,12 @@
 							aria-current={isCurrent(item) ? 'page' : undefined}
 							aria-label={sidebarCollapsed ? item.name : undefined}
 							data-taxmate-agent={item.id === 'ebirforms' ? 'eBIRForms' : undefined}
-							class={["sidebar-row-anim", stylex.attrs(styles.navigationRow, styles.expandedNavigation, isCurrent(item) && styles.activeNavigation).class]}
+							class={["sidebar-row-anim sidebar-control sidebar-workspace-control", stylex.attrs(styles.navigationRow, styles.expandedNavigation, isCurrent(item) && styles.activeNavigation).class]}
 							href={item.href}
 						>
 							{@render appIcon(item.id, isCurrent(item))}
 							<span
-								class={["sidebar-label sidebar-workspace-copy", stylex.attrs(styles.navigationCopy).class]}
+								class={["sidebar-label", stylex.attrs(styles.navigationCopy).class]}
 							>
 								<span class={stylex.attrs(styles.navigationDetails).class}>
 									<span class={stylex.attrs(styles.navigationHeading).class}>
@@ -500,7 +500,7 @@
 						<a
 							href="/settings"
 							aria-current={onSettings ? 'page' : undefined}
-							class={["sidebar-row-anim", stylex.attrs(styles.navigationRow, styles.expandedSettings, onSettings && styles.activeNavigation).class]}
+							class={["sidebar-row-anim sidebar-control", stylex.attrs(styles.navigationRow, styles.expandedSettings, onSettings && styles.activeNavigation).class]}
 						>
 							<span class={stylex.attrs(styles.settingsIcon).class} aria-hidden="true">
 								{#if onSettings}
@@ -537,34 +537,71 @@
 	}
 
 	.sidebar-label {
-		--sidebar-label-duration: 70ms;
-		--sidebar-label-delay: 170ms;
+		--sidebar-label-duration: 75ms;
+		--sidebar-label-delay: 150ms;
 		overflow: hidden;
 		white-space: nowrap;
 		transition: opacity var(--sidebar-label-duration) var(--ease-ui) var(--sidebar-label-delay);
 	}
 
 	.app-shell[data-collapsed='true'] .sidebar-label {
-		--sidebar-label-duration: 65ms;
+		--sidebar-label-duration: 55ms;
 		--sidebar-label-delay: 0ms;
 		opacity: 0;
 		pointer-events: none;
 	}
 
 	@media (min-width: 48rem) {
-		.sidebar-workspace-copy {
+		.sidebar-control {
+			position: relative;
+			isolation: isolate;
+		}
+
+		.sidebar-workspace-control {
+			block-size: calc(4rem + 2px);
 			grid-template-rows: minmax(0, 1fr);
-			transition:
-				grid-template-rows var(--sidebar-slide-duration) var(--sidebar-slide-easing),
-				opacity var(--sidebar-label-duration) var(--ease-ui) var(--sidebar-label-delay);
+			padding-block: 0.1875rem;
 		}
 
-		.sidebar-workspace-copy > span {
-			overflow: hidden;
+		.sidebar-workspace-control .sidebar-label {
+			max-block-size: 100%;
+			line-height: 1.25rem;
 		}
 
-		.app-shell[data-collapsed='true'] .sidebar-workspace-copy {
-			grid-template-rows: minmax(0, 0fr);
+		.sidebar-workspace-control .sidebar-label > span {
+			gap: 0.125rem;
+		}
+
+		.app-shell[data-collapsed='true'] .sidebar-workspace-control {
+			block-size: var(--sidebar-compact-row-width);
+		}
+
+		.sidebar-control::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			inset-block-start: 50%;
+			inset-inline-start: -1px;
+			inline-size: var(--sidebar-compact-row-width);
+			aspect-ratio: 1;
+			border-radius: inherit;
+			background-color: var(--bg-hover);
+			opacity: 0;
+			pointer-events: none;
+			transform: translateY(-50%);
+			transition: opacity 100ms var(--ease-ui);
+		}
+
+		.app-shell[data-collapsed='true'] .sidebar-control {
+			background-color: transparent;
+		}
+
+		.app-shell[data-collapsed='true'] .sidebar-control:is([aria-current='page'], :hover)::before {
+			opacity: 1;
+		}
+
+		.sidebar-control[aria-current='page']:hover::before {
+			background-color: color-mix(in srgb, var(--bg-hover) 94%, var(--fg));
 		}
 	}
 
@@ -586,5 +623,11 @@
 		border-radius: var(--radius-md);
 	}
 	.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-	.brand img { flex-shrink: 0; border-radius: .5rem; background: #fff; }
+	.brand img {
+		flex-shrink: 0;
+		aspect-ratio: 1;
+		object-fit: contain;
+		border-radius: .5rem;
+		background: #fff;
+	}
 </style>
