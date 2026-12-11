@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" alt="TaxMate PH app logo" width="112" />
+  <img src="apps/taxmate/src-tauri/icons/icon.png" alt="TaxMate PH app logo" width="112" />
 </p>
 
 <h1 align="center">TaxMate PH</h1>
@@ -23,17 +23,18 @@ taxpayers on desktop and mobile.
 
 ## Run from source
 
-Install Bun, Rust, and the Tauri prerequisites for your platform. Run the following from the repository root.
+Install Bun 1.4.0, Rust, and the Tauri prerequisites for your platform. Run the following from the repository root.
 
 ```sh
-bun install
+bun install --frozen-lockfile
 bun run tauri dev
 ```
 
 On macOS, the development runner uses a local Apple Development or Developer ID Application certificate, when available, to keep the same Keychain identity across rebuilds. The first signed development launch may ask for **Always Allow**. Without a signing certificate, macOS may ask again after a rebuild.
 
-Run `bun run check` for type checks and `bun run test:run` for unit tests.
-See [PDF renderer setup](src-tauri/binaries/README.md) and [release documentation](docs/app-updates.md) for contributor setup and publishing.
+The `taxmate` workspace lives in [apps/taxmate](apps/taxmate). From the repository root, run `bun run dev` for the browser, `bun run build` for the static frontend, `bun run check` for type checks, and `bun run test:run` for unit tests. Turborepo runs these tasks from the workspace. For app-relative commands such as `cargo` or direct scripts, start in `apps/taxmate`. Put any local app environment file in that directory.
+
+See [PDF renderer setup](apps/taxmate/src-tauri/binaries/README.md) and [release documentation](apps/taxmate/docs/app-updates.md) for contributor setup and publishing.
 
 ## Support
 

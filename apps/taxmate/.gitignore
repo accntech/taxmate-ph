@@ -1,0 +1,10 @@
+/build
+/.svelte-kit
+/package
+/docs/plans/
+/docs/research/
+/test-results/
+/playwright-report/
+/.impeccable
+/output
+/tmp/

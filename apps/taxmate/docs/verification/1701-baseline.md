@@ -19,7 +19,7 @@ Use the target form's own revision for field labels, eligibility, and filing rul
 
 ## Check a change
 
-Run `bun run verify:1701` from the repository root after installing
+Run `bun run verify:1701` from the TaxMate workspace (`apps/taxmate`) after installing
 dependencies and Playwright Chromium. It runs Svelte diagnostics, annual
 form and schedule reference unit tests, and selected June 2013 cases from
 [Form 1701 layout](../../tests/browser/form-1701-layout.spec.ts), including

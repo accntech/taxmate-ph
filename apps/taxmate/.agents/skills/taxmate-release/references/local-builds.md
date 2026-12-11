@@ -1,6 +1,6 @@
 # Local builds and platform signing
 
-Run from disposable exports of the pinned release SHA. Use one export per platform and `bun install --frozen-lockfile` in each. Keep the asset directory separate from the export and keep release checks and credential-related files outside it. Resolve all paths to absolute paths before changing directories.
+Run from disposable exports of the pinned release SHA. Use one export per platform. Run `bun install --frozen-lockfile` at each export's root, then enter `apps/taxmate` for app commands and relative paths. Keep the asset directory separate from the export and keep release checks and credential-related files outside it. Resolve all paths to absolute paths before changing directories.
 
 Check that Bun, Rust, the GitHub CLI, GnuPG, and the target tools below are available. The Mac setup uses Homebrew for tools such as `minisign`, `osslsigncode`, `llvm`, `makensis` (the `nsis` formula), and `sevenzip`. Reuse compatible installed tools or install missing tools for the requested build.
 
@@ -104,10 +104,11 @@ The NSIS hook imports the embedded self-signed certificate into the current user
 
 Use the local Colima `taxmate-release` profile with Apple Virtualization and Rosetta and a Docker `linux/amd64` Ubuntu 22.04 guest, or use an available native Linux x64 host. Use the profile's Docker context for these commands. Keep source, dependencies and bundles on the guest filesystem. Copy the export into the container, then retrieve only the packages. Building on a macOS bind mount can fail while copying permissions for GTK resources.
 
-The guest needs stable Rust, Bun, and build dependencies `build-essential ca-certificates curl file libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf unzip xdg-utils xz-utils`. Use distribution-compatible Bun and Rust; Bun 1.4.0 and Node 22 were used for the first local release. Copy the updater public key contents into a local config overlay under `plugins.updater.pubkey`, with the production endpoint and `requireSignedVersion: true` from `scripts/build-desktop-release.ts`. Leave `bundle.createUpdaterArtifacts` unset or false in the overlay. In the guest run:
+The guest needs stable Rust, Bun, and build dependencies `build-essential ca-certificates curl file libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf unzip xdg-utils xz-utils`. Use distribution-compatible Bun and Rust; Bun 1.4.0 and Node 22 were used for the first local release. Copy the updater public key contents into a local config overlay under `plugins.updater.pubkey`, with the production endpoint and `requireSignedVersion: true` from `scripts/build-desktop-release.ts`. Leave `bundle.createUpdaterArtifacts` unset or false in the overlay. In the guest, start at the export root.
 
 ~~~sh
 bun install --frozen-lockfile
+cd apps/taxmate
 APPIMAGE_EXTRACT_AND_RUN=1 bun run tauri build --ci --target x86_64-unknown-linux-gnu --bundles deb,rpm,appimage --config local-linux-updater.json -- --locked
 ~~~
 

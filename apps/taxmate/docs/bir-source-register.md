@@ -75,7 +75,7 @@ The July 1999 packaged Form 1706 and 1707 print regions go directly from the dec
 
 Both importers verify their original HTAs byte-for-byte against the supplied 7.9.6.2 executable. The print template importer also verifies collected images. Generated HTML excludes executable script and application controls. The [artwork register](../src/lib/printing/legacy-print-artwork-paths.json) records the packaged image path. Legacy Forms 1707-A, 2200-A, 2200-S and 2200-T use packaged full-page artwork where the original print path does. TaxMate clears the source's example field overlays, then prints actual return values. TaxMate retains the complete page artwork for these forms, including payment grids when the saved payment fields are empty. The supplied release notes provide provenance and contain no artwork redistribution grant.
 
-For local regeneration, install the Bun dependencies and make libxml2's `xmllint` available on `PATH`. Run the following commands from the repository root using the extracted 7.9.6.2 files and their matching executable. To regenerate into a separate directory, pass its path as the third argument and copy the existing schedule mapping JSON files and artwork register into the corresponding paths there first.
+For local regeneration, install the Bun dependencies and make libxml2's `xmllint` available on `PATH`. Run the following commands from the TaxMate workspace (`apps/taxmate`) using the extracted 7.9.6.2 files and their matching executable. To regenerate into a separate directory, pass its path as the third argument and copy the existing schedule mapping JSON files and artwork register into the corresponding paths there first.
 
 ```sh
 bun scripts/import-packaged-schedule-html.ts EXTRACTED_DIRECTORY BIRForms.exe

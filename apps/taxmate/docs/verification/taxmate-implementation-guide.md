@@ -58,7 +58,7 @@ field labels, available choices, eligibility, and filing rules.
   annual form unit tests, and June 2013 browser workflows. Use the
   [Form 1701 baseline](1701-baseline.md) and [DESIGN.md](../../DESIGN.md) for
   component choices and visual comparisons.
-- From the repository root, run the command for each affected audited flow.
+- From the TaxMate workspace (`apps/taxmate`), run the command for each affected audited flow.
   These Playwright specs use synthetic records and can stub desktop writes.
 
   ```sh
