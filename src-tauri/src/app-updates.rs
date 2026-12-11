@@ -85,13 +85,18 @@ fn android_release(current: &semver::Version) -> Result<Option<AndroidUpdate>, S
 
     let release: Release =
         match ureq::get("https://api.github.com/repos/accntech/taxmate-ph/releases/latest")
-            .set("Accept", "application/vnd.github+json")
-            .set("User-Agent", "TaxMate-PH-Updater")
-            .timeout(std::time::Duration::from_secs(15))
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "TaxMate-PH-Updater")
+            .config()
+            .timeout_global(Some(std::time::Duration::from_secs(15)))
+            .build()
             .call()
         {
-            Ok(response) => response.into_json().map_err(|error| error.to_string())?,
-            Err(ureq::Error::Status(404, _)) => return Ok(None),
+            Ok(response) => response
+                .into_body()
+                .read_json()
+                .map_err(|error| error.to_string())?,
+            Err(ureq::Error::StatusCode(404)) => return Ok(None),
             Err(error) => return Err(error.to_string()),
         };
     let Some(tag_version) = release.tag_name.strip_prefix("taxmate-ph-v") else {

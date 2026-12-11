@@ -326,9 +326,9 @@ mod tests {
         crate::app_data::connect(old.path())
             .unwrap()
             .backup(
-                rusqlite::DatabaseName::Main,
+                rusqlite::MAIN_DB,
                 clean.path().join(crate::app_data::DATABASE),
-                None,
+                rusqlite::backup::NO_PROGRESS,
             )
             .unwrap();
         drop(old);

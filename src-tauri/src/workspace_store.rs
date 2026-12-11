@@ -65,7 +65,7 @@ pub(crate) fn record_source(
     preserve: bool,
     detail: Option<&str>,
 ) -> Result<(), String> {
-    let digest = bytes.map(|bytes| format!("{:x}", Sha256::digest(bytes)));
+    let digest = bytes.map(|bytes| hex::encode(Sha256::digest(bytes)));
     db.execute(
         "INSERT INTO record_import (source, disposition, sha256, recovery_bytes, detail)
         VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -114,6 +114,7 @@ fn preserve_oversized(
     // Leave room for the rest of the SQLite row, including the source and digest.
     let max_blob = db
         .limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH)
+        .map_err(sql_error)?
         .saturating_sub(1024)
         .max(0);
     if size > max_blob as u64 {
@@ -134,7 +135,7 @@ fn preserve_oversized(
     .map_err(sql_error)?;
     let mut blob = db
         .blob_open(
-            rusqlite::DatabaseName::Main,
+            rusqlite::MAIN_DB,
             "record_import",
             "recovery_bytes",
             db.last_insert_rowid(),
@@ -162,7 +163,7 @@ fn preserve_oversized(
     blob.close().map_err(sql_error)?;
     db.execute(
         "UPDATE record_import SET sha256=?2 WHERE source=?1",
-        params![source, format!("{:x}", digest.finalize())],
+        params![source, hex::encode(digest.finalize())],
     )
     .map_err(sql_error)?;
     Ok(())
@@ -294,7 +295,7 @@ pub(crate) fn load_versioned(db: &Connection, source: &str) -> Result<WorkspaceS
     let data = load(db, source)?;
     let epoch = crate::app_data::restore_epoch(db).map_err(sql_error)?;
     let payload = serde_json::to_vec(&(source, epoch, &data)).map_err(|error| error.to_string())?;
-    let revision = format!("{:x}", Sha256::digest(payload));
+    let revision = hex::encode(Sha256::digest(payload));
     Ok(WorkspaceSnapshot { data, revision })
 }
 
@@ -444,7 +445,7 @@ mod read_tests {
             "SELECT sha256, recovery_bytes FROM record_import WHERE source=?1 AND disposition='recoverable'",
             [TIN], |row| Ok((row.get(0)?, row.get(1)?)),
         ).unwrap();
-        assert_eq!(digest, format!("{:x}", Sha256::digest(&original)));
+        assert_eq!(digest, hex::encode(Sha256::digest(&original)));
         assert_eq!(bytes, original);
     }
 
@@ -454,7 +455,8 @@ mod read_tests {
         let file = fs::File::create(root.path().join(TIN)).unwrap();
         file.set_len((LIMIT + 1) as u64).unwrap();
         transact(root.path(), |tx| {
-            tx.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, 1024 * 1024);
+            tx.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, 1024 * 1024)
+                .map_err(sql_error)?;
             import(tx, root.path(), TIN)
         })
         .unwrap();

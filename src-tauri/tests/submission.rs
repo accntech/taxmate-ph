@@ -7,7 +7,7 @@ use std::{
 };
 
 use aes::{
-    cipher::{generic_array::GenericArray, BlockEncrypt, KeyInit},
+    cipher::{BlockCipherEncrypt, KeyInit},
     Aes256,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -515,8 +515,7 @@ fn dispatcher_cipher_text(plain: &str) -> String {
             block[index] ^= previous[index];
         }
 
-        let block_ref = GenericArray::from_mut_slice(&mut block);
-        cipher.encrypt_block(block_ref);
+        cipher.encrypt_block((&mut block).into());
         encrypted.extend_from_slice(&block);
         previous = block;
     }

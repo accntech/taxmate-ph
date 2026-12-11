@@ -1,5 +1,5 @@
 use crate::{app_data, app_data_secrets as secrets};
-use rusqlite::{Connection, DatabaseName};
+use rusqlite::{backup::NO_PROGRESS, Connection, MAIN_DB};
 use serde::Serialize;
 use serde_json::Value;
 use std::{collections::HashMap, fs, io::{Read, Write}, path::Path};
@@ -53,7 +53,7 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
         .ok_or("Choose a backup destination.")?;
     let scratch = app_data::private_temp_dir(root)?;
     let snapshot = scratch.path().join("snapshot.sqlite3");
-    db.backup(DatabaseName::Main, &snapshot, None)
+    db.backup(MAIN_DB, &snapshot, NO_PROGRESS)
         .map_err(|error| error.to_string())?;
     let snapshot_db = Connection::open(&snapshot).map_err(|error| error.to_string())?;
     crate::working_returns::materialize_backup_snapshot(&snapshot_db)?;
@@ -229,13 +229,13 @@ fn restore_path(root: &Path, source: &Path, passphrase: &str) -> Result<Option<S
     // lease prevents new commands from opening the database on this path.
     let rollback = scratch.path().join("previous.sqlite3");
     current
-        .backup(DatabaseName::Main, &rollback, None)
+        .backup(MAIN_DB, &rollback, NO_PROGRESS)
         .map_err(|error| error.to_string())?;
     current
         .restore(
-            DatabaseName::Main,
+            MAIN_DB,
             staged,
-            None::<fn(rusqlite::backup::Progress)>,
+            NO_PROGRESS,
         )
         .map_err(|error| error.to_string())?;
     let installed = secrets::backup_key(&current).and_then(|installed| {
@@ -247,9 +247,9 @@ fn restore_path(root: &Path, source: &Path, passphrase: &str) -> Result<Option<S
     if let Err(error) = installed {
         if let Err(rollback_error) = current
             .restore(
-                DatabaseName::Main,
+                MAIN_DB,
                 rollback,
-                None::<fn(rusqlite::backup::Progress)>,
+                NO_PROGRESS,
             )
         {
             staged_key.keep();

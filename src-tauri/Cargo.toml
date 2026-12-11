@@ -18,22 +18,23 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-aes = "0.8"
-argon2 = "0.5"
-base64 = "0.22"
+aes = "0.9"
+argon2 = "0.6"
+base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
 getrandom = "0.4"
-pbkdf2 = "0.12"
-sha1 = "0.10"
-sha2 = "0.10"
+hex = "0.4"
+pbkdf2 = "0.13"
+sha1 = "0.11"
+sha2 = "0.11"
 tauri = { version = "2", features = ["macos-private-api"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ring = "0.17"
-rusqlite = { version = "0.32", features = ["bundled", "backup", "blob", "limits"] }
-ureq = { version = "2", features = ["json"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "blob", "fallible_uint", "limits"] }
+ureq = { version = "3", features = ["json"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tempfile = "3"
@@ -43,7 +44,7 @@ arboard = { version = "3.7", default-features = false, features = ["wayland-data
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-rmcp = { version = "1.8", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.13", default-features = false, features = ["server", "transport-streamable-http-server"] }
 subtle = "2"
 tauri-plugin-process = "2.4"
 tauri-plugin-updater = "2.14.1"
@@ -74,7 +75,7 @@ keyring = { version = "3.6.3", features = ["async-secret-service", "async-io", "
 webview2-com = "0.39.1"
 windows-core-webview = { package = "windows-core", version = "0.62.2" }
 tauri-plugin-snap-layout = "=1.0.9"
-hmac = "0.12"
+hmac = "0.13"
 keyring = { version = "3.6.3", features = ["windows-native"] }
 windows = { version = "0.61.3", features = ["Foundation", "Graphics", "UI"] }
 windows-core = "0.61.2"
@@ -94,4 +95,4 @@ windows-sys = { version = "0.61.2", features = [
 windows-sys = { version = "0.61.2", features = ["Win32_System_Ole"] }
 
 [dev-dependencies]
-hmac = "0.12"
+hmac = "0.13"

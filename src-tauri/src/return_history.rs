@@ -326,7 +326,10 @@ pub(crate) fn migrate_file_history_on(root: &Path, db: &mut rusqlite::Connection
                     name.split('-').next().zip(name.split('-').nth(1)),
                     std::str::from_utf8(&bytes),
                 ) {
-                    let id = format!("legacy-{:x}", Sha256::digest(path.to_string_lossy().as_bytes()));
+                    let id = format!(
+                        "legacy-{}",
+                        hex::encode(Sha256::digest(path.to_string_lossy().as_bytes()))
+                    );
                     let submitted = entry.metadata().and_then(|metadata| metadata.modified())
                         .map(milliseconds).map_err(|error| error.to_string())?;
                     let covered: bool = tx.query_row(

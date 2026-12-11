@@ -7,7 +7,7 @@ use std::{
 };
 
 use aes::{
-    cipher::{generic_array::GenericArray, BlockDecrypt, BlockEncrypt, KeyInit},
+    cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit},
     Aes256,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -631,18 +631,19 @@ pub async fn test_dispatcher_connection(
 
     tauri::async_runtime::spawn_blocking(move || {
         let timeout = Duration::from_secs(5);
-        let agent = ureq::AgentBuilder::new()
-            .timeout_connect(timeout)
-            .timeout(timeout)
-            .redirects(0)
-            .build();
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_connect(Some(timeout))
+            .timeout_global(Some(timeout))
+            .max_redirects(0)
+            .http_status_as_error(false)
+            .build()
+            .into();
         let probe = |url: Url| match agent.head(url.as_str()).call() {
             Ok(response) => DispatcherConnection::Http {
-                status: response.status(),
+                status: response.status().as_u16(),
             },
-            Err(ureq::Error::Status(status, _)) => DispatcherConnection::Http { status },
-            Err(ureq::Error::Transport(error)) => DispatcherConnection::Unreachable {
-                message: error.kind().to_string(),
+            Err(error) => DispatcherConnection::Unreachable {
+                message: dispatcher_http_error(&error),
             },
         };
         DispatcherConnectionTest {
@@ -813,19 +814,33 @@ fn dispatcher_url_without_query(url: &str) -> &str {
 }
 
 fn fetch_dispatcher(url: &str) -> Result<DispatcherSettings, SubmissionError> {
-    let response = ureq::AgentBuilder::new()
-        .timeout(Duration::from_secs(8))
+    let response = ureq::get(url)
+        .config()
+        .timeout_global(Some(Duration::from_secs(8)))
+        .max_redirects(5)
         .build()
-        .get(url)
         .call()
         .map_err(|error| {
-            let reason = match error {
-                ureq::Error::Status(status, _) => format!("HTTP {status}"),
-                ureq::Error::Transport(error) => error.kind().to_string(),
-            };
-            SubmissionError::new(format!("Dispatcher request failed: {reason}"))
+            SubmissionError::new(format!(
+                "Dispatcher request failed: {}",
+                dispatcher_http_error(&error)
+            ))
         })?;
-    read_dispatcher_response(response.into_reader())
+    read_dispatcher_response(response.into_body().into_reader())
+}
+
+fn dispatcher_http_error(error: &ureq::Error) -> String {
+    let reason = match error {
+        ureq::Error::StatusCode(status) => return format!("HTTP {status}"),
+        ureq::Error::BadUri(_) | ureq::Error::Http(_) => "Bad URL",
+        ureq::Error::HostNotFound => "DNS lookup failed",
+        ureq::Error::Timeout(_) => "Request timed out",
+        ureq::Error::TooManyRedirects | ureq::Error::RedirectFailed => "Too many redirects",
+        ureq::Error::InvalidProxyUrl => "Malformed proxy",
+        ureq::Error::ConnectProxyFailed(_) => "Proxy failed to connect",
+        _ => "Network error",
+    };
+    reason.to_owned()
 }
 
 fn read_dispatcher_response(reader: impl Read) -> Result<DispatcherSettings, SubmissionError> {
@@ -1100,13 +1115,11 @@ fn aes_256_cbc_decrypt_pkcs7(
 }
 
 fn aes_encrypt_block(cipher: &Aes256, block: &mut [u8; 16]) {
-    let block = GenericArray::from_mut_slice(block);
-    cipher.encrypt_block(block);
+    cipher.encrypt_block(block.into());
 }
 
 fn aes_decrypt_block(cipher: &Aes256, block: &mut [u8; 16]) {
-    let block = GenericArray::from_mut_slice(block);
-    cipher.decrypt_block(block);
+    cipher.decrypt_block(block.into());
 }
 
 fn xor_block(block: &mut [u8; 16], chain: &[u8; 16]) {

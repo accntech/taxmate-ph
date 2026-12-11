@@ -1,6 +1,6 @@
 use super::store;
 use argon2::{
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{phc::PasswordHash, PasswordHasher, PasswordVerifier},
     Argon2,
 };
 use rusqlite::Connection;
@@ -93,10 +93,8 @@ fn password_hash(password: &str) -> Result<String, String> {
     }
     let mut random = [0u8; 16];
     getrandom::fill(&mut random).map_err(|_| "Could not generate the password salt.")?;
-    let salt =
-        SaltString::encode_b64(&random).map_err(|_| "Could not encode the password salt.")?;
     Argon2::default()
-        .hash_password(password.as_bytes(), &salt)
+        .hash_password_with_salt(password.as_bytes(), &random)
         .map(|hash| hash.to_string())
         .map_err(|_| "Could not protect the local account password.".into())
 }
@@ -311,6 +309,17 @@ pub fn with_access<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verifies_an_account_created_with_argon2_0_5() {
+        let account = Account {
+            username: "legacy-user".into(),
+            hash: "$argon2id$v=19$m=19456,t=2,p=1$dGF4bWF0ZS1maXh0dXJlIQ$5W3aJSQb45tMq+2QQijPftQgFgxjRt/9iII09yxec6M".into(),
+            administrator: false,
+        };
+        assert!(matches_password(&account, "synthetic test password"));
+        assert!(!matches_password(&account, "incorrect password"));
+    }
 
     #[test]
     fn account_status_remains_readable_during_a_writer_reservation() {

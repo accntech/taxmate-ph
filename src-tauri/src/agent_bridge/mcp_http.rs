@@ -10,8 +10,9 @@ use hyper::{
 use hyper_util::rt::{TokioIo, TokioTimer};
 use rmcp::{
     model::{
-        CallToolRequestParams, CallToolResult, Content, Implementation, ListToolsResult,
-        PaginatedRequestParams, ServerCapabilities, ServerInfo, Tool, ToolAnnotations,
+        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
+        ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+        ToolAnnotations,
     },
     service::{RequestContext, RoleServer},
     transport::{
@@ -112,7 +113,7 @@ pub(super) fn start(
         move || Ok(tools.clone()),
         Arc::new(LocalSessionManager::default()),
         StreamableHttpServerConfig::default()
-            .with_stateful_mode(false)
+            .with_legacy_session_mode(false)
             .with_json_response(true)
             .with_sse_keep_alive(None)
             .with_cancellation_token(shutdown.child_token()),
@@ -251,8 +252,8 @@ struct TaxMateTools {
 }
 
 impl ServerHandler for TaxMateTools {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("taxmate-ui", env!("CARGO_PKG_VERSION")))
     }
 
@@ -268,7 +269,7 @@ impl ServerHandler for TaxMateTools {
         &self,
         request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, ErrorData> {
+    ) -> Result<CallToolResponse, ErrorData> {
         let request = match tool_request(request.name.as_ref(), request.arguments) {
             Ok(request) => request,
             Err(error) => return Ok(tool_error(error)),
@@ -292,7 +293,7 @@ impl ServerHandler for TaxMateTools {
         }
         let content = result.get("result").unwrap_or(&Value::Null).to_string();
         Ok(if content.len() <= MAX_RESPONSE_BYTES {
-            CallToolResult::success(vec![Content::text(content)])
+            CallToolResult::success(vec![ContentBlock::text(content)]).into()
         } else {
             tool_error("UI agent response is too large.")
         })
@@ -411,8 +412,8 @@ fn string_argument(
         .map(str::to_owned)
 }
 
-fn tool_error(error: &str) -> CallToolResult {
-    CallToolResult::error(vec![Content::text(error)])
+fn tool_error(error: &str) -> CallToolResponse {
+    CallToolResult::error(vec![ContentBlock::text(error)]).into()
 }
 
 #[cfg(test)]
@@ -426,17 +427,17 @@ mod tests {
 
     const TOKEN: &str = "test-token";
 
-    fn post<'a>(url: &'a str, token: &str) -> ureq::Request {
+    fn post(url: &str, token: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
         ureq::post(url)
-            .set("Authorization", &format!("Bearer {token}"))
-            .set("Accept", "application/json, text/event-stream")
-            .set("MCP-Protocol-Version", "2025-11-25")
+            .header("Authorization", &format!("Bearer {token}"))
+            .header("Accept", "application/json, text/event-stream")
+            .header("MCP-Protocol-Version", "2025-11-25")
     }
 
-    fn assert_status(response: Result<ureq::Response, ureq::Error>, expected: u16) {
+    fn assert_status(response: Result<ureq::http::Response<ureq::Body>, ureq::Error>, expected: u16) {
         match response {
-            Err(ureq::Error::Status(status, _)) => assert_eq!(status, expected),
-            Ok(response) => assert_eq!(response.status(), expected),
+            Err(ureq::Error::StatusCode(status)) => assert_eq!(status, expected),
+            Ok(response) => assert_eq!(response.status().as_u16(), expected),
             Err(other) => panic!("expected status {expected}, got {other}"),
         }
     }
@@ -488,33 +489,33 @@ mod tests {
         assert_status(post(&url, "wrong").send_json(&initialize), 401);
         assert_status(
             post(&url, TOKEN)
-                .set("Content-Type", "application/json")
-                .send_string(&"x".repeat(MAX_HTTP_BODY_BYTES + 1)),
+                .header("Content-Type", "application/json")
+                .send("x".repeat(MAX_HTTP_BODY_BYTES + 1)),
             413,
         );
         assert_status(
             post(&url, TOKEN)
-                .set("Origin", "https://other.example")
+                .header("Origin", "https://other.example")
                 .send_json(&initialize),
             403,
         );
         assert_status(
             post(&url, TOKEN)
-                .set("Host", "other.example")
+                .header("Host", "other.example")
                 .send_json(&initialize),
             403,
         );
         assert_status(
             ureq::get(&url)
-                .set("Authorization", &format!("Bearer {TOKEN}"))
-                .set("Accept", "text/event-stream")
+                .header("Authorization", &format!("Bearer {TOKEN}"))
+                .header("Accept", "text/event-stream")
                 .call(),
             405,
         );
         let initialized: Value = post(&url, TOKEN)
             .send_json(initialize)
             .unwrap()
-            .into_json()
+            .into_body().read_json()
             .unwrap();
         assert_eq!(initialized["result"]["protocolVersion"], "2025-11-25");
         assert!(initialized["result"]["capabilities"]["tools"].is_object());
@@ -529,7 +530,7 @@ mod tests {
                 "jsonrpc": "2.0", "id": 2, "method": "tools/list"
             }))
             .unwrap()
-            .into_json()
+            .into_body().read_json()
             .unwrap();
         let names: Vec<_> = listed["result"]["tools"]
             .as_array()
@@ -546,7 +547,7 @@ mod tests {
                     "params": {"name": name, "arguments": arguments}
                 }))
                 .unwrap()
-                .into_json()
+                .into_body().read_json()
                 .unwrap()
         };
         let found = invoke(
@@ -576,7 +577,7 @@ mod tests {
         worker.join();
         assert!(matches!(
             ureq::get(&url).call(),
-            Err(ureq::Error::Transport(_))
+            Err(ureq::Error::Io(_) | ureq::Error::ConnectionFailed)
         ));
         let restarted = start(port, TOKEN, |_, _| json!({"ok": true})).unwrap();
         restarted.signal_stop();
