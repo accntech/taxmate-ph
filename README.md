@@ -46,3 +46,11 @@ The footer uses the [Tabler Icons GitHub mark](https://tabler.io/icons/icon/bran
 
 Report a bug or ask a question on [GitHub Issues](https://github.com/accntech/taxmate-ph/issues).
 If you don’t have a GitHub account, email [accntech.dev@gmail.com](mailto:accntech.dev@gmail.com).
+
+## Sponsor
+
+TaxMate PH is free and open-source. If you find it helpful and want to support development, you can sponsor via [Ko-fi](https://ko-fi.com/accountech), or directly via GCash or Maya:
+
+| GCash | Maya |
+| :---: | :---: |
+| <img src=".github/assets/sponsor-gcash.svg" alt="GCash QR code" width="220" /> | <img src=".github/assets/sponsor-maya.svg" alt="Maya QR code" width="220" /> |
