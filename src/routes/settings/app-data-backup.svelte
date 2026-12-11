@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/env';
-	import { Button, Dialog, Input } from '#lib/components/ui/index.ts';
+	import { Button, Dialog, Field, PasswordInput } from '#lib/components/ui/index.ts';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { save } from '@tauri-apps/plugin-dialog';
 	import { writeFile } from '@tauri-apps/plugin-fs';
 	import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup, type RecoveredImport } from '#lib/tauri/app-data-backup.ts';
@@ -8,10 +9,12 @@
 	import { settings } from '#lib/settings.svelte.ts';
 
 	type Mode = 'backup' | 'restore';
+	const formId = $props.id();
 	let mode = $state<Mode>('backup');
 	let dialogOpen = $state(false);
 	let busy = $state(false);
 	let passphrase = $state('');
+	let passphraseVisible = $state(false);
 	let feedback = $state('');
 	let error = $state('');
 	let recovery = $state<RecoveredImport[] | null>(null);
@@ -23,6 +26,7 @@
 	function begin(action: Mode) {
 		mode = action;
 		passphrase = '';
+		passphraseVisible = false;
 		feedback = '';
 		error = '';
 		dialogOpen = true;
@@ -49,6 +53,7 @@
 			error = formatSubmissionError(cause);
 		} finally {
 			passphrase = '';
+			passphraseVisible = false;
 			busy = false;
 		}
 	}
@@ -117,6 +122,7 @@
 
 <Dialog
 	bind:open={dialogOpen}
+	size="sm"
 	closedByBackdrop={!busy}
 	closedByEscape={!busy}
 	hideCloseButton={busy}
@@ -125,25 +131,30 @@
 		? 'Keep the passphrase. You need it to restore this backup.'
 		: 'Restore replaces current workspace records and keeps available filing evidence. Review filing history before sending from restored data.'}
 >
-	<form class="backup-form" onsubmit={(event) => { event.preventDefault(); void perform(); }}>
-		<label for="taxmate-backup-passphrase">Backup passphrase</label>
-		<Input
-			id="taxmate-backup-passphrase"
-			type="password"
-			required
-			autocomplete={mode === 'backup' ? 'new-password' : 'current-password'}
-			bind:value={passphrase}
-		/>
+	<form id={formId} class="backup-form" onsubmit={(event) => { event.preventDefault(); void perform(); }}>
+		<Field id={`${formId}-passphrase`} label="Backup passphrase" required>
+			{#snippet children(inputAttrs)}
+				<PasswordInput
+					{...inputAttrs}
+					required
+					autocomplete={mode === 'backup' ? 'new-password' : 'current-password'}
+					bind:value={passphrase}
+					bind:visible={passphraseVisible}
+				/>
+			{/snippet}
+		</Field>
 		{#if error}
-			<p role="alert">{error}</p>
+			<ErrorState variant="inline" description={error} />
 		{/if}
-		<div class="backup-actions">
-			<Button variant="secondary" disabled={busy} onclick={() => { dialogOpen = false; passphrase = ''; }}>Cancel</Button>
-			<Button type="submit" disabled={busy || !passphrase}>
-				{busy ? 'Working…' : mode === 'backup' ? 'Choose destination' : 'Choose backup and restore'}
-			</Button>
-		</div>
 	</form>
+	{#snippet footer()}
+		<Button variant="secondary" disabled={busy} onclick={() => { dialogOpen = false; passphrase = ''; }}>
+			Cancel
+		</Button>
+		<Button type="submit" form={formId} disabled={busy || !passphrase}>
+			{busy ? 'Working…' : mode === 'backup' ? 'Choose destination' : 'Choose backup and restore'}
+		</Button>
+	{/snippet}
 </Dialog>
 
 <style>

@@ -15,6 +15,7 @@
 
   let {
     value = $bindable(),
+    visible = $bindable(),
     invalid = false,
     sx,
     size,
@@ -30,6 +31,7 @@
     ...rest
   }: {
     value?: string;
+    visible?: boolean;
     invalid?: boolean;
     class?: string;
   } & Omit<HTMLInputAttributes, "value" | "class" | "type"> & {
@@ -40,6 +42,7 @@
 
 <SdkPasswordInput
   bind:value
+  bind:visible
   defaultValue={(defaultValue ?? defaultvalue)?.toString()}
   autoComplete={autocomplete ?? undefined}
   disabled={disabled ?? undefined}
@@ -61,7 +64,6 @@
         aria-invalid={invalid || rest["aria-invalid"] || undefined}
       />
       <PasswordInputToggle
-        tabindex={-1}
         class={stylex.attrs(passwordInput.toggleButton).class}
         aria-label={state.visible ? "Hide password" : "Show password"}
       >
