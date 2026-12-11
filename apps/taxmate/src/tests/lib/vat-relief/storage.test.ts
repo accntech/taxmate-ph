@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { freshWorkspace } from './relief';
+import { freshWorkspace } from '#lib/vat-relief/relief.ts';
 import type { ReliefOwner, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 
 const io = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 it('loads a fresh workspace or parses a saved one before looking up profiles', async () => {
-  const { loadWorkspace, loadWorkspaceWithProfiles } = await import('./storage');
+  const { loadWorkspace, loadWorkspaceWithProfiles } = await import('#lib/vat-relief/storage.ts');
   const original = { ...freshWorkspace(), owners: [owner] };
   const amended = { ...original, owners: [{ ...owner, trade: 'Linked' }] };
   const profiles = [{ id: owner.id }];
@@ -48,7 +48,7 @@ it('loads a fresh workspace or parses a saved one before looking up profiles', a
 });
 
 it('validates retained owners and copies normalized months only after a successful write', async () => {
-  const { saveWorkspace } = await import('./storage');
+  const { saveWorkspace } = await import('#lib/vat-relief/storage.ts');
   const original = freshWorkspace();
   const month = { rows: [], archived: false, noncreditable: '1' };
   const linked: ReliefWorkspace = { version: 1, owners: [owner, incomplete], months: { 'owner:2025-12:P': month } };
@@ -72,7 +72,7 @@ it('validates retained owners and copies normalized months only after a successf
 
 it('encodes native text and bytes and preserves cancellation, write failures and the print promise', async () => {
   io.native.mockReturnValue(true);
-  const { saveDocument, printReport } = await import('./storage');
+  const { saveDocument, printReport } = await import('#lib/vat-relief/storage.ts');
   io.picker.mockResolvedValueOnce(null).mockResolvedValue('/selected');
   io.writeFile.mockResolvedValue(undefined);
   expect(await saveDocument('sample.DAT', 'ñ')).toBe(false);
@@ -92,7 +92,7 @@ it('encodes native text and bytes and preserves cancellation, write failures and
 });
 
 it('clicks a browser anchor, defers cleanup and prints synchronously', async () => {
-  const { saveDocument, printReport } = await import('./storage');
+  const { saveDocument, printReport } = await import('#lib/vat-relief/storage.ts');
   vi.useFakeTimers();
   const link = { href: '', download: '', click: vi.fn() };
   const print = vi.fn();

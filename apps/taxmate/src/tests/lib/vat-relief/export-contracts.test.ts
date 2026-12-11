@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { unzipSync } from 'fflate';
 import { readWorkbook, writeWorkbook } from 'minkexcel';
-import { fiscalPeriodForMonth, fiscalQuarterMonths, fiscalQuarterOptions, fiscalYearLabel, monthEndDate } from './fiscal-period';
-import { buildLibroVatZip } from './libro-dat';
-import { listingWorkbookTemplate, previewListingWorkbook } from './listing-workbook';
-import { exportDat, cleanOwner, cleanRow, freshWorkspace, emptyMonth, monthKey, displayMonth, displayName, localMonth, peso, totals } from './relief';
-import { vatListingHref, vatListingKind, vatListingsHref } from './routes';
+import { fiscalPeriodForMonth, fiscalQuarterMonths, fiscalQuarterOptions, fiscalYearLabel, monthEndDate } from '#lib/vat-relief/fiscal-period.ts';
+import { buildLibroVatZip } from '#lib/vat-relief/libro-dat.ts';
+import { listingWorkbookTemplate, previewListingWorkbook } from '#lib/vat-relief/listing-workbook.ts';
+import { exportDat, cleanOwner, cleanRow, freshWorkspace, emptyMonth, monthKey, displayMonth, displayName, localMonth, peso, totals } from '#lib/vat-relief/relief.ts';
+import { vatListingHref, vatListingKind, vatListingsHref } from '#lib/vat-relief/routes.ts';
 import type { ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 
 const owner = { id: 'owner', ...cleanOwner({ tin: '001234563', registered: 'Café Taxpayer', trade: 'Test & Co', rdo: '040', address1: 'Street', start: '11' }) };

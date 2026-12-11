@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyWorkspace } from './domain';
-import { download, load, persist } from './storage';
+import { emptyWorkspace } from '#lib/alphalist/lib/domain.ts';
+import { download, load, persist } from '#lib/alphalist/lib/storage.ts';
 
 const io = vi.hoisted(() => ({
   native: vi.fn(), read: vi.fn(), write: vi.fn(), link: vi.fn(), snapshot: vi.fn(),

@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { readWorkbook } from "minkexcel";
 import { expect, it } from "vitest";
-import type { Entry, Filing, Profile, Workspace } from "./domain";
-import { buildFilingZip } from "./filing-zip";
+import type { Entry, Filing, Profile, Workspace } from "#lib/alphalist/lib/domain.ts";
+import { buildFilingZip } from "#lib/alphalist/lib/filing-zip.ts";
 
 it("bundles the populated months of one QAP quarter with its Excel report", async () => {
   const profile: Profile = {

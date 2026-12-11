@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { datFilename, exportDat, importDat } from "./dat";
-import { calculateCompensationTotals } from "./payroll";
+import { datFilename, exportDat, importDat } from "#lib/alphalist/lib/dat.ts";
+import { calculateCompensationTotals } from "#lib/alphalist/lib/payroll.ts";
 import {
   forms,
   parseCsv,
   type Entry,
   type Filing,
   type Profile,
-} from "./domain";
+} from "#lib/alphalist/lib/domain.ts";
 
 const profile: Profile = {
   id: "agent",

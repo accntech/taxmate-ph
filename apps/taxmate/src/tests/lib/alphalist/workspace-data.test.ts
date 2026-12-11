@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { annualYear } from '#lib/forms/carry-forward/withholding-payments.ts';
-import { emptyWorkspace, type Filing, type Profile } from './domain';
-import { loadAlphalistWorkspace, loadAnnualRemittanceReview } from '../workspace-data';
+import { emptyWorkspace, type Filing, type Profile } from '#lib/alphalist/lib/domain.ts';
+import { loadAlphalistWorkspace, loadAnnualRemittanceReview } from '#lib/alphalist/workspace-data.ts';
 
 const io = vi.hoisted(() => ({
   invoke: vi.fn(), isTauri: vi.fn(), load: vi.fn(), persist: vi.fn(),
@@ -14,8 +14,8 @@ const io = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: io.invoke, isTauri: io.isTauri }));
-vi.mock('./storage', () => ({ load: io.load, persist: io.persist }));
-vi.mock('./filed-returns', () => ({
+vi.mock('#lib/alphalist/lib/storage.ts', () => ({ load: io.load, persist: io.persist }));
+vi.mock('#lib/alphalist/lib/filed-returns.ts', () => ({
   syncFiledReturns: io.sync, externalFiledReturns: io.external, createFiledReturnProfileMatcher: io.match
 }));
 vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: io.profiles }) }));

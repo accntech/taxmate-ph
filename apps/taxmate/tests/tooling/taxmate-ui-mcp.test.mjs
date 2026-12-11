@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const script = new URL('./taxmate-ui-mcp.mjs', import.meta.url);
+const script = new URL('../../scripts/taxmate-ui-mcp.mjs', import.meta.url);
 
 function startClient(socketPath, appData) {
   const env = { ...process.env };

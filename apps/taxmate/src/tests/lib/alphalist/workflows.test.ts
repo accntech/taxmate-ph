@@ -4,17 +4,17 @@ import { Document } from "mupdf";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
 import { readWorkbook, Workbook, writeWorkbook } from "minkexcel";
-import { buildCertificate, compensationCertificate } from "./certificate-pdf";
+import { buildCertificate, compensationCertificate } from "#lib/alphalist/lib/certificate-pdf.ts";
 import {
   importLegacyDetails,
   importLegacyProfiles,
   importLegacyRecipients,
-} from "./legacy-dbf";
-import { recipientCertificate } from "./filing-zip";
-import { filingDetails } from "./filed-returns";
-import { calculateCompensationTotals } from "./payroll";
-import { exportWorksheet, importWorksheet } from "./worksheets";
-import { filingFieldKeys, forms, type Entry, type Filing, type Profile } from "./domain";
+} from "#lib/alphalist/lib/legacy-dbf.ts";
+import { recipientCertificate } from "#lib/alphalist/lib/filing-zip.ts";
+import { filingDetails } from "#lib/alphalist/lib/filed-returns.ts";
+import { calculateCompensationTotals } from "#lib/alphalist/lib/payroll.ts";
+import { exportWorksheet, importWorksheet } from "#lib/alphalist/lib/worksheets.ts";
+import { filingFieldKeys, forms, type Entry, type Filing, type Profile } from "#lib/alphalist/lib/domain.ts";
 
 const employer: Profile = {
   id: "agent",
@@ -107,7 +107,7 @@ describe("Certificates and payroll", () => {
         atc_code: kind === "2304" ? "II110" : "WI010",
         income_payment: "1234.56", actual_amt_wthld: "10.25",
       });
-      const source = await readFile(new URL(`./certificate-templates/${kind}.pdf`, import.meta.url));
+      const source = await readFile(new URL(`../../../lib/alphalist/lib/certificate-templates/${kind}.pdf`, import.meta.url));
       const bytes = await buildCertificate(source, kind, filing, employer, entry);
       const text = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("").asText();
       if (kind !== "2304" && kind !== "2316") expect(text).toContain("1,234.56");
@@ -144,7 +144,7 @@ describe("Certificates and payroll", () => {
       ).toBe(49000);
       expect(amounts.nonTaxable).toBe(schedule === "D1" ? 50050 : 850050);
       const template = await readFile(
-        new URL("./certificate-templates/2316.pdf", import.meta.url),
+        new URL("../../../lib/alphalist/lib/certificate-templates/2316.pdf", import.meta.url),
       );
       const result = await buildCertificate(
         template,
@@ -338,7 +338,7 @@ describe("Legacy migration and Excel worksheets", () => {
 });
 
 it("renders the individual withholding agent and template metadata on a named recipient certificate", async () => {
-  const source = await readFile(new URL("./certificate-templates/2304.pdf", import.meta.url));
+  const source = await readFile(new URL("../../../lib/alphalist/lib/certificate-templates/2304.pdf", import.meta.url));
   const agent = { ...employer, classification: "I" as const, lastName: "Payor", firstName: "Alicia" };
   const entry = mockEntry(withholding, "D2", { atc_code: "II110", income_payment: "1234.56" });
   const recipient = { id: "recipient", values: { ...entry.values, certificate_address: "Ortigas" } };

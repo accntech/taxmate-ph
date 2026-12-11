@@ -2,10 +2,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import type { Entry, Filing, Profile } from "./domain";
-import { referenceRate, sawtReferenceRate } from "./reference-rate";
-import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
-import { buildReturnPdf } from "./return-pdf";
+import type { Entry, Filing, Profile } from "#lib/alphalist/lib/domain.ts";
+import { referenceRate, sawtReferenceRate } from "#lib/alphalist/lib/reference-rate.ts";
+import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "#lib/alphalist/lib/return-data.ts";
+import { buildReturnPdf } from "#lib/alphalist/lib/return-pdf.ts";
 import { reviewAnnualWithholdingReceipts } from "#lib/forms/carry-forward/annual-withholding-receipts.ts";
 import { annualYear, firstMonth, quarterWithheld, secondMonth } from "#lib/forms/carry-forward/withholding-payments.ts";
 import type { FilingEvent } from "#lib/forms/carry-forward/types.ts";
@@ -29,7 +29,7 @@ function payee(filing: Filing, atc = "WI010", tax = "190.72", schedule = "D1"): 
     },
   };
 }
-const template = (code: ReturnCode) => readFile(new URL(`./return-templates/${code}.pdf`, import.meta.url));
+const template = (code: ReturnCode) => readFile(new URL(`../../../lib/alphalist/lib/return-templates/${code}.pdf`, import.meta.url));
 
 describe("Official BIR return sheets", { timeout: 15_000 }, () => {
   it.each(Object.keys(returnNames) as ReturnCode[])("fills the official PDF for %s", async (code) => {

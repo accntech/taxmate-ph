@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readWorkbook, Workbook, writeWorkbook } from "minkexcel";
-import { certificateSheetNames, exportCertificateWorksheet, previewCertificateWorksheet } from "./certificate-import";
-import { readAlphalistWorkbook } from "./worksheet-columns";
-import { exportDat, importDat } from "./dat";
-import { exportWorksheet } from "./worksheets";
-import type { Entry, Filing, Profile } from "./domain";
+import { certificateSheetNames, exportCertificateWorksheet, previewCertificateWorksheet } from "#lib/alphalist/lib/certificate-import.ts";
+import { readAlphalistWorkbook } from "#lib/alphalist/lib/worksheet-columns.ts";
+import { exportDat, importDat } from "#lib/alphalist/lib/dat.ts";
+import { exportWorksheet } from "#lib/alphalist/lib/worksheets.ts";
+import type { Entry, Filing, Profile } from "#lib/alphalist/lib/domain.ts";
 
 const profile: Profile = {
   id: "taxpayer", name: "Customer", tin: "001234567", branch: "00000", rdo: "001",

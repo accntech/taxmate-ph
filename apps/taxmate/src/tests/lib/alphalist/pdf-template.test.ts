@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { certificateTemplate } from "./certificate-templates";
-import { returnTemplate } from "./return-templates";
-import { returnNames, type ReturnCode } from "./return-data";
+import { certificateTemplate } from "#lib/alphalist/lib/certificate-templates.ts";
+import { returnTemplate } from "#lib/alphalist/lib/return-templates.ts";
+import { returnNames, type ReturnCode } from "#lib/alphalist/lib/return-data.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 

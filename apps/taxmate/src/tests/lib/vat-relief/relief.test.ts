@@ -1,6 +1,6 @@
 import { deepStrictEqual, equal, match, throws } from 'node:assert/strict';
 import { test } from 'vitest';
-import { calculateVat, cleanRow, decodeText, encodeDat, exportDat, filename, freshWorkspace, parseBackup, relatedVatAmount, validateDat } from './relief';
+import { calculateVat, cleanRow, decodeText, encodeDat, exportDat, filename, freshWorkspace, parseBackup, relatedVatAmount, validateDat } from '#lib/vat-relief/relief.ts';
 
 const taxpayer = {
   tin: '400123456', registered: 'EXAMPLE Ñ', rdo: '21A', start: '1',

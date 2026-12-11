@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Workbook, writeWorkbook } from 'minkexcel';
 import { expect, it } from 'vitest';
-import { readImportWorkbook } from '../spreadsheets/import-workbook';
+import { readImportWorkbook } from '#lib/spreadsheets/import-workbook.ts';
 
 const legacy = readFileSync(new URL('./fixtures/legacy-vat-listings.xls', import.meta.url));
 

@@ -11,8 +11,8 @@ import {
   type Profile,
   type Filing,
   type Entry,
-} from "./domain";
-import { exportDat, importDat } from "./dat";
+} from "#lib/alphalist/lib/domain.ts";
+import { exportDat, importDat } from "#lib/alphalist/lib/dat.ts";
 const profile: Profile = {
   id: "p1",
   name: "TEST COMPANY",

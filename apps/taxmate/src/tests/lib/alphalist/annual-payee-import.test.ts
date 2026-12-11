@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { annualPayeeImport, applyAnnualPayeeImport } from './annual-payee-import';
-import { exportDat, importDat } from './dat';
-import { emptyWorkspace, workspaceSchema, type Entry, type Filing, type Profile, type Workspace } from './domain';
+import { annualPayeeImport, applyAnnualPayeeImport } from '#lib/alphalist/lib/annual-payee-import.ts';
+import { exportDat, importDat } from '#lib/alphalist/lib/dat.ts';
+import { emptyWorkspace, workspaceSchema, type Entry, type Filing, type Profile, type Workspace } from '#lib/alphalist/lib/domain.ts';
 
 const destination: Filing = {
   id: 'annual', profileId: 'taxpayer', form: '1604E', year: 2025, month: 12, amended: false,

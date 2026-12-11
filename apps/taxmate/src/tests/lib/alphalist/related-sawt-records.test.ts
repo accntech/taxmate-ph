@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyWorkspace, type Filing } from './domain';
-import { mergeRelatedSawt } from './related-sawt-records';
+import { emptyWorkspace, type Filing } from '#lib/alphalist/lib/domain.ts';
+import { mergeRelatedSawt } from '#lib/alphalist/lib/related-sawt-records.ts';
 
 const details: Omit<Filing, 'id'> = {
   profileId: 'branch-a', form: 'SAWT', sawtReturn: '2550Q', year: 2025, month: 3, amended: false

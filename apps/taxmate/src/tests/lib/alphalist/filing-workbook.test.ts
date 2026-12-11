@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { readWorkbook } from "minkexcel";
-import { type Entry, type Filing, type Profile } from "./domain";
-import { buildFilingWorkbooks } from "./filing-workbook";
+import { type Entry, type Filing, type Profile } from "#lib/alphalist/lib/domain.ts";
+import { buildFilingWorkbooks } from "#lib/alphalist/lib/filing-workbook.ts";
 
 const profile: Profile = {
   id: "agent",

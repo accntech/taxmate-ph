@@ -69,6 +69,6 @@ export default defineConfig(({ mode }) => ({
 		}
 	},
 	test: {
-		include: ['src/tests/**/*.{test,spec}.ts', 'src/lib/alphalist/lib/*.test.ts', 'src/lib/vat-relief/*.test.ts']
+		include: ['src/tests/**/*.{test,spec}.ts']
 	}
 }));

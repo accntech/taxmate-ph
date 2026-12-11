@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCompensationTotals } from "./payroll";
+import { calculateCompensationTotals } from "#lib/alphalist/lib/payroll.ts";
 
 describe("1604-C employee annualization", () => {
   it.each([
