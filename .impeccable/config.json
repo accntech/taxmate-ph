@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "apps/taxmate/src/lib/forms/individual-income/printing/templates/source-layout.css"
+        ],
+        "createdAt": "2026-12-11T07:57:02.420Z",
+        "reason": "Codex: the BIR PDF review checklist calls for the approved print font, and this shared legacy template uses Arial for fixed-width individual and corporate income form layouts."
+      }
+    ]
+  }
+}
