@@ -13,7 +13,7 @@
     }
   }
 
-  .alpha-directory-icon, .alpha-action-icon {
+  .alpha-directory-icon {
     display: block;
     flex: none;
     width: 1rem;

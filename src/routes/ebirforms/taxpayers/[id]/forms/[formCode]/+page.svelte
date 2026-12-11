@@ -651,7 +651,6 @@
 									{/if}
 									{#if !readOnly}
 										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); cancel(); }}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>
 											Cancel
 										</MenuItem>
 									{/if}
@@ -674,7 +673,6 @@
 								{/if}
 							{#if !readOnly}
 								<Button variant="secondary" disabled={busy} onclick={cancel}>
-									<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>
 									Cancel
 								</Button>
 							{/if}

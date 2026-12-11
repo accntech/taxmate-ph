@@ -892,9 +892,6 @@
               <footer class="alpha-editor-actions">
                 {#snippet cancelAction()}
                   <Button variant="secondary" disabled={busy} onclick={() => leaveEditor()}>
-                    {#if isPaperEditor}
-                      <span class="alpha-action-icon" aria-hidden="true"><Icon icon={glyphs.closeCircle} /></span>
-                    {/if}
                     Cancel
                   </Button>
                 {/snippet}

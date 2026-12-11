@@ -76,11 +76,14 @@ for (const width of [1440, 1100, 960, 768, 560, 390, 320]) {
 			const overflow = actions.getByRole('button', { name: 'More return actions', exact: true });
 			await overflow.click();
 			const menu = actions.getByRole('menu', { name: 'More return actions', exact: true });
-			await expect(menu.getByRole('menuitem', { name: 'Cancel', exact: true })).toBeVisible();
+			const cancelItem = menu.getByRole('menuitem', { name: 'Cancel', exact: true });
+			await expect(cancelItem).toBeVisible();
+			await expect(cancelItem.locator('svg')).toHaveCount(0);
 			await page.keyboard.press('Escape');
 			await expect(menu).toBeHidden();
 		} else {
 			await expect(cancel).toBeVisible();
+			await expect(cancel.locator('svg')).toHaveCount(0);
 		}
 		await expect(actions.getByRole('button', { name: 'Submit to BIR', exact: true })).toHaveCount(0);
 		const period = await page.getByRole('region', { name: 'Return period', exact: true }).boundingBox();

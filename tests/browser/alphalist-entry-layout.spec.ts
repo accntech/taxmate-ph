@@ -1241,7 +1241,10 @@ test("Alphalist record routes survive reload and return to their filing", async 
   const tin = editor.getByRole("textbox", { name: "TIN / branch", exact: true });
   await expect(tin).toHaveValue("987-654-321-0000");
   await tin.fill("999999999");
-  await editor.locator("footer").getByRole("button", { name: "Cancel", exact: true }).click();
+  const cancel = editor.locator("footer").getByRole("button", { name: "Cancel", exact: true });
+  await expect(cancel).toBeVisible();
+  await expect(cancel.locator("svg")).toHaveCount(0);
+  await cancel.click();
   await expect(page).toHaveURL("/alphalist/taxpayers/agent/filings/filing");
   await expect(recipientActions(page, "TEST D1")).toBeFocused();
   await editRecipient(page, "TEST D1");
