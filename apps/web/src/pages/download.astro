@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { getImage } from 'astro:assets';
 import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
 import ebirformsWorkspaceLight from '../assets/taxmate-ebirforms.webp';
+import PlatformIcon from '../components/platform-icon.astro';
 import SiteFooter from '../components/site-footer.astro';
 import SiteHeader from '../components/site-header.astro';
 import { appearancePalettes } from '../appearance-palettes';
@@ -180,6 +181,7 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 						>
 							<header class="platform-identity">
 								<div class="platform-heading-row">
+									<PlatformIcon platform={platform.id} class="platform-icon" />
 									<h3 id={`platform-${platform.id}-heading`}>{platform.name}</h3>
 									<span class="current-device-tag" data-current-badge hidden>Your device</span>
 								</div>
@@ -547,8 +549,15 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 	.platform-heading-row {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.35rem 0.7rem;
+		align-items: center;
+		gap: 0.35rem 0.6rem;
+	}
+	.platform-icon {
+		flex: none;
+		width: 1.3rem;
+		height: 1.3rem;
+		color: var(--ink);
+		opacity: 0.82;
 	}
 	.platform-row h3 {
 		font-family: var(--headline);
@@ -767,6 +776,10 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 		}
 		.platform-row h3 {
 			font-size: 1.25rem;
+		}
+		.platform-icon {
+			width: 1.15rem;
+			height: 1.15rem;
 		}
 		.platform-requirements {
 			margin-top: 0.2rem;
