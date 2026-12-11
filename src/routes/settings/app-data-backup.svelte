@@ -45,8 +45,7 @@
 			} else {
 				const receipt = await restoreAppBackup(passphrase);
 				if (!receipt) return;
-				if (receipt.recoveryDirectory) sessionStorage.setItem(recoveryLocationKey, receipt.recoveryDirectory);
-				else sessionStorage.removeItem(recoveryLocationKey);
+				sessionStorage.setItem(recoveryLocationKey, receipt.recoveryDirectory ?? '');
 				window.location.reload();
 			}
 		} catch (cause) {
@@ -73,11 +72,13 @@
 	async function downloadRecovered(source: string) {
 		recoveryBusy = true;
 		recoveryError = '';
+		feedback = '';
 		try {
 			const basename = source.split(/[\\/]/).at(-1)?.replace(/[^a-zA-Z0-9._-]/g, '-') || 'data';
 			const path = await save({ defaultPath: `recovered-${basename}` });
 			if (!path) return;
 			await writeFile(path, new Uint8Array(await readRecoveredImport(source)));
+			feedback = 'Recovered original saved.';
 		} catch (cause) {
 			recoveryError = formatSubmissionError(cause);
 		} finally {
@@ -94,9 +95,10 @@
 		<p role="status">{feedback}</p>
 	{/if}
 </div>
-{#if recoveryLocation}
+{#if recoveryLocation !== null}
 	<p class="recovery-location" role="status">
-		Backup restored. The damaged database was preserved in <code>{recoveryLocation}</code>.
+		Backup restored.
+		{#if recoveryLocation}The damaged database was preserved in <code>{recoveryLocation}</code>.{/if}
 		Review filing history before sending. Filings made after the backup may be missing.
 	</p>
 {/if}
