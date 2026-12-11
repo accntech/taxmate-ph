@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { captureTestPdfs, seedWorkspace, taxpayerId } from './fixtures';
 import { seedLegacyPrintArtwork } from './helpers/legacy-print-artwork';
 import { inspectPdf } from './helpers/pdf-inspection';
-import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
+import { assertPdfFormSideRules, assertPdfReportMargins, temporaryPdfUrl } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => { await seedLegacyPrintArtwork(page); });
 
@@ -74,11 +74,27 @@ for (const { status, paperSize, showHeaderFooter } of cases) {
 		const paperInset = paperSize === 'a4' ? 10 / 25.4 : 0.45;
 		const paperWidth = paperSize === 'a4' ? 210 / 25.4 : 8.5;
 		await page.setViewportSize({ width: Math.round((paperWidth - 2 * paperInset) * 96), height: 960 });
-		expect(request.html).not.toContain('__EBIRFORMS_PRINT_SOURCE_URL__');
-		await page.setContent(request.html);
+		const footerPlaceholder = '<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>';
+		expect(request.html.includes(footerPlaceholder)).toBe(showHeaderFooter !== false);
+		await page.setContent(request.html.replaceAll(footerPlaceholder,
+			`<span class="pdf-report-source pdf-report-path">${temporaryPdfUrl}</span>`));
 		await page.emulateMedia({ media: 'print' });
 		const reportChrome = page.locator('.pdf-report-header:visible, .pdf-report-footer:visible');
 		await expect(reportChrome).toHaveCount(showHeaderFooter === false ? 0 : 2);
+		if (showHeaderFooter === true) {
+			const path = page.locator('.pdf-report-path');
+			await expect(path).toHaveCSS('font-size', '16px');
+			const longPath = 'file:///tmp/' + 'nested-directory/'.repeat(20) + 'return.pdf';
+			await path.evaluate((element, value) => { element.textContent = value; }, longPath);
+			const clippedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+			const [printedPage] = await inspectPdf(clippedPdf);
+			const printedPathStart = printedPage.words.findIndex(word => word.text.startsWith('file:///tmp/'));
+			expect(printedPathStart).toBeGreaterThanOrEqual(0);
+			const printedFooter = printedPage.words.slice(printedPathStart).map(word => word.text).join(' ');
+			expect(printedFooter).toMatch(/(?:…|\.\.\.)\s+\d{1,2}\/\d{1,2}\/\d{4}$/);
+			expect(printedFooter).not.toContain('return.pdf');
+			await path.evaluate((element, value) => { element.textContent = value; }, temporaryPdfUrl);
+		}
 		await page.evaluate(() => document.fonts.ready);
 		const sideMargins = await page.locator('.legacy-root-table').evaluate(table => {
 			const box = table.getBoundingClientRect();
@@ -102,10 +118,10 @@ for (const { status, paperSize, showHeaderFooter } of cases) {
 			expect(inspectedPdf).toHaveLength(1);
 			const reportText = inspectedPdf[0].words.map(word => word.text).join(' ');
 			expect(reportText).not.toContain('Page 1 of 1');
-			expect(reportText).not.toContain('TaxMate PH');
-			expect(reportText).not.toContain(new Intl.DateTimeFormat('en-GB').format(new Date()));
+			expect(reportText).not.toContain(temporaryPdfUrl);
+			expect(reportText).not.toContain(new Intl.DateTimeFormat('en-US').format(new Date()));
 		} else {
-			assertPdfReportMargins(inspectedPdf, paperSize);
+			assertPdfReportMargins(inspectedPdf, paperSize, temporaryPdfUrl);
 		}
 		if (captureTestPdfs) {
 			await page.screenshot({ path: testInfo.outputPath('1601eq.png'), fullPage: true });

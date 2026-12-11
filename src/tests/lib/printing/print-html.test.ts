@@ -6,10 +6,27 @@ import {
 	escapeHtml,
 	markStylesAsPrintOnly,
 	replaceLegacyAssetUrls
-} from '$lib/printing/html'
-import { getPrintProfile } from '$lib/printing/profiles'
+} from '#lib/printing/html.ts'
+import { getPrintProfile } from '#lib/printing/profiles.ts'
 
 describe('print HTML export', () => {
+	test('uses an unpadded month-first date in the report footer', () => {
+		vi.useFakeTimers()
+		try {
+			vi.setSystemTime(new Date(2026, 6, 25, 12))
+			const html = buildPrintHtml({
+				title: 'BIR Form 1601EQ',
+				profile: getPrintProfile('long'),
+				bodyHtml: '',
+				styleHtml: '',
+				assets: {}
+			})
+			expect(html.includes('<span>7/25/2026</span>')).toBe(true)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	test('escapes text used in the document title', () => {
 		expect(escapeHtml('1601EQ <draft> & copy')).toBe('1601EQ &lt;draft&gt; &amp; copy')
 	})
@@ -132,7 +149,7 @@ describe('print HTML export', () => {
 		expect(html).toContain('background: #fff !important;')
 	})
 
-	test('adds a report header and a dated TaxMate footer without a local source URL', () => {
+	test('marks the dated report footer for the native temporary PDF path', () => {
 		const html = buildPrintHtml({
 			title: 'BIR Form 1601EQ',
 			profile: getPrintProfile('long'),
@@ -146,8 +163,7 @@ describe('print HTML export', () => {
 		expect(html).toContain('<span>BIR Form No. 1601-EQ</span>')
 		expect(html).toContain('<span>Page 1 of 1</span>')
 		expect(html).toContain('<div class="pdf-report-footer" aria-hidden="true">')
-		expect(html).toContain('<span class="pdf-report-source">TaxMate PH</span>')
-		expect(html).not.toContain('__EBIRFORMS_PRINT_SOURCE_URL__')
+		expect(html).toContain('<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>')
 		expect(html).toContain('<span>28/05/2026</span>')
 		expect(html).toContain('--pdf-report-header-space: 0.36in;')
 		expect(html).toContain('margin-top: var(--pdf-report-header-space);')

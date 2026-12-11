@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
 import { findPdfText, inspectPdf } from './helpers/pdf-inspection';
-import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
+import { assertPdfFormSideRules, assertPdfReportMargins, temporaryPdfUrl } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => {
 	await page.routeWebSocket('**/*', socket => socket.close());
@@ -113,7 +113,12 @@ for (const [code, title, pageCount, paper] of cases) {
 
 		const print = await context.newPage();
 		try {
-			await print.setContent(request.html);
+			const footerPath = code === '2550Qv2024' ? temporaryPdfUrl : undefined;
+			const printHtml = footerPath
+				? request.html.replaceAll('<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>',
+					`<span class="pdf-report-source pdf-report-path">${footerPath}</span>`)
+				: request.html;
+			await print.setContent(printHtml);
 			await print.emulateMedia({ media: 'print' });
 			await expect(print.locator('html')).toHaveCSS('--pdf-paper-margin', expectedPaper === 'a4' ? '12mm 10mm' : '0.55in 0.45in');
 			const frames = print.locator('.withholding-print-page');
@@ -129,8 +134,8 @@ for (const [code, title, pageCount, paper] of cases) {
 				await expect(header.locator('span').first()).toHaveText(`BIR Form No. ${formNumber}`);
 				await expect(header).toContainText(`Page ${index + 1} of ${total}`);
 				await expect(footer).toBeVisible();
-				await expect(footer.locator('.pdf-report-source')).toHaveText('TaxMate PH');
-				await expect(footer.locator('span').last()).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+				await expect(footer.locator('.pdf-report-source')).toHaveText(footerPath ?? 'TaxMate PH');
+				await expect(footer.locator('span').last()).toHaveText(/^\d{1,2}\/\d{1,2}\/\d{4}$/);
 			}
 			const pages = print.locator('.withholding-print-page [data-business-tax-print-page]');
 			const sideMargins = await pages.locator('[id="formPaper"]').evaluateAll(forms => forms.map(form => {
@@ -185,7 +190,7 @@ for (const [code, title, pageCount, paper] of cases) {
 			const pdfPath = info.outputPath(`${code}-workpaper.pdf`);
 			await print.pdf({ path: pdfPath, preferCSSPageSize: true });
 			const inspectedPdf = await inspectPdf(pdfPath);
-			assertPdfReportMargins(inspectedPdf, expectedPaper);
+			assertPdfReportMargins(inspectedPdf, expectedPaper, footerPath);
 			assertPdfFormSideRules(inspectedPdf, expectedPaper);
 			const geometry = execFileSync('pdfinfo', ['-f', '1', '-l', String(total), pdfPath]).toString();
 			const pageSizes = [...geometry.matchAll(/^Page\s+\d+\s+size:\s+([\d.]+) x ([\d.]+) pts/gm)];

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { findPdfText, type PdfInspectionPage } from './pdf-inspection';
 
+export const temporaryPdfUrl = 'file:///C:/Temp/%7B6700D4D7-8594-4158-B093-35ABCDEF1234%7D/return.pdf';
+
 export function assertPdfBarcodeCaption(page: PdfInspectionPage, caption: string) {
 	const labels = findPdfText(page, caption);
 	assert.equal(labels.length, 1, `Expected one unbroken barcode caption "${caption}"`);
@@ -44,7 +46,7 @@ export function assertPdfFormSideRules(pages: PdfInspectionPage[], paper: string
 	}
 }
 
-export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string) {
+export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string, temporaryPdfUrl?: string) {
 	const { horizontal, vertical } = paperMargins(paper);
 	for (const [index, page] of pages.entries()) {
 		const topmost = (phrase: string) => findPdfText(page, phrase).sort((first, second) => first.y0 - second.y0)[0];
@@ -52,17 +54,17 @@ export function assertPdfReportMargins(pages: PdfInspectionPage[], paper: string
 		const pageNumber = topmost(`Page ${index + 1} of ${pages.length}`);
 		assert(title && pageNumber, `Page ${index + 1}: missing report title or page number`);
 		const footer = page.words.filter((word) => Math.abs(page.height - word.y1 - vertical) < 2);
-		const product = footer.find(word => word.text === 'TaxMate');
-		const date = footer.find(word => /^\d{2}\/\d{2}\/\d{4}$/.test(word.text));
-		assert(footer.length === 3 && product && footer.some(word => word.text === 'PH') && date,
-			`Page ${index + 1}: expected the TaxMate PH name and date in the footer, found ${JSON.stringify(footer)}`);
+		const source = footer.find(word => word.text === (temporaryPdfUrl ?? 'TaxMate'));
+		const date = footer.find(word => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(word.text));
+		assert(source && date && (temporaryPdfUrl || (footer.length === 3 && footer.some(word => word.text === 'PH'))),
+			`Page ${index + 1}: expected ${temporaryPdfUrl ?? 'TaxMate PH'} and the date in the footer, found ${JSON.stringify(footer)}`);
 
 		// Text bounds include font metrics and Chromium rounds print edges to pixels.
 		const margins = [
 			{ edge: 'header left', actual: title.x0, expected: horizontal },
 			{ edge: 'header right', actual: page.width - pageNumber.x1, expected: horizontal },
 			{ edge: 'header top', actual: title.y0, expected: vertical },
-			{ edge: 'footer left', actual: product.x0, expected: horizontal },
+			{ edge: 'footer left', actual: source.x0, expected: horizontal },
 			{ edge: 'footer right', actual: page.width - date.x1, expected: horizontal },
 			{ edge: 'footer bottom', actual: page.height - date.y1, expected: vertical }
 		];

@@ -15,6 +15,8 @@ mod windows;
 
 const RENDER_TIMEOUT: Duration = Duration::from_secs(60);
 const PDF_NETWORK_POLICY: &[u8] = br#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#;
+const PDF_FOOTER_PLACEHOLDER: &str =
+    r#"<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>"#;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -408,8 +410,16 @@ pub fn cancel_pdf_export(job_id: String) -> bool {
 }
 
 fn prepare_export_directory() -> Result<tempfile::TempDir, PdfExportError> {
+    let mut random_bytes = [0; 16];
+    getrandom::fill(&mut random_bytes).map_err(|error| {
+        PdfExportError::new(format!(
+            "Could not generate a PDF export directory ID: {error}"
+        ))
+    })?;
+    let id = uuid::Builder::from_random_bytes(random_bytes).into_uuid();
+    let directory_name = format!("{:X}", id.braced());
     let mut builder = tempfile::Builder::new();
-    builder.prefix("taxmate-workpaper-");
+    builder.prefix(&directory_name).rand_bytes(0);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -495,7 +505,9 @@ fn render_pdf_export_with(
     let staged_pdf = directory.path().join("return.pdf");
     let input_url = tauri::Url::from_file_path(&input_path)
         .map_err(|_| PdfExportError::new("Could not convert export HTML path to a file URL."))?;
-    write_render_input(&input_path, &request.html)
+    let pdf_url = tauri::Url::from_file_path(&staged_pdf)
+        .map_err(|_| PdfExportError::new("Could not convert temporary PDF path to a file URL."))?;
+    write_render_input(&input_path, &request.html, &pdf_url)
         .map_err(|error| PdfExportError::new(format!("Could not write export HTML: {error}")))?;
     {
         let state = job.0.lock().unwrap_or_else(|error| error.into_inner());
@@ -551,14 +563,63 @@ fn render_pdf_export_with(
     })
 }
 
-fn write_render_input(path: &Path, html: &str) -> std::io::Result<()> {
+#[cfg(test)]
+#[test]
+fn render_input_footer_contains_the_temporary_pdf_url() {
+    let source = PDF_FOOTER_PLACEHOLDER;
+    let request = PdfExportRequest {
+        form_code: "0605".into(),
+        paper_size: "long".into(),
+        html: format!("<!doctype html><html><body><p>TaxMate PH</p>{source}{source}</body></html>"),
+        suggested_filename: "0605.pdf".into(),
+        output_path: None,
+        job_id: None,
+    };
+    let receipt = render_pdf_export_with(
+        request,
+        &PdfExportJob::default(),
+        |_| {},
+        |input, pdf, _| {
+            let html = std::fs::read_to_string(input.to_file_path().unwrap()).unwrap();
+            let pdf_url = tauri::Url::from_file_path(pdf).unwrap();
+            let directory = pdf_url.path_segments().unwrap().rev().nth(1).unwrap();
+            let id = directory
+                .strip_prefix("%7B")
+                .and_then(|name| name.strip_suffix("%7D"))
+                .expect("temporary directory should have URL-encoded braces");
+            assert_eq!(uuid::Uuid::parse_str(id).unwrap().get_version_num(), 4);
+            let footer =
+                format!(r#"<span class="pdf-report-source pdf-report-path">{pdf_url}</span>"#);
+            assert_eq!(html.matches(&footer).count(), 2);
+            assert!(html.contains("<p>TaxMate PH</p>"));
+            assert!(html.contains("Content-Security-Policy"));
+            std::fs::write(pdf, b"test PDF").unwrap();
+            Ok(())
+        },
+    )
+    .unwrap();
+    std::fs::remove_file(receipt.path).unwrap();
+}
+
+fn write_render_input(path: &Path, html: &str, pdf_url: &tauri::Url) -> std::io::Result<()> {
     use std::io::Write;
 
     let (doctype, content) = html.trim_start().split_at("<!doctype html>".len());
     let mut file = std::fs::File::create(path)?;
     file.write_all(doctype.as_bytes())?;
     file.write_all(PDF_NETWORK_POLICY)?;
-    file.write_all(content.as_bytes())
+    let mut parts = content.split(PDF_FOOTER_PLACEHOLDER);
+    file.write_all(parts.next().unwrap_or_default().as_bytes())?;
+    if let Some(next_part) = parts.next() {
+        let pdf_path = pdf_url.as_str().replace('&', "&amp;");
+        let footer =
+            format!(r#"<span class="pdf-report-source pdf-report-path">{pdf_path}</span>"#);
+        for part in std::iter::once(next_part).chain(parts) {
+            file.write_all(footer.as_bytes())?;
+            file.write_all(part.as_bytes())?;
+        }
+    }
+    Ok(())
 }
 
 fn prepare_pdf_publication(

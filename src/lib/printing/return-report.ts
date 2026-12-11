@@ -10,7 +10,7 @@ import { businessTaxFormNumber, getBusinessTaxForm } from '#lib/forms/business-t
 import { calculateReturn } from '#lib/forms/form-runtime.ts';
 import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
 import { arimoFontFaceCss } from './arimo-font';
-import { buildPrintHtml, formatReportFormNumber, replaceLegacyAssetUrls } from './html';
+import { buildPrintHtml, formatReportDate, formatReportFormNumber, replaceLegacyAssetUrls } from './html';
 import { loadLegacyPrintArtwork } from './legacy-print-artwork';
 import { getWithholdingPrintComponent, getWithholdingPrintStyles } from './withholding-print-registry';
 import { getPrintProfile, type PrintPaperSize, type PrintProfile } from './profiles';
@@ -432,7 +432,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 	const height = printLengthInPixels(profile.height) - 2 * margins[0] - 0.5;
 	const landscapeWidth = printLengthInPixels(profile.height) - 2 * (margins[1] ?? margins[0]);
 	const landscapeHeight = printLengthInPixels(profile.width) - 2 * margins[0] - 0.5;
-	const footerDate = new Intl.DateTimeFormat('en-GB').format(new Date());
+	const footerDate = formatReportDate();
 	const pages = [...surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')];
 	const mixedIncome = ['1702MX', '1702MXv2018', '1702MXv2018C'].includes(formCode);
 	const fitIndependently = mixedIncome || formCode === '1603Qv2018';
@@ -509,6 +509,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			footer.setAttribute('aria-hidden', 'true');
 			const source = document.createElement('span');
 			source.className = 'pdf-report-source';
+			source.setAttribute('data-pdf-path', '');
 			source.textContent = 'TaxMate PH';
 			const date = document.createElement('span');
 			date.textContent = footerDate;

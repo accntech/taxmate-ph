@@ -363,13 +363,12 @@ fn cancellation_before_render_does_not_start_renderer() {
 
 #[test]
 #[ignore = "requires EBIRFORMS_PDF_RENDERER and pdftotext"]
-fn chromium_renders_taxmate_branding_only_in_requested_footers() {
+fn chromium_renders_the_temporary_pdf_url_only_in_requested_footers() {
     let root = tempfile::tempdir().unwrap();
     let renderer = std::env::var("EBIRFORMS_PDF_RENDERER").unwrap();
-    let marker = "__EBIRFORMS_PRINT_SOURCE_URL__";
     for show_footer in [true, false] {
         let footer = if show_footer {
-            r#"<footer><span class="pdf-report-source">TaxMate PH</span></footer>"#
+            r#"<footer><span class="pdf-report-source" data-pdf-path="">TaxMate PH</span><span>11/12/2026</span></footer>"#
         } else {
             ""
         };
@@ -377,7 +376,7 @@ fn chromium_renders_taxmate_branding_only_in_requested_footers() {
         let request: PdfExportRequest = serde_json::from_value(serde_json::json!({
             "formCode": "0605", "paperSize": "letter", "suggestedFilename": "return.pdf",
             "outputPath": destination,
-            "html": format!("<!doctype html><p>Literal form value {marker}</p>{footer}"),
+            "html": format!("<!doctype html><style>footer {{ display: flex; justify-content: space-between; }} .pdf-report-path {{ font-size: 9pt; }}</style><p>TaxMate PH</p>{footer}"),
         }))
         .unwrap();
         render_pdf_export(request, &renderer, &Default::default()).unwrap();
@@ -388,10 +387,18 @@ fn chromium_renders_taxmate_branding_only_in_requested_footers() {
             .unwrap();
         assert!(output.status.success());
         let text = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(text.contains("TaxMate PH"), show_footer, "{text}");
-        assert!(!text.contains("file:///"), "{text}");
+        let expected_prefix = tauri::Url::from_directory_path(std::env::temp_dir()).unwrap();
+        let pdf_url = text
+            .split_whitespace()
+            .find(|word| word.starts_with("file:///"));
+        assert_eq!(pdf_url.is_some(), show_footer, "{text}");
+        if let Some(pdf_url) = pdf_url {
+            assert!(pdf_url.starts_with(expected_prefix.as_str()), "{text}");
+            assert!(pdf_url.ends_with("/return.pdf"), "{text}");
+        }
+        assert_eq!(text.contains("11/12/2026"), show_footer, "{text}");
         assert!(!text.contains("return.html"), "{text}");
-        assert_eq!(text.matches(marker).count(), 1, "{text}");
+        assert_eq!(text.matches("TaxMate PH").count(), 1, "{text}");
     }
 }
 

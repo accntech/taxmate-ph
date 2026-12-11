@@ -11,7 +11,6 @@ export type PrintHtmlInput = {
 	showChrome?: boolean
 }
 
-
 export function escapeHtml(value: string): string {
 	return value
 		.replaceAll('&', '&amp;')
@@ -41,12 +40,15 @@ export function formatReportFormNumber(title: string): string {
 	return formNumber.replace(/^BIR Form\s+/, 'BIR Form No. ')
 }
 
+export function formatReportDate(): string {
+	return new Intl.DateTimeFormat('en-US').format(new Date())
+}
+
 export function buildPrintHtml(input: PrintHtmlInput): string {
 	const scopeClass = findSvelteScopeClass(input.bodyHtml)
 	const previewClass = ['print-preview-active', scopeClass].filter(Boolean).join(' ')
 	const formNumber = formatReportFormNumber(input.title)
-	const footerDate =
-		input.footerDate ?? new Intl.DateTimeFormat('en-GB').format(new Date())
+	const footerDate = input.footerDate ?? formatReportDate()
 	const documentHtml = `<!doctype html>
 <html lang="en" data-paper-size="${input.profile.size}">
 <head>
@@ -144,15 +146,20 @@ ${arimoFontFaceCss}
 
 			.pdf-report-footer {
 				bottom: 0;
+				align-items: baseline;
 				gap: 0.2in;
 			}
 
 			.pdf-report-source {
 				display: block;
 				min-width: 0;
-				max-width: calc(100% - 1.2in);
 				overflow: hidden;
 				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.pdf-report-footer > span:last-child {
+				flex-shrink: 0;
 				white-space: nowrap;
 			}
 
@@ -243,7 +250,7 @@ ${arimoFontFaceCss}
 		${input.bodyHtml}
 	</div>
 	${input.showChrome === false ? '' : `<div class="pdf-report-footer" aria-hidden="true">
-		<span class="pdf-report-source">TaxMate PH</span>
+		<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>
 		<span>${escapeHtml(footerDate)}</span>
 	</div>`}
 </body>
