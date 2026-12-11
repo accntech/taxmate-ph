@@ -36,7 +36,7 @@ export function findSvelteScopeClass(html: string): string {
 }
 
 export function formatReportFormNumber(title: string): string {
-	const formNumber = title.replace(/\b(\d{4})([A-Z]+)(?:v\d{4})?\b/g, '$1-$2')
+	const formNumber = title.replace(/\b(\d{4})([A-Z]+)(?:v\d{4})?$/, '$1-$2')
 
 	return formNumber.replace(/^BIR Form\s+/, 'BIR Form No. ')
 }

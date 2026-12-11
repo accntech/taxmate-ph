@@ -1,4 +1,4 @@
-import { businessTaxRowCount, maxBusinessTaxRows, moneyString, moneyValue } from './business-tax/types';
+import { businessTaxRowCount, businessTaxRowLimit, moneyString, moneyValue } from './business-tax/types';
 
 type ReturnRowFields = {
 	count: string;
@@ -67,7 +67,7 @@ function rowNumbers(values: Record<string, string>, fields: ReturnRowFields): nu
 		.map(key => key.slice(fields.claimedTax.length))
 		.filter(suffix => /^(?:0|[1-9]\d*)$/.test(suffix))
 		.map(Number)
-		.filter(row => row >= fields.firstRow && row < fields.firstRow + maxBusinessTaxRows)
+		.filter(row => Number.isSafeInteger(row) && row >= fields.firstRow && row < fields.firstRow + businessTaxRowLimit(fields.count))
 		.sort((a, b) => a - b);
 }
 

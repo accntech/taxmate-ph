@@ -5,6 +5,8 @@ import { businessTaxContinuationRows, type BusinessTaxDefinition, type BusinessT
 import paginationStyles from '../../shared/withholding-print.css?raw';
 import sourceStyles from './business-tax-print.css?raw';
 import { loadPrintTemplate } from './print-template';
+import { expandRevisedVatSchedules } from './vat-revised-print';
+export { paginateRevisedVatSchedules } from './vat-revised-print';
 
 const templates = import.meta.glob<string>('./print-templates/*.html', { query: '?raw', import: 'default' });
 const revisionStyles = import.meta.glob<string>('./*-print-layout.css', { query: '?raw', import: 'default', eager: true });
@@ -227,6 +229,7 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		page.dataset.businessTaxPrintPage = page.dataset.sourcePage;
 	}
 
+	if (form.code === '2550Qv2024') expandRevisedVatSchedules(surface, form, values);
 	const fields = new Map(businessTaxFields(form, values).map(field => [field.id, field]));
 	fillControls(surface, fields, values);
 	const manualStock = isManualStockReturn(form.code, values);
@@ -238,7 +241,6 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 		const date = period.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
 		rate.textContent = `${stockRate(date)}%`;
 	}
-	const formNumber = form.code === '2551' ? '2551Q' : form.code.replace(/v\d+$/, '');
 	const boundFields = new Set([...surface.querySelectorAll<HTMLElement>('[data-business-tax-print-field]')]
 		.map(field => field.dataset.businessTaxPrintField));
 	for (const page of surface.querySelectorAll<HTMLElement>('[data-print-section]')) {
@@ -254,6 +256,9 @@ export async function renderBusinessTaxPaper(surface: HTMLElement, form: Busines
 				? field.visible?.(values) !== false && values[field.id]?.trim() : cells[column].trim()))
 				? [{ number: index + 1, cells, fields }] : [];
 		});
+		// A single Item 19 description and amount already appear in the main form.
+		if (form.code === '2550Qv2024' && key === 'taxmate:vat:2024:19:count' &&
+			values['frm2550qv2024:addSpecifyNo19'] !== 'VARIOUS') continue;
 		const optionalPage = surface.querySelector(`[data-print-schedule="${key}"]`);
 		if (optionalPage && !rows.length) {
 			optionalPage.remove();

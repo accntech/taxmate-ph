@@ -15,7 +15,7 @@
 	import { getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import BusinessTaxEntryTable from './business-tax-entry-table.svelte';
 	import { businessTaxDisplayValue, businessTaxFields, businessTaxFormNumber, businessTaxSectionFields, businessTaxSectionRows, validateBusinessTax, visibleBusinessTaxEditorSections } from '../index';
-	import { maxBusinessTaxRows, moneyValue, type BusinessTaxAmountLayout, type BusinessTaxDefinition, type BusinessTaxEditorReference, type BusinessTaxField, type BusinessTaxSection, type Values } from '../types';
+	import { businessTaxRowLimit, moneyValue, type BusinessTaxAmountLayout, type BusinessTaxDefinition, type BusinessTaxEditorReference, type BusinessTaxField, type BusinessTaxSection, type Values } from '../types';
 	import '../../shared/editor/form-editor-layout.css';
 
 	let { form, values, errors, profile, taxpayerHref, onvaluechange }: {
@@ -201,7 +201,8 @@
 	}
 
 	function repeatLimit(repeat: NonNullable<BusinessTaxSection['repeat']>) {
-		return repeat.editorContinuation ? repeat.max ?? maxBusinessTaxRows : Math.min(repeat.printRows, repeat.max ?? maxBusinessTaxRows);
+		const max = repeat.max ?? businessTaxRowLimit(repeat.countKey);
+		return repeat.editorContinuation ? max : Math.min(repeat.printRows, max);
 	}
 
 	function sectionItemName(section: BusinessTaxSection) {
@@ -242,7 +243,7 @@
 		const drawerEntries = section.editorDrawer ? rows.filter(row => rowHasDrawerDetails(row)) : undefined;
 		if ((drawerEntries?.length ?? rows.length) >= repeatLimit(repeat)) return;
 		const vacant = section.editorDrawer ? rows.findIndex(row => !rowHasDrawerDetails(row)) : -1;
-		if (vacant < 0 && rows.length >= (repeat.max ?? maxBusinessTaxRows)) return;
+		if (vacant < 0 && rows.length >= (repeat.max ?? businessTaxRowLimit(repeat.countKey))) return;
 		const number = vacant >= 0 ? vacant + 1 : rows.length + 1;
 		const fields = repeat.row(number);
 		itemDraft = Object.fromEntries(fields.filter(field => !field.computed).map(field => [field.id, field.defaultValue ?? '']));
@@ -465,10 +466,11 @@
 	{@render referenceLinks(fieldReferences(fields))}
 	{#if section?.editorInlineDetails && section.repeat && !isReadOnly?.()}
 		{@const count = businessTaxSectionRows(section, values).length}
+		{@const limit = repeatLimit(section.repeat)}
 		<div class="entry-references inline-add-action">
-			<span class="schedule-count">({count}/{section.repeat.printRows})</span>
+			<span class="schedule-count">{Number.isFinite(limit) ? `(${count}/${limit})` : `${count} ${count === 1 ? 'entry' : 'entries'}`}</span>
 			<Button id={`${headingId}-add-${form.sections.indexOf(section)}`} size="sm" variant="secondary" aria-haspopup="dialog"
-				disabled={count >= section.repeat.printRows} aria-label={`Add ${section.editorInlineDetails.itemLabel.toLowerCase()}`}
+				disabled={count >= limit} aria-label={`Add ${section.editorInlineDetails.itemLabel.toLowerCase()}`}
 				onclick={(event) => void openAddItem(section, event.currentTarget)}>
 				<span class="inline-add-label">Add {section.editorInlineDetails.itemLabel.toLowerCase()}</span>
 				<span class="inline-add-short">Add</span>

@@ -505,7 +505,7 @@ for (const { title, nameFields, firstField, secondField, theme } of [
 	});
 }
 
-test('revised VAT advance payments use the two printed lines and keep older entries accessible', async ({ page }) => {
+test('revised VAT advance payments can add rows beyond the printed lines', async ({ page }) => {
 	const workspace = await openForm(page, '2550Qv2024', 1440, {
 		'taxmate:vat:2024:4:count': '3',
 		txtNameOfMiller40: 'Example Miller 1', txtAmountPaid40: '100',
@@ -516,8 +516,8 @@ test('revised VAT advance payments use the two printed lines and keep older entr
 	const schedule = workspace.getByRole('region', { name: 'Schedule 4 — Advance VAT payments', exact: true });
 	const heading = schedule.getByRole('heading', { level: 3 });
 	const add = schedule.getByRole('button', { name: 'Add item', exact: true });
-	await expect(heading).toContainText('(3/2)');
-	await expect(add).toBeDisabled();
+	await expect(heading).toContainText('3 entries');
+	await expect(add).toBeEnabled();
 	await expect(schedule.getByRole('status', { name: 'Total advance VAT payments' })).toHaveText('600.00');
 
 	const edit = schedule.getByRole('button', { name: 'Edit item 3: Example Miller 3' });
@@ -525,8 +525,8 @@ test('revised VAT advance payments use the two printed lines and keep older entr
 	const drawer = page.getByRole('dialog', { name: 'Schedule 4 — Advance VAT payments' });
 	await expect(drawer.getByRole('textbox', { name: 'Amount paid' })).toHaveValue('300.00');
 	await drawer.getByRole('button', { name: 'Delete item', exact: true }).click();
-	await expect(heading).toContainText('(2/2)');
-	await expect(add).toBeDisabled();
+	await expect(heading).toContainText('2 entries');
+	await expect(add).toBeEnabled();
 	await schedule.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(edit).toBeFocused();
 	await expect(schedule.getByRole('status', { name: 'Total advance VAT payments' })).toHaveText('600.00');

@@ -161,7 +161,7 @@ const sections = [
 	}, [
 		amount('sched1TotalBalPrev', 'Total balance from the previous period', true),
 		amount('sched1TotalBalNext', 'Total deferred to the next period', true),
-	], { printRows: 2, editorDrawer: { title: 'Description', amount: 'Allowable input tax this quarter' } }),
+	], { printRows: 2, editorContinuation: true, editorDrawer: { title: 'Description', amount: 'Allowable input tax this quarter' } }),
 	pageSection('Schedule 2 — Input tax attributable to exempt sales', [
 		itemAmount('sched2InputTaxDirect', 'Directly attributable input tax'),
 		itemAmount('sched2VatExemptSale', 'Exempt sales', true),
@@ -181,7 +181,7 @@ const sections = [
 	}, [
 		amount('sched3TotalIncome', 'Total income payment', true),
 		amount('sched3TotalTax', 'Total tax withheld', true),
-	], { printRows: 2, editorDrawer: { title: 'Withholding agent', amount: 'Tax withheld' } }),
+	], { printRows: 2, editorContinuation: true, editorDrawer: { title: 'Withholding agent', amount: 'Tax withheld' } }),
 	schedule('Schedule 4 — Advance VAT payments', '3', countKey('4'), (row) => {
 		const id = (base: string) => base + (row - 1);
 		return [
@@ -192,13 +192,13 @@ const sections = [
 			rowAmount(id('txtAmountPaid4'), 'Amount paid'),
 		];
 	}, [amount('sched4AmountPaid', 'Total advance VAT payments', true)], {
-		printRows: 2, editorDrawer: { title: 'Name of miller', amount: 'Amount paid' }
+		printRows: 2, editorContinuation: true, editorDrawer: { title: 'Name of miller', amount: 'Amount paid' }
 	}),
 	...otherLines.map(({ item, description, total }) => ({
 		...schedule(otherLineTitle(item, description), item === '19' ? '1' : '2', countKey(item), (row) => [
 			text(p + `totalTaxPayableNo${item}Description` + (row - 1), 'Details', 50),
 			rowAmount(p + `totalTaxPayableNo${item}Amount` + (row - 1), 'Amount'),
-		]),
+		], [], { editorContinuation: true }),
 		editorInlineDetails: item === '19' ? { ownerId: p + total, itemLabel: 'Credit or payment' } : undefined
 	})),
 ];

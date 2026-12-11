@@ -122,12 +122,16 @@ export type BusinessTaxDefinition = {
 export const maxBusinessTaxRows = 999;
 export const businessTaxContinuationRows = 12;
 
+export function businessTaxRowLimit(countKey: string): number {
+	return countKey.startsWith('taxmate:vat:2024:') ? Infinity : maxBusinessTaxRows;
+}
+
 export const businessTaxQuarterOptions = ['First', 'Second', 'Third', 'Fourth'].map((ordinal, index) => ({
 	value: String(index + 1),
 	label: ordinal + ' Quarter'
 }));
 
-export function businessTaxRowCount(values: Values, countKey: string, initial: number, max = maxBusinessTaxRows): number {
+export function businessTaxRowCount(values: Values, countKey: string, initial: number, max = businessTaxRowLimit(countKey)): number {
 	const count = Number(values[countKey]);
 	return Number.isSafeInteger(count) ? Math.max(initial, Math.min(count, max)) : initial;
 }

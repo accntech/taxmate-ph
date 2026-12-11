@@ -9,6 +9,23 @@ function form(code: string) {
 }
 
 describe('VAT revision calculations', () => {
+	it('carries April 2024 schedule entries beyond 999 into totals, XML rows, and SAWT', () => {
+		const revised = form('2550Qv2024');
+		const countKey = 'taxmate:vat:2024:3:count';
+		const values = {
+			[countKey]: '1000',
+			txtNameWithHoldingAgent3999: 'Last agent',
+			txtIncomePayment3999: '1000',
+			txtTotalTaxWithHeld3999: '50'
+		};
+		const section = revised.sections.find(section => section.repeat?.countKey === countKey)!;
+		expect(businessTaxSectionRows(section, values)).toHaveLength(1000);
+		expect(revised.calculate(values)['frm2550qv2024:creditableVat']).toBe('50.00');
+		expect(businessTaxSubmissionRows(revised.code, values).tblFormSched3Table)
+			.toContainEqual(['txtNameWithHoldingAgent3999', 'Last agent']);
+		expect(sawtReturnRows(revised.code, values, 2025)[0].values.actual_amt_wthld).toBe('50.00');
+	});
+
 	it.each(['19', '42', '47', '56'])('requires a nonzero amount for a specified April 2024 Item %s', (item) => {
 		const revised = form('2550Qv2024');
 		const amount = `frm2550qv2024:totalTaxPayableNo${item}Amount0`;

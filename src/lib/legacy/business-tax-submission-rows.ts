@@ -86,7 +86,7 @@ export function businessTaxReplacedControls(code: string, schedules: Insertions)
 
 function revisedVatRows(values: Values): Insertions {
 	const schedules: Insertions = {};
-	const count = (schedule: string) => rowNumbers(values, `taxmate:vat:2024:${schedule}:count`);
+	const count = (schedule: string) => rowIndices(values, `taxmate:vat:2024:${schedule}:count`);
 	for (const [number, columns] of Object.entries(revisedVatColumns)) {
 		const entries = numberedRows(values, count(number), columns);
 		schedules[`tblFormSched${number}Table`] = entries;

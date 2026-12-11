@@ -734,9 +734,15 @@ export async function buildReturnReport(
 			}
 			fitSourceFrames(surface);
 		}
-		const formNumber = businessTax ? businessTaxFormNumber(businessTax.code)
+		const formNumber = definition.code === '2550Qv2024' ? '2550Qv2024-Q'
+			: businessTax ? businessTaxFormNumber(businessTax.code)
 			: income ? income.code.replace(/v\d{4}$/, '') : definition.code;
 		const title = `BIR Form ${formNumber}`;
+		if (definition.code === '2550Qv2024') {
+			const [vertical, horizontal = vertical] = profile.margin.split(/\s+/).map(printLengthInPixels);
+			businessTaxPrint?.paginateRevisedVatSchedules(surface, printLengthInPixels(profile.width) - 2 * horizontal,
+				printLengthInPixels(profile.height) - 2 * vertical - 2 * 0.36 * 96 - 0.5);
+		}
 		fitPages(surface, profile, status, title, definition.code, Boolean(businessTax), showHeaderFooter);
 		if (income) alignNativeIncomePages(surface);
 		setPrintedValueSize(surface, paperSize);

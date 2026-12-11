@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import type { PdfExportRequest } from '../../src/lib/tauri/pdf-export';
 import { goToReturnPage, seedWorkspace, taxpayerId, openSavedReturn } from './fixtures';
-import { inspectPdf } from './helpers/pdf-inspection';
+import { findPdfText, inspectPdf } from './helpers/pdf-inspection';
 import { assertPdfFormSideRules, assertPdfReportMargins } from './helpers/pdf-page-layout';
 
 test.beforeEach(async ({ page }) => {
@@ -119,7 +119,8 @@ for (const [code, title, pageCount, paper] of cases) {
 			const frames = print.locator('.withholding-print-page');
 			const total = await frames.count();
 			expect(total).toBeGreaterThan(0);
-			const formNumber = (code === '2551' ? '2551Q' : code.replace(/v\d+$/, '')).replace(/^(\d{4})([A-Z]+)/, '$1-$2');
+			const formNumber = code === '2550Qv2024' ? '2550Qv2024-Q'
+				: (code === '2551' ? '2551Q' : code.replace(/v\d+$/, '')).replace(/^(\d{4})([A-Z]+)/, '$1-$2');
 			await expect(print.locator('body > .pdf-report-header, body > .pdf-report-footer').filter({ visible: true })).toHaveCount(0);
 			for (let index = 0; index < total; index++) {
 				const header = frames.nth(index).locator('.pdf-report-header');
@@ -344,20 +345,123 @@ for (const [code, values, due, total] of populatedCases) {
 				await expect(print.locator('[id="frm2550qv2024:branchCode"]')).toHaveValue('00008');
 				await expect(print.locator('[id="frm2550qv2024:txtPg2BranchCode"]')).toHaveValue('00008');
 				await expect(print.locator('[data-business-tax-print-field="frm2550qv2024:addSpecifyNo19"]')).toHaveValue('VARIOUS');
+				await expect(print.locator('[id="frm2550qv2024:otherCreditsNo19"]')).toHaveValue('70.00');
 				const exempt = await print.locator('[id="frm2550qv2024:sched2VatExemptSale"]').boundingBox();
 				const sales = await print.locator('[id="frm2550qv2024:sched2TotalSales"]').boundingBox();
 				expect(Math.abs(exempt!.x - sales!.x)).toBeLessThanOrEqual(1);
 				expect(Math.abs(exempt!.width - sales!.width)).toBeLessThanOrEqual(1);
 
-				await expect(print.locator('.wh-continuation-page').getByRole('row', { name: /example second VAT credit/i })).toContainText('40.00');
+				await expect(print.locator('.withholding-print-page')).toHaveCount(3);
+				const details = print.locator('.wh-continuation-page');
+				await expect(details).toContainText('Example first VAT credit');
+				await expect(details).toContainText('Example second VAT credit');
 			}
 			if (process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
 				await writeFile(info.outputPath(`${code}-filled.html`), request.html);
-				await print.pdf({ path: info.outputPath(`${code}-filled.pdf`), preferCSSPageSize: true });
+			}
+			if (code === '2550Qv2024' || process.env.EBIRFORMS_CAPTURE_TEST_PDFS === '1') {
+				const pdfPath = info.outputPath(`${code}-filled.pdf`);
+				await print.pdf({ path: pdfPath, preferCSSPageSize: true });
+				if (code === '2550Qv2024') expect(await inspectPdf(pdfPath)).toHaveLength(3);
 			}
 		} finally {
 			await print.close();
 		}
+	});
+}
+
+for (const paper of ['legal', 'letter'] as const) {
+	test(`April 2024 VAT prints every schedule row in order on ${paper}`, async ({ page, context }, info) => {
+		const values = {
+			'frm2550qv2024:txtYearNo2': '2025',
+			'frm2550qv2024:OptQuarter': '1',
+			'frm2550qv2024:optAmend': 'N',
+			'frm2550qv2024:vatableSales': '1000000',
+			'frm2550qv2024:sched2InputTaxDirect': '150',
+			'taxmate:vat:2024:1:count': paper === 'legal' ? '5' : '65',
+			'taxmate:vat:2024:3:count': '4',
+			'taxmate:vat:2024:4:count': '3'
+		} as Record<string, string>;
+		const assetCount = Number(values['taxmate:vat:2024:1:count']);
+		for (let i = 0; i < assetCount; i++) {
+			Object.assign(values, {
+				[`txtDatePurchase1${i}`]: '2021-12-01', [`txtSourceCode1${i}`]: 'D',
+				[`txtDescription1${i}`]: `Asset ${String(i + 1).padStart(3, '0')}`,
+				[`txtAmountPurchase1${i}`]: '1250000', [`txtInputTax1${i}`]: '6000',
+				[`txtEstimatedLife1${i}`]: '60', [`txtRecognizedLife1${i}`]: '24'
+			});
+		}
+		for (let i = 0; i < 4; i++) {
+			Object.assign(values, {
+				[`txtDateCovered3${i}`]: '2025-01-01', [`txtDateCovered3To${i}`]: '2025-03-31',
+				[`txtNameWithHoldingAgent3${i}`]: `Agent ${i + 1}`,
+				[`txtIncomePayment3${i}`]: '10000', [`txtTotalTaxWithHeld3${i}`]: '500'
+			});
+		}
+		for (let i = 0; i < 3; i++) {
+			Object.assign(values, {
+				[`txtDate4${i}`]: '2025-02-01', [`txtDate4To${i}`]: '2025-02-28',
+				[`txtNameOfMiller4${i}`]: `Miller ${i + 1}`,
+				[`txtNameOfTaxpayer4${i}`]: 'Example Services Corp.',
+				[`txtOfficialReceiptNumber4${i}`]: `OR-00${i + 1}`, [`txtAmountPaid4${i}`]: '300'
+			});
+		}
+		await seedWorkspace(page, 'light', 'loaded', { taxpayerClassification: 'N' }, [{
+			id: 'schedule-print', taxpayerId, formCode: '2550Qv2024', returnPeriod: '2025-03-31',
+			status: 'Draft', finalFlag: '0', updatedAt: 1794441600000, values
+		}]);
+		await page.goto('/settings');
+		await page.getByRole('combobox').filter({ hasText: 'Long / Folio' }).click();
+		await page.getByRole('option', { name: paper === 'legal' ? /^Legal/ : /^Letter/ }).click();
+		await page.goto(`${formsPath}/2550Qv2024?return=schedule-print`);
+		await goToReturnPage(page, 3);
+		const paymentSchedule = page.getByRole('region', { name: 'Schedule 4 — Advance VAT payments', exact: true });
+		await paymentSchedule.getByRole('button', { name: 'Add item', exact: true }).click();
+		const drawer = page.getByRole('dialog', { name: 'Schedule 4 — Advance VAT payments' });
+		for (const [edge, day] of [['from', '01'], ['to', '28']]) {
+			const date = drawer.getByRole('group', { name: `Period covered ${edge}`, exact: true });
+			await date.getByRole('spinbutton', { name: 'Month' }).fill('02');
+			await date.getByRole('spinbutton', { name: 'Day' }).fill(day);
+			await date.getByRole('spinbutton', { name: 'Year' }).fill('2025');
+		}
+		await drawer.getByRole('textbox', { name: 'Name of miller' }).fill('Miller 4');
+		await drawer.getByRole('textbox', { name: 'Name of taxpayer' }).fill('Example Services Corp.');
+		await drawer.getByRole('textbox', { name: 'Official receipt number' }).fill('OR-004');
+		await drawer.getByRole('textbox', { name: 'Amount paid' }).fill('300');
+		await drawer.getByRole('button', { name: 'Add item', exact: true }).click();
+		await expect(drawer).not.toBeVisible();
+		await expect(paymentSchedule.getByRole('status', { name: 'Total advance VAT payments' })).toHaveText('1,200.00');
+		await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+		await expect(page).toHaveURL(formsPath);
+		await openSavedReturn(page, /^Edit BIR Form 2550Qv2024/);
+		await capturePdfRequest(page);
+		await page.getByRole('button', { name: 'Print PDF', exact: true }).click();
+		await expect(page.getByRole('dialog', { name: 'Open generated PDF?' })).toBeVisible();
+		const request = await page.evaluate(() => Reflect.get(window, 'businessTaxPdf') as PdfExportRequest);
+		const pdfPath = info.outputPath(`2550q-2024-schedules-${paper}.pdf`);
+		expect(request.paperSize).toBe(paper);
+		const print = await context.newPage();
+		try {
+			await print.setContent(request.html);
+			await print.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
+		} finally {
+			await print.close();
+		}
+		const pages = await inspectPdf(pdfPath);
+		const position = (text: string) => {
+			const matches = pages.flatMap((page, index) => findPdfText(page, text).map(box => ({ page: index, ...box })));
+			expect(matches, text).toHaveLength(1);
+			return matches[0].page * 2_000 + matches[0].y0;
+		};
+		const entries = [
+			...Array.from({ length: assetCount }, (_, i) => `Asset ${String(i + 1).padStart(3, '0')}`),
+			'Schedule 2 - Input Tax',
+			...Array.from({ length: 4 }, (_, i) => `Agent ${i + 1}`),
+			...Array.from({ length: 4 }, (_, i) => `Miller ${i + 1}`)
+		].map(position);
+		expect(entries).toEqual([...entries].sort((a, b) => a - b));
+		expect(pages.length).toBe(paper === 'legal' ? 3 : 4);
+		expect(pages.every(page => page.text.length > 0)).toBe(true);
 	});
 }
 

@@ -28,13 +28,13 @@ export function schedule(
 	countKey: string,
 	row: (index: number) => BusinessTaxField[],
 	fields: BusinessTaxField[] = [],
-	options: { max?: number; printRows?: number; editorDrawer?: BusinessTaxSection['editorDrawer'] } = {},
+	options: { max?: number; printRows?: number; editorContinuation?: boolean; editorDrawer?: BusinessTaxSection['editorDrawer'] } = {},
 ): BusinessTaxSection {
-	const { max, printRows = businessTaxContinuationRows, editorDrawer } = options;
-	return { title, page, fields, editorDrawer, repeat: { countKey, initial: 0, max, printRows, row } };
+	const { max, printRows = businessTaxContinuationRows, editorContinuation, editorDrawer } = options;
+	return { title, page, fields, editorDrawer, repeat: { countKey, initial: 0, max, printRows, editorContinuation, row } };
 }
 
-export function rowIndices(values: Values, countKey: string, max = 999): number[] {
+export function rowIndices(values: Values, countKey: string, max?: number): number[] {
 	const rows = businessTaxRowCount(values, countKey, 0, max);
 	return Array.from({ length: rows }, (_, index) => index);
 }
