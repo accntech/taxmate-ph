@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serializeMixedSubmission, supportsMixedSubmission } from '$lib/legacy/mixed-submission';
+import { serializeMixedSubmission, supportsMixedSubmission } from '#lib/legacy/mixed-submission.ts';
 
 const field = (name: string) => 'frm1702MX:' + name;
 const values = (input: Record<string, string>) => Object.fromEntries(Object.entries(input).map(([key, value]) => [field(key), value]));

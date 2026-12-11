@@ -1,6 +1,6 @@
 <script lang="ts">
-  import CheckIcon from "@solar-icons/svelte-v2/linear/check";
-  import MinusIcon from "@solar-icons/svelte-v2/linear/minus";
+  import CheckIcon from "@solar-icons/svelte/linear/check";
+  import MinusIcon from "@solar-icons/svelte/linear/minus";
   import { checkbox } from "./checkbox.styles";
 
   import { styleAttributes } from "../styles/style-attributes";

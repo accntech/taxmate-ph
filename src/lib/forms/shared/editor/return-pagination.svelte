@@ -6,7 +6,7 @@
 		returnReadOnlyContext,
 		type RegisterMobileReturnPagination
 	} from './return-page-navigation';
-	import { ButtonLink, Pagination } from '$lib/components/ui';
+	import { ButtonLink, Pagination } from '#lib/components/ui/index.ts';
 	import ReturnPageCommand from './return-page-command.svelte';
 
 	let { pages, current, onchange }: {

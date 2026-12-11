@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorState } from "$lib/components/ui/error-state";
+	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
 	import { onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { getCurrentWindow } from '@tauri-apps/api/window';

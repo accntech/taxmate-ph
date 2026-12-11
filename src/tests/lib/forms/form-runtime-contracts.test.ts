@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getFormDefinition, listForms } from '$lib/forms';
-import * as runtime from '$lib/forms/form-runtime';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import { getFormDefinition, listForms } from '#lib/forms/index.ts';
+import * as runtime from '#lib/forms/form-runtime.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 const profile: TaxpayerProfile = {
 	id: 'fixture', taxpayerName: 'Sample Taxpayer', tin1: '123', tin2: '456', tin3: '789',

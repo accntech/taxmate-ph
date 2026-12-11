@@ -1,5 +1,5 @@
 import type { AnnualWithholdingReceipt } from './annual-withholding-receipts';
-import type { CreatedReturn, ExternalFilingEvent } from '$lib/ebirforms/created-returns';
+import type { CreatedReturn, ExternalFilingEvent } from '#lib/ebirforms/created-returns.ts';
 import { filingPeriodBounds, filingsForPeriod, taxpayerFilings } from './resolve';
 import { filedAmount } from './rule-types';
 import type { FilingContext, FilingEvent } from './types';

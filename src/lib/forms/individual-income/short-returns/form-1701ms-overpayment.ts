@@ -1,4 +1,4 @@
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 
 type Values = Record<string, string>;
 

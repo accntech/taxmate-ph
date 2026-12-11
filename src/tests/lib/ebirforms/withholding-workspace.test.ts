@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
-vi.mock('$lib/tauri/submission', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
-import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { settings } from '$lib/settings.svelte';
-import { getFormDefinition } from '$lib/forms';
-import { getManagedTaxpayerValues, getReturnEmail } from '$lib/forms/form-runtime';
-import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
+vi.mock('#lib/tauri/submission.ts', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
+import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { settings } from '#lib/settings.svelte.ts';
+import { getFormDefinition } from '#lib/forms/index.ts';
+import { getManagedTaxpayerValues, getReturnEmail } from '#lib/forms/form-runtime.ts';
+import { parseLegacyXml, serializeLegacyXml } from '#lib/legacy/xml.ts';
 
 beforeEach(async () => {
  const data = new Map<string, string>();

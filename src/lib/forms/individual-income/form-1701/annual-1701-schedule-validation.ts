@@ -1,4 +1,4 @@
-import { currencyInputError, normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { currencyInputError, normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 import type { IncomeEditorField } from '../editor/editor-layout';
 
 type Values = Record<string, string>;

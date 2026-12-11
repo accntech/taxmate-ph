@@ -1,7 +1,7 @@
 import { copyFileSync, cpSync, existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import * as Effect from 'effect/Effect';
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
 function prepareAndroid(nativeRoot: string) {
   return Effect.try(() => {
@@ -20,5 +20,5 @@ function prepareAndroid(nativeRoot: string) {
   });
 }
 
-const result = Effect.runSync(Effect.either(prepareAndroid(resolve(import.meta.dirname, '../src-tauri'))));
-if (Either.isLeft(result)) throw result.left.cause;
+const result = Effect.runSync(Effect.result(prepareAndroid(resolve(import.meta.dirname, '../src-tauri'))));
+if (Result.isFailure(result)) throw result.failure.cause;

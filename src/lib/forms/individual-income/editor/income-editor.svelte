@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
-	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
+	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import { getContext, tick, type Snippet } from 'svelte';
-	import { getTinDigits, splitTinSegments } from '$lib/components/ui/tin-input/tin';
-	import { Button, ButtonLink, CalculatedValue, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
-	import { Sheet } from '$lib/components/ui/sheet';
-	import { glyphs } from '$lib/components/ui/icons';
+	import { getTinDigits, splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
+	import { Button, ButtonLink, CalculatedValue, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
+	import { glyphs } from '#lib/components/ui/icons.ts';
 	import { annualFilingFields, calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeFilingYear, incomeFilingYearBounds, incomePageApplies, incomePaymentFieldIds, incomeRegisteredNameContinuation, individualIncomePeriod, isShortFilingPeriod, type IncomeForm } from '..';
 	import { isRevisedActivityFieldId, revisedActivityCountId, revisedActivityFieldId, revisedActivityRegimeId, revisedActivitySlots, revisedActivityTemplateId } from '../form-1701/annual-2018-activities';
 	import { juneActivityFieldId, juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, juneActivitySuffix, juneActivityTemplateId } from '../form-1701/annual-june-activities';
@@ -32,7 +32,7 @@
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';
 	import { activateReturnLink, getReturnPage, returnPageUrl, returnReadOnlyContext, selectReturnPage } from '../../shared/editor/return-page-navigation';
 	import ReturnTaxpayerInformation from '../../shared/editor/return-taxpayer-information.svelte';
-	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '$lib/profiles/profile';
+	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 	import type { TaxpayerItemKey } from '../../withholding/withholding-paper-layout';
 	import '../../shared/editor/form-editor-layout.css';
 

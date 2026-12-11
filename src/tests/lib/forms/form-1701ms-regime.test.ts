@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { annual1701MSFilerReady, calculate1701MS, shortAnnualFieldApplies, validate1701MS } from '$lib/forms/individual-income/short-returns/annual-short';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
+import { annual1701MSFilerReady, calculate1701MS, shortAnnualFieldApplies, validate1701MS } from '#lib/forms/individual-income/short-returns/annual-short.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
 
 const code = '1701MS';
 const id = (name: string) => `frm1701MS:${name}`;

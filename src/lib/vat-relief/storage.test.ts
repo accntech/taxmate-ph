@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { freshWorkspace } from './relief';
-import type { ReliefOwner, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
+import type { ReliefOwner, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 
 const io = vi.hoisted(() => ({
   native: vi.fn(), invoke: vi.fn(), picker: vi.fn(), writeFile: vi.fn(),
@@ -9,9 +9,9 @@ const io = vi.hoisted(() => ({
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: io.native, invoke: io.invoke }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: io.picker }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeFile: io.writeFile }));
-vi.mock('$lib/tauri/suite-workspaces', () => ({ readSuiteWorkspaceSnapshot: io.read, writeSuiteWorkspace: io.write }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: io.profiles }) }));
-vi.mock('$lib/profiles/linked-taxpayers', () => ({ linkRelief: io.link }));
+vi.mock('#lib/tauri/suite-workspaces.ts', () => ({ readSuiteWorkspaceSnapshot: io.read, writeSuiteWorkspace: io.write }));
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: io.profiles }) }));
+vi.mock('#lib/profiles/linked-taxpayers.ts', () => ({ linkRelief: io.link }));
 
 const owner: ReliefOwner = {
   id: 'owner', tin: '012345678', registered: 'Test Co', last: '', first: '', middle: '', trade: '',

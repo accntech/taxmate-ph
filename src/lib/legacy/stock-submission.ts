@@ -1,6 +1,6 @@
-import { calendarDate, range, rowCount } from '$lib/forms/business-tax/percentage/percentage-fields';
-import { currentStockTaxFrom } from '$lib/forms/business-tax/percentage/percentage-stock';
-import { moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
+import { calendarDate, range, rowCount } from '#lib/forms/business-tax/percentage/percentage-fields.ts';
+import { currentStockTaxFrom } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
+import { moneyString, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 
 const prefix = 'frm2552:';

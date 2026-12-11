@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { serializeWithholdingSubmission } from '$lib/legacy/withholding-submission';
-import { getWithholdingAtcs } from '$lib/forms/withholding/withholding-definitions';
+import { serializeWithholdingSubmission } from '#lib/legacy/withholding-submission.ts';
+import { getWithholdingAtcs } from '#lib/forms/withholding/withholding-definitions.ts';
 
 function record(id: string, value: string | boolean): string {
 	return `<div>${id}=${value}${id}=</div>`;

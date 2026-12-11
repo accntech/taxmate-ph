@@ -1,14 +1,14 @@
 <script lang="ts">
 	import * as stylex from "@stylexjs/stylex";
 	import { Toggle } from '@ui-sdk/svelte/toggle';
-	import { button as buttonStyles } from '$lib/components/ui/button/button.styles';
+	import { button as buttonStyles } from '#lib/components/ui/button/button.styles.ts';
 	import { designSystem } from "./design-system.styles";
-	import { Badge, Button, Card, Dialog, Drawer, Input, TinInput, CurrencyInput, NumberInput, Page, PageHeader, Select, Textarea, ToggleGroup } from '$lib/components/ui';
-	import ArrowRight from '@solar-icons/svelte/category/arrows/Linear/ArrowRight.svelte';
-	import CheckCircle from '@solar-icons/svelte/category/ui/Linear/CheckCircle.svelte';
-	import InfoCircle from '@solar-icons/svelte/category/ui/Linear/InfoCircle.svelte';
-	import DangerTriangle from '@solar-icons/svelte/category/ui/Linear/DangerTriangle.svelte';
-	import Copy from '@solar-icons/svelte/category/ui/Linear/Copy.svelte';
+	import { Badge, Button, Card, Dialog, Drawer, Input, TinInput, CurrencyInput, NumberInput, Page, PageHeader, Select, Textarea, ToggleGroup } from '#lib/components/ui/index.ts';
+	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
+	import CheckCircle from '@solar-icons/svelte/linear/check-circle';
+	import InfoCircle from '@solar-icons/svelte/linear/info-circle';
+	import DangerTriangle from '@solar-icons/svelte/linear/danger-triangle';
+	import Copy from '@solar-icons/svelte/linear/copy';
 
 	type TokenRow = { token: string; note: string };
 

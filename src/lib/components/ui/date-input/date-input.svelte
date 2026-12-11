@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './date-input-wrapper.styles';
-	import { DateInput as BaseDateInput } from '$lib/components/ui/date-input/base';
+	import { DateInput as BaseDateInput } from '#lib/components/ui/date-input/base.ts';
 	import Label from '../label/label.svelte';
 	import FieldErrors from '../field-errors/field-errors.svelte';
 	import type { DateSegmentIds } from './date-helpers';

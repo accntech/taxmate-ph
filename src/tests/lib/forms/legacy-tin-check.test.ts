@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateReturnValues } from '$lib/forms/form-runtime';
+import { validateReturnValues } from '#lib/forms/form-runtime.ts';
 
 const tinParts = (base: string, tin: string): Record<string, string> => ({
 	[base + '1']: tin.slice(0, 3),

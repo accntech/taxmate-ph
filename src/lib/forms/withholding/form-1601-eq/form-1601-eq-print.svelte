@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatPrintAmount } from '$lib/printing/print-amount';
+	import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 	let { values }: { values: Record<string, string> } = $props();
 	function fieldValue(id: string) { return values[id] || ''; }
 	function moneyValue(id: string) { return formatPrintAmount(values[id]); }

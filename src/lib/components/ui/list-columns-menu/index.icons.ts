@@ -1,4 +1,4 @@
-import LinearSidebarMinimalisticIcon from "@solar-icons/svelte-v2/linear/sidebar-minimalistic";
+import LinearSidebarMinimalisticIcon from "@solar-icons/svelte/linear/panel-right";
 
 export const icons = {
   menuIcon: LinearSidebarMinimalisticIcon,

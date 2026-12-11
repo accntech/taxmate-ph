@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getFormDefinition, listForms } from '$lib/forms';
-import { getReturnAmended } from '$lib/forms/form-runtime';
+import { getFormDefinition, listForms } from '#lib/forms/index.ts';
+import { getReturnAmended } from '#lib/forms/form-runtime.ts';
 
-import { carryForwardCoverage, projectFilingIdentity, getCarryForwardRule, projectCarryForwardValues } from '$lib/forms/carry-forward/coverage';
+import { carryForwardCoverage, projectFilingIdentity, getCarryForwardRule, projectCarryForwardValues } from '#lib/forms/carry-forward/coverage.ts';
 
 describe('carry-forward coverage', () => {
  it('gives every selectable revision an explicit coverage decision', () => {

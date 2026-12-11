@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 
 export type WorkspaceKind = 'alphalist' | 'vat-relief' | 'tin-library';
 export type WorkspaceSnapshot<T> = { data: T | null; revision: string };

@@ -2,10 +2,10 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
-	import Settings from '@solar-icons/svelte/category/settings/Linear/Settings.svelte';
-	import MenuDots from '@solar-icons/svelte/category/ui/Linear/MenuDots.svelte';
-	import { Dialog, type Crumb } from '$lib/components/ui';
-	import { glyphs } from '$lib/components/ui/icons';
+	import Settings from '@solar-icons/svelte/linear/settings';
+	import MenuDots from '@solar-icons/svelte/linear/menu-dots';
+	import { Dialog, type Crumb } from '#lib/components/ui/index.ts';
+	import { glyphs } from '#lib/components/ui/icons.ts';
 	import type { SuiteNavItem } from './app-shell';
 	import type { MobileBack } from './mobile-back';
 

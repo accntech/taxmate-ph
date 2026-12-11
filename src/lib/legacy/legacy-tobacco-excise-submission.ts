@@ -1,7 +1,7 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { datedExciseRate } from '$lib/forms/business-tax/excise/excise-products';
-import { businessTaxRowCount, moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
-import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
+import { datedExciseRate } from '#lib/forms/business-tax/excise/excise-products.ts';
+import { businessTaxRowCount, moneyString, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
+import { validDate } from '#lib/forms/business-tax/vat/vat-fields.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { resolveExciseSubmissionLocation } from './excise-submission-location';
 

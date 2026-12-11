@@ -12,7 +12,7 @@
 
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { Button as BaseButton } from "$lib/components/ui/button/base";
+  import { Button as BaseButton } from "#lib/components/ui/button/base.ts";
   import type {
     HTMLAnchorAttributes,
     HTMLButtonAttributes,

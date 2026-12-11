@@ -1,12 +1,12 @@
-import { fillFourBranchCodeBoxes } from '$lib/printing/branch-code-boxes';
-import { formatPrintAmount } from '$lib/printing/print-amount';
+import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
+import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 import { corporateAttachmentInstances, corporateFields } from '..';
 import { legacyMixedRateLabel, legacyMixedSpecialRate } from '../mixed/atc';
 import { corporateContinuationRowsPerPage as rowsPerPage } from '../continuation-pagination';
 import type { CorporateForm, CorporateSection, CorporateValues } from '../types';
 import { loadPrintTemplate } from '../../shared/print-template';
 
-import branchCodeStyles from '$lib/printing/branch-code-boxes.css?raw';
+import branchCodeStyles from '#lib/printing/branch-code-boxes.css?raw';
 import sharedPrintStyles from '../../shared/withholding-print.css?raw';
 import sourceStyles from '../../individual-income/printing/templates/source-layout.css?raw';
 import printStyles from './paper.css?raw';

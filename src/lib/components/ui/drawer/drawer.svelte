@@ -4,7 +4,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './drawer-wrapper.styles';
 	import type { Snippet } from 'svelte';
-	import CloseCircle from '@solar-icons/svelte/category/ui/Linear/CloseCircle.svelte';
+	import CloseCircle from '@solar-icons/svelte/linear/close-circle';
 
 	type Side = 'right' | 'left';
 	type Size = 'sm' | 'md' | 'lg' | 'xl';

@@ -1,10 +1,12 @@
 import * as Config from 'effect/Config';
 import * as Effect from 'effect/Effect';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
-import { stylexPlugin } from './src/lib/components/ui/stylex.vite';
+import { stylexPlugin } from './src/lib/components/ui/stylex.vite.ts';
 
-const host = Effect.runSync(Config.string('TAURI_DEV_HOST').pipe(Config.withDefault('')));
+const host = Effect.runSync(Config.String('TAURI_DEV_HOST').pipe(Config.withDefault('')));
 const desktopPort = 1420;
 
 const browserTestCache: Plugin = {
@@ -19,7 +21,15 @@ const browserTestCache: Plugin = {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-	plugins: [browserTestCache, sveltekit(), stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })],
+	plugins: [
+		browserTestCache,
+		sveltekit({
+			preprocess: vitePreprocess(),
+			adapter: adapter({ fallback: 'index.html' }),
+			version: { pollInterval: 0 }
+		}),
+		stylexPlugin({ htmlInjection: false, testing: !!process.env.VITEST })
+	],
 	// Give the desktop graph fresh URLs and keep Playwright's optimized files separate.
 	cacheDir: mode === 'development' ? 'node_modules/.vite-taxmate' : undefined,
 	// Scan routes and UI sources together so late imports do not split the Svelte runtime.
@@ -27,7 +37,7 @@ export default defineConfig(({ mode }) => ({
 		// New source imports can leave the lockfile unchanged. Rebuild before serving them.
 		force: mode === 'development' || mode === 'browser-test',
 		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
-		include: ['minkexcel', 'pdf-lib', 'xlsx'],
+		include: ['fflate', 'minkexcel', 'pdf-lib'],
 		entries: [
 			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',

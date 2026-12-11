@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { DateInput } from '$lib/components/ui/date-input';
+import { DateInput } from '#lib/components/ui/date-input/index.ts';
 
 describe('project date input', () => {
 	it('uses the segmented date control and preserves ISO calendar dates', () => {

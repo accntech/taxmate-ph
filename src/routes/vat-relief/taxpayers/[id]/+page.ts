@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types';
-import { loadWorkspaceWithProfiles } from '$lib/vat-relief/storage';
+import { loadWorkspaceWithProfiles } from '#lib/vat-relief/storage.ts';
 
 export const load: PageLoad = async ({ params, depends }) => {
 	depends('taxmate:vat-relief-taxpayer');

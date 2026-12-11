@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReturn } from '$lib/forms/form-runtime';
-import { serializeDocumentarySubmission, supportsDocumentarySubmission } from '$lib/legacy/documentary-submission';
+import { calculateReturn } from '#lib/forms/form-runtime.ts';
+import { serializeDocumentarySubmission, supportsDocumentarySubmission } from '#lib/legacy/documentary-submission.ts';
 
 const form = '2000v2018';
 const prefix = 'frm2000:';

@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import Input from '$lib/components/ui/input/input.svelte';
+import Input from '#lib/components/ui/input/input.svelte';
 
 describe('input composition', () => {
 	it('associates its separate label with the supplied native control id', () => {

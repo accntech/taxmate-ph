@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
-import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, reloadNativeAppSettings, saveNativeAppSetting } from '$lib/tauri/app-settings';
+import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, reloadNativeAppSettings, saveNativeAppSetting } from '#lib/tauri/app-settings.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 afterEach(() => vi.mocked(invoke).mockReset());

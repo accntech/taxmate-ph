@@ -1,6 +1,6 @@
 import type { Component } from 'svelte';
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import sharedStyles from '../forms/shared/withholding-print.css?raw';
 import monthlyRemittanceStyles from '../forms/withholding/form-0619/form-0619-layout.css?raw';
 

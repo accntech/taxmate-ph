@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { ButtonLink } from '$lib/components/ui';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import type { TaxpayerProfile } from '$lib/profiles/profile';
-	import { formatFiveDigitBranchCode, formatTinInput, isValidPsocCode, joinRegisteredLines, registeredAddressLines, registeredNameLines } from '$lib/profiles/profile';
+	import { ButtonLink } from '#lib/components/ui/index.ts';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+	import { formatFiveDigitBranchCode, formatTinInput, isValidPsocCode, joinRegisteredLines, registeredAddressLines, registeredNameLines } from '#lib/profiles/profile.ts';
 	import { getIndividualIncomeForm, incomeRegisteredNameContinuation } from '../../individual-income';
 	import { isLegacy1700ContactValid } from '../../individual-income/form-1700/compensation';
 	import { businessTaxDisplayValue, businessTaxFields, getBusinessTaxForm } from '../../business-tax';

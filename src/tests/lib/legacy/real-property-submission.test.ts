@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { serializeRealPropertySubmission } from '$lib/legacy/real-property-submission';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
+import { serializeRealPropertySubmission } from '#lib/legacy/real-property-submission.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
 
 const values = {
 	'frm1706:transactionDate': '2025-07-01',

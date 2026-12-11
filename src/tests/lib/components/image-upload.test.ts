@@ -1,8 +1,8 @@
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { uploadToCloudinary } from '$lib/components/ui/image-upload-dialog/cloudinary-upload';
-import { validateImageResponse } from '$lib/components/ui/image-upload-dialog/source-url-helpers';
+import { uploadToCloudinary } from '#lib/components/ui/image-upload-dialog/cloudinary-upload.ts';
+import { validateImageResponse } from '#lib/components/ui/image-upload-dialog/source-url-helpers.ts';
 
 class RequestDouble {
 	upload: { onprogress?: (event: Partial<ProgressEvent>) => void } = {};
@@ -82,7 +82,7 @@ it.each([
 });
 
 it('releases a pending request when its Effect fiber is interrupted', async () => {
-	const { uploadImageEffect } = await import('$lib/components/ui/image-upload-dialog/cloudinary-upload');
+	const { uploadImageEffect } = await import('#lib/components/ui/image-upload-dialog/cloudinary-upload.ts');
 	const program = uploadImageEffect(options());
 	expect(xhr.send).not.toHaveBeenCalled();
 	const fiber = Effect.runFork(program);

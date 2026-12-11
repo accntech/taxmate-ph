@@ -1,6 +1,6 @@
-import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from "$lib/profiles/profile";
-import { isPackagedRdoCode } from "$lib/profiles/rdo-codes";
-import { normalizeCurrencyInput } from "$lib/components/ui/currency-input/currency";
+import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from "#lib/profiles/profile.ts";
+import { isPackagedRdoCode } from "#lib/profiles/rdo-codes.ts";
+import { normalizeCurrencyInput } from "#lib/components/ui/currency-input/currency.ts";
 import {
   getWithholdingDefinition,
   getWithholdingAtcs,

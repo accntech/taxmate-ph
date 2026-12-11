@@ -1,8 +1,8 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
-import type { FilingHistoryEvent } from '$lib/tauri/return-history';
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-import { parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
+import type { FilingHistoryEvent } from '#lib/tauri/return-history.ts';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+import { parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 
 /** App-managed working copies. Successful TaxMate uploads remain in return history. */
 export const externalSubmissionChannels = {

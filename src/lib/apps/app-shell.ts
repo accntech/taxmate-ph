@@ -56,7 +56,7 @@ const workspaces: (SuiteApp & SuiteNavItem)[] = [
 	}
 ];
 
-const suiteApps: SuiteApp[] = workspaces.map(app => pick(app, 'id', 'name', 'description', 'href', 'status'));
+const suiteApps: SuiteApp[] = workspaces.map(app => pick(app, ['id', 'name', 'description', 'href', 'status']));
 const suiteNavItems: SuiteNavItem[] = [
 	{
 		id: 'home',

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import AltArrowRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
-	import { CurrencyInput, NumberInput, RadioGroup, Select } from '$lib/components/ui';
-	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-	import type { FormDefinition } from '$lib/forms';
+	import AltArrowRight from '@solar-icons/svelte/linear/alt-arrow-right';
+	import { CurrencyInput, NumberInput, RadioGroup, Select } from '#lib/components/ui/index.ts';
+	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+	import type { FormDefinition } from '#lib/forms/index.ts';
 	import { calculate1601EQ } from './form-1601-eq-rules';
 	import LineItems from './line-items.svelte';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';

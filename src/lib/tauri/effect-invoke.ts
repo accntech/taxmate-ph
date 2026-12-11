@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 
 export type NativeCommandFailure<Command extends string = string> = {
 	_tag: 'NativeCommandFailure';

@@ -1,4 +1,4 @@
-import LinearGlobalIcon from "@solar-icons/svelte-v2/linear/global";
+import LinearGlobalIcon from "@solar-icons/svelte/linear/global";
 
 export const icons = {
   linkIcon: LinearGlobalIcon,

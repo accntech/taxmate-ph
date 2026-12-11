@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Button, CurrencyInput, DateInput, Dialog, Input, Select, TinInput } from "$lib/components/ui";
-  import DisclosureChevron from "$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte";
-  import Icon from "$lib/components/ui/icon/icon.svelte";
-  import { glyphs } from "$lib/components/ui/icons";
-  import { formatTinValue, getTinDigits } from "$lib/components/ui/tin-input/tin";
-  import AtcPicker from "$lib/forms/shared/editor/atc-picker.svelte";
-  import CounterpartyCommand from "$lib/vat-relief/counterparty-command.svelte";
-  import type { Counterparty } from "$lib/vat-relief/listing-view";
+  import { Button, CurrencyInput, DateInput, Dialog, Input, Select, TinInput } from "#lib/components/ui/index.ts";
+  import DisclosureChevron from "#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte";
+  import Icon from "#lib/components/ui/icon/icon.svelte";
+  import { glyphs } from "#lib/components/ui/icons.ts";
+  import { formatTinValue, getTinDigits } from "#lib/components/ui/tin-input/tin.ts";
+  import AtcPicker from "#lib/forms/shared/editor/atc-picker.svelte";
+  import CounterpartyCommand from "#lib/vat-relief/counterparty-command.svelte";
+  import type { Counterparty } from "#lib/vat-relief/listing-view.ts";
   import birLookups from "./lib/bir-lookups.json";
   import { calculatedTax, displayName, type Filing, type Form, type Workspace } from "./lib/domain";
   import { fringeBenefitRate, grossedUpFringeBenefit } from "./lib/fringe-benefits";

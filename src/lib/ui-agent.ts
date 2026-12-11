@@ -1,10 +1,10 @@
 import { goto } from '$app/navigation';
-import { invokePromise as invoke } from '$lib/tauri/effect-invoke';
+import { invokePromise as invoke } from '#lib/tauri/effect-invoke.ts';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { createAgent } from '@ui-sdk/svelte/agent';
 import { tick } from 'svelte';
-import { getAgentBridgeStatus } from '$lib/tauri/agent-bridge';
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { getAgentBridgeStatus } from '#lib/tauri/agent-bridge.ts';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 
 type Request =
 	| { method: 'query'; text: string; offset?: number }

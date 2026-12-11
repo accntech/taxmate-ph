@@ -1,19 +1,19 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { profileEditor } from './taxpayer-profile-editor.styles';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
-	import { useMobileBack } from '$lib/apps/mobile-back';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { Button, ButtonLink, Card, Combobox, DateInput, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '$lib/components/ui';
-	import { formatTinInput, individualTaxpayerTypeOptions, normalizeTinParts, parseTinInput, validateTaxpayerProfile } from '$lib/profiles/profile';
-	import { psocOptions } from '$lib/profiles/psoc';
-	import { psicOptionsForCode } from '$lib/profiles/psic';
-	import type { CivilStatus, TaxpayerProfile, TaxpayerSize, TaxpayerSpouse } from '$lib/profiles/profile';
+	import { buildTaxpayerRoute } from '#lib/apps/app-shell.ts';
+	import { useMobileBack } from '#lib/apps/mobile-back.ts';
+	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+	import { Button, ButtonLink, Card, Combobox, DateInput, FieldErrors, Input, Label, Page, Select, Textarea, TinInput } from '#lib/components/ui/index.ts';
+	import { formatTinInput, individualTaxpayerTypeOptions, normalizeTinParts, parseTinInput, validateTaxpayerProfile } from '#lib/profiles/profile.ts';
+	import { psocOptions } from '#lib/profiles/psoc.ts';
+	import { psicOptionsForCode } from '#lib/profiles/psic.ts';
+	import type { CivilStatus, TaxpayerProfile, TaxpayerSize, TaxpayerSpouse } from '#lib/profiles/profile.ts';
 
 	let {
 		profileId,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createWithholdingPrintModel } from "$lib/printing/withholding-print-model";
-import { printBindings as propertyBindings } from "$lib/forms/withholding/printing/form-1606-print.svelte";
-import { printBindings as compensationBindings } from "$lib/forms/withholding/printing/form-1601c-print.svelte";
-import { createWithholdingValues } from "$lib/forms/withholding/withholding-rules";
-import { initialProfile } from "$lib/ebirforms/ebirforms-workspace.svelte";
+import { createWithholdingPrintModel } from "#lib/printing/withholding-print-model.ts";
+import { printBindings as propertyBindings } from "#lib/forms/withholding/printing/form-1606-print.svelte";
+import { printBindings as compensationBindings } from "#lib/forms/withholding/printing/form-1601c-print.svelte";
+import { createWithholdingValues } from "#lib/forms/withholding/withholding-rules.ts";
+import { initialProfile } from "#lib/ebirforms/ebirforms-workspace.svelte.ts";
 
 describe("original withholding print formatting", () => {
   it("marks each entered FMV amount independently using the original source mapping", () => {

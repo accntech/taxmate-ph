@@ -1,8 +1,8 @@
-import { daysInMonth, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
-import { quarterEnd } from '$lib/forms/business-tax/percentage/percentage-fields';
-import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { annualFilingFields, isShortFilingPeriod } from '$lib/forms/individual-income';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
+import { daysInMonth, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
+import { quarterEnd } from '#lib/forms/business-tax/percentage/percentage-fields.ts';
+import { getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
+import { annualFilingFields, isShortFilingPeriod } from '#lib/forms/individual-income/index.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
 import type { FiledPeriod } from './rule-types';
 import type { CarryForwardResult, FilingContext, FilingDecision, FilingEvent, FilingSelection, ResolverRule } from './types';
 

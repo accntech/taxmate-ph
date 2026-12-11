@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './sidebar-wrapper.styles';
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import AltArrowDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
+	import AltArrowDown from '@solar-icons/svelte/linear/alt-arrow-down';
 
 	type SidebarContext = {
 		collapsed: boolean;

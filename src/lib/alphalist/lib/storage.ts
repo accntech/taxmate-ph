@@ -1,15 +1,15 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import type { UnknownException } from 'effect/Cause';
+import type { UnknownError } from 'effect/Cause';
 import * as Effect from 'effect/Effect';
-import { runPromisePreservingError } from '$lib/effect/run-promise';
-import { alphaSnapshot, linkAlphalist } from '$lib/profiles/linked-taxpayers';
-import { alphaRecipients, loadTinLibrary } from '$lib/profiles/tin-library';
-import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import { alphaSnapshot, linkAlphalist } from '#lib/profiles/linked-taxpayers.ts';
+import { alphaRecipients, loadTinLibrary } from '#lib/profiles/tin-library.ts';
+import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '#lib/tauri/suite-workspaces.ts';
 import { emptyWorkspace, parseWorkspace, type Workspace } from './domain';
 
-function runStorage<A>(program: Effect.Effect<A, UnknownException>) {
+function runStorage<A>(program: Effect.Effect<A, UnknownError>) {
   return runPromisePreservingError(Effect.mapError(program, error => error.cause));
 }
 

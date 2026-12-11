@@ -1,16 +1,16 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ssr } from '../../routes/+layout';
-import { vatDirectoryData } from '$lib/vat-relief/routes';
+import { vatDirectoryData } from '#lib/vat-relief/routes.ts';
 
 const api = vi.hoisted(() => ({
 	readTaxpayerProfiles: vi.fn(), loadCreatedReturns: vi.fn(), loadTinLibrarySnapshot: vi.fn(),
 	loadWorkspaceWithProfiles: vi.fn(), loadAlphalistWorkspace: vi.fn(), loadEbirformsList: vi.fn()
 }));
-vi.mock('$lib/ebirforms/ebirforms-workspace.svelte', () => ({ ebirformsWorkspace: api }));
-vi.mock('$lib/ebirforms/list-data', () => ({ ebirformsListData: 'taxmate:ebirforms-list', loadEbirformsList: api.loadEbirformsList }));
-vi.mock('$lib/alphalist/workspace-data', () => ({ loadAlphalistWorkspace: api.loadAlphalistWorkspace }));
-vi.mock('$lib/vat-relief/storage', () => ({ loadWorkspaceWithProfiles: api.loadWorkspaceWithProfiles }));
-vi.mock('$lib/profiles/tin-library', () => ({ loadTinLibrarySnapshot: api.loadTinLibrarySnapshot }));
+vi.mock('#lib/ebirforms/ebirforms-workspace.svelte.ts', () => ({ ebirformsWorkspace: api }));
+vi.mock('#lib/ebirforms/list-data.ts', () => ({ ebirformsListData: 'taxmate:ebirforms-list', loadEbirformsList: api.loadEbirformsList }));
+vi.mock('#lib/alphalist/workspace-data.ts', () => ({ loadAlphalistWorkspace: api.loadAlphalistWorkspace }));
+vi.mock('#lib/vat-relief/storage.ts', () => ({ loadWorkspaceWithProfiles: api.loadWorkspaceWithProfiles }));
+vi.mock('#lib/profiles/tin-library.ts', () => ({ loadTinLibrarySnapshot: api.loadTinLibrarySnapshot }));
 
 type Event = { depends: ReturnType<typeof vi.fn>; params: { id: string } };
 const pages = import.meta.glob<{ load: (event: Event) => unknown }>('../../routes/**/*.ts');

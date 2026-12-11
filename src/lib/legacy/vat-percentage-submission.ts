@@ -3,7 +3,7 @@ import {
 	getWithholdingAtcs,
 	getWithholdingDefinition,
 	withholdingSchedules
-} from '$lib/forms/withholding/withholding-definitions';
+} from '#lib/forms/withholding/withholding-definitions.ts';
 
 type Values = Record<string, string>;
 

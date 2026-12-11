@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Button, CurrencyInput, Input } from '$lib/components/ui';
+	import { Button, CurrencyInput, Input } from '#lib/components/ui/index.ts';
 	import { shortAnnualFieldApplies } from './annual-short';
 	import {
 		annual1701ABaseDetailFields, annual1701ADetailFields, annual1701ADetailHasDormantAmount,

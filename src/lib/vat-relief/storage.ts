@@ -2,12 +2,12 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { cleanOwner, freshWorkspace, parseBackup } from './relief';
 
-import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
-import { createProfileStoreClient } from '$lib/tauri/profile-store';
-import { linkRelief, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
+import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '#lib/tauri/suite-workspaces.ts';
+import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
+import { linkRelief, type ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 export const desktop = isTauri();
 
 function readWorkspaceWithProfiles() {
@@ -50,7 +50,7 @@ function snapshotWorkspace(workspace: ReliefWorkspace) {
 
 function downloadDocument(filename: string, bytes: Uint8Array) {
   const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([bytes]));
+  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
   link.href = url;
   link.download = filename;
   link.click();

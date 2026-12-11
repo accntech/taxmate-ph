@@ -1,4 +1,4 @@
-import type { SawtReturnRow } from '$lib/forms/sawt-return-rows';
+import type { SawtReturnRow } from '#lib/forms/sawt-return-rows.ts';
 import { cents, displayName, filingKey, uid, type Entry, type Filing, type Workspace } from './domain';
 
 function sameAmount(first = '', second = ''): boolean {

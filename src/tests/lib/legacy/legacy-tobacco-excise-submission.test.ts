@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeLegacyTobaccoExciseSubmission } from '$lib/legacy/legacy-tobacco-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeLegacyTobaccoExciseSubmission } from '#lib/legacy/legacy-tobacco-excise-submission.ts';
 
 const code = '2200T';
 const prefix = 'frm2200T:';

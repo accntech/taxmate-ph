@@ -64,7 +64,7 @@ for (const code of codes) {
 				const item = number.textContent?.trim();
 				if (!item) return [];
 				const range = document.createRange();
-				if (cell.matches('dt')) {
+				if (cell.tagName === 'DT') {
 					range.setStartAfter(number);
 					range.setEnd(cell, cell.childNodes.length);
 				} else {

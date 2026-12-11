@@ -1,4 +1,4 @@
-import { daysInMonth, formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { daysInMonth, formatIso, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
 
 const junePrefix = 'frm1701:';

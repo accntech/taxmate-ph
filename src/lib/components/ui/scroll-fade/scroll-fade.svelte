@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ChevronDownIcon from "@solar-icons/svelte-v2/linear/alt-arrow-down";
+  import ChevronDownIcon from "@solar-icons/svelte/linear/alt-arrow-down";
   import * as stylex from "@stylexjs/stylex";
   import type { Snippet } from "svelte";
   import { fade } from "./scroll-fade.styles";

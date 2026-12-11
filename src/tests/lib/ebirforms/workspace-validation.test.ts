@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit } = vi.hoisted(() => ({ submit: vi.fn() }));
-vi.mock('$lib/tauri/submission', () => ({
+vi.mock('#lib/tauri/submission.ts', () => ({
  createSubmissionClient: vi.fn().mockReturnValue(submit),
  formatSubmissionError: String
 }));
-import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 
 describe('return validation at filing boundaries', () => {
  beforeEach(async () => {

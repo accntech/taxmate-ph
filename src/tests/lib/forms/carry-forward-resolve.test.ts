@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
-import type { FilingContext, FilingEvent, ResolverRule } from '$lib/forms/carry-forward/types';
+import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '#lib/forms/carry-forward/resolve.ts';
+import type { FilingContext, FilingEvent, ResolverRule } from '#lib/forms/carry-forward/types.ts';
 
 const target: FilingContext = { formCode: '1701Qv2018', returnPeriod: '2026Q3', tin: '001234567', branch: '00002', values: { regime: '8%' } };
 const rule: ResolverRule = {

@@ -1,10 +1,10 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import { annualStockForms } from '$lib/forms/business-tax/capital/capital-stock-annual';
-import { graduatedShareTax, validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
-import { maxBusinessTaxRows, moneyValue } from '$lib/forms/business-tax/types';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { annualStockForms } from '#lib/forms/business-tax/capital/capital-stock-annual.ts';
+import { graduatedShareTax, validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import capitalPrintFields from '#lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
+import { maxBusinessTaxRows, moneyValue } from '#lib/forms/business-tax/types.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 
 const firstPageCommon = [
 	'rdoI1Calendar rdoI1Fiscal txtI1YearEndMonth txtI1YearEndDay txtI1YearEndYear rdoI2AmemdedYes rdoI2AmemdedNo txtI3Sheets',

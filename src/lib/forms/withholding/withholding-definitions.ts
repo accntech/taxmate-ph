@@ -1,4 +1,4 @@
-import type { TaxpayerProfile } from "$lib/profiles/profile";
+import type { TaxpayerProfile } from "#lib/profiles/profile.ts";
 
 /** Each radio group and split calendar date is represented by a single saved value. */
 export type WithholdingField = {

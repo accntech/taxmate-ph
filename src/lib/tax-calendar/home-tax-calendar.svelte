@@ -4,15 +4,15 @@
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import ArrowLeft from '@solar-icons/svelte/category/arrows/Linear/AltArrowLeft.svelte';
-	import ArrowRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
-	import ArrowRightUp from '@solar-icons/svelte/category/arrows/Linear/ArrowRightUp.svelte';
-	import CalendarMark from '@solar-icons/svelte/category/time/Linear/CalendarMark.svelte';
-	import Magnifier from '@solar-icons/svelte/category/search/Linear/Magnifier.svelte';
-	import { Badge, Button, FilterMenu, Input } from '$lib/components/ui';
+	import ArrowLeft from '@solar-icons/svelte/linear/alt-arrow-left';
+	import ArrowRight from '@solar-icons/svelte/linear/alt-arrow-right';
+	import ArrowRightUp from '@solar-icons/svelte/linear/arrow-right-up';
+	import CalendarMark from '@solar-icons/svelte/linear/calendar-mark';
+	import Magnifier from '@solar-icons/svelte/linear/magnifier';
+	import { Badge, Button, FilterMenu, Input } from '#lib/components/ui/index.ts';
 	import { BIR_TAX_REMINDER_URL, CALENDAR_MAP, HOLIDAY_MAP, TAX_CALENDAR_YEAR, taxCalendarCovers } from './index';
 	import { manilaDate, watchManilaDate } from './deadline-reminders';
-	import type { FilterDescriptor } from '$lib/components/ui/filter-menu';
+	import type { FilterDescriptor } from '#lib/components/ui/filter-menu/index.ts';
 	import type { ActionType, TaxDeadline } from './types';
 
 	const actions: Record<ActionType, string> = {
@@ -109,7 +109,7 @@
 	const nextDeadline = $derived(matchingDates.find((date) => date > selectedDate));
 
 	function selectDate(date: string) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		url.searchParams.set('date', date);
 		replaceState(resolve(`/?${url.searchParams}${url.hash}`), page.state);
 		selectedDate = date;

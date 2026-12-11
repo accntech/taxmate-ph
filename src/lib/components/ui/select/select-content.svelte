@@ -4,8 +4,8 @@
   import { SelectContent as SdkSelectContent, SelectList, type SelectContentProps } from '@ui-sdk/svelte/select';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
-  import AltArrowDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
-  import AltArrowUp from '@solar-icons/svelte/category/arrows/Linear/AltArrowUp.svelte';
+  import AltArrowDown from '@solar-icons/svelte/linear/alt-arrow-down';
+  import AltArrowUp from '@solar-icons/svelte/linear/alt-arrow-up';
   import { wrapperStyles } from './select-content-wrapper.styles';
 
   let {

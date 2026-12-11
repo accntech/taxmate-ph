@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getBusinessTaxForm, validateBusinessTax, visibleBusinessTaxEditorSections } from '$lib/forms/business-tax';
+import { getBusinessTaxForm, validateBusinessTax, visibleBusinessTaxEditorSections } from '#lib/forms/business-tax/index.ts';
 
 describe('documentary stamp tax', () => {
 	it.each(['2000', '2000v2018', '2000OT', '2000OTv2018'])('hides payment references from the %s editor and retains their workpaper fields', code => {

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Button, Dialog, Input } from '$lib/components/ui';
-	import { ErrorState } from '$lib/components/ui/error-state';
-	import { formatSubmissionError, reviewRestoredFiling, type RestoredFilingEvidence, type SubmissionRequest } from '$lib/tauri/submission';
+	import { Button, Dialog, Input } from '#lib/components/ui/index.ts';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
+	import { formatSubmissionError, reviewRestoredFiling, type RestoredFilingEvidence, type SubmissionRequest } from '#lib/tauri/submission.ts';
 
 	let { request, onclose, onsaved }: {
 		request: SubmissionRequest;

@@ -21,7 +21,7 @@
     SelectTrigger,
   } from "@ui-sdk/svelte/select";
   import * as stylex from "@stylexjs/stylex";
-  import CheckIcon from "@solar-icons/svelte-v2/linear/check";
+  import CheckIcon from "@solar-icons/svelte/linear/check";
   import { tick, type Snippet } from "svelte";
   import type { AriaAttributes } from "svelte/elements";
   import { glyphs } from "../glyphs";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getFormDefinition, listForms } from '$lib/forms';
+import { getFormDefinition, listForms } from '#lib/forms/index.ts';
 
 describe('form metadata', () => {
 	it('lists all 80 selectable versions and preserves the first migrated form', () => {

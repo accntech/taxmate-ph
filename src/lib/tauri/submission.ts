@@ -1,6 +1,6 @@
 import { invokePromise as invoke } from './effect-invoke'
 import type { FilingSnapshot } from './return-history'
-import type { BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config'
+import type { BirDispatcherConfig } from '#lib/ebirforms/bir-dispatcher-config.ts'
 
 export { formatNativeError as formatSubmissionError } from './format-native-error'
 

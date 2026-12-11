@@ -1,8 +1,8 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import { eventDate, scheduleCount, scheduleField, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
-import { moneyValue, type Values } from '$lib/forms/business-tax/types';
-import { packagedRdoCodes } from '$lib/profiles/rdo-codes';
+import { validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import { eventDate, scheduleCount, scheduleField, validateTransferDate } from '#lib/forms/business-tax/transfer/transfer-fields.ts';
+import { moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
+import { packagedRdoCodes } from '#lib/profiles/rdo-codes.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { formatInstallerDate } from './stock-submission';
 

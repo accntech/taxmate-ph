@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { ButtonLink, Page } from '$lib/components/ui';
-	import { glyphs } from '$lib/components/ui/icons';
-	import { formatTinValue } from '$lib/components/ui/tin-input/tin';
+	import { ButtonLink, Page } from '#lib/components/ui/index.ts';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
 	import {
 		buildProfileFilename,
 		formatFiveDigitBranchCode,
@@ -9,8 +9,8 @@
 		joinRegisteredLines,
 		registeredAddressLines,
 		type TaxpayerProfile
-	} from '$lib/profiles/profile';
-	import { describePsoc } from '$lib/profiles/psoc';
+	} from '#lib/profiles/profile.ts';
+	import { describePsoc } from '#lib/profiles/psoc.ts';
 
 	let { profile, recordsHref, recordsLabel, editHref, formFiles }: {
 		profile: TaxpayerProfile;

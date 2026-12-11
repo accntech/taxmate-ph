@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CheckboxInput, CurrencyInput, FieldErrors } from '$lib/components/ui';
+	import { CheckboxInput, CurrencyInput, FieldErrors } from '#lib/components/ui/index.ts';
 	import {
 		get1701MSOverpaymentAllocation, has1701MSOverpayment, is1701MSOverpaymentSelected, overpaymentOptions1701MS
 	} from './form-1701ms-overpayment';

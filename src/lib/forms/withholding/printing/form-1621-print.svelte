@@ -1,8 +1,8 @@
 <script lang="ts">
 	import pageOne from './artwork/form-1621-2019-page-1.png?inline';
 	import pageTwo from './artwork/form-1621-2019-page-2.png?inline';
-	import { formatPrintAmount } from '$lib/printing/print-amount';
-	import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
+	import { formatPrintAmount } from '#lib/printing/print-amount.ts';
+	import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
 	import { getWithholdingDefinition, withholdingSchedules, withholdingSchedulesEnabled } from '../withholding-definitions';
 
 	let { values }: { values: Record<string, string> } = $props();

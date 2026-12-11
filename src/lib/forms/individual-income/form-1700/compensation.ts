@@ -1,6 +1,6 @@
-import { roundWholePeso as whole } from '$lib/components/ui/currency-input/currency';
+import { roundWholePeso as whole } from '#lib/components/ui/currency-input/currency.ts';
 import { isValidPsocCode } from '../../../profiles/profile';
-import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
+import { hasValidLegacyTinChecksum } from '#lib/profiles/legacy-tin-check.ts';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
 
 /** Saved values for Form 1700 calculations. */

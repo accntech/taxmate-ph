@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { serializeIndividualSubmission } from '$lib/legacy/individual-submission';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeLegacySubmission } from '$lib/legacy/submission-payload';
+import { serializeIndividualSubmission } from '#lib/legacy/individual-submission.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeLegacySubmission } from '#lib/legacy/submission-payload.ts';
 
 function record(id: string, value: string | boolean): string {
 	return `<div>${id}=${value}${id}=</div>`;

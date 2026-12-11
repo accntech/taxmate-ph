@@ -5,7 +5,7 @@ import {
 	readSuiteWorkspace,
 	readSuiteWorkspaceSnapshot,
 	writeSuiteWorkspace
-} from '$lib/tauri/suite-workspaces';
+} from '#lib/tauri/suite-workspaces.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({
 	invoke: vi.fn(),

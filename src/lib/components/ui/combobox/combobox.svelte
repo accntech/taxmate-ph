@@ -36,8 +36,8 @@
     ComboboxTrigger,
     createComboboxController,
   } from "@ui-sdk/svelte/combobox";
-  import CheckIcon from "@solar-icons/svelte-v2/linear/check";
-  import AddIcon from "@solar-icons/svelte-v2/linear/add";
+  import CheckIcon from "@solar-icons/svelte/linear/check";
+  import AddIcon from "@solar-icons/svelte/linear/add";
   import { Icon as SolarIcon } from "../icon/base";
 
   import * as stylex from "@stylexjs/stylex";

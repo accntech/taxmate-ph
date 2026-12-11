@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesRecord, type TableViewState } from '$lib/ebirforms/record-table-state';
+import { matchesRecord, type TableViewState } from '#lib/ebirforms/record-table-state.ts';
 
 const row = { id: 'taxpayer', name: 'Sample Taxpayer', tin: '123-456-789-0000', rdo: '040' };
 const keys = ['name', 'tin', 'rdo'];
@@ -20,7 +20,7 @@ describe('record search', () => {
  });
 });
 
-import * as tableState from '$lib/ebirforms/record-table-state';
+import * as tableState from '#lib/ebirforms/record-table-state.ts';
 const schema = {
  columns: [{ key: 'name', locked: true }, { key: 'tin' }, { key: 'status' }],
  filters: [{ key: 'status', options: [{ value: 'Active' }, { value: 'Archived' }] }]

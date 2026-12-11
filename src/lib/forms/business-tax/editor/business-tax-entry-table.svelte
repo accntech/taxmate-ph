@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Button } from '$lib/components/ui';
+	import { Button } from '#lib/components/ui/index.ts';
 	import type { BusinessTaxField } from '../types';
 
 	let { title, columns, rows, numberedAmounts = false, widePairedAmounts = false, totalId, scheduleTotal, rowAction, control, references, descriptionFields, detailRows, disclosure }: {

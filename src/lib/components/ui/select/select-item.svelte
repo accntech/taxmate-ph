@@ -3,7 +3,7 @@
   import { SelectItem as SdkSelectItem, type SelectItemProps } from '@ui-sdk/svelte/select';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
-  import CheckCircle from '@solar-icons/svelte/category/ui/Linear/CheckCircle.svelte';
+  import CheckCircle from '@solar-icons/svelte/linear/check-circle';
   import { wrapperStyles } from './select-item-wrapper.styles';
 
   let {

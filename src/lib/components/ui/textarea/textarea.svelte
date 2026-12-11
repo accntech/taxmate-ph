@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './textarea-wrapper.styles';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
-	import { Textarea as BaseTextarea } from '$lib/components/ui/textarea/base';
+	import { Textarea as BaseTextarea } from '#lib/components/ui/textarea/base.ts';
 	import { Label } from '../label';
 	import { FieldErrors } from '../field-errors';
 

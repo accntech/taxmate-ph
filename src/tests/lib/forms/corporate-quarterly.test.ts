@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { quarterlyForms } from "$lib/forms/corporate-income/quarterly";
-import { validateReturnValues } from "$lib/forms/form-runtime";
+import { quarterlyForms } from "#lib/forms/corporate-income/quarterly/index.ts";
+import { validateReturnValues } from "#lib/forms/form-runtime.ts";
 const p = "frm1702q:";
 const form = (code: string) =>
   quarterlyForms.find((form) => form.code === code)!;

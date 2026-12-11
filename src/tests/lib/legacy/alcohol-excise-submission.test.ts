@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeAlcoholExciseSubmission } from '$lib/legacy/alcohol-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeAlcoholExciseSubmission } from '#lib/legacy/alcohol-excise-submission.ts';
 
 const prefix = 'frm2200A:';
 const clock = new Date('2026-12-06T16:06:07Z');

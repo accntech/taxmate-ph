@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress } from '$lib/ebirforms/bir-dispatcher-config';
+import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress } from '#lib/ebirforms/bir-dispatcher-config.ts';
 
 it('accepts the bundled addresses, simple HTTP bases and numeric version segments', () => {
 	for (const address of [defaultBirDispatcherConfig.primaryAddress, defaultBirDispatcherConfig.backupAddress, 'HTTPS://localhost:8080/dispatch/']) {

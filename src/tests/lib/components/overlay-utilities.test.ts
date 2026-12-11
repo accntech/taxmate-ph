@@ -2,17 +2,17 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
 	avatarImageResources, cloudinaryAvatarUrl, displayedAvatarSrc
-} from '$lib/components/ui/avatar/helpers';
-import { DEFAULT_ERROR_STATE_MESSAGE, errorStateMessage } from '$lib/components/ui/error-state/helpers';
-import { getMenuPlacement } from '$lib/components/ui/menu/menu-placement';
-import { isActivePath as isActiveNavPath, isParent as isNavParent } from '$lib/components/ui/nav-item/types';
-import { activeScrollOffset, revealScrollOffset } from '$lib/components/ui/sidebar/active-scroll';
-import { styleAttributes } from '$lib/components/ui/styles/style-attributes';
-import { isActivePath, isParent } from '$lib/components/ui/types';
-import { lockBodyScroll } from '$lib/components/ui/utils/body-scroll-lock';
-import { popoverIn, popoverOut, randomIdSuffix } from '$lib/components/ui/utils/popover-motion';
-import { createSegmentFocus } from '$lib/components/ui/utils/segment-focus';
-import { watchTriggerVisibility } from '$lib/components/ui/utils/trigger-visibility';
+} from '#lib/components/ui/avatar/helpers.ts';
+import { DEFAULT_ERROR_STATE_MESSAGE, errorStateMessage } from '#lib/components/ui/error-state/helpers.ts';
+import { getMenuPlacement } from '#lib/components/ui/menu/menu-placement.ts';
+import { isActivePath as isActiveNavPath, isParent as isNavParent } from '#lib/components/ui/nav-item/types.ts';
+import { activeScrollOffset, revealScrollOffset } from '#lib/components/ui/sidebar/active-scroll.ts';
+import { styleAttributes } from '#lib/components/ui/styles/style-attributes.ts';
+import { isActivePath, isParent } from '#lib/components/ui/types.ts';
+import { lockBodyScroll } from '#lib/components/ui/utils/body-scroll-lock.ts';
+import { popoverIn, popoverOut, randomIdSuffix } from '#lib/components/ui/utils/popover-motion.ts';
+import { createSegmentFocus } from '#lib/components/ui/utils/segment-focus.ts';
+import { watchTriggerVisibility } from '#lib/components/ui/utils/trigger-visibility.ts';
 
 afterEach(() => {
 	vi.restoreAllMocks();

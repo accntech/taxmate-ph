@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getFormDefinition } from "$lib/forms";
-import { calculateReturn, getReturnExportValues, validateReturnValues } from "$lib/forms/form-runtime";
+import { getFormDefinition } from "#lib/forms/index.ts";
+import { calculateReturn, getReturnExportValues, validateReturnValues } from "#lib/forms/form-runtime.ts";
 
 describe("withholding catalogue coverage", () => {
   it("makes each selectable packaged withholding revision available", () => {

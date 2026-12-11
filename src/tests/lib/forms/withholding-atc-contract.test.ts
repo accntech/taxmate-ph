@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { get1601EQATCs, get1601EQATCDescription, get1601EQRate } from '$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs';
+import { get1601EQATCs, get1601EQATCDescription, get1601EQRate } from '#lib/forms/withholding/form-1601-eq/form-1601-eq-atcs.ts';
 
 it.each(['P', 'G', '', 'constructor', '__proto__'])('preserves codes, descriptions and year-specific rates for "%s"', category => {
 	const codes = get1601EQATCs(category);

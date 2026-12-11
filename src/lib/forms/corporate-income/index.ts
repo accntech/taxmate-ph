@@ -1,4 +1,4 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
 import { corporateBackgroundRows, isRegisteredInformationRow } from './editor/background-layout';
 import { corporateDateIso } from './dates';
@@ -10,10 +10,10 @@ import { legacyMixedAtc, legacyMixedOtherAtcElected } from './mixed/atc';
 import { quarterlyForms } from './quarterly';
 import { regularForms } from './regular';
 import type { FormDefinition } from '..';
-import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
-import { psicClassCode } from '$lib/profiles/psic';
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
+import { psicClassCode } from '#lib/profiles/psic.ts';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 import { philippineCalendarDate } from '../shared/filing-calendar';
 import { externalAuditorLabels } from '../shared/external-auditor';
 import type { CorporateField, CorporateForm, CorporatePage, CorporateRow, CorporateSection, CorporateValues } from './types';
@@ -336,29 +336,29 @@ function validateCorporateField(
 	row: CorporateRow,
 	field: CorporateField,
 	values: CorporateValues
-): Either.Either<void, CorporateFieldIssue> {
+): Result.Result<void, CorporateFieldIssue> {
 	const value = values[field.id]?.trim() ?? '';
 	const required = corporateFieldRequired(form, field, values, row);
-	if (!value) return required ? Either.left('Required.') : Either.right(undefined);
+	if (!value) return required ? Result.fail('Required.') : Result.succeed(undefined);
 
 	if (row.list === ownerListLabel && /tin[1-4]$/i.test(field.id)) {
 		const valid = (field.id.endsWith('4') ? /^\d{3,5}$/ : /^\d{3}$/).test(value);
-		if (!valid) return Either.left('Enter a valid TIN and branch code.');
+		if (!valid) return Result.fail('Enter a valid TIN and branch code.');
 	}
 	if (corporateOwnerRequired(form.code, row, field, values) && (field.kind === 'money' || field.kind === 'percent')
 		&& !(Number(normalizeCurrencyInput(value, true)) > 0))
-		return Either.left('Enter a value greater than zero.');
+		return Result.fail('Enter a value greater than zero.');
 	if (field.options && !field.options.some(option => option.value === value))
-		return Either.left('Choose a valid option.');
+		return Result.fail('Choose a valid option.');
 	if (field.kind === 'money' && normalizeCurrencyInput(value, true) === null)
-		return Either.left('Enter a valid amount.');
-	if (field.kind === 'integer' && !/^\d+$/.test(value)) return Either.left('Enter a whole number.');
+		return Result.fail('Enter a valid amount.');
+	if (field.kind === 'integer' && !/^\d+$/.test(value)) return Result.fail('Enter a whole number.');
 	if (field.kind === 'percent' && (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) > 100))
-		return Either.left('Enter a percentage between 0 and 100.');
+		return Result.fail('Enter a percentage between 0 and 100.');
 	if (field.profileKey && /^tin[123]$/.test(field.profileKey) && !/^\d{3}$/.test(value))
-		return Either.left('Enter a valid TIN.');
-	if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) return Either.left('Enter a valid RDO code.');
-	return Either.right(undefined);
+		return Result.fail('Enter a valid TIN.');
+	if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value)) return Result.fail('Enter a valid RDO code.');
+	return Result.succeed(undefined);
 }
 
 export function validateCorporateIncome(form: CorporateForm, values: CorporateValues): CorporateValues {
@@ -375,7 +375,7 @@ export function validateCorporateIncome(form: CorporateForm, values: CorporateVa
 	for (const page of pages) for (const section of page.sections) for (const row of section.rows) for (const field of row.fields) {
 		if (form.fieldApplies && !form.fieldApplies(field.id, values)) continue;
 		const validation = validateCorporateField(form, row, field, values);
-		if (Either.isLeft(validation)) errors[field.id] ??= validation.left;
+		if (Result.isFailure(validation)) errors[field.id] ??= validation.failure;
 	}
 	const email = corporateProfileField(form, 'email');
 	if (email) {

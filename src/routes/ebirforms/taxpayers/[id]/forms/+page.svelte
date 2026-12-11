@@ -1,42 +1,42 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
 	import { onMount, tick, untrack } from 'svelte';
-	import { toast } from '$lib/components/ui/toaster';
+	import { toast } from '#lib/components/ui/toaster/index.ts';
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
-	import { ebirformsListData } from '$lib/ebirforms/list-data';
-	import { buildTaxpayerFormsRoute } from '$lib/apps/app-shell';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { settings } from '$lib/settings.svelte';
+	import { ebirformsListData } from '#lib/ebirforms/list-data.ts';
+	import { buildTaxpayerFormsRoute } from '#lib/apps/app-shell.ts';
+	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+	import { settings } from '#lib/settings.svelte.ts';
 	import {
 		canRecordExternalSubmission, canRecordNativePayment, externalSubmissionChannels, formatExternalSubmissionTime, getReturnAccess,
 		hasReturnUpload, isTaxpayerDraft, normalizeExternalPaymentEvidence, parseExternalSubmissionTime,
 		supportsExternalPaymentEvidence,
 		type CreatedReturn, type ExternalPaymentEvidence, type ExternalSubmissionChannel
-	} from '$lib/ebirforms/created-returns';
-	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '$lib/forms/form-runtime';
-	import { getFormDefinition } from '$lib/forms';
-	import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
-	import { registerAgentControls } from '$lib/ui-agent';
-	import FormCommand from '$lib/ebirforms/form-command.svelte';
-	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
-	import { supportsPdfExport } from '$lib/tauri/pdf-export';
-	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
-	import RestoredFilingReview from '$lib/ebirforms/restored-filing-review.svelte';
-	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
-	import { Badge, Button, ButtonLink, CheckboxInput, CurrencyInput, DateInput, DateTimeInput, Dialog, Input, Page, Select } from '$lib/components/ui';
-	import Menu from '$lib/components/ui/menu/menu.svelte';
-	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import RecordTable from '$lib/ebirforms/record-table.svelte';
-	import { formatTinInput } from '$lib/profiles/profile';
-	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
-	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
+	} from '#lib/ebirforms/created-returns.ts';
+	import { getReturnAmount, getManagedTaxpayerValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
+	import { getFormDefinition } from '#lib/forms/index.ts';
+	import { isManualStockReturn } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
+	import { registerAgentControls } from '#lib/ui-agent.ts';
+	import FormCommand from '#lib/ebirforms/form-command.svelte';
+	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
+	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
+	import ReturnXmlExport from '#lib/ebirforms/return-xml-export.svelte';
+	import RestoredFilingReview from '#lib/ebirforms/restored-filing-review.svelte';
+	import June1701CpaNotice from '#lib/ebirforms/june-1701-cpa-notice.svelte';
+	import { Badge, Button, ButtonLink, CheckboxInput, CurrencyInput, DateInput, DateTimeInput, Dialog, Input, Page, Select } from '#lib/components/ui/index.ts';
+	import Menu from '#lib/components/ui/menu/menu.svelte';
+	import MenuItem from '#lib/components/ui/menu-item/menu-item.svelte';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import RecordTable from '#lib/ebirforms/record-table.svelte';
+	import { formatTinInput } from '#lib/profiles/profile.ts';
+	import AddCircle from '@solar-icons/svelte/linear/add-circle';
+	import Download from '@solar-icons/svelte/linear/download';
 
 	let { data, params }: PageProps = $props();
 	const storageReady = $derived(data.list.storageReady);

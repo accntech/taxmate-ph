@@ -1,8 +1,8 @@
-import { philippineCalendarDate } from '$lib/forms/shared/filing-calendar';
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { philippineCalendarDate } from '#lib/forms/shared/filing-calendar.ts';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 import { validateLegacyExemptIdentification } from '../exempt/identification';
 import { legacyRegularIdentificationFields } from './identification';
-import { taxpayerEmailError } from '$lib/profiles/profile';
+import { taxpayerEmailError } from '#lib/profiles/profile.ts';
 import type { CorporatePage, CorporateValues } from '../types';
 import { regularField as field, regularNumber as number, regularUsesOsd } from './calculations';
 

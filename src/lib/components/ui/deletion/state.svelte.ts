@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import { getContext, setContext, untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
-import { runPromisePreservingError } from "$lib/effect/run-promise";
+import { runPromisePreservingError } from "#lib/effect/run-promise.ts";
 
 export type DeletionStatusValue = "deleting" | "deleted" | "unconfirmed";
 

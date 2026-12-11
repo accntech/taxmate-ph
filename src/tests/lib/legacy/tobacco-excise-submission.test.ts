@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeTobaccoExciseSubmission } from '$lib/legacy/tobacco-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeTobaccoExciseSubmission } from '#lib/legacy/tobacco-excise-submission.ts';
 
 const code = '2200Tv2020';
 const prefix = 'frm2200Tv2020:';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
+	import TaxpayerProfileEditor from '#lib/ebirforms/taxpayer-profile-editor.svelte';
 </script>
 
 {#key page.params.id}

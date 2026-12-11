@@ -1,4 +1,4 @@
-import { formatPrintAmount } from '$lib/printing/print-amount';
+import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 import { businessTaxDisplayValue, businessTaxFormNumber, businessTaxProfileField, businessTaxSectionRows } from '..';
 import type { BusinessTaxDefinition, BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { scheduleLayout, type ContinuationSection, type ScheduleLayout, type ScheduleRecord } from './packaged-schedule-layout';

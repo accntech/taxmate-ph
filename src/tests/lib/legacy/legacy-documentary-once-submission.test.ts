@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeLegacyDocumentaryOnceSubmission as serialize } from '$lib/legacy/legacy-documentary-once-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeLegacyDocumentaryOnceSubmission as serialize } from '#lib/legacy/legacy-documentary-once-submission.ts';
 
 const p = 'frm2000OT:';
 const date = { 'frm2000_OT:txtDateMonth': '03', 'frm2000_OT:txtDateDay': '07', 'frm2000_OT:txtDateYear': '2017' };

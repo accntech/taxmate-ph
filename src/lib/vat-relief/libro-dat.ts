@@ -1,6 +1,6 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
-import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
+import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 import { fiscalQuarterMonths, monthEndDate } from './fiscal-period';
 import { buildLibroWorkbook } from './libro-workbook';
 import { cents, cleanDatOwner, decimal, displayMonth, filename, lists, monthKey } from './relief';
@@ -89,19 +89,19 @@ function quarterFiles(workspace: ReliefWorkspace, owner: ReliefOwner, year: stri
 export function buildLibroVatZip(workspace: ReliefWorkspace, owner: ReliefOwner, year: string, quarter: string) {
 	return runPromiseWithCause(Effect.gen(function* () {
 		const { files, firstMonth, lastMonth } = yield* Effect.try(() => quarterFiles(workspace, owner, year, quarter));
-		const [{ CFB }, workbook] = yield* Effect.tryPromise(() => Promise.all([
-			import('xlsx'), buildLibroWorkbook(files, firstMonth, lastMonth)
+		const [{ zipSync }, workbook] = yield* Effect.tryPromise(() => Promise.all([
+			import('fflate'), buildLibroWorkbook(files, firstMonth, lastMonth)
 		]));
 		return yield* Effect.try(() => {
-			const archive = CFB.utils.cfb_new();
+			const archive: Record<string, Uint8Array> = {};
 			const encoder = new TextEncoder();
 			for (const { name, content } of files) {
-				CFB.utils.cfb_add(archive, `vat-relief-output/DAT Files/${name}`, encoder.encode(content));
+				archive[`vat-relief-output/DAT Files/${name}`] = encoder.encode(content);
 			}
-			CFB.utils.cfb_add(archive, `vat-relief-output/${workbook.name}`, workbook.bytes);
+			archive[`vat-relief-output/${workbook.name}`] = workbook.bytes;
 			return {
 				name: `vat-relief-${firstMonth}-${lastMonth}.zip`,
-				bytes: new Uint8Array(CFB.write(archive, { fileType: 'zip', type: 'array', compression: true }))
+				bytes: zipSync(archive)
 			};
 		});
 	}));

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { CurrencyInput, DateInput, RadioGroup, Select } from '$lib/components/ui';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
-	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { CurrencyInput, DateInput, RadioGroup, Select } from '#lib/components/ui/index.ts';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
+	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
 	import { getWithholdingDefinition } from '../withholding-definitions';
 	import { calculateWithholding, inactiveMonthlyRemittanceAmounts, monthlyRemittanceDueDate } from '../withholding-rules';

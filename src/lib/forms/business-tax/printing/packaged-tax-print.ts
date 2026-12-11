@@ -6,7 +6,7 @@ import { prepareStockDeclaration } from './packaged-stock-print';
 import { renderReturnWorkpaper, returnWorkpaperStyles } from './return-workpaper';
 import { scheduleRecords, scheduleRollup, type ContinuationSection } from './packaged-schedule-layout';
 import type { BusinessTaxDefinition, BusinessTaxField, Values } from '../types';
-import { formatPrintAmount } from '$lib/printing/print-amount';
+import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 import { fillImageSchedule } from './packaged-image-schedule-print';
 import { fillBeveragePaymentArtwork, fillLegacyPaymentArtwork, reuseStockPaymentArtwork } from './packaged-image-payment-print';
 import capitalFields from '../packaged-data/packaged-capital-fields.json';

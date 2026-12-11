@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { businessTaxRowCount, moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
-import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
+import { businessTaxRowCount, moneyString, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
+import { validDate } from '#lib/forms/business-tax/vat/vat-fields.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { resolveExciseSubmissionLocation } from './excise-submission-location';
 import { formatInstallerDate } from './stock-submission';

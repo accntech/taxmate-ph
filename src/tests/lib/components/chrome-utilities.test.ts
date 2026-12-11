@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { stylexPlugin } from '$lib/components/ui/stylex.vite';
+import { stylexPlugin } from '#lib/components/ui/stylex.vite.ts';
 
 type Link = {
 	href: string;
@@ -101,7 +101,7 @@ it('tracks shortcut visibility across resize suppression, hidden controls and ow
 		disconnect = disconnect;
 	});
 	const { setTopbarShortcutsContent, clearTopbarShortcutsContent, isShortcutHidden, shortcutTarget, topbarShortcuts } =
-		await import('$lib/components/ui/topbar-shortcuts/context.svelte');
+		await import('#lib/components/ui/topbar-shortcuts/context.svelte.ts');
 	const content = (() => undefined) as unknown as NonNullable<typeof topbarShortcuts.content>;
 	setTopbarShortcutsContent(content);
 	clearTopbarShortcutsContent(null);

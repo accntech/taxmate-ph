@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { serializeAnnualStockSubmission } from '$lib/legacy/annual-stock-submission';
-import { serializeLegacySubmission } from '$lib/legacy/submission-payload';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
+import { serializeAnnualStockSubmission } from '#lib/legacy/annual-stock-submission.ts';
+import { serializeLegacySubmission } from '#lib/legacy/submission-payload.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
 
 const prefix = 'frm1707Av2021:';
 const draft = {

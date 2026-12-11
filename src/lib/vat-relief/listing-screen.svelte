@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { resolve } from '$app/paths';
-  import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
-  import Upload from '@solar-icons/svelte/category/arrows-action/Linear/Upload.svelte';
-  import { Badge, Button, ButtonLink, Menu, MenuItem } from '$lib/components/ui';
-  import RecordTable, { type RecordColumn, type RecordFilter, type RecordRow } from '$lib/ebirforms/record-table.svelte';
-  import Icon from '$lib/components/ui/icon/icon.svelte';
-  import { glyphs } from '$lib/components/ui/icons';
-  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-  import { Tooltip } from '$lib/components/ui/tooltip';
+  import Download from '@solar-icons/svelte/linear/download';
+  import Upload from '@solar-icons/svelte/linear/upload';
+  import { Badge, Button, ButtonLink, Menu, MenuItem } from '#lib/components/ui/index.ts';
+  import RecordTable, { type RecordColumn, type RecordFilter, type RecordRow } from '#lib/ebirforms/record-table.svelte';
+  import Icon from '#lib/components/ui/icon/icon.svelte';
+  import { glyphs } from '#lib/components/ui/icons.ts';
+  import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+  import { Tooltip } from '#lib/components/ui/tooltip/index.ts';
   import { decimal, displayMonth, displayName, peso, totals } from './relief';
   import { vatListingsHref } from './routes';
   import type { VatListingView } from './listing-view';

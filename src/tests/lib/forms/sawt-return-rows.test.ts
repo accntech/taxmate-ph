@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sawtReturnRows } from '$lib/forms/sawt-return-rows';
+import { sawtReturnRows } from '#lib/forms/sawt-return-rows.ts';
 
 const legacyCredit = (index: number, name: string, applied: string, suffix = '') => ({
 	[`txtPeriodCovered${suffix}${index}`]: '2023-01-20',

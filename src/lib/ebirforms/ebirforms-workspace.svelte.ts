@@ -1,14 +1,14 @@
 import * as Effect from 'effect/Effect';
-import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { isManualStockReturn } from '$lib/forms/business-tax/percentage/percentage-stock';
-import { withRevisedVatPeriod } from '$lib/forms/business-tax/vat/vat-revised';
-import { getIndividualIncomeForm } from '$lib/forms/individual-income';
-import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '$lib/forms/individual-income/form-1701/annual-2018-activities';
-import { isRevisedActivityRollupField } from '$lib/forms/individual-income/form-1701/annual-activity-calculations';
-import { shouldShowJune1701CpaNotice } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
-import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/short-returns/annual-short';
-import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
+import { isManualStockReturn } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
+import { withRevisedVatPeriod } from '#lib/forms/business-tax/vat/vat-revised.ts';
+import { getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
+import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '#lib/forms/individual-income/form-1701/annual-2018-activities.ts';
+import { isRevisedActivityRollupField } from '#lib/forms/individual-income/form-1701/annual-activity-calculations.ts';
+import { shouldShowJune1701CpaNotice } from '#lib/forms/individual-income/form-1701/annual-june-auditor.ts';
+import { isShortAnnualEligibilityInput } from '#lib/forms/individual-income/short-returns/annual-short.ts';
+import { incomeIncludesSpouse } from '#lib/forms/individual-income/profile-fields.ts';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 import {
 	canRecordExternalSubmission, canRecordNativePayment, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
 	loadCreatedReturnsData, normalizeExternalPaymentEvidence, parseExternalSubmissionTime, saveBrowserWorkingReturns, supportsExternalPaymentEvidence,
@@ -17,26 +17,26 @@ import {
 } from './created-returns';
 import type { ReturnXmlSource } from './return-xml-export';
 import { registerEbirformsShellState } from './shell-state.svelte';
-import { getFormDefinition, listForms } from '$lib/forms';
-import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
-import { businessTaxFormNumber, getBusinessTaxForm, getWorkpaperDraftDefaults } from '$lib/forms/business-tax';
-import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
-import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
-import { createFilingHistoryClient, type FilingHistoryEvent } from '$lib/tauri/return-history';
-import { reviewAnnualWithholdingReceipts } from '$lib/forms/carry-forward/annual-withholding-receipts';
+import { getFormDefinition, listForms } from '#lib/forms/index.ts';
+import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '#lib/forms/form-runtime.ts';
+import { businessTaxFormNumber, getBusinessTaxForm, getWorkpaperDraftDefaults } from '#lib/forms/business-tax/index.ts';
+import { getWithholdingDefinition } from '#lib/forms/withholding/withholding-definitions.ts';
+import { createWorkingReturnsClient } from '#lib/tauri/working-returns.ts';
+import { createFilingHistoryClient, type FilingHistoryEvent } from '#lib/tauri/return-history.ts';
+import { reviewAnnualWithholdingReceipts } from '#lib/forms/carry-forward/annual-withholding-receipts.ts';
 import {
 	compensationProjectionFields, compensationRemittanceSources, reviewAnnualCompensationRemittances,
 	withSubmittedCompensationDeclaration
-} from '$lib/forms/carry-forward/annual-compensation-remittances';
-import { annualYear, cents } from '$lib/forms/carry-forward/withholding-payments';
-import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '$lib/forms/carry-forward/coverage';
-import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
-import { hasSawtReturnRows, sawtReturnRows } from '$lib/forms/sawt-return-rows';
-import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
-import { settings } from '$lib/settings.svelte';
+} from '#lib/forms/carry-forward/annual-compensation-remittances.ts';
+import { annualYear, cents } from '#lib/forms/carry-forward/withholding-payments.ts';
+import { getCarryForwardRule, projectCarryForwardValues, projectFilingIdentity } from '#lib/forms/carry-forward/coverage.ts';
+import { hasSawtWithholdingFields, reportedSawtWithholding } from '#lib/forms/sawt-withholding.ts';
+import { hasSawtReturnRows, sawtReturnRows } from '#lib/forms/sawt-return-rows.ts';
+import { filingPeriodBounds, filingQueryBounds, resolveRelatedReturns } from '#lib/forms/carry-forward/resolve.ts';
+import { settings } from '#lib/settings.svelte.ts';
 import { isTauri } from '@tauri-apps/api/core';
-import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
-import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
+import { parseLegacyXml, serializeLegacyXml } from '#lib/legacy/xml.ts';
+import { serializeLegacySubmission, supportsLegacySubmission } from '#lib/legacy/submission-payload.ts';
 import {
 	buildProfileFilename,
 	buildReturnFilename,
@@ -50,15 +50,15 @@ import {
 	upsertTaxpayerProfile,
 	validateTaxpayerProfile,
 	type TaxpayerProfile
-} from '$lib/profiles/profile';
-import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/profile-store';
+} from '#lib/profiles/profile.ts';
+import { createProfileStoreClient, formatProfileStoreError } from '#lib/tauri/profile-store.ts';
 import {
 	createSubmissionClient,
 	formatSubmissionError,
 	type SubmissionMode,
 	type SubmissionReceipt,
 	type SubmissionRequest
-} from '$lib/tauri/submission';
+} from '#lib/tauri/submission.ts';
 
 export const initialProfile: TaxpayerProfile = {
 	id: '1234567880000',

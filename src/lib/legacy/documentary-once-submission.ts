@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { revisedDocumentaryOnce } from '$lib/forms/business-tax/documentary-stamp/documentary-stamp-once';
-import { businessTaxRowCount, counterpartyTinDigits, moneyValue, type Values } from '$lib/forms/business-tax/types';
+import { revisedDocumentaryOnce } from '#lib/forms/business-tax/documentary-stamp/documentary-stamp-once.ts';
+import { businessTaxRowCount, counterpartyTinDigits, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { formatInstallerDate } from './stock-submission';
 

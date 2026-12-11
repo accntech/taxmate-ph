@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
-import { readSuiteWorkspace, readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '$lib/tauri/suite-workspaces';
-import { createProfileStoreClient } from '$lib/tauri/profile-store';
-import type { Workspace } from '$lib/alphalist/lib/domain';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
+import { readSuiteWorkspace, readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '#lib/tauri/suite-workspaces.ts';
+import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
+import type { Workspace } from '#lib/alphalist/lib/domain.ts';
 import type { ReliefWorkspace } from './linked-taxpayers';
 import type { TaxpayerProfile } from './profile';
 

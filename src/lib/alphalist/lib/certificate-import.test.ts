@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { read, utils, write } from "xlsx";
-import { exportCertificateWorksheet, previewCertificateWorksheet } from "./certificate-import";
+import { readWorkbook, Workbook, writeWorkbook } from "minkexcel";
+import { certificateSheetNames, exportCertificateWorksheet, previewCertificateWorksheet } from "./certificate-import";
+import { readAlphalistWorkbook } from "./worksheet-columns";
 import { exportDat, importDat } from "./dat";
 import { exportWorksheet } from "./worksheets";
-import type { Filing, Profile } from "./domain";
+import type { Entry, Filing, Profile } from "./domain";
 
 const profile: Profile = {
   id: "taxpayer", name: "Customer", tin: "001234567", branch: "00000", rdo: "001",
@@ -32,14 +33,25 @@ const employee = {
 };
 
 function workbook(name: string, rows: Record<string, string>[]) {
-  const book = utils.book_new();
-  utils.book_append_sheet(book, utils.json_to_sheet(rows), name);
-  return new Uint8Array(write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+  const book = new Workbook();
+  const sheet = book.addWorksheet(name);
+  const headings = [...new Set(rows.flatMap(Object.keys))];
+  sheet.addRows([headings, ...rows.map(row => headings.map(heading => row[heading] ?? ""))]);
+  return writeWorkbook(book);
+}
+
+async function preview(filing: Filing, taxpayer: Profile, bytes: Uint8Array | Promise<Uint8Array>, entries: Entry[]) {
+  return previewCertificateWorksheet(filing, taxpayer, await readAlphalistWorkbook(await bytes, certificateSheetNames), entries);
+}
+
+async function templateHeadings(filing: Filing, name: string) {
+  const sheet = (await readWorkbook(await exportCertificateWorksheet(filing))).getWorksheet(name)!;
+  return Array.from({ length: sheet.columnCount }, (_, index) => sheet.getCell(1, index + 1).text);
 }
 
 describe("certificate worksheets", () => {
-  it("copies 2307 payor and reported credit without using the payee identity or recomputing withholding", () => {
-    const result = previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", [credit]), []);
+  it("copies 2307 payor and reported credit without using the payee identity or recomputing withholding", async () => {
+    const result = await preview(sawt, profile, workbook("Form 2307 records", [credit]), []);
     expect(result?.errors).toEqual([]);
     expect(result?.entries).toMatchObject([{
       filingId: "sawt", schedule: "D1", values: {
@@ -49,57 +61,57 @@ describe("certificate worksheets", () => {
     }]);
   });
 
-  it("matches duplicate certificate lines one-for-one rather than discarding every repeated line", () => {
-    const bytes = workbook("Form 2307 records", [credit, credit]);
-    const original = previewCertificateWorksheet(sawt, profile, bytes, []);
+  it("matches duplicate certificate lines one-for-one rather than discarding every repeated line", async () => {
+    const bytes = await workbook("Form 2307 records", [credit, credit]);
+    const original = await preview(sawt, profile, bytes, []);
     expect(original?.entries).toHaveLength(2);
-    const repeated = previewCertificateWorksheet(sawt, profile, bytes, original?.entries ?? []);
+    const repeated = await preview(sawt, profile, bytes, original?.entries ?? []);
     expect(repeated).toMatchObject({ entries: [], willSkipDuplicate: 2 });
   });
 
-  it("fills a missing SAWT rate only when the dated reference rate agrees with the Form 2307 amounts", () => {
+  it("fills a missing SAWT rate only when the dated reference rate agrees with the Form 2307 amounts", async () => {
     const matching = { ...credit, tax_rate: "", tax_withheld: "1000.00" };
     const different = { ...credit, tax_rate: "", tax_withheld: "900.00" };
-    const result = previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", [matching, different]), []);
+    const result = await preview(sawt, profile, workbook("Form 2307 records", [matching, different]), []);
     expect(result?.entries).toHaveLength(1);
     expect(result?.entries[0]?.values.tax_rate).toBe("5.00");
     expect(result?.errors).toMatchObject([{ rowNumber: 3, message: expect.stringMatching(/rate/i) }]);
   });
 
-  it("allows multiple source occurrences but rejects details that could duplicate an incomplete linked SAWT row", () => {
+  it("allows multiple source occurrences but rejects details that could duplicate an incomplete linked SAWT row", async () => {
     const linked = {
       id: "linked", filingId: sawt.id, schedule: "D1",
       values: { registered_name: "Withholding Agent", income_payment: "20000", actual_amt_wthld: "1000.01" },
       sawtSource: { formCode: "2550Q", sourceId: "saved-return", key: "linked", values: {} },
     };
-    const result = previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", [credit]), [linked]);
+    const result = await preview(sawt, profile, workbook("Form 2307 records", [credit]), [linked]);
     expect(result?.errors[0]?.message).toMatch(/review.*existing/i);
     expect(result?.entries).toEqual([]);
   });
 
-  it("rejects a different taxpayer, a certificate outside the target quarter and non-income ATCs", () => {
+  it("rejects a different taxpayer, a certificate outside the target quarter and non-income ATCs", async () => {
     const rows = [
       { ...credit, payee_tin: "555555555" },
       { ...credit, period_from: "2025-01-01", period_to: "2025-03-31" },
       { ...credit, atc_code: "WV010" },
       { ...credit, atc_code: "WC180" },
     ];
-    const result = previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", rows), []);
+    const result = await preview(sawt, profile, workbook("Form 2307 records", rows), []);
     expect(result?.errors.map(error => error.rowNumber)).toEqual([2, 3, 4, 5]);
     expect(result?.entries).toEqual([]);
   });
 
-  it("preserves a five-digit zero-prefixed source branch when comparing the selected taxpayer", () => {
+  it("preserves a five-digit zero-prefixed source branch when comparing the selected taxpayer", async () => {
     const same = { ...credit, payee_branch_code: "00001" };
     const wrong = { ...credit, payee_branch_code: "00000" };
-    const result = previewCertificateWorksheet(sawt, { ...profile, branch: "00001" },
+    const result = await preview(sawt, { ...profile, branch: "00001" },
       workbook("Form 2307 records", [same, wrong]), []);
     expect(result?.entries).toHaveLength(1);
     expect(result?.errors).toMatchObject([{ rowNumber: 3 }]);
   });
 
-  it("combines 2316 and payroll amounts while retaining the original January through November withholding in the DAT", () => {
-    const result = previewCertificateWorksheet(annual, profile, workbook("Form 2316 and payroll", [employee]), []);
+  it("combines 2316 and payroll amounts while retaining the original January through November withholding in the DAT", async () => {
+    const result = await preview(annual, profile, workbook("Form 2316 and payroll", [employee]), []);
     expect(result?.errors).toEqual([]);
     expect(result?.entries[0]).toMatchObject({
       filingId: "annual", schedule: "D1", values: {
@@ -108,7 +120,7 @@ describe("certificate worksheets", () => {
       },
     });
     if (!result) throw new Error("No certificate preview.");
-    const duplicate = previewCertificateWorksheet(annual, profile, workbook("Form 2316 and payroll", [employee]), result.entries);
+    const duplicate = await preview(annual, profile, workbook("Form 2316 and payroll", [employee]), result.entries);
     expect(duplicate).toMatchObject({ errors: [], entries: [], willSkipDuplicate: 1 });
     const datProfile = { ...profile, branch: "0000" };
     const published = exportDat(annual, datProfile, result.entries);
@@ -118,48 +130,47 @@ describe("certificate worksheets", () => {
     });
   });
 
-  it("rejects 2316-only adjusted withholding and previous compensation without the required payroll details", () => {
+  it("rejects 2316-only adjusted withholding and previous compensation without the required payroll details", async () => {
     const rows = [
       { ...employee, pres_tax_wthld: "", amt_wthld_dec: "", over_wthld: "" },
       { ...employee, prev_taxable_basic_salary: "" },
     ];
-    const result = previewCertificateWorksheet(annual, profile, workbook("Form 2316 and payroll", rows), []);
+    const result = await preview(annual, profile, workbook("Form 2316 and payroll", rows), []);
     expect(result?.errors).toMatchObject([{ rowNumber: 2 }, { rowNumber: 3 }]);
     expect(result?.entries).toEqual([]);
   });
 
-  it("rejects a certificate sheet intended for a different filing", () => {
-    expect(() => previewCertificateWorksheet(annual, profile, workbook("Form 2307 records", [credit]), []))
-      .toThrow(/does not match the selected filing/);
+  it("rejects a certificate sheet intended for a different filing", async () => {
+    await expect(preview(annual, profile, workbook("Form 2307 records", [credit]), []))
+      .rejects.toThrow(/does not match the selected filing/);
   });
 
-  it("uses the applicable employee schedule and refuses to append a conflicting employee", () => {
+  it("uses the applicable employee schedule and refuses to append a conflicting employee", async () => {
     const mwe = {
       ...employee, minimum_wage_earner: "Y", tax_basic_sal: "", pres_total_comp: "0",
       nontax_basic_sal: "120000", pres_total_nontax_comp_income: "150000", prev_total_taxable: "0",
       prev_taxable_basic_salary: "", tax_due: "0", prev_tax_wthld: "0", tax_credit_pera: "0",
       present_withheld_as_adjusted: "0", pres_tax_wthld: "0", amt_wthld_dec: "0", over_wthld: "0",
     };
-    const bytes = workbook("Form 2316 and payroll", [mwe]);
-    const first = previewCertificateWorksheet(annual, profile, bytes, []);
+    const bytes = await workbook("Form 2316 and payroll", [mwe]);
+    const first = await preview(annual, profile, bytes, []);
     expect(first?.entries[0]?.schedule).toBe("D2");
-    const conflict = previewCertificateWorksheet(annual, profile, bytes, [
+    const conflict = await preview(annual, profile, bytes, [
       { id: "saved", filingId: annual.id, schedule: "D1", values: { tin: "000000123", branch_code: "0000" } },
     ]);
     expect(conflict?.errors[0]?.message).toMatch(/review.*existing/i);
   });
 
-  it("recognizes the generated templates and leaves regular workbooks to their existing importer", () => {
-    expect(previewCertificateWorksheet(sawt, profile, exportCertificateWorksheet(sawt), []))
+  it("recognizes the generated templates and leaves regular workbooks to their existing importer", async () => {
+    expect(await preview(sawt, profile, exportCertificateWorksheet(sawt), []))
       .toMatchObject({ totalRows: 0, entries: [] });
-    expect(previewCertificateWorksheet(annual, profile, exportCertificateWorksheet(annual), []))
+    expect(await preview(annual, profile, exportCertificateWorksheet(annual), []))
       .toMatchObject({ totalRows: 0, entries: [] });
-    expect(previewCertificateWorksheet(sawt, profile, exportWorksheet(sawt, []), [])).toBeUndefined();
+    expect(await preview(sawt, profile, exportWorksheet(sawt, []), [])).toBeUndefined();
   });
 
-  it("imports readable Form 2307 headings and rejects duplicate aliases", () => {
-    const book = read(exportCertificateWorksheet(sawt));
-    const [headings] = utils.sheet_to_json<string[]>(book.Sheets["Form 2307 records"], { header: 1 });
+  it("imports readable Form 2307 headings and rejects duplicate aliases", async () => {
+    const headings = await templateHeadings(sawt, "Form 2307 records");
     expect(headings.slice(0, 7)).toEqual([
       "Payee TIN", "Payee branch code", "Period from", "Period to", "Payor TIN", "Payor branch code", "Payor name",
     ]);
@@ -170,17 +181,16 @@ describe("certificate worksheets", () => {
       [payorBranch]: credit.payor_branch_code, [payorName]: credit.payor_name, [atc]: credit.atc_code,
       [income]: credit.income_payment, [tax]: credit.tax_withheld, [nature]: credit.nature_income, [rate]: credit.tax_rate,
     };
-    expect(previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", [row]), []))
+    expect(await preview(sawt, profile, workbook("Form 2307 records", [row]), []))
       .toMatchObject({ errors: [], entries: [{ values: { tin: "000111222", actual_amt_wthld: "1000.01" } }] });
     const duplicate: Record<string, string> = { ...row, payor_tin: credit.payor_tin };
     delete duplicate[nature];
-    expect(() => previewCertificateWorksheet(sawt, profile, workbook("Form 2307 records", [duplicate]), []))
-      .toThrow(/column names/);
+    await expect(preview(sawt, profile, workbook("Form 2307 records", [duplicate]), []))
+      .rejects.toThrow(/column names/);
   });
 
-  it("uses readable Form 2316 and payroll template headings", () => {
-    const book = read(exportCertificateWorksheet(annual));
-    const [headings] = utils.sheet_to_json<string[]>(book.Sheets["Form 2316 and payroll"], { header: 1 });
+  it("uses readable Form 2316 and payroll template headings", async () => {
+    const headings = await templateHeadings(annual, "Form 2316 and payroll");
     expect(headings).toEqual(expect.arrayContaining([
       "Present employer TIN", "Employee TIN", "Present employer tax withheld before adjustment", "Overwithheld tax refunded",
     ]));

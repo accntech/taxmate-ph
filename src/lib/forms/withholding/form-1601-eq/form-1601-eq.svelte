@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../../shared/editor/form-editor-layout.css';
 	import type { Snippet } from 'svelte';
-	import type { FormDefinition } from '$lib/forms';
+	import type { FormDefinition } from '#lib/forms/index.ts';
 	import Form1601EQEditor from './form-1601-eq-editor.svelte';
 
 	type Props = {

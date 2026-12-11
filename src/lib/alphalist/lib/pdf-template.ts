@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
+import { runPromiseWithCause } from "#lib/effect/run-promise-with-cause.ts";
 
 export function loadPdfTemplate(url: string, unavailableMessage: string) {
   return runPromiseWithCause(Effect.gen(function* () {

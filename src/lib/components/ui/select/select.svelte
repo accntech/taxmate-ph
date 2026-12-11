@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './select-wrapper.styles';
 	import type { Snippet } from 'svelte';
-	import { Select as BaseSelect } from '$lib/components/ui/select/base';
+	import { Select as BaseSelect } from '#lib/components/ui/select/base.ts';
 	import Label from '../label/label.svelte';
 	import FieldErrors from '../field-errors/field-errors.svelte';
 

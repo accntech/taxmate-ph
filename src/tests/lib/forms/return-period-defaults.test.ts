@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWithholdingValues, calculateWithholding, validateWithholding } from '$lib/forms/withholding/withholding-rules';
-import { getManagedTaxpayerValues, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
-import { createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import { createWithholdingValues, calculateWithholding, validateWithholding } from '#lib/forms/withholding/withholding-rules.ts';
+import { getManagedTaxpayerValues, getReturnExportValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
+import { createInitialFormValues, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { getWithholdingDefinition } from '#lib/forms/withholding/withholding-definitions.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 const individual = { taxpayerClassification: 'I' } as TaxpayerProfile;
 describe('return period defaults', () => {

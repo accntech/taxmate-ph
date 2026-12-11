@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import TimeInput from '$lib/components/ui/time-input/time-input.svelte';
+import TimeInput from '#lib/components/ui/time-input/time-input.svelte';
 
 describe('time input', () => {
 	it('shows a 12-hour clock and submits a 24-hour form value', () => {

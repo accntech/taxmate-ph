@@ -1,19 +1,19 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
-	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
+	import { styles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
   import { untrack } from "svelte";
   import { invalidate } from "$app/navigation";
   import type { PageProps } from "./$types";
-  import { ebirformsListData } from "$lib/ebirforms/list-data";
+  import { ebirformsListData } from "#lib/ebirforms/list-data.ts";
   import { resolve } from "$app/paths";
-  import TaxpayerDeleteDialog from "$lib/ebirforms/taxpayer-delete-dialog.svelte";
-  import TaxpayerRowMenu from "$lib/ebirforms/taxpayer-row-menu.svelte";
-  import { buildTaxpayerRoute } from "$lib/apps/app-shell";
-  import { ebirformsWorkspace as workspace } from "$lib/ebirforms/ebirforms-workspace.svelte";
-  import { Button, ButtonLink, Page } from "$lib/components/ui";
-  import TaxpayerDirectory, { taxpayerDirectoryRow } from "$lib/ebirforms/taxpayer-directory.svelte";
-  import AddCircle from "@solar-icons/svelte/category/ui/Linear/AddCircle.svelte";
+  import TaxpayerDeleteDialog from "#lib/ebirforms/taxpayer-delete-dialog.svelte";
+  import TaxpayerRowMenu from "#lib/ebirforms/taxpayer-row-menu.svelte";
+  import { buildTaxpayerRoute } from "#lib/apps/app-shell.ts";
+  import { ebirformsWorkspace as workspace } from "#lib/ebirforms/ebirforms-workspace.svelte.ts";
+  import { Button, ButtonLink, Page } from "#lib/components/ui/index.ts";
+  import TaxpayerDirectory, { taxpayerDirectoryRow } from "#lib/ebirforms/taxpayer-directory.svelte";
+  import AddCircle from "@solar-icons/svelte/linear/add-circle";
 
   let { data }: PageProps = $props();
   let taxpayerToDelete = $state<{ id: string; name: string }>();

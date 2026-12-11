@@ -1,5 +1,5 @@
-import type { TaxpayerProfile } from '$lib/profiles/profile';
-import type { DateSegmentIds } from '$lib/components/ui/date-input/date-helpers';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+import type { DateSegmentIds } from '#lib/components/ui/date-input/date-helpers.ts';
 
 export type Values = Record<string, string>;
 

@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { clampCurrencyValue, parseCurrencyValue } from '$lib/components/ui/currency-input/helpers';
+import { clampCurrencyValue, parseCurrencyValue } from '#lib/components/ui/currency-input/helpers.ts';
 import {
 	commitCurrencyInput, currencyInputError, formatCurrencyInput, normalizeCurrencyInput, roundWholePeso
-} from '$lib/components/ui/currency-input/currency';
+} from '#lib/components/ui/currency-input/currency.ts';
 import {
 	addMonths, addYears, clampIso, daysInMonth, firstWeekdayOfMonth, formatIso, isWithin, parseIso
-} from '$lib/components/ui/date-input/date-arithmetic';
-import { monthNames, weekdayNames } from '$lib/components/ui/date-input/date-locale-names';
+} from '#lib/components/ui/date-input/date-arithmetic.ts';
+import { monthNames, weekdayNames } from '#lib/components/ui/date-input/date-locale-names.ts';
 import {
 	containDatePopoverTab, datePopoverIntro, datePopoverOutro, focusDatePopover, getPopoverPortalParent, pickSide, place
-} from '$lib/components/ui/date-input/date-popover';
+} from '#lib/components/ui/date-input/date-popover.ts';
 import {
 	DATE_PRESETS, dateRangeChipValue, getDatePresetRange, isValidIsoDate
-} from '$lib/components/ui/date-range-filter/date-presets';
+} from '#lib/components/ui/date-range-filter/date-presets.ts';
 
 afterEach(() => vi.useRealTimers());
 

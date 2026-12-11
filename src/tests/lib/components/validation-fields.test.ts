@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { Input, Select, Textarea } from '$lib/components/ui';
+import { Input, Select, Textarea } from '#lib/components/ui/index.ts';
 
 describe('accessible validation fields', () => {
 	it('associates a long-form field error with its labeled textarea', () => {

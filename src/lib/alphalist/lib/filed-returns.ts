@@ -1,9 +1,9 @@
-import type { SubmittedReturn } from '$lib/tauri/return-history';
-import type { CreatedReturn, ExternalFilingEvent } from '$lib/ebirforms/created-returns';
-import { calendarDate, quarterEnd } from '$lib/forms/business-tax/percentage/percentage-fields';
-import { getReturnAmended } from '$lib/forms/form-runtime';
-import { hasSawtReturnRows, sawtReturnRows } from '$lib/forms/sawt-return-rows';
-import { hasSawtWithholdingFields, reportedSawtWithholding } from '$lib/forms/sawt-withholding';
+import type { SubmittedReturn } from '#lib/tauri/return-history.ts';
+import type { CreatedReturn, ExternalFilingEvent } from '#lib/ebirforms/created-returns.ts';
+import { calendarDate, quarterEnd } from '#lib/forms/business-tax/percentage/percentage-fields.ts';
+import { getReturnAmended } from '#lib/forms/form-runtime.ts';
+import { hasSawtReturnRows, sawtReturnRows } from '#lib/forms/sawt-return-rows.ts';
+import { hasSawtWithholdingFields, reportedSawtWithholding } from '#lib/forms/sawt-withholding.ts';
 import { filingKey, formFor, profileSchema, sawtReturns, uid, type Filing, type Profile, type Workspace } from './domain';
 import { mergeRelatedSawt } from './related-sawt-records';
 import { returnCode } from './return-data';

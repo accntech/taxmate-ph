@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import * as Effect from 'effect/Effect';
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { listForms } from '$lib/forms';
-import { createInitialFormValues, ebirformsWorkspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { getIndividualIncomeForm } from '$lib/forms/individual-income';
-import { getReturnExportValues, withSubmissionBranchCodes } from '$lib/forms/form-runtime';
-import { getWithholdingDefinition } from '$lib/forms/withholding/withholding-definitions';
-import { serializeLegacySubmission, serializeLegacySubmissionEffect, supportsLegacySubmission } from '$lib/legacy/submission-payload';
+import { listForms } from '#lib/forms/index.ts';
+import { createInitialFormValues, ebirformsWorkspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
+import { getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
+import { getReturnExportValues, withSubmissionBranchCodes } from '#lib/forms/form-runtime.ts';
+import { getWithholdingDefinition } from '#lib/forms/withholding/withholding-definitions.ts';
+import { serializeLegacySubmission, serializeLegacySubmissionEffect, supportsLegacySubmission } from '#lib/legacy/submission-payload.ts';
 import baseline from './fixtures/submission-payload-sha256.json';
 
 const availableForms = listForms().filter(form => form.status === 'ready');
@@ -187,12 +187,12 @@ describe('direct eBIRForms submission coverage', () => {
 		const program = serializeLegacySubmissionEffect('1601EQ', new Proxy({}, { ownKeys }));
 
 		expect(ownKeys).not.toHaveBeenCalled();
-		const result = Effect.runSync(Effect.either(program));
+		const result = Effect.runSync(Effect.result(program));
 		expect(ownKeys).toHaveBeenCalledOnce();
-		expect(Either.isLeft(result)).toBe(true);
-		if (Either.isLeft(result)) {
-			expect(result.left).toEqual({ _tag: 'SubmissionEncodingFailure', formCode: '1601EQ', cause: failure });
-			expect(result.left.cause).toBe(failure);
+		expect(Result.isFailure(result)).toBe(true);
+		if (Result.isFailure(result)) {
+			expect(result.failure).toEqual({ _tag: 'SubmissionEncodingFailure', formCode: '1601EQ', cause: failure });
+			expect(result.failure.cause).toBe(failure);
 		}
 	});
 

@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { getBusinessTaxForm } from './business-tax';
 import { getCorporateIncomeForm } from './corporate-income';
 import Form0605Editor from './form-0605/form-0605-editor.svelte';

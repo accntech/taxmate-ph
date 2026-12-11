@@ -1,4 +1,4 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 export type TableSearchRow = { id: string; [key: string]: string | number };
 
 export function matchesRecord(
@@ -39,7 +39,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** Discard obsolete fields instead of letting older view settings hide new columns. */
 export function restoreTableView(raw: string, schema: ViewSchema): TableViewState | null {
- return Either.getOrNull(Either.try(() => {
+ return Result.getOrNull(Result.try(() => {
   const parsed: unknown = JSON.parse(raw);
   if (!isObject(parsed) || parsed.version !== 1 || typeof parsed.query !== 'string'
    || !isObject(parsed.applied) || !Array.isArray(parsed.hidden) || typeof parsed.compact !== 'boolean'

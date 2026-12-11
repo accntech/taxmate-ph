@@ -1,4 +1,4 @@
-import { normalizeCurrencyInput } from "$lib/components/ui/currency-input/currency";
+import { normalizeCurrencyInput } from "#lib/components/ui/currency-input/currency.ts";
 import { formatPrintAmount } from "./print-amount";
 import {
   getWithholdingAtcs,
@@ -6,9 +6,9 @@ import {
   is1602QDecedentWithdrawalInactive,
   withholdingFields,
   withholdingSchedules,
-} from "$lib/forms/withholding/withholding-definitions";
-import { getWithholdingSupportingPages } from "$lib/forms/withholding/withholding-paper-layout";
-import { calculateWithholding } from "$lib/forms/withholding/withholding-rules";
+} from "#lib/forms/withholding/withholding-definitions.ts";
+import { getWithholdingSupportingPages } from "#lib/forms/withholding/withholding-paper-layout.ts";
+import { calculateWithholding } from "#lib/forms/withholding/withholding-rules.ts";
 type Values = Record<string, string>;
 const aliases: Record<string, string> = {
   tinpart1: "txtTIN1",

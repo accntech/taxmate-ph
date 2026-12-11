@@ -46,7 +46,7 @@ field labels, available choices, eligibility, and filing rules.
 | Routing and interaction | `src/routes` composes screens. The return editor route owns navigation, save, and discard, and passes edits to the [eBIRForms workspace](../../src/lib/ebirforms/ebirforms-workspace.svelte.ts). |
 | Form definitions and business rules | [`src/lib/forms`](../../src/lib/forms) holds form definitions and family-specific calculations and validation. The [form runtime](../../src/lib/forms/form-runtime.ts) dispatches shared operations. Use the same rules for editing and downstream output. |
 | Persistence and desktop commands | The workspace chooses between browser storage and desktop persistence. Use the typed clients in [`src/lib/tauri`](../../src/lib/tauri) for TaxMate's desktop commands. Native storage, PDF export, and submission live under [`src-tauri/src`](../../src-tauri/src). Preserve the existing record format and browser fallback when changing shared workflows. |
-| Build and application setup | Keep the [SvelteKit static SPA](../../svelte.config.js), [Vite and StyleX pipeline](../../vite.config.ts), and Tauri desktop entry points. Use the [existing Bun scripts](../../package.json) for development and verification. |
+| Build and application setup | Keep the [Vite configuration for the SvelteKit static SPA and StyleX pipeline](../../vite.config.ts) and Tauri desktop entry points. Use the [existing Bun scripts](../../package.json) for development and verification. |
 
 ## Verify locally
 

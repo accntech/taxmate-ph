@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateCompensation, validateCompensation, compensationAmountField, legacy1700DependentClaim, isLegacy1700ContactValid } from '$lib/forms/individual-income/form-1700/compensation';
+import { calculateCompensation, validateCompensation, compensationAmountField, legacy1700DependentClaim, isLegacy1700ContactValid } from '#lib/forms/individual-income/form-1700/compensation.ts';
 const prefix = 'frm1700:';
 const values = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).map(([k, value]) => [prefix + k, value]));
 const employer = { rdoPg1I6TaxpayerType: 'Employee', rdoPg2I1PartVIEmployee: 'Taxpayer', txtPg2ISched1c_1REG: '1000000', txtPg2ISched1e_1TW: '140000' };

@@ -1,12 +1,12 @@
 /** Whole-peso results retain the saved return’s decimal string format. */
-import { normalizeCurrencyInput, roundWholePeso } from '$lib/components/ui/currency-input/currency';
+import { normalizeCurrencyInput, roundWholePeso } from '#lib/components/ui/currency-input/currency.ts';
 import { incomeIncludesSpouse } from "../profile-fields";
 import { revisedActivityCountId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivitySlots, usesRevisedActivityAttachments } from "./annual-2018-activities";
 import { calculateJuneActivities, calculateRevisedActivities } from "./annual-activity-calculations";
 import { calculateJuneConsolidation, calculateJuneReconciliation, calculateJuneSupplementalIncome } from "./annual-june-schedules";
 import { juneActivityFilerApplies, validateJuneActivities } from "./annual-june-activities";
 import { validateJuneAuditor } from "./annual-june-auditor";
-import { hasValidLegacyTinChecksum } from "$lib/profiles/legacy-tin-check";
+import { hasValidLegacyTinChecksum } from "#lib/profiles/legacy-tin-check.ts";
 import { philippineCalendarDate } from "../../shared/filing-calendar";
 
 type Values = Record<string, string>;

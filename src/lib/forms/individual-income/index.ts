@@ -1,7 +1,7 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
-import { normalizeCurrencyInput, roundWholePeso, type CurrencyDecimals } from '$lib/components/ui/currency-input/currency';
-import { formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { normalizeCurrencyInput, roundWholePeso, type CurrencyDecimals } from '#lib/components/ui/currency-input/currency.ts';
+import { formatIso, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 import { joinRegisteredLines, mapRegisteredLines, registeredAddressLines, registeredNameLines, taxpayerEmailError, type TaxpayerProfile } from '../../profiles/profile';
 import { isPackagedRdoCode } from '../../profiles/rdo-codes';
 import type { FormDefinition, FormField } from '..';
@@ -439,13 +439,13 @@ type IncomeFieldIssue =
 	| 'Enter a currency amount with up to two decimal places.'
 	| 'Select one of the available values.';
 
-function validateIncomeField(form: IncomeForm, field: FormField, value: string): Either.Either<void, IncomeFieldIssue> {
-	if (field.type === 'number' && !incomeFieldNumber.test(value)) return Either.left(incomeFieldNumberMessage);
+function validateIncomeField(form: IncomeForm, field: FormField, value: string): Result.Result<void, IncomeFieldIssue> {
+	if (field.type === 'number' && !incomeFieldNumber.test(value)) return Result.fail(incomeFieldNumberMessage);
 	if (form.quarter && value.endsWith('%') && isIncomeAmount(form, field.id))
-		return Either.left('Enter a currency amount with up to two decimal places.');
+		return Result.fail('Enter a currency amount with up to two decimal places.');
 	if (field.options && !field.options.includes(value) && field.id !== form.identity.rdoCode)
-		return Either.left('Select one of the available values.');
-	return Either.right(undefined);
+		return Result.fail('Select one of the available values.');
+	return Result.succeed(undefined);
 }
 
 export function validateIndividualIncome(form: IncomeForm, values: Values): Values {
@@ -485,7 +485,7 @@ export function validateIndividualIncome(form: IncomeForm, values: Values): Valu
 		const value = values[field.id]?.trim();
 		if (!value) continue;
 		const fieldResult = validateIncomeField(form, field, value);
-		if (Either.isLeft(fieldResult)) errors[field.id] ??= fieldResult.left;
+		if (Result.isFailure(fieldResult)) errors[field.id] ??= fieldResult.failure;
 		if (/Spouse.*RDO|RDOCodeb$|txt7RDOCode$/i.test(field.id)) {
 			if (isPackagedRdoCode(value)) delete errors[field.id];
 			else if (value !== '000') errors[field.id] = 'Enter a valid spouse RDO code.';

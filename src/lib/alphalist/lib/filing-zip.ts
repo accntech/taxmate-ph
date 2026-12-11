@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
+import { runPromiseWithCause } from "#lib/effect/run-promise-with-cause.ts";
 import type { CertificateKind } from "./certificate-options";
 import { datFilename, exportDat } from "./dat";
 import { filingLabel, type Entry, type Filing, type Profile, type Workspace } from "./domain";
@@ -51,20 +51,20 @@ function filingDocuments(filing: Filing, workspace: Workspace) {
 export function buildFilingZip(filing: Filing, workspace: Workspace) {
   return runPromiseWithCause(Effect.gen(function* () {
     const { profile, sources, files, date, name } = yield* Effect.try(() => filingDocuments(filing, workspace));
-    const [{ CFB }, { buildFilingWorkbooks }] = yield* Effect.tryPromise(() =>
-      Promise.all([import("xlsx"), import("./filing-workbook")])
+    const [{ zipSync }, { buildFilingWorkbooks }] = yield* Effect.tryPromise(() =>
+      Promise.all([import("fflate"), import("./filing-workbook")])
     );
     const workbooks = yield* Effect.tryPromise(() => buildFilingWorkbooks(filing, profile, sources, date));
     return yield* Effect.try(() => {
-      const archive = CFB.utils.cfb_new();
+      const archive: Record<string, Uint8Array> = {};
       const encoder = new TextEncoder();
       for (const { name, content } of files) {
-        CFB.utils.cfb_add(archive, `alphalist-output/DAT Files/${name}`, encoder.encode(content));
+        archive[`alphalist-output/DAT Files/${name}`] = encoder.encode(content);
       }
       for (const { name, bytes } of workbooks) {
-        CFB.utils.cfb_add(archive, `alphalist-output/${name}`, bytes);
+        archive[`alphalist-output/${name}`] = bytes;
       }
-      return { name, bytes: new Uint8Array(CFB.write(archive, { fileType: "zip", type: "array", compression: true })) };
+      return { name, bytes: zipSync(archive) };
     });
   }));
 }

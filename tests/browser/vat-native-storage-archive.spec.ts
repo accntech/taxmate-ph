@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { utils, write } from 'xlsx';
+import { workbookBuffer } from './helpers/workbook';
 
 const taxpayer = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
@@ -28,16 +28,15 @@ async function importSales(page: Page) {
 	await page.goto(listingsPath + '/2025-03/sales?new=true');
 	await page.getByRole('button', { name: 'Import Excel', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Import Sales', exact: true });
-	const workbook = utils.book_new();
-	utils.book_append_sheet(workbook, utils.aoa_to_sheet([
+	const buffer = await workbookBuffer('Sales', [
 		['TIN (9 digits)', 'Branch code', 'Registered name', 'Last name', 'First name', 'Middle name',
 			'Address line 1', 'Address line 2', 'VAT exempt', 'Zero rated', 'VATable sales', 'Output VAT'],
 		['009002222', '00017', 'FIRST CUSTOMER', '', '', '', '', '', '', '', 1000, 120],
 		['009002223', '00018', 'SECOND CUSTOMER', '', '', '', '', '', '', '', 2000, 240]
-	]), 'Sales');
+	]);
 	await dialog.locator('input[type=file]').setInputFiles({
 		name: 'sales.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-		buffer: write(workbook, { type: 'buffer', bookType: 'xlsx' })
+		buffer
 	});
 	await dialog.getByRole('button', { name: 'Import 2 entries', exact: true }).click();
 	await expect(dialog.getByText('Import complete')).toBeVisible();

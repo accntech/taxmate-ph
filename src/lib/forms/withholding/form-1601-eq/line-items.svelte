@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { ErrorState } from "$lib/components/ui/error-state";
-	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
+	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
+	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { lineItems } from './line-items.styles';
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { Sheet } from '$lib/components/ui/sheet';
-	import { Button, CalculatedValue, CurrencyInput } from '$lib/components/ui';
-	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
+	import { Button, CalculatedValue, CurrencyInput } from '#lib/components/ui/index.ts';
+	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 	import { attachScheduleDragPreview, createScheduleReorder } from '../../shared/editor/schedule-reorder.svelte';
 	import AtcPicker from '../../shared/editor/atc-picker.svelte';
 	import { calculate1601EQ, form1601EQRows, validate1601EQ } from './form-1601-eq-rules';

@@ -5,15 +5,15 @@ import {
 	businessTaxDisplayValue, businessTaxFields, businessTaxForms, businessTaxFormNumber, businessTaxProfileValues, businessTaxSectionRows,
 	createBusinessTaxValues, getBusinessTaxForm, getWorkpaperDraftDefaults, validateBusinessTax,
 	visibleBusinessTaxEditorSections
-} from '$lib/forms/business-tax';
-import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import { documentaryStamp } from '$lib/forms/business-tax/documentary-stamp/documentary-stamp-rates';
-import { calendarDate } from '$lib/forms/business-tax/percentage/percentage-fields';
-import type { BusinessTaxDefinition, BusinessTaxField, Values } from '$lib/forms/business-tax/types';
-import { validDate, vatPeriod } from '$lib/forms/business-tax/vat/vat-fields';
-import { legacyVatAtcs } from '$lib/forms/business-tax/vat/vat-legacy';
-import { withRevisedVatPeriod } from '$lib/forms/business-tax/vat/vat-revised';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+} from '#lib/forms/business-tax/index.ts';
+import { validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import { documentaryStamp } from '#lib/forms/business-tax/documentary-stamp/documentary-stamp-rates.ts';
+import { calendarDate } from '#lib/forms/business-tax/percentage/percentage-fields.ts';
+import type { BusinessTaxDefinition, BusinessTaxField, Values } from '#lib/forms/business-tax/types.ts';
+import { validDate, vatPeriod } from '#lib/forms/business-tax/vat/vat-fields.ts';
+import { legacyVatAtcs } from '#lib/forms/business-tax/vat/vat-legacy.ts';
+import { withRevisedVatPeriod } from '#lib/forms/business-tax/vat/vat-revised.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import baseline from './fixtures/business-tax-catalog-sha256.json';
 
 const profile: TaxpayerProfile = {

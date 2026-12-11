@@ -1,11 +1,11 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
-import { formatCurrencyInput, normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { formatCurrencyInput, normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 import {
 	formatFiveDigitBranchCode, joinRegisteredLines, mapRegisteredLines, registeredAddressLines,
 	registeredNameLines, taxpayerEmailError, type TaxpayerProfile
-} from '$lib/profiles/profile';
+} from '#lib/profiles/profile.ts';
 import { capitalTaxForms } from './capital/capital-forms';
 import { legacyDocumentaryMonthly, revisedDocumentaryMonthly } from './documentary-stamp/documentary-stamp-monthly';
 import { legacyDocumentaryOnce, revisedDocumentaryOnce } from './documentary-stamp/documentary-stamp-once';
@@ -98,30 +98,30 @@ type BusinessTaxFieldError =
 function validateBusinessTaxField(
 	field: BusinessTaxField,
 	values: Values
-): Either.Either<void, BusinessTaxFieldError> {
+): Result.Result<void, BusinessTaxFieldError> {
 	const value = values[field.id]?.trim() ?? '';
 	if (!value) {
 		return field.required && !field.editorDisabled?.(values)
-			? Either.left('Enter a value.')
-			: Either.right(undefined);
+			? Result.fail('Enter a value.')
+			: Result.succeed(undefined);
 	}
 	if (field.type === 'money' && normalizeCurrencyInput(value, !!field.allowNegative) === null)
-		return Either.left('Enter a valid amount.');
+		return Result.fail('Enter a valid amount.');
 	if (field.type === 'decimal' && !/^\d+(?:\.\d+)?$/.test(value))
-		return Either.left('Enter a valid number.');
+		return Result.fail('Enter a valid number.');
 	if (field.type === 'number' && !/^\d+$/.test(value))
-		return Either.left('Enter a whole number.');
+		return Result.fail('Enter a whole number.');
 	if (field.profileKey && ['tin1', 'tin2', 'tin3'].includes(field.profileKey) && !/^\d{3}$/.test(value))
-		return Either.left('Enter a valid TIN.');
+		return Result.fail('Enter a valid TIN.');
 	if (field.profileKey === 'branchCode' && !/^\d{3,5}$/.test(value))
-		return Either.left('Enter a valid branch code.');
+		return Result.fail('Enter a valid branch code.');
 	if (field.profileKey === 'rdoCode' && !isPackagedRdoCode(value))
-		return Either.left('Enter a supported RDO code.');
+		return Result.fail('Enter a supported RDO code.');
 	if (field.options && !field.options.some(option => option.value === value))
-		return Either.left('Choose an available option.');
+		return Result.fail('Choose an available option.');
 	if (field.maxLength && value.length > field.maxLength)
-		return Either.left<BusinessTaxFieldError>(`Use at most ${field.maxLength} characters.`);
-	return Either.right(undefined);
+		return Result.fail<BusinessTaxFieldError>(`Use at most ${field.maxLength} characters.`);
+	return Result.succeed(undefined);
 }
 
 export function validateBusinessTax(form: BusinessTaxDefinition, values: Values): Values {
@@ -130,7 +130,7 @@ export function validateBusinessTax(form: BusinessTaxDefinition, values: Values)
 	for (const field of visibleBusinessTaxEditorSections(form, calculated).flatMap(section => businessTaxSectionFields(section, calculated))) {
 		if (field.computed || field.visible?.(calculated) === false) continue;
 		const validation = validateBusinessTaxField(field, calculated);
-		if (Either.isLeft(validation)) errors[field.id] = validation.left;
+		if (Result.isFailure(validation)) errors[field.id] = validation.failure;
 	}
 	const emailId = businessTaxProfileField(form, 'email') ?? 'txtEmail';
 	const emailError = taxpayerEmailError(calculated[emailId] ?? '', true);

@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { uploadToCloudinary } from '$lib/components/ui/image-upload-dialog/cloudinary-upload';
-import { isUploadAbort, uploadErrorMessage } from '$lib/components/ui/image-upload-dialog/helpers';
+import { uploadToCloudinary } from '#lib/components/ui/image-upload-dialog/cloudinary-upload.ts';
+import { isUploadAbort, uploadErrorMessage } from '#lib/components/ui/image-upload-dialog/helpers.ts';
 import {
 	confirmCropBlob, cropCanvasOptions, cropOutputOptions
-} from '$lib/components/ui/image-upload-dialog/image-cropper-helpers';
+} from '#lib/components/ui/image-upload-dialog/image-cropper-helpers.ts';
 
 it('distinguishes a cancelled upload from errors that should be shown', () => {
 	expect(isUploadAbort(new Error('Upload aborted'))).toBe(true);

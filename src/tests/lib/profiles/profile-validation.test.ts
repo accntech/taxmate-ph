@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ebirformsWorkspace as workspace,
 	initialProfile
-} from '$lib/ebirforms/ebirforms-workspace.svelte';
+} from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 
 const { save, load } = vi.hoisted(() => ({ save: vi.fn(), load: vi.fn() }));
-vi.mock('$lib/tauri/profile-store', () => ({
+vi.mock('#lib/tauri/profile-store.ts', () => ({
 	createProfileStoreClient: () => ({ save, load }),
 	formatProfileStoreError: (error: Error) => error.message
 }));

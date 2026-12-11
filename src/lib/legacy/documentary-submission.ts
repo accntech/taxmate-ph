@@ -1,5 +1,5 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { businessTaxRowCount, counterpartyTinDigits, moneyString, moneyValue, type Values } from '$lib/forms/business-tax/types';
+import { businessTaxRowCount, counterpartyTinDigits, moneyString, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { formatInstallerDate } from './stock-submission';
 

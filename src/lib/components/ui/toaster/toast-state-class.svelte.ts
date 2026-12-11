@@ -1,6 +1,7 @@
 import { partition } from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import { fromPredicate } from "effect/Filter";
 import {
   MAX_VISIBLE_TOASTS,
   TOAST_DURATIONS,
@@ -76,7 +77,7 @@ export class ToastState {
   }
 
   #remove(shouldRemove: (item: ToastItem) => boolean) {
-    const [remaining, removed] = partition(this.items, shouldRemove);
+    const [removed, remaining] = partition(this.items, fromPredicate(shouldRemove));
     if (removed.length === 0) return;
     const previousVisibleIds = new Set(
       this.visibleItems.map((item) => item.id),

@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 
-import { getEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
-import { serializeLegacyXml } from '$lib/legacy/xml';
+import { getEbirformsShellState } from '#lib/ebirforms/shell-state.svelte.ts';
+import { serializeLegacyXml } from '#lib/legacy/xml.ts';
 
 const quarter = 'frm1601EQ:optQuarter';
 const year = 'frm1601EQ:txtYear';

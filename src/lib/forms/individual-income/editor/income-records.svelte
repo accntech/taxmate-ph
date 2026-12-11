@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Button, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
-	import { Sheet } from '$lib/components/ui/sheet';
-	import { splitTinSegments } from '$lib/components/ui/tin-input/tin';
+	import { Button, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
+	import { splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
 	import { calculateIndividualIncome, incomeAmountDecimals, validateIndividualIncome, type IncomeForm } from '..';
 	import { incomeChoiceLabel, type IncomeEditorField } from './editor-layout';
 	import { revised1700FieldApplies } from '../form-1700/compensation';

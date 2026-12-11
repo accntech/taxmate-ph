@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { validateBusinessTax } from '$lib/forms/business-tax';
-import { percentageForms } from '$lib/forms/business-tax/percentage/percentage';
-import type { Values } from '$lib/forms/business-tax/types';
+import { validateBusinessTax } from '#lib/forms/business-tax/index.ts';
+import { percentageForms } from '#lib/forms/business-tax/percentage/percentage.ts';
+import type { Values } from '#lib/forms/business-tax/types.ts';
 
 const form = (code: string) => percentageForms.find((candidate) => candidate.code === code)!;
 const quarterly = 'frm2551Qv2018:';

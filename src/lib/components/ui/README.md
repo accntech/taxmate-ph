@@ -9,9 +9,9 @@ Run `bun install` from the project root after cloning.
 Use public component entry points for direct library use:
 
 ```ts
-import { DateInput, BaseDateInput } from '$lib/components/ui/date-input';
-import { FormSection } from '$lib/components/ui/form-section';
-import { lockBodyScroll } from '$lib/components/ui/utils/body-scroll-lock';
+import { DateInput, BaseDateInput } from '#lib/components/ui/date-input/index.ts';
+import { FormSection } from '#lib/components/ui/form-section/index.ts';
+import { lockBodyScroll } from '#lib/components/ui/utils/body-scroll-lock.ts';
 ```
 
 The root entry point exports all component families; shared utilities are imported
@@ -44,8 +44,8 @@ CSS is emitted by the compiler. [`src/app.css`](../../../app.css) imports the
 checked-in Preflight adaptation before the theme and list controls and defines
 their layer order.
 
-The reusable controls import Solar Icons v2 through the `@solar-icons/svelte-v2`
-npm alias; existing application imports continue using v1.
+Use style-specific Solar Icons v2 imports such as
+`@solar-icons/svelte/linear/check`.
 `sveltekit-superforms` is an explicit runtime/type dependency for the reusable `super-form` component.
 
 ## Local compatibility changes

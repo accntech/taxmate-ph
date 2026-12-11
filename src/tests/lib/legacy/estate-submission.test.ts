@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeEstateSubmission as serialize } from '$lib/legacy/estate-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeEstateSubmission as serialize } from '#lib/legacy/estate-submission.ts';
 
 const p = 'frm1801v2018:';
 const resident = { [p + 'txtDateMonth']: '3', [p + 'txtDateDay']: '7', [p + 'txtDateYear']: '2024', [p + 'categoryNonResident']: 'N' };

@@ -1,7 +1,7 @@
 import * as Effect from 'effect/Effect';
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
-import { getReturnPeriod } from '$lib/forms/form-runtime';
+import { getReturnPeriod } from '#lib/forms/form-runtime.ts';
 import { serializeAlcoholExciseSubmission } from './alcohol-excise-submission';
 import { serializeAnnualStockSubmission } from './annual-stock-submission';
 import { serializeAutomobileExciseSubmission } from './automobile-excise-submission';
@@ -112,7 +112,7 @@ export function serializeLegacySubmissionEffect(
 }
 
 export function serializeLegacySubmission(code: string, values: SubmissionValues): SubmissionPayload | undefined {
-	const result = Effect.runSync(Effect.either(serializeLegacySubmissionEffect(code, values)));
-	if (Either.isLeft(result)) throw result.left.cause;
-	return result.right;
+	const result = Effect.runSync(Effect.result(serializeLegacySubmissionEffect(code, values)));
+	if (Result.isFailure(result)) throw result.failure.cause;
+	return result.success;
 }

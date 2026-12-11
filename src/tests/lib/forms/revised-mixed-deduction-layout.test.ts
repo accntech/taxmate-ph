@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { corporateEditorPages, getCorporateIncomeForm } from "$lib/forms/corporate-income";
+import { corporateEditorPages, getCorporateIncomeForm } from "#lib/forms/corporate-income/index.ts";
 
 const prefix = "frm1702MX:";
 const reportedTypes = [

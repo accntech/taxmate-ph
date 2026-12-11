@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeDocumentaryOnceSubmission as serialize } from '$lib/legacy/documentary-once-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeDocumentaryOnceSubmission as serialize } from '#lib/legacy/documentary-once-submission.ts';
 
 const p = 'frm2000OT:';
 const transaction = { [p + 'txtTransactionDate']: '2024-03-07', [p + 'optParty']: '2' };

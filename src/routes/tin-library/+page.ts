@@ -1,6 +1,6 @@
 import * as Effect from 'effect/Effect';
-import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { loadTinLibrarySnapshot } from '$lib/profiles/tin-library';
+import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { loadTinLibrarySnapshot } from '#lib/profiles/tin-library.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ depends }) => {
@@ -16,5 +16,5 @@ export const load: PageLoad = async ({ depends }) => {
 		const { entries, baseline } = await loadTinLibrarySnapshot({ profiles: profileResult.profiles });
 		return { library: { profileResult, entries, baseline, error: '' } };
 	});
-	return Effect.runPromise(Effect.catchAll(snapshot, failure => Effect.succeed(unavailable(String(failure.cause)))));
+	return Effect.runPromise(Effect.catch(snapshot, failure => Effect.succeed(unavailable(String(failure.cause)))));
 };

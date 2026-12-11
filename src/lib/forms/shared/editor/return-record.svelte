@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
-	import { Button } from '$lib/components/ui';
-	import { Sheet } from '$lib/components/ui/sheet';
+	import { Button } from '#lib/components/ui/index.ts';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
 
 	type Values = Record<string, string>;
 	type Write = (patch: Values) => void;

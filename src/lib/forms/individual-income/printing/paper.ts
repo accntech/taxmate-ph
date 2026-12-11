@@ -1,7 +1,7 @@
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
-import { formatPrintAmount } from '$lib/printing/print-amount';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 import type { IncomeForm } from '..';
 import { legacy1700IncomeSourceChecked } from '../form-1700/compensation';
 import { calculateIndividualIncome, incomeAmountDecimals, incomeCalculatedFields, incomeOutputValues, incomePageApplies, isIncomeAmount } from '..';
@@ -9,7 +9,7 @@ import { revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApp
 import { juneActivityFieldId, juneActivityRegimeId, juneActivitySlots, juneActivityTemplateId } from '../form-1701/annual-june-activities';
 import { incomeIncludesSpouse } from '../profile-fields';
 import { is1701MSOverpaymentSelected, overpaymentOptions1701MS } from '../short-returns/form-1701ms-overpayment';
-import branchCodeStyles from '$lib/printing/branch-code-boxes.css?raw';
+import branchCodeStyles from '#lib/printing/branch-code-boxes.css?raw';
 import sourceStyles from './templates/source-layout.css?raw';
 import paginationStyles from '../../shared/withholding-print.css?raw';
 import paperStyles from './paper.css?raw';

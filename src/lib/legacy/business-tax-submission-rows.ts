@@ -1,5 +1,6 @@
-import { monthlyAtcs } from '$lib/forms/business-tax/percentage/percentage-atcs';
-import { legacyVatAtcs } from '$lib/forms/business-tax/vat/vat-legacy';
+import { monthlyAtcs } from '#lib/forms/business-tax/percentage/percentage-atcs.ts';
+import { rowIndices } from '#lib/forms/business-tax/vat/vat-fields.ts';
+import { legacyVatAtcs } from '#lib/forms/business-tax/vat/vat-legacy.ts';
 
 type Values = Record<string, string>;
 export type SubmissionRecord = [id: string, value: string | boolean];

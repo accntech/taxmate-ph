@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { parseLegacyXml, serializeLegacyXml } from '$lib/legacy/xml';
+import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { parseLegacyXml, serializeLegacyXml } from '#lib/legacy/xml.ts';
 
 const key = 'ebirforms-created-returns-v1';
 let saved: Map<string, string>;

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { deleteStoredDrafts, loadCreatedReturnsData, saveBrowserWorkingReturns, type CreatedReturn, type CreatedReturnsData, type ExternalFilingEvent, type NativePaymentReceipt } from '$lib/ebirforms/created-returns';
+import { deleteStoredDrafts, loadCreatedReturnsData, saveBrowserWorkingReturns, type CreatedReturn, type CreatedReturnsData, type ExternalFilingEvent, type NativePaymentReceipt } from '#lib/ebirforms/created-returns.ts';
 
 const draft: CreatedReturn = { id: 'draft', taxpayerId: 'taxpayer', formCode: '1601C', returnPeriod: '202501', status: 'Draft', updatedAt: 9, finalFlag: '0', values: {} };
 const event: ExternalFilingEvent = { id: 'filing', previousUpdatedAt: 9, workingCopyId: draft.id, formCode: draft.formCode,

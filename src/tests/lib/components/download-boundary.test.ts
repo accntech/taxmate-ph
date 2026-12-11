@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { saveAs, saveBlob, XLSX_MIME } from '$lib/components/ui/import-dialog/save-as';
+import { saveAs, saveBlob, XLSX_MIME } from '#lib/components/ui/import-dialog/save-as.ts';
 
 function installDownloadDom() {
 	const anchor = { href: '', download: '', click: vi.fn(), remove: vi.fn() };

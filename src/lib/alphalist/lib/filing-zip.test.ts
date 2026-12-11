@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { CFB, read, utils } from "xlsx";
+import { unzipSync } from "fflate";
+import { readWorkbook } from "minkexcel";
 import { expect, it } from "vitest";
 import type { Entry, Filing, Profile, Workspace } from "./domain";
 import { buildFilingZip } from "./filing-zip";
@@ -35,31 +36,38 @@ it("bundles the populated months of one QAP quarter with its Excel report", asyn
   };
 
   const zip = await buildFilingZip(september, workspace);
-  const archive = CFB.read(zip.bytes, { type: "array" });
-  const paths: string[] = archive.FullPaths;
+  const archive = unzipSync(zip.bytes);
+  const paths = Object.keys(archive);
   const datPaths = paths.filter(path => path.endsWith(".dat")).sort();
   expect(datPaths).toEqual([
-    expect.stringMatching(/\/alphalist-output\/DAT Files\/99900111100000720261601EQ\.dat$/),
-    expect.stringMatching(/\/alphalist-output\/DAT Files\/99900111100000920261601EQ\.dat$/),
+    "alphalist-output/DAT Files/99900111100000720261601EQ.dat",
+    "alphalist-output/DAT Files/99900111100000920261601EQ.dat",
   ]);
-  expect(new TextDecoder().decode(CFB.find(archive, datPaths[0]).content)).toContain("07/2026,200.25,4.01");
+  expect(new TextDecoder().decode(archive[datPaths[0]])).toContain("07/2026,200.25,4.01");
   const reports = paths.filter(path => path.endsWith(".xlsx"));
-  expect(reports).toEqual([expect.stringMatching(/\/alphalist-output\/[^/]+\.xlsx$/)]);
-  const contents = CFB.read(CFB.find(archive, reports[0]).content, { type: "array" });
+  expect(reports).toEqual([expect.stringMatching(/^alphalist-output\/[^/]+\.xlsx$/)]);
+  const contents = unzipSync(archive[reports[0]]);
   const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
   expect({
-    dat: datPaths.map(path => digest(CFB.find(archive, path).content)),
-    worksheet: digest(CFB.find(contents, "sheet1.xml").content),
+    dat: datPaths.map(path => digest(archive[path])),
+    worksheet: digest(contents["xl/worksheets/sheet1.xml"]),
   }).toMatchInlineSnapshot(`
     {
       "dat": [
         "ef8447db67d49eb8d7ac313ff9314218d5d16827d56bbc6599a7ffa30d5e6b03",
         "a800ce29224465b478d7f08655e18ccb7c74ed9d8dacc8e60fb245ca78f3cf49",
       ],
-      "worksheet": "1e16f8faf34b056efad3207fdebfca57e4ded7c11e3fb7cc56f3379c54d93470",
+      "worksheet": "5387165c9305bc82f48f88d026d8ff436cc175d7054717db652758fdff0a5ff5",
     }
   `);
-  const workbook = read(CFB.find(archive, reports[0]).content, { type: "array" });
-  const rows = utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
-  expect(rows.find(row => String(row[0]).startsWith("Grand Total"))).toEqual(expect.arrayContaining([350.25, 7.01]));
+  const workbook = await readWorkbook(archive[reports[0]]);
+  let totals: unknown;
+  workbook.worksheets[0].eachRow(row => {
+    if (row.getCell(1).text.startsWith("Grand Total")) {
+      totals = row.values.map(value =>
+        value && typeof value === "object" && "formula" in value ? value.result : value
+      );
+    }
+  });
+  expect(totals).toEqual(expect.arrayContaining([350.25, 7.01]));
 });

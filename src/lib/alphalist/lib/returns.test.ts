@@ -6,9 +6,9 @@ import type { Entry, Filing, Profile } from "./domain";
 import { referenceRate, sawtReferenceRate } from "./reference-rate";
 import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
 import { buildReturnPdf } from "./return-pdf";
-import { reviewAnnualWithholdingReceipts } from "$lib/forms/carry-forward/annual-withholding-receipts";
-import { annualYear, firstMonth, quarterWithheld, secondMonth } from "$lib/forms/carry-forward/withholding-payments";
-import type { FilingEvent } from "$lib/forms/carry-forward/types";
+import { reviewAnnualWithholdingReceipts } from "#lib/forms/carry-forward/annual-withholding-receipts.ts";
+import { annualYear, firstMonth, quarterWithheld, secondMonth } from "#lib/forms/carry-forward/withholding-payments.ts";
+import type { FilingEvent } from "#lib/forms/carry-forward/types.ts";
 
 const profile: Profile = {
   id: "agent", name: "TEST COMPANY", tin: "012345678", branch: "0001",

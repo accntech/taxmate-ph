@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { CalculatedValue, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select } from '$lib/components/ui';
-	import { Combobox } from '$lib/components/ui/combobox';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
-	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { CalculatedValue, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select } from '#lib/components/ui/index.ts';
+	import { Combobox } from '#lib/components/ui/combobox/index.ts';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
+	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 	import AtcPicker from '../shared/editor/atc-picker.svelte';
 	import PaperFormHeader from '../shared/editor/paper-form-header.svelte';
 	import { getWithholdingDefinition } from '../withholding/withholding-definitions';

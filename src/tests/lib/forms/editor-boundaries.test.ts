@@ -1,20 +1,20 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { selectReturnEditor } from '$lib/forms/return-editor-selection';
-import { getLegacyInterestATCOptions } from '$lib/forms/shared/editor/atc-picker';
-import { reportedSawtWithholding } from '$lib/forms/sawt-withholding';
-import { activateReturnLink, getReturnPage, returnPageUrl, selectReturnPage, returnHrefWithoutPage } from '$lib/forms/shared/editor/return-page-navigation';
+import { selectReturnEditor } from '#lib/forms/return-editor-selection.ts';
+import { getLegacyInterestATCOptions } from '#lib/forms/shared/editor/atc-picker.ts';
+import { reportedSawtWithholding } from '#lib/forms/sawt-withholding.ts';
+import { activateReturnLink, getReturnPage, returnPageUrl, selectReturnPage, returnHrefWithoutPage } from '#lib/forms/shared/editor/return-page-navigation.ts';
 
 const nav = vi.hoisted(() => ({ goto: vi.fn(), page: { url: new URL('https://taxmate.test/form?draft=1&page=3#amount') } }));
 vi.mock('$app/navigation', () => ({ goto:nav.goto }));
 vi.mock('$app/state', () => ({ page:nav.page }));
-vi.mock('$app/environment', () => ({ browser:true, building:false, dev:false, version:'test' }));
-vi.mock('$lib/forms/business-tax/editor/business-tax-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/corporate-income/editor/corporate-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/individual-income/editor/income-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/withholding/withholding-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/form-0605/form-0605-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/withholding/form-0619/form-0619-editor.svelte', () => ({ default: vi.fn() }));
-vi.mock('$lib/forms/withholding/form-1601-eq/form-1601-eq.svelte', () => ({ default: vi.fn() }));
+vi.mock('$app/env', () => ({ browser:true, building:false, dev:false, version:'test' }));
+vi.mock('#lib/forms/business-tax/editor/business-tax-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/corporate-income/editor/corporate-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/individual-income/editor/income-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/withholding/withholding-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/form-0605/form-0605-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/withholding/form-0619/form-0619-editor.svelte', () => ({ default: vi.fn() }));
+vi.mock('#lib/forms/withholding/form-1601-eq/form-1601-eq.svelte', () => ({ default: vi.fn() }));
 beforeEach(() => { nav.goto.mockReset(); });
 
 it.each([
@@ -44,7 +44,7 @@ it('updates page selection without losing a draft query, hash, focus or scroll',
 	await selectReturnPage('3');
 	expect(nav.goto).not.toHaveBeenCalled();
 	await selectReturnPage('4');
-	expect(nav.goto).toHaveBeenCalledExactlyOnceWith(new URL('https://taxmate.test/form?draft=1&page=4#amount'),{noScroll:true,keepFocus:true});
+	expect(nav.goto).toHaveBeenCalledExactlyOnceWith(new URL('https://taxmate.test/form?draft=1&page=4#amount'), { reset: false });
 	expect(returnHrefWithoutPage(nav.page.url.href)).toBe('https://taxmate.test/form?draft=1#amount');
 });
 it('intercepts ordinary primary clicks and leaves modified clicks to the browser', () => {

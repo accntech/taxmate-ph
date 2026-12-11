@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { iaetForm } from '$lib/forms/business-tax/capital/capital-iaet';
-import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
+import { iaetForm } from '#lib/forms/business-tax/capital/capital-iaet.ts';
+import { validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
 
 const prefix = 'frm1704:';
 const additions = ['taxExemptIncome', 'excludedIncome', 'finalTaxIncome'] as const;

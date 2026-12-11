@@ -1,5 +1,5 @@
 import { monthlyRemittances, monthsOfQuarter, quarterlyFiledFields } from './expanded-withholding';
-import { daysInMonth, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { daysInMonth, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 import { filedAmount, type AmountRule, type ReturnValues } from './rule-types';
 
 const eq = (name: string) => 'frm1601EQ:' + name;

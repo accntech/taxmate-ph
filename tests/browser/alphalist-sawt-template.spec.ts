@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { read, utils } from 'xlsx';
+import { readWorkbook } from 'minkexcel';
 
 async function downloadSawtTemplate(page: Page, returnCode: string) {
 	await page.getByRole('button', { name: 'Import', exact: true }).click();
@@ -10,10 +10,13 @@ async function downloadSawtTemplate(page: Page, returnCode: string) {
 	await dialog.getByRole('button', { name: `Download ${returnCode} SAWT template`, exact: true }).click();
 	const download = await pending;
 	expect(download.suggestedFilename()).toBe(`${returnCode}-template.xlsx`);
-	const workbook = read(await readFile(await download.path()));
+	const workbook = await readWorkbook(await readFile(await download.path()));
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
-	return utils.sheet_to_json<string[]>(workbook.Sheets.Instructions, { header: 1 });
+	const guide = workbook.getWorksheet('Instructions')!;
+	const rows: string[][] = [];
+	guide.eachRow(row => rows.push(row.values.slice(1).map(String)));
+	return rows;
 }
 
 for (const { code, atc } of [{ code: '1701', atc: 'WI010' }, { code: '2550Q', atc: 'WV010' }] as const) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeAutomobileExciseSubmission } from '$lib/legacy/automobile-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeAutomobileExciseSubmission } from '#lib/legacy/automobile-excise-submission.ts';
 
 const form = '2200AN';
 const input = 'frm2200AN:';

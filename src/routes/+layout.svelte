@@ -1,47 +1,47 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './layout.styles';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		listSuiteNavItems,
 		buildTaxpayerRoute,
 		type SuiteNavItem
-	} from '$lib/apps/app-shell';
-	import { setRegisterTaxpayerBreadcrumb, type ReadTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
-	import { getEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
-	import { alphaFilingHref, alphaFilingsHref } from '$lib/alphalist/routes';
-	import { vatListingHref, vatListingKind, vatListingsHref } from '$lib/vat-relief/routes';
-	import { displayMonth, isMonth, lists as vatLists } from '$lib/vat-relief/relief';
-	import { settings } from '$lib/settings.svelte';
-	import Home2 from '@solar-icons/svelte/category/ui/Linear/Home2.svelte';
-	import DocumentText from '@solar-icons/svelte/category/notes/Linear/DocumentText.svelte';
-	import BillList from '@solar-icons/svelte/category/money/Linear/BillList.svelte';
+	} from '#lib/apps/app-shell.ts';
+	import { setRegisterTaxpayerBreadcrumb, type ReadTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
+	import { getEbirformsShellState } from '#lib/ebirforms/shell-state.svelte.ts';
+	import { alphaFilingHref, alphaFilingsHref } from '#lib/alphalist/routes.ts';
+	import { vatListingHref, vatListingKind, vatListingsHref } from '#lib/vat-relief/routes.ts';
+	import { displayMonth, isMonth, lists as vatLists } from '#lib/vat-relief/relief.ts';
+	import { settings } from '#lib/settings.svelte.ts';
+	import Home2 from '@solar-icons/svelte/linear/home-2';
+	import DocumentText from '@solar-icons/svelte/linear/document-text';
+	import BillList from '@solar-icons/svelte/linear/bill-list';
 	import UsersGroupRounded from
-		'@solar-icons/svelte/category/users/Linear/UsersGroupRounded.svelte';
-	import Settings from '@solar-icons/svelte/category/settings/Linear/Settings.svelte';
-	import Home2Filled from '@solar-icons/svelte/category/ui/Bold/Home2.svelte';
-	import DocumentTextFilled from '@solar-icons/svelte/category/notes/Bold/DocumentText.svelte';
-	import BillListFilled from '@solar-icons/svelte/category/money/Bold/BillList.svelte';
-	import UsersGroupRoundedFilled from '@solar-icons/svelte/category/users/Bold/UsersGroupRounded.svelte';
-	import SettingsFilled from '@solar-icons/svelte/category/settings/Bold/Settings.svelte';
+		'@solar-icons/svelte/linear/users-group-rounded';
+	import Settings from '@solar-icons/svelte/linear/settings';
+	import Home2Filled from '@solar-icons/svelte/bold/home-2';
+	import DocumentTextFilled from '@solar-icons/svelte/bold/document-text';
+	import BillListFilled from '@solar-icons/svelte/bold/bill-list';
+	import UsersGroupRoundedFilled from '@solar-icons/svelte/bold/users-group-rounded';
+	import SettingsFilled from '@solar-icons/svelte/bold/settings';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
-	import WindowTitlebar from '$lib/window-titlebar.svelte';
-	import MobileNavigation from '$lib/apps/mobile-navigation.svelte';
-	import { setRegisterMobileBack, type ReadMobileBack } from '$lib/apps/mobile-back';
-	import TitlebarActions from '$lib/titlebar-actions.svelte';
-	import { Sidebar, Topbar, type Crumb } from '$lib/components/ui';
-	import { Tooltip } from '$lib/components/ui/tooltip';
-	import { Toaster } from '$lib/components/ui/toaster';
-	import { toastState } from '$lib/components/ui/toaster/toast-instance.svelte';
-	import { refreshDevStylesheet } from '$lib/components/ui/stylex-dev';
+	import WindowTitlebar from '#lib/window-titlebar.svelte';
+	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
+	import { setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
+	import TitlebarActions from '#lib/titlebar-actions.svelte';
+	import { Sidebar, Topbar, type Crumb } from '#lib/components/ui/index.ts';
+	import { Tooltip } from '#lib/components/ui/tooltip/index.ts';
+	import { Toaster } from '#lib/components/ui/toaster/index.ts';
+	import { toastState } from '#lib/components/ui/toaster/toast-instance.svelte.ts';
+	import { refreshDevStylesheet } from '#lib/components/ui/stylex-dev.ts';
 	import '@fontsource-variable/inter';
 	import '@fontsource-variable/source-serif-4';
 	import '@fontsource/arimo/400.css';
 	import '@fontsource/arimo/700.css';
-	import '$lib/components/ui/styles/scales.css';
+	import '#lib/components/ui/styles/scales.css';
 	import '../app.css';
 
 	let { children } = $props();
@@ -304,7 +304,7 @@
 	});
 	onMount(() => {
 		if (!isTauri()) return;
-		const subscription = import('$lib/ui-agent').then(({ listenForUiAgentRequests }) => listenForUiAgentRequests());
+		const subscription = import('#lib/ui-agent.ts').then(({ listenForUiAgentRequests }) => listenForUiAgentRequests());
 		void subscription.catch(error => console.warn('TaxMate UI agent could not start', error));
 		return () => { void subscription.then(unlisten => unlisten?.()).catch(() => {}); };
 	});

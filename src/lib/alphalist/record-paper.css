@@ -1,4 +1,4 @@
-@import "$lib/forms/shared/editor/form-editor-layout.css";
+@import "#lib/forms/shared/editor/form-editor-layout.css";
 
 .record-paper {
   --amount-column: minmax(7.5rem, 11rem);

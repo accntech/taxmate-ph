@@ -1,5 +1,5 @@
 <script module lang="ts">
-import type { PrintBinding } from "$lib/printing/withholding-print-model";
+import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
 export const printBindings: readonly PrintBinding[] = [
   {
     "id": "frm1604f:txtYear",
@@ -401,7 +401,7 @@ export const printBindings: readonly PrintBinding[] = [
 </script>
 
 <script lang="ts">
-  import { createWithholdingPrintModel } from "$lib/printing/withholding-print-model";
+  import { createWithholdingPrintModel } from "#lib/printing/withholding-print-model.ts";
   let { values }: { values: Record<string, string> } = $props();
   const model = $derived(
     createWithholdingPrintModel("1604F", values, printBindings),

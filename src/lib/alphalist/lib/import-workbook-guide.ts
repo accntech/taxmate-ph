@@ -1,4 +1,4 @@
-import { utils } from "xlsx";
+import type { Workbook } from "minkexcel";
 
 export function importWorkbookGuide({
   title, dataSheet, rowInstructions, repeatImports, details,
@@ -9,7 +9,7 @@ export function importWorkbookGuide({
   repeatImports: string;
   details: string[][];
 }) {
-  const rows = [
+  return [
     [title],
     [],
     ["Start here"],
@@ -33,13 +33,20 @@ export function importWorkbookGuide({
     [],
     ...details,
   ];
-  const sheet = utils.aoa_to_sheet(rows);
+}
+
+export function addImportWorkbookGuide(workbook: Workbook, rows: string[][]) {
+  const sheet = workbook.addWorksheet("Instructions");
+  sheet.addRows(rows);
   const firstColumn = Math.max(27, ...rows.filter(row => row.length > 1).map(row => row[0].length + 3));
   const instructionColumn = Math.max(72, ...rows.filter(row => row.length === 3).map(row => row[1].length + 3));
-  sheet["!cols"] = [{ wch: firstColumn }, { wch: instructionColumn }, { wch: 25 }];
-  sheet["!merges"] = rows.flatMap((row, r) =>
-    row.length === 1 ? [{ s: { r, c: 0 }, e: { r, c: 2 } }]
-      : row.length === 2 ? [{ s: { r, c: 1 }, e: { r, c: 2 } }] : [],
-  );
-  return sheet;
+  [firstColumn, instructionColumn, 25].forEach((width, index) => {
+    sheet.getColumn(index + 1).width = width;
+  });
+  rows.forEach((row, index) => {
+    const rowNumber = index + 1;
+    if (row.length === 1 || row.length === 2) {
+      sheet.mergeCells(rowNumber, row.length, rowNumber, 3);
+    }
+  });
 }

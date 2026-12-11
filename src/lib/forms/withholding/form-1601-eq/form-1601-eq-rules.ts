@@ -1,7 +1,7 @@
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-import { taxpayerEmailError } from '$lib/profiles/profile';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+import { taxpayerEmailError } from '#lib/profiles/profile.ts';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 import { get1601EQATCs, get1601EQRate, malformed1601EQATCs } from './form-1601-eq-atcs';
 
 /** Withholding rows used in Form 1601-EQ. */

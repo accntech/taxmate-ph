@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getFormDefinition } from '$lib/forms';
-import { calculateReturn, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues, getReturnPeriod, validateReturnValues } from '$lib/forms/form-runtime';
-import { createIndividualIncomeValues, getIndividualIncomeForm } from '$lib/forms/individual-income';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import { getFormDefinition } from '#lib/forms/index.ts';
+import { calculateReturn, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues, getReturnPeriod, validateReturnValues } from '#lib/forms/form-runtime.ts';
+import { createIndividualIncomeValues, getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 const codes = ['1700', '1700v2018', '1701', '1701v2018', '1701A', '1701MS', '1701Q', '1701Qv2018'];
 const individual: TaxpayerProfile = {
@@ -193,7 +193,7 @@ describe('individual income tax return integration', () => {
 	});
 
 	it('defaults additional exemptions to No for a new June 2013 Form 1700', async () => {
-		const { getIndividualIncomeForm } = await import('$lib/forms/individual-income');
+		const { getIndividualIncomeForm } = await import('#lib/forms/individual-income/index.ts');
 		expect(getIndividualIncomeForm('1700')?.defaults).toMatchObject({
 			'frm1700:rdoPg1Pt1I14ClaimingAdditionalExemptions': 'frm1700:rdoPg1Pt1I14NoInd',
 			'frm1700:rdoPg1Pt1I21SpouseClaimAdditionalExemption': 'frm1700:rdoPg1Pt1I21SpouseClaimAdditionalExemptionNo'
@@ -233,7 +233,7 @@ describe('individual income tax return integration', () => {
 });
 
 it('prefills a revised compensation return from reusable taxpayer and joint-spouse details', async () => {
-	const { getManagedTaxpayerValues } = await import('$lib/forms/form-runtime');
+	const { getManagedTaxpayerValues } = await import('#lib/forms/form-runtime.ts');
 	const profile = {
 		id: 'sample', tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047',
 		taxpayerName: 'SANTOS, ALEX, REYES', address: '28 Narra Street', address2: '', zipCode: '1209',
@@ -268,8 +268,8 @@ it('prefills a revised compensation return from reusable taxpayer and joint-spou
 });
 
 it('ignores manual payment instruments without erasing calculated balances or tax credits', async () => {
-	const { getReturnExportValues } = await import('$lib/forms/form-runtime');
-	const { incomePaymentFieldIds } = await import('$lib/forms/individual-income');
+	const { getReturnExportValues } = await import('#lib/forms/form-runtime.ts');
+	const { incomePaymentFieldIds } = await import('#lib/forms/individual-income/index.ts');
 	expect(incomePaymentFieldIds('1701A')).toContain('frm1701A:txtAmount32');
 	expect(incomePaymentFieldIds('1701A')).not.toContain('frm1701A:txt57A');
 	const payment = { 'frm1701A:txtAmount32': 'invalid prior payment', 'frm1701A:txt57A': '1000.00' };
@@ -279,8 +279,8 @@ it('ignores manual payment instruments without erasing calculated balances or ta
 });
 
 it('manages legacy Form 1700 PSOC from the taxpayer profile and preserves untracked draft values', async () => {
-	const { getManagedTaxpayerValues } = await import('$lib/forms/form-runtime');
-	const { upsertTaxpayerProfile } = await import('$lib/profiles/profile');
+	const { getManagedTaxpayerValues } = await import('#lib/forms/form-runtime.ts');
+	const { upsertTaxpayerProfile } = await import('#lib/profiles/profile.ts');
 	const [profile] = upsertTaxpayerProfile([], {
 		tin1: '001', tin2: '234', tin3: '567', branchCode: '00008', rdoCode: '047',
 		taxpayerName: 'SANTOS, ALEX, REYES', address: '28 Narra Street', address2: '', zipCode: '1209',

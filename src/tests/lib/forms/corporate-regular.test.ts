@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regularForms } from '$lib/forms/corporate-income/regular';
+import { regularForms } from '#lib/forms/corporate-income/regular/index.ts';
 
 const field = (name: string) => 'frm1702RT:' + name;
 const form = (code: string) => regularForms.find(form => form.code === code)!;

@@ -5,12 +5,12 @@ import {
 	calculateCorporateIncome, corporateAttachmentInstances, corporateEditorPages, corporateFieldLabel,
 	corporateFieldRequired, corporateFields, corporateIncomeForms, corporateProfileValues,
 	corporateReturnPeriod, createCorporateIncomeValues, getCorporateIncomeForm, validateCorporateIncome
-} from '$lib/forms/corporate-income';
-import { corporateBackgroundCell } from '$lib/forms/corporate-income/editor/background-layout';
-import { corporateLists } from '$lib/forms/corporate-income/editor/editor-lists';
-import { validateMixedDetails } from '$lib/forms/corporate-income/mixed/repeatables';
-import type { CorporateField, CorporateForm, CorporateRow, CorporateValues } from '$lib/forms/corporate-income/types';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+} from '#lib/forms/corporate-income/index.ts';
+import { corporateBackgroundCell } from '#lib/forms/corporate-income/editor/background-layout.ts';
+import { corporateLists } from '#lib/forms/corporate-income/editor/editor-lists.ts';
+import { validateMixedDetails } from '#lib/forms/corporate-income/mixed/repeatables.ts';
+import type { CorporateField, CorporateForm, CorporateRow, CorporateValues } from '#lib/forms/corporate-income/types.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import baseline from './fixtures/corporate-catalog-sha256.json';
 
 const profile: TaxpayerProfile = {

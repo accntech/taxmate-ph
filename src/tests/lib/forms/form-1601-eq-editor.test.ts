@@ -1,8 +1,8 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import Form1601EQ from '$lib/forms/withholding/form-1601-eq/form-1601-eq.svelte';
-import { getFormDefinition } from '$lib/forms';
-import { RadioGroup } from '$lib/components/ui';
+import Form1601EQ from '#lib/forms/withholding/form-1601-eq/form-1601-eq.svelte';
+import { getFormDefinition } from '#lib/forms/index.ts';
+import { RadioGroup } from '#lib/components/ui/index.ts';
 
 function markup(overrides: Record<string, string> = {}) {
 	return render(Form1601EQ, { props: { definition: getFormDefinition('1601EQ')!, values: {

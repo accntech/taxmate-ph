@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext, tick, type Snippet } from 'svelte';
-	import { Button, ButtonLink, Label } from '$lib/components/ui';
-	import { Combobox } from '$lib/components/ui/combobox';
+	import { Button, ButtonLink, Label } from '#lib/components/ui/index.ts';
+	import { Combobox } from '#lib/components/ui/combobox/index.ts';
 	import { revisedActivityCountId, revisedActivityFieldId, revisedActivityRegimeId } from './annual-2018-activities';
 	import { incomeEditorRows, type IncomeEditorField } from '../editor/editor-layout';
 	import { activateReturnLink, returnPageUrl, returnReadOnlyContext } from '../../shared/editor/return-page-navigation';

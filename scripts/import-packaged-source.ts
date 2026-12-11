@@ -1,4 +1,4 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,7 +45,7 @@ export function openPackage(script: string) {
 	}
 
 	function parseForm(code: string) {
-		return Either.try(() => {
+		return Result.try(() => {
 			const html = form(code);
 			return { html, $: parseHtml(html) };
 		});

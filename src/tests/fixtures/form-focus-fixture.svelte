@@ -1,8 +1,8 @@
 <script lang="ts">
 	import * as stylex from "@stylexjs/stylex";
 	const fixture = stylex.create({ root: { display: "grid", maxWidth: "36rem", gap: "1rem", padding: "1rem" } });
-	import { Input, NumberInput, CurrencyInput, TinInput, Select, SelectRoot, SelectTrigger, SelectContent, SelectItem, Tooltip, Textarea, RadioGroup, ToggleGroup } from '$lib/components/ui';
-	import AtcPicker from '$lib/forms/shared/editor/atc-picker.svelte';
+	import { Input, NumberInput, CurrencyInput, TinInput, Select, SelectRoot, SelectTrigger, SelectContent, SelectItem, Tooltip, Textarea, RadioGroup, ToggleGroup } from '#lib/components/ui/index.ts';
+	import AtcPicker from '#lib/forms/shared/editor/atc-picker.svelte';
 	let invalid = $state(false);
 	let choice = $state('N');
 	let period = $state('Q1');

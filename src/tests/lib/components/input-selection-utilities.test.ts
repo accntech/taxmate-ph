@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { shouldCloseForAutocompletePointerTarget, shouldShowAutocompleteDropdown } from '$lib/components/ui/autocomplete/helpers';
-import { getSelectionDecision } from '$lib/components/ui/button-selection/selection';
-import { cloneFilterValues, filterPatch, toggleFilterValue, type FilterDescriptor } from '$lib/components/ui/filter-menu/filter-types';
-import { calendarMonths, monthNumber, splitMonthYear } from '$lib/components/ui/month-year-input/month-year';
-import { shouldPreventNumberPaste } from '$lib/components/ui/number-input/helpers';
-import { numberInputError } from '$lib/components/ui/number-input/number';
-import { buildPaginationItems } from '$lib/components/ui/pagination/helpers';
-import { getScrollFadeState } from '$lib/components/ui/picker-list/helpers';
+import { shouldCloseForAutocompletePointerTarget, shouldShowAutocompleteDropdown } from '#lib/components/ui/autocomplete/helpers.ts';
+import { getSelectionDecision } from '#lib/components/ui/button-selection/selection.ts';
+import { cloneFilterValues, filterPatch, toggleFilterValue, type FilterDescriptor } from '#lib/components/ui/filter-menu/filter-types.ts';
+import { calendarMonths, monthNumber, splitMonthYear } from '#lib/components/ui/month-year-input/month-year.ts';
+import { shouldPreventNumberPaste } from '#lib/components/ui/number-input/helpers.ts';
+import { numberInputError } from '#lib/components/ui/number-input/number.ts';
+import { buildPaginationItems } from '#lib/components/ui/pagination/helpers.ts';
+import { getScrollFadeState } from '#lib/components/ui/picker-list/helpers.ts';
 import {
 	appendTypeahead, matchingTypeaheadIndex, nextOptionScrollTop, shouldCloseForPointerTarget
-} from '$lib/components/ui/select/helpers';
+} from '#lib/components/ui/select/helpers.ts';
 import {
 	backspaceDigitBuffer, digitBufferIsComplete, formatTimeValue, pad2, parseTimeValue
-} from '$lib/components/ui/time-input/helpers';
-import { formatTinValue as formatLegacyTin, getTinDigits as getLegacyDigits } from '$lib/components/ui/tin-input/helpers';
-import { formatTinValue, getTinDigits, splitTinSegments } from '$lib/components/ui/tin-input/tin';
-import { keyboardListAction } from '$lib/components/ui/utils/keyboard-list';
+} from '#lib/components/ui/time-input/helpers.ts';
+import { formatTinValue as formatLegacyTin, getTinDigits as getLegacyDigits } from '#lib/components/ui/tin-input/helpers.ts';
+import { formatTinValue, getTinDigits, splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
+import { keyboardListAction } from '#lib/components/ui/utils/keyboard-list.ts';
 
 describe('partial input helpers', () => {
 	it('keeps month-year fractions, empty segments and fixed-month behavior', () => {

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { tick } from 'svelte';
-	import { Button, Dialog } from '$lib/components/ui';
-	import CommandSearchInput from '$lib/ebirforms/command-search-input.svelte';
+	import { Button, Dialog } from '#lib/components/ui/index.ts';
+	import CommandSearchInput from '#lib/ebirforms/command-search-input.svelte';
 	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import { formCommand } from '$lib/ebirforms/form-command.styles';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import { formCommand } from '#lib/ebirforms/form-command.styles.ts';
 
 	let { pages, current, onchange }: {
 		pages: { id: string; title: string }[];

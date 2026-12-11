@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { returnErrors } from './return-errors.styles';
-	import type { FormDefinition } from '$lib/forms';
+	import type { FormDefinition } from '#lib/forms/index.ts';
 	let { definition, errors, taxpayerHref = '', onreveal, fieldLabel }: {
 		definition: FormDefinition;
 		errors: Record<string, string>;

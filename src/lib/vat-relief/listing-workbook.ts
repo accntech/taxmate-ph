@@ -1,6 +1,6 @@
-import * as Either from 'effect/Either';
-import { read, SSF, utils, write, type CellObject } from 'xlsx';
-import type { ImportDialogPreview } from '$lib/components/ui/import-dialog';
+import { Workbook, writeWorkbook } from 'minkexcel';
+import type { ImportDialogPreview } from '#lib/components/ui/import-dialog/index.ts';
+import { readImportWorkbook, type ImportCell } from '#lib/spreadsheets/import-workbook.ts';
 import type { ListingField, ListingKind } from './listing-view';
 import { cleanRow, lists } from './relief';
 
@@ -48,20 +48,12 @@ function columnInstruction(kind: ListingKind, field: ListingField): string {
 	}
 }
 
-export function listingWorkbookTemplate(kind: ListingKind) {
+export async function listingWorkbookTemplate(kind: ListingKind) {
 	const sheetName = lists[kind].title;
 	const columns = columnsFor(kind);
-	const sheet = utils.aoa_to_sheet([columns.map(({ label }) => label)]);
-	for (let row = 1; row <= formattedRows; row += 1) {
-		columns.forEach(({ key, type }, col) => {
-			const format = identifiers.has(key) ? '@' : type === 'date' ? 'yyyy-mm-dd' : type === 'amount' ? '#,##0.00' : undefined;
-			if (format) sheet[utils.encode_cell({ r: row, c: col })] = { t: 's', v: '', z: format };
-		});
-	}
-	sheet['!ref'] = utils.encode_range({ r: 0, c: 0 }, { r: formattedRows, c: columns.length - 1 });
-	sheet['!cols'] = columns.map(({ label }) => ({ wch: Math.max(18, label.length + 3) }));
-
-	const instructions = utils.aoa_to_sheet([
+	const workbook = new Workbook();
+	const instructions = workbook.addWorksheet('Instructions');
+	instructions.addRows([
 		[`How to fill in the ${sheetName} template`],
 		['1. Enter one listing entry per row in the ' + sheetName + ' sheet, starting on row 2.'],
 		['2. Keep the sheet name and column headings as supplied. Leave unused cells blank.'],
@@ -74,30 +66,45 @@ export function listingWorkbookTemplate(kind: ListingKind) {
 			field.type === 'amount' ? '11 digits + 2 decimals' : field.type === 'date' ? '' : `${field.max} characters`
 		])
 	]);
-	instructions['!merges'] = Array.from({ length: 5 }, (_, row) => utils.decode_range(`A${row + 1}:C${row + 1}`));
-	instructions['!cols'] = [{ wch: 30 }, { wch: 105 }, { wch: 25 }];
+	for (let row = 1; row <= 5; row += 1) instructions.mergeCells(row, 1, row, 3);
+	instructions.columns = [{ width: 30 }, { width: 105 }, { width: 25 }];
 
-	const workbook = utils.book_new();
-	utils.book_append_sheet(workbook, instructions, 'Instructions');
-	utils.book_append_sheet(workbook, sheet, sheetName);
-	const buffer: ArrayBuffer = write(workbook, { type: 'array', bookType: 'xlsx', compression: true });
+	const sheet = workbook.addWorksheet(sheetName);
+	sheet.addRow(columns.map(({ label }) => label));
+	sheet.columns = columns.map(({ label }) => ({ width: Math.max(18, label.length + 3) }));
+	for (let row = 2; row <= formattedRows + 1; row += 1) {
+		columns.forEach(({ key, type }, column) => {
+			const format = identifiers.has(key) ? '@' : type === 'date' ? 'yyyy-mm-dd' : type === 'amount' ? '#,##0.00' : undefined;
+			if (format) sheet.getCell(row, column + 1).numFmt = format;
+		});
+	}
+	const buffer = Uint8Array.from(await writeWorkbook(workbook));
 	return { buffer, filename: sheetName.toLowerCase().replaceAll(' ', '-') + '-template.xlsx' };
 }
 
-function cellValue(cell: CellObject, field: ListingField, date1904: boolean) {
-	if (cell.f || cell.F) throw new Error('Paste the value from this formula.');
-	if (cell.t === 'e' || cell.t === 'b') throw new Error('Enter a valid value.');
-	if (field.type === 'date' && cell.t === 'n') {
-		const date = SSF.parse_date_code(Number(cell.v), { date1904 });
-		if (!date) throw new Error('Enter an Excel date or YYYY-MM-DD.');
-		return [String(date.y).padStart(4, '0'), String(date.m).padStart(2, '0'), String(date.d).padStart(2, '0')].join('-');
+function cellValue(cell: ImportCell, field: ListingField, date1904: boolean) {
+	if (cell.formula) throw new Error('Paste the value from this formula.');
+	if (cell.error || typeof cell.value === 'boolean') throw new Error('Enter a valid value.');
+	const value = cell.dateSerial ?? cell.value;
+	if (field.type === 'date') {
+		if (value instanceof Date) return value.toISOString().slice(0, 10);
+		if (typeof value === 'number') {
+			const days = Math.floor(value);
+			if (!Number.isFinite(days) || days < 0 || days > 2_958_465) throw new Error('Enter an Excel date or YYYY-MM-DD.');
+			// Excel's 1900 calendar includes two serials that are not Gregorian dates.
+			if (!date1904 && days === 0) return '1900-01-00';
+			if (!date1904 && days === 60) return '1900-02-29';
+			const firstDay = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+			const leapDay = !date1904 && days > 60 ? 1 : 0;
+			return new Date(firstDay + (days - leapDay) * 86_400_000).toISOString().split('T')[0];
+		}
 	}
-	if (identifiers.has(field.key) && cell.t === 'n' && /^0\d+$/.test(cell.w ?? '')) return cell.w!;
-	return String(cell.v ?? '').trim();
+	if (identifiers.has(field.key) && typeof value === 'number' && /^0\d+$/.test(cell.text)) return cell.text;
+	return String(value ?? '').trim();
 }
 
-function hasValue(cell?: CellObject): cell is CellObject {
-	return !!cell && (cell.f != null || cell.F != null || String(cell.v ?? '').trim() !== '');
+function hasValue(cell?: ImportCell): cell is ImportCell {
+	return !!cell && (cell.formula || cell.error || String(cell.value ?? '').trim() !== '');
 }
 
 type WorkbookPreview = ImportDialogPreview & { rows: Record<string, string>[] };
@@ -106,31 +113,30 @@ function workbookError(rowNumber: number, field: string, message: string): Workb
 	return { rows: [], totalRows: 0, errors: [{ rowNumber, field, message }], willCreate: 0, willSkipDuplicate: 0, canImport: false };
 }
 
-export function previewListingWorkbook(kind: ListingKind, ownerTin: string, bytes: Uint8Array): WorkbookPreview {
+export async function previewListingWorkbook(kind: ListingKind, ownerTin: string, bytes: Uint8Array): Promise<WorkbookPreview> {
 	const sheetName = lists[kind].title;
 	if (bytes.byteLength > 32 * 1024 * 1024) return workbookError(1, 'Workbook', 'Choose a file of 32 MB or less.');
 	const columns = columnsFor(kind);
-	const parsed = Either.try(() =>
-		read(bytes, { type: 'array', sheets: sheetName, sheetRows: maxRows + 1, cellHTML: false, cellFormula: true })
-	);
-	if (Either.isLeft(parsed)) return workbookError(1, 'Workbook', 'Choose a readable Excel workbook.');
-	const workbook = parsed.right;
+	let workbook: Awaited<ReturnType<typeof readImportWorkbook>>;
+	try {
+		workbook = await readImportWorkbook(bytes, { sheetName, maxRows: maxRows + 2 });
+	} catch {
+		return workbookError(1, 'Workbook', 'Choose a readable Excel workbook.');
+	}
 
-	const sheet = workbook.Sheets[sheetName];
-	if (!sheet?.['!ref']) return workbookError(1, 'Worksheet', `Use the ${sheetName} sheet from the blank template.`);
-	const range = utils.decode_range(sheet['!fullref'] ?? sheet['!ref']);
-	if (range.e.r > maxRows) return workbookError(1, 'Worksheet', `Use up to ${maxRows.toLocaleString('en-US')} entry rows per workbook.`);
-	if (range.e.c >= columns.length || columns.some(({ label }, c) => sheet[utils.encode_cell({ r: 0, c })]?.v !== label)) {
+	const sheet = workbook.sheets.find(({ name }) => name === sheetName);
+	if (!sheet || sheet.lastRow < 0) return workbookError(1, 'Worksheet', `Use the ${sheetName} sheet from the blank template.`);
+	if (sheet.lastRow > maxRows) return workbookError(1, 'Worksheet', `Use up to ${maxRows.toLocaleString('en-US')} entry rows per workbook.`);
+	if (sheet.lastColumn >= columns.length || columns.some(({ label }, column) => sheet.rows[0]?.[column]?.value !== label)) {
 		return workbookError(1, 'Column headings', `Keep the ${sheetName} template column headings and their order.`);
 	}
 
 	const rows: WorkbookPreview['rows'] = [];
 	const errors: WorkbookPreview['errors'] = [];
-	const date1904 = workbook.Workbook?.WBProps?.date1904 === true;
 	let totalRows = 0;
-	for (let r = 1; r <= range.e.r; r += 1) {
-		const cells = columns.map((_, c) => sheet[utils.encode_cell({ r, c })] as CellObject | undefined);
-		if (!cells.some(hasValue)) continue;
+	for (let r = 1; r <= sheet.lastRow; r += 1) {
+		const cells = sheet.rows[r];
+		if (!cells?.some(hasValue)) continue;
 		totalRows += 1;
 		const values: Record<string, string> = {};
 		const previousErrors = errors.length;
@@ -138,7 +144,7 @@ export function previewListingWorkbook(kind: ListingKind, ownerTin: string, byte
 			const cell = cells[index];
 			if (!hasValue(cell)) return;
 			try {
-				values[field.key] = cellValue(cell, field, date1904);
+				values[field.key] = cellValue(cell, field, workbook.date1904);
 			} catch (cause) {
 				errors.push({ rowNumber: r + 1, field: field.label, message: (cause as Error).message });
 			}

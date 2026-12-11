@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { Document } from "mupdf";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
-import { read, utils, write } from "xlsx";
+import { readWorkbook, Workbook, writeWorkbook } from "minkexcel";
 import { buildCertificate, compensationCertificate } from "./certificate-pdf";
 import {
   importLegacyDetails,
@@ -296,32 +296,34 @@ describe("Legacy migration and Excel worksheets", () => {
     ]);
   });
 
-  it("round-trips an Excel worksheet with leading zeroes, centavos and accented names", () => {
+  it("round-trips an Excel worksheet with leading zeroes, centavos and accented names", async () => {
     const entry = importLegacyDetails(
       withholding,
       employer,
       dbf(details, [legacy]),
     )[0];
-    const sheet = exportWorksheet(withholding, [entry]);
-    const [saved] = importWorksheet(withholding, sheet);
+    const sheet = await exportWorksheet(withholding, [entry]);
+    const [saved] = await importWorksheet(withholding, sheet);
     expect(saved.schedule).toBe(entry.schedule);
     expect(saved.values).toMatchObject(entry.values);
 
-    const legacyBook = utils.book_new();
-    utils.book_append_sheet(legacyBook, utils.json_to_sheet([{ schedule: entry.schedule, ...entry.values }]), "Alphalist records");
-    const legacyBytes = new Uint8Array(write(legacyBook, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
-    expect(importWorksheet(withholding, legacyBytes)[0]?.values).toMatchObject(entry.values);
+    const legacyBook = new Workbook();
+    const legacySheet = legacyBook.addWorksheet("Alphalist records");
+    legacySheet.addRows([["schedule", ...Object.keys(entry.values)], [entry.schedule, ...Object.values(entry.values)]]);
+    const [legacyEntry] = await importWorksheet(withholding, await writeWorkbook(legacyBook));
+    expect(legacyEntry?.values).toMatchObject(entry.values);
 
-    const duplicateBook = utils.book_new();
-    utils.book_append_sheet(duplicateBook, utils.aoa_to_sheet([["Schedule", "TIN", "tin"]]), "Alphalist records");
-    const duplicateBytes = new Uint8Array(write(duplicateBook, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
-    expect(() => importWorksheet(withholding, duplicateBytes)).toThrow(/template/);
+    const duplicateBook = new Workbook();
+    duplicateBook.addWorksheet("Alphalist records").addRow(["Schedule", "TIN", "tin"]);
+    await expect(importWorksheet(withholding, await writeWorkbook(duplicateBook))).rejects.toThrow(/template/);
   });
 
-  it.each(forms.map(({ id }) => id))("uses readable headings in the %s template", (form) => {
+  it.each(forms.map(({ id }) => id))("uses readable headings in the %s template", async (form) => {
     const filing = { ...withholding, form };
-    const workbook = read(exportWorksheet(filing, []));
-    const [headings] = utils.sheet_to_json<string[]>(workbook.Sheets["Alphalist records"], { header: 1 });
+    const bytes = await exportWorksheet(filing, []);
+    const workbook = await readWorkbook(bytes, { preservePresentation: true });
+    const sheet = workbook.getWorksheet("Alphalist records")!;
+    const headings = Array.from({ length: sheet.columnCount }, (_, index) => sheet.getCell(1, index + 1).text);
     expect(headings.slice(0, 3)).toEqual(["Schedule", "TIN", "Branch code"]);
     expect(new Set(headings).size).toBe(headings.length);
     expect(headings).toHaveLength(filingFieldKeys(filing).length + 1);
@@ -330,7 +332,8 @@ describe("Legacy migration and Excel worksheets", () => {
       expect(headings).toContain("Present employer · Taxable basic salary");
       expect(headings).toContain("Overwithheld tax refunded");
     }
-    expect(importWorksheet(filing, exportWorksheet(filing, []))).toEqual([]);
+    expect(sheet.getCell("B251").numFmt).toBe("@");
+    expect(await importWorksheet(filing, bytes)).toEqual([]);
   });
 });
 
@@ -353,9 +356,18 @@ it("renders the individual withholding agent and template metadata on a named re
   }
 });
 
-it("reports row issues by worksheet row and resolves fiscal quarter ends in filed returns", () => {
+it("imports Excel 97–2003 SAWT data and rejects a cached formula in its original cell", async () => {
+  const filing = { ...withholding, form: "SAWT", sawtReturn: "2551Q" } satisfies Filing;
+  const cells = await readFile(new URL("../../../../tests/browser/fixtures/sawt.xls", import.meta.url));
+  const formula = await readFile(new URL("../../../../tests/browser/fixtures/sawt-formula.xls", import.meta.url));
+  const [entry] = await importWorksheet(filing, cells);
+  expect(entry.values).toMatchObject({ tin: "999002222", branch_code: "0005", actual_amt_wthld: "200.00" });
+  await expect(importWorksheet(filing, formula)).rejects.toThrow(/Cell H2 has a formula or error/);
+});
+
+it("reports row issues by worksheet row and resolves fiscal quarter ends in filed returns", async () => {
   const invalid = mockEntry(withholding, "D1", { tin: "invalid" });
-  expect(() => importWorksheet(withholding, exportWorksheet(withholding, [invalid]))).toThrow(/Worksheet row 2:/);
+  await expect(importWorksheet(withholding, await exportWorksheet(withholding, [invalid]))).rejects.toThrow(/Worksheet row 2:/);
   expect(filingDetails({ formCode: "1601EQ", returnPeriod: "2025Q1 (FY 6-2025)", amended: false }, employer.id))
     .toMatchObject({ year: 2024, month: 9, profileId: employer.id });
 });

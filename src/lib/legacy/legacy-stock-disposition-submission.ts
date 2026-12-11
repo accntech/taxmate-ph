@@ -1,10 +1,10 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { graduatedShareTax, validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
-import { counterpartyTinDigits, moneyValue } from '$lib/forms/business-tax/types';
-import { rowCount } from '$lib/forms/business-tax/percentage/percentage-fields';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { graduatedShareTax, validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import capitalPrintFields from '#lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
+import { counterpartyTinDigits, moneyValue } from '#lib/forms/business-tax/types.ts';
+import { rowCount } from '#lib/forms/business-tax/percentage/percentage-fields.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 
 const prefix = 'frm1707:';
 const controls = [

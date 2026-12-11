@@ -1,7 +1,7 @@
 import { invokePromise as invoke } from './effect-invoke'
 import { Channel } from '@tauri-apps/api/core'
 
-import type { PrintPaperSize } from '$lib/printing/profiles'
+import type { PrintPaperSize } from '#lib/printing/profiles.ts'
 
 export { formatNativeError as formatPdfExportError } from './format-native-error'
 

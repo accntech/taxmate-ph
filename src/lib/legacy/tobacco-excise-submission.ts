@@ -1,9 +1,9 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import fieldsByForm from '$lib/forms/business-tax/packaged-data/packaged-excise-fields.json';
-import { businessTaxRowCount, moneyValue, type Values } from '$lib/forms/business-tax/types';
-import { validDate } from '$lib/forms/business-tax/vat/vat-fields';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import fieldsByForm from '#lib/forms/business-tax/packaged-data/packaged-excise-fields.json';
+import { businessTaxRowCount, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
+import { validDate } from '#lib/forms/business-tax/vat/vat-fields.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 import { resolveExciseSubmissionLocation } from './excise-submission-location';
 import { formatInstallerDate } from './stock-submission';

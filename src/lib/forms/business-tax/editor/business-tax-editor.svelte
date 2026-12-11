@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { getContext, tick } from 'svelte';
-	import { Button, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Textarea, TinInput } from '$lib/components/ui';
-	import DisclosureChevron from '$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
-	import type { DateSegmentIds } from '$lib/components/ui/date-input/date-helpers';
-	import { formatTinValue, splitTinSegments } from '$lib/components/ui/tin-input/tin';
-	import { Sheet } from '$lib/components/ui/sheet';
+	import { Button, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Textarea, TinInput } from '#lib/components/ui/index.ts';
+	import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
+	import type { DateSegmentIds } from '#lib/components/ui/date-input/date-helpers.ts';
+	import { formatTinValue, splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
 	import AtcPicker from '../../shared/editor/atc-picker.svelte';
 	import PaperFormHeader from '../../shared/editor/paper-form-header.svelte';
-	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '$lib/profiles/profile';
+	import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 	import ReturnTaxpayerInformation from '../../shared/editor/return-taxpayer-information.svelte';
 	import { compareFormItems } from '../../withholding/withholding-paper-layout';
 	import ReturnPagination from '../../shared/editor/return-pagination.svelte';

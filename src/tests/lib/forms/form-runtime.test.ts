@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { getFormDefinition, listForms } from '$lib/forms';
-import { calculateReturn, createInitialFormValues, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
+import { getFormDefinition, listForms } from '#lib/forms/index.ts';
+import { calculateReturn, createInitialFormValues, getManagedTaxpayerValues, getReturnAmount, getReturnExportValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
 
 it.each(listForms().map(form => form.code))('validates the primary taxpayer TIN on saved %s returns', (code) => {
  const profile = {
@@ -44,9 +44,9 @@ it('omits an inactive 1602Q decedent withdrawal from export without losing the d
 });
 
 it('preserves record text casing across every return and lowercases email for submission', async () => {
- const { listForms } = await import('$lib/forms');
- const { calculateReturn, getReturnEmail, getReturnEmailFieldId } = await import('$lib/forms/form-runtime');
- const { initialProfile } = await import('$lib/ebirforms/ebirforms-workspace.svelte');
+ const { listForms } = await import('#lib/forms/index.ts');
+ const { calculateReturn, getReturnEmail, getReturnEmailFieldId } = await import('#lib/forms/form-runtime.ts');
+ const { initialProfile } = await import('#lib/ebirforms/ebirforms-workspace.svelte.ts');
  for (const form of listForms().filter(form => form.status === 'ready')) {
   const emailId = getReturnEmailFieldId(form.code);
   const values = { [emailId]: 'Mixed.Case@Example.COM', reference: 'Keep My Case' };
@@ -57,8 +57,8 @@ it('preserves record text casing across every return and lowercases email for su
 });
 
 it('preserves profile email casing when saving and creating or refreshing returns', async () => {
- const { initialProfile, createInitialFormValues } = await import('$lib/ebirforms/ebirforms-workspace.svelte');
- const { upsertTaxpayerProfile } = await import('$lib/profiles/profile');
+ const { initialProfile, createInitialFormValues } = await import('#lib/ebirforms/ebirforms-workspace.svelte.ts');
+ const { upsertTaxpayerProfile } = await import('#lib/profiles/profile.ts');
  const profile = { ...initialProfile, email: 'Mixed.Case@Example.COM' };
  expect(upsertTaxpayerProfile([], profile)[0].email).toBe(profile.email);
  expect(createInitialFormValues(profile).txtEmail).toBe(profile.email);

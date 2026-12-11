@@ -1,13 +1,13 @@
 import { isTauri } from "@tauri-apps/api/core";
 import * as Effect from "effect/Effect";
-import * as Either from "effect/Either";
-import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
+import * as Result from "effect/Result";
+import { runPromiseWithCause } from "#lib/effect/run-promise-with-cause.ts";
 import {
   LEGACY_PRINT_SETTINGS_KEY,
   loadNativeAppSettings,
   PRINT_SETTINGS_KEY,
   saveNativeAppSetting,
-} from "$lib/tauri/app-settings";
+} from "#lib/tauri/app-settings.ts";
 
 export type PaperSize = "A4" | "Letter" | "Long";
 export type Margin = "None" | "Narrow" | "Normal" | "Wide";
@@ -35,7 +35,7 @@ function getKeys(settingsKey?: string) {
 }
 
 function parseSettings(raw: string | null | undefined): Partial<PrintSettings> | null {
-  const parsed: unknown = Either.getOrNull(Either.try(() => raw ? JSON.parse(raw) : null));
+  const parsed: unknown = Result.getOrNull(Result.try(() => raw ? JSON.parse(raw) : null));
   if (parsed === null || typeof parsed !== "object") return null;
   const { paperSize, margin, orientation } = parsed as Record<string, unknown>;
   return {

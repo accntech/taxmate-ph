@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getWithholdingAtcs } from '$lib/forms/withholding/withholding-definitions';
-import { serializeVatPercentageSubmission } from '$lib/legacy/vat-percentage-submission';
+import { getWithholdingAtcs } from '#lib/forms/withholding/withholding-definitions.ts';
+import { serializeVatPercentageSubmission } from '#lib/legacy/vat-percentage-submission.ts';
 
 const record = (id: string, value: string | number | boolean) => `<div>${id}=${value}${id}=</div>`;
 

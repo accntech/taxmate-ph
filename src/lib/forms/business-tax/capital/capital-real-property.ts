@@ -1,4 +1,4 @@
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 import {
 	addPastDateError, answer, buyerFields, dateField, fieldIds, finishTax, overpaymentField, paymentDetails,
 	penaltyFields, previousTax, sellerFields, signatorySections, taxRelief, transactionHeader

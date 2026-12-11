@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit, profileLoad } = vi.hoisted(() => ({ submit: vi.fn(), profileLoad: vi.fn() }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: String }));
-vi.mock('$lib/tauri/submission', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
-import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import { settings } from '$lib/settings.svelte';
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: String }));
+vi.mock('#lib/tauri/submission.ts', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
+import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { settings } from '#lib/settings.svelte.ts';
 
 const other = { ...initialProfile, id: '9876543210000', tin1: '987', tin2: '654', tin3: '321', taxpayerName: 'Other Taxpayer' };
 let saved: Map<string, string>;

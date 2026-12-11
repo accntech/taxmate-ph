@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import TinInput from '$lib/components/ui/tin-input/tin-input.svelte';
-import { formatTinValue, getTinDigits } from '$lib/components/ui/tin-input/tin';
+import TinInput from '#lib/components/ui/tin-input/tin-input.svelte';
+import { formatTinValue, getTinDigits } from '#lib/components/ui/tin-input/tin.ts';
 
 describe('TIN input', () => {
 	it('formats nine TIN and four branch digits without changing the branch', () => {

@@ -1,5 +1,5 @@
-import type { ExternalPaymentEvidence } from '$lib/ebirforms/created-returns';
-import type { FilingHistoryEvent } from '$lib/tauri/return-history';
+import type { ExternalPaymentEvidence } from '#lib/ebirforms/created-returns.ts';
+import type { FilingHistoryEvent } from '#lib/tauri/return-history.ts';
 import type { CarryForwardRule } from './rule-types';
 
 export type FilingEvent = Omit<FilingHistoryEvent, 'source'> & {

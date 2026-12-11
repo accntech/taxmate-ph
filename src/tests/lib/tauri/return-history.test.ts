@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { createFilingHistoryClient, createReturnHistoryClient, readFiledReturnXml } from '$lib/tauri/return-history';
+import { createFilingHistoryClient, createReturnHistoryClient, readFiledReturnXml } from '#lib/tauri/return-history.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());

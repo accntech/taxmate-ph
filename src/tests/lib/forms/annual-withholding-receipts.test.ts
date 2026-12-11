@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { reviewAnnualWithholdingReceipts as review } from '$lib/forms/carry-forward/annual-withholding-receipts';
-import type { FilingContext, FilingEvent } from '$lib/forms/carry-forward/types';
+import { reviewAnnualWithholdingReceipts as review } from '#lib/forms/carry-forward/annual-withholding-receipts.ts';
+import type { FilingContext, FilingEvent } from '#lib/forms/carry-forward/types.ts';
 
 const context: FilingContext = { formCode: '1604Ev2018', returnPeriod: '2025', tin: '123456789', branch: '00001', values: { 'frm1604e:txtYear': '2025' } };
 function filing(id: string, formCode: string, returnPeriod: string, fields: Record<string,string>, overrides: Partial<FilingEvent> = {}): FilingEvent {

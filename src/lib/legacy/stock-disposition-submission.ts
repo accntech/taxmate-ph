@@ -1,10 +1,10 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import { stockTransactionForms } from '$lib/forms/business-tax/capital/capital-stock-transaction';
-import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
-import { counterpartyTinDigits, maxBusinessTaxRows, moneyValue } from '$lib/forms/business-tax/types';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import { stockTransactionForms } from '#lib/forms/business-tax/capital/capital-stock-transaction.ts';
+import capitalPrintFields from '#lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
+import { counterpartyTinDigits, maxBusinessTaxRows, moneyValue } from '#lib/forms/business-tax/types.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 
 type Revision = '1707v2018' | '1707v2021';
 const wire = 'frm1707:';

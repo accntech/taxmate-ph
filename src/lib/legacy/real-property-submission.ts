@@ -1,9 +1,9 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { validIsoDate } from '$lib/forms/business-tax/capital/capital-fields';
-import capitalPrintFields from '$lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
-import { counterpartyTinDigits, moneyValue } from '$lib/forms/business-tax/types';
-import { formatFiveDigitBranchCode } from '$lib/profiles/profile';
-import { isPackagedRdoCode } from '$lib/profiles/rdo-codes';
+import { validIsoDate } from '#lib/forms/business-tax/capital/capital-fields.ts';
+import capitalPrintFields from '#lib/forms/business-tax/packaged-data/packaged-capital-fields.json';
+import { counterpartyTinDigits, moneyValue } from '#lib/forms/business-tax/types.ts';
+import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
+import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 
 const prefix = 'frm1706:';
 const controls = [

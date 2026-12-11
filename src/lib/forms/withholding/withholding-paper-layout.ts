@@ -1,4 +1,4 @@
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 export type TaxpayerItemKey = 'tin' | keyof TaxpayerProfile;
 type ItemNumbers = Record<string, string>;

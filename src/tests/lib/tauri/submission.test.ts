@@ -6,7 +6,7 @@ import {
 	formatSubmissionLog,
 	formatSubmissionError,
 	type SubmissionRequest
-} from '$lib/tauri/submission'
+} from '#lib/tauri/submission.ts'
 
 describe('formatSubmissionLog', () => {
 	test('shows each legacy entry with a readable datetime and timezone', () => {

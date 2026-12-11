@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import type { Snippet } from 'svelte';
@@ -30,7 +30,7 @@ export function activateReturnLink(event: MouseEvent, navigate: () => void | Pro
 export async function selectReturnPage(id: string) {
 	const url = returnPageUrl(id);
 	if (url.href !== page.url.href) {
-		await goto(url, { noScroll: true, keepFocus: true });
+		await goto(url, { reset: false });
 	}
 }
 

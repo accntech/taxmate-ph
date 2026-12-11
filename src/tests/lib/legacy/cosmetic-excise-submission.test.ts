@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeCosmeticExciseSubmission } from '$lib/legacy/cosmetic-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeCosmeticExciseSubmission } from '#lib/legacy/cosmetic-excise-submission.ts';
 
 const form = '2200Cv2018';
 const record = (name: string, value: string | boolean) => `<div>frm2200C:${name}=${value}frm2200C:${name}=</div>`;

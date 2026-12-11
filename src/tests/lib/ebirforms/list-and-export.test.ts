@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { exportFiledReturnXml, exportReturnXml } from '$lib/ebirforms/return-xml-export';
-import { loadEbirformsList } from '$lib/ebirforms/list-data';
-import { serializeLegacyXml } from '$lib/legacy/xml';
+import { exportFiledReturnXml, exportReturnXml } from '#lib/ebirforms/return-xml-export.ts';
+import { loadEbirformsList } from '#lib/ebirforms/list-data.ts';
+import { serializeLegacyXml } from '#lib/legacy/xml.ts';
 
 const api = vi.hoisted(() => ({
 	isTauri: vi.fn(), save: vi.fn(), writeTextFile: vi.fn(), readFiledReturnXml: vi.fn(),
@@ -10,8 +10,8 @@ const api = vi.hoisted(() => ({
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: api.isTauri }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: api.save }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeTextFile: api.writeTextFile }));
-vi.mock('$lib/tauri/return-history', () => ({ readFiledReturnXml: api.readFiledReturnXml }));
-vi.mock('$lib/ebirforms/ebirforms-workspace.svelte', () => ({ ebirformsWorkspace: api }));
+vi.mock('#lib/tauri/return-history.ts', () => ({ readFiledReturnXml: api.readFiledReturnXml }));
+vi.mock('#lib/ebirforms/ebirforms-workspace.svelte.ts', () => ({ ebirformsWorkspace: api }));
 
 beforeEach(() => { vi.resetAllMocks(); api.isTauri.mockReturnValue(true); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });

@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { eventDate, graduatedTax, scheduleCount, scheduleField, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
-import { moneyValue, type Values } from '$lib/forms/business-tax/types';
+import { eventDate, graduatedTax, scheduleCount, scheduleField, validateTransferDate } from '#lib/forms/business-tax/transfer/transfer-fields.ts';
+import { moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 
 const formCode = '1800';

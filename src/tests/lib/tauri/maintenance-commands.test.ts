@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import * as Effect from 'effect/Effect';
-import { maintenanceCommand } from '$lib/tauri/maintenance-commands';
+import { maintenanceCommand } from '#lib/tauri/maintenance-commands.ts';
 import { invoke } from '@tauri-apps/api/core';
-import { checkAndroidUpdate, getAppUpdateChannel, type AppUpdateChannel } from '$lib/tauri/app-updates';
-import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup } from '$lib/tauri/app-data-backup';
+import { checkAndroidUpdate, getAppUpdateChannel, type AppUpdateChannel } from '#lib/tauri/app-updates.ts';
+import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup } from '#lib/tauri/app-data-backup.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
@@ -36,8 +36,8 @@ it('defers the native command and exposes its typed failure to Effect callers', 
 	const cause = 'fixture failure';
 	const native = vi.mocked(invoke).mockReset().mockRejectedValue(cause);
 	const program = maintenanceCommand('app_update_channel');
-	expectTypeOf<Effect.Effect.Success<typeof program>>().toEqualTypeOf<AppUpdateChannel | null>();
-	expectTypeOf<Effect.Effect.Error<typeof program>>().toEqualTypeOf<{
+	expectTypeOf<Effect.Success<typeof program>>().toEqualTypeOf<AppUpdateChannel | null>();
+	expectTypeOf<Effect.Error<typeof program>>().toEqualTypeOf<{
 		_tag: 'NativeCommandFailure'; command: 'app_update_channel'; cause: unknown;
 	}>();
 	expect(native).not.toHaveBeenCalled();

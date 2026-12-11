@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { IconProps } from "@solar-icons/svelte-v2";
+  import type { IconProps } from "@solar-icons/svelte";
   let { size = 24 }: IconProps = $props();
 </script>
 

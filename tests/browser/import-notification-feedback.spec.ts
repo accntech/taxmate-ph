@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { utils, write } from 'xlsx';
+import { workbookBuffer } from './helpers/workbook';
 
 const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
@@ -15,21 +15,19 @@ async function openSalesImport(page: Page) {
 	return page.getByRole('dialog', { name: 'Import Sales', exact: true });
 }
 
-function workbookBytes(tin = '009002222'): Buffer {
+function workbookBytes(tin = '009002222') {
 	const headers = ['TIN (9 digits)', 'Branch code', 'Registered name', 'Last name', 'First name',
 		'Middle name', 'Address line 1', 'Address line 2', 'VAT exempt', 'Zero rated', 'VATable sales', 'Output VAT'];
-	const workbook = utils.book_new();
-	utils.book_append_sheet(workbook, utils.aoa_to_sheet([headers,
+	return workbookBuffer('Sales', [headers,
 		[tin, '00017', 'SAMPLE CUSTOMER', '', '', '', '', '', '', '', 1000, 120]
-	]), 'Sales');
-	return write(workbook, { type: 'buffer', bookType: 'xlsx' });
+	]);
 }
 
-function chooseWorkbook(dialog: Locator) {
+async function chooseWorkbook(dialog: Locator) {
 	return dialog.locator('input[type=file]').setInputFiles({
 		name: 'listing.xlsx',
 		mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-		buffer: workbookBytes()
+		buffer: await workbookBytes()
 	});
 }
 
@@ -82,7 +80,7 @@ test('changed spreadsheet issues are announced inside the refreshed preview', as
 			File.prototype.arrayBuffer = read;
 			return Uint8Array.from(bytes).buffer;
 		};
-	}, [...workbookBytes('BAD-TIN')]);
+	}, [...await workbookBytes('BAD-TIN')]);
 
 	await importEntry.click();
 	await expect(dialog.getByRole('status')).toHaveText('Spreadsheet has new issues since preview. Review and try again.');

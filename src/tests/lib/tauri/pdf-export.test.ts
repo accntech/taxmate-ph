@@ -5,7 +5,7 @@ import {
 	createPdfExportClient,
 	formatPdfExportError,
 	type PdfExportRequest
-} from '$lib/tauri/pdf-export'
+} from '#lib/tauri/pdf-export.ts'
 
 describe('buildPdfExportFilename', () => {
 	test('prefixes the taxpayer TIN before the form, year and quarter', () => {

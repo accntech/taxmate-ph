@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { untrack } from 'svelte';
 	import { beforeNavigate, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
-	import { Badge, Button, ButtonLink, Dialog, Input, Label, MenuItem, Page } from '$lib/components/ui';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import RecordTable from '$lib/ebirforms/record-table.svelte';
-	import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
-	import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
-	import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
-	import { blankTinEntry, saveTinEntry, tinKey, tinName, type TinEntry, type TinLibraryBaseline } from '$lib/profiles/tin-library';
+	import AddCircle from '@solar-icons/svelte/linear/add-circle';
+	import { Badge, Button, ButtonLink, Dialog, Input, Label, MenuItem, Page } from '#lib/components/ui/index.ts';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+	import RecordTable from '#lib/ebirforms/record-table.svelte';
+	import TaxpayerDeleteDialog from '#lib/ebirforms/taxpayer-delete-dialog.svelte';
+	import { styles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
+	import TaxpayerRowMenu from '#lib/ebirforms/taxpayer-row-menu.svelte';
+	import { blankTinEntry, saveTinEntry, tinKey, tinName, type TinEntry, type TinLibraryBaseline } from '#lib/profiles/tin-library.ts';
 
 	let { data }: PageProps = $props();
 	const entries = $derived(data.library.entries);

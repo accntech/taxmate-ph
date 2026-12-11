@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { UnknownException } from 'effect/Cause';
+import type { UnknownError } from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import { runPromiseWithCause } from '../../../src/lib/effect/run-promise-with-cause';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +14,7 @@ const mimeTypes = new Map([
 	['.jpg', 'image/jpeg'],
 	['.jpeg', 'image/jpeg']
 ]);
-function readArtwork(root: string, pathname: string): Effect.Effect<Parameters<Route['fulfill']>[0], UnknownException> {
+function readArtwork(root: string, pathname: string): Effect.Effect<Parameters<Route['fulfill']>[0], UnknownError> {
 	const asset = sources.get(pathname);
 	if (!asset) return Effect.succeed({ status: 404 });
 	const file = join(root, basename(root).toLowerCase() === 'img' ? asset.slice('img/'.length) : asset);

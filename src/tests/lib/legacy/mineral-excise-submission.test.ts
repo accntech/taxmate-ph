@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeMineralExciseSubmission } from '$lib/legacy/mineral-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeMineralExciseSubmission } from '#lib/legacy/mineral-excise-submission.ts';
 
 const form = '2200M';
 const prefix = 'frm2200M:';

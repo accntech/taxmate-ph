@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { PrintBinding } from "$lib/printing/withholding-print-model";
+  import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
   export const printBindings: readonly PrintBinding[] = [
     {
       id: "txtMonth",
@@ -164,7 +164,7 @@
 
 <script lang="ts">
   import PrintLayout from "./form-0619-layout.svelte";
-  import { createWithholdingPrintModel } from "$lib/printing/withholding-print-model";
+  import { createWithholdingPrintModel } from "#lib/printing/withholding-print-model.ts";
   let { values }: { values: Record<string, string> } = $props();
   const model = $derived(
     createWithholdingPrintModel("0619E", values, printBindings),

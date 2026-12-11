@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { serialize1601EQSubmissionXml } from '$lib/legacy/submission-xml';
-import { serializeLegacyXml } from '$lib/legacy/xml';
-import { get1601EQATCs } from '$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs';
+import { serialize1601EQSubmissionXml } from '#lib/legacy/submission-xml.ts';
+import { serializeLegacyXml } from '#lib/legacy/xml.ts';
+import { get1601EQATCs } from '#lib/forms/withholding/form-1601-eq/form-1601-eq-atcs.ts';
 import fixture from './fixtures/1601eq-rdo.json';
 import expected from './fixtures/1601eq-rdo.xml?raw';
 

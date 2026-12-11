@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CheckIcon from "@solar-icons/svelte-v2/linear/check";
+  import CheckIcon from "@solar-icons/svelte/linear/check";
   import { Icon as SolarIcon } from "../icon/base";
 
   import { glyphs } from "../glyphs";

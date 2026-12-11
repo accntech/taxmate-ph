@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { validateReturnValues } from '$lib/forms/form-runtime';
-import { philippineCalendarDate } from '$lib/forms/shared/filing-calendar';
+import { validateReturnValues } from '#lib/forms/form-runtime.ts';
+import { philippineCalendarDate } from '#lib/forms/shared/filing-calendar.ts';
 
 const type = 'frm1702RT:rdoPg1Pt2I22';
 const number = 'frm1702RT:txtPg1Pt2I22CTC';

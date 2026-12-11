@@ -1,6 +1,6 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import { corporateFields, getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { quarterlyCreditRowCount } from '$lib/forms/corporate-income/quarterly/extra-credits';
+import { corporateFields, getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
+import { quarterlyCreditRowCount } from '#lib/forms/corporate-income/quarterly/extra-credits.ts';
 import controls from './corporate-submission-controls.json';
 
 type SubmissionValues = Record<string, string>;

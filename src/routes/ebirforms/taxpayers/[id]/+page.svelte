@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { buildTaxpayerRoute } from '$lib/apps/app-shell';
-	import { ButtonLink, Card, Page } from '$lib/components/ui';
-	import { ErrorState } from '$lib/components/ui/error-state';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import TaxpayerDetails from '$lib/profiles/taxpayer-details.svelte';
-	import ChevronLeft from '@solar-icons/svelte/category/arrows/Linear/AltArrowLeft.svelte';
+	import { buildTaxpayerRoute } from '#lib/apps/app-shell.ts';
+	import { ButtonLink, Card, Page } from '#lib/components/ui/index.ts';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
+	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+	import TaxpayerDetails from '#lib/profiles/taxpayer-details.svelte';
+	import ChevronLeft from '@solar-icons/svelte/linear/alt-arrow-left';
 
 	let { params } = $props();
 	const profileHref = $derived(buildTaxpayerRoute(params.id));

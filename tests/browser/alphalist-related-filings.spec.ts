@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
-import { utils, write } from 'xlsx';
+import { recordsWorkbookBuffer } from './helpers/workbook';
 import type { Filing, Workspace } from '../../src/lib/alphalist/lib/domain';
 import type { ExternalFilingEvent } from '../../src/lib/ebirforms/created-returns';
 
@@ -156,13 +156,11 @@ test('imports received 2307 detail into SAWT and skips the same workbook on retr
     if (!localStorage.getItem('taxmate.alphalist.v1'))
       localStorage.setItem('taxmate.alphalist.v1', JSON.stringify(data));
   }, workspace);
-  const book = utils.book_new();
-  utils.book_append_sheet(book, utils.json_to_sheet([{
+  const buffer = await recordsWorkbookBuffer('Form 2307 records', {
     payee_tin: '123456789', payee_branch_code: '00000', period_from: '2025-04-01', period_to: '2025-06-30',
     payor_tin: '000111222', payor_branch_code: '00001', payor_name: 'SAMPLE PAYOR', atc_code: 'WI010',
     income_payment: '20000.00', tax_withheld: '1000.01', tax_rate: '5'
-  }]), 'Form 2307 records');
-  const buffer = Buffer.from(write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  });
   await page.goto('/alphalist/filings/sawt');
   const open = page.getByRole('button', { name: 'Import', exact: true });
   const dialog = page.getByRole('dialog', { name: 'Import records' });
@@ -212,13 +210,12 @@ test('checks 2316 payroll evidence before importing a 1604-C employee', async ({
     tax_due: '7500', prev_tax_wthld: '1000', tax_credit_pera: '500', present_withheld_as_adjusted: '6000'
   };
   const upload = async (withPayroll: boolean) => {
-    const book = utils.book_new();
-    utils.book_append_sheet(book, utils.json_to_sheet([{
+    const buffer = await recordsWorkbookBuffer('Form 2316 and payroll', {
       ...employee, ...(withPayroll ? { pres_tax_wthld: '5500', amt_wthld_dec: '500', over_wthld: '0' } : {})
-    }]), 'Form 2316 and payroll');
+    });
     await dialog.locator('input[type=file]').setInputFiles({
       name: '2316.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: Buffer.from(write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+      buffer
     });
   };
   await upload(false);

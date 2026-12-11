@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { businessTaxSectionRows, getBusinessTaxForm, validateBusinessTax, visibleBusinessTaxEditorSections } from '$lib/forms/business-tax';
-import { type Values } from '$lib/forms/business-tax/types';
+import { businessTaxSectionRows, getBusinessTaxForm, validateBusinessTax, visibleBusinessTaxEditorSections } from '#lib/forms/business-tax/index.ts';
+import { type Values } from '#lib/forms/business-tax/types.ts';
 
 function transfer(code: string) {
 	const form = getBusinessTaxForm(code);

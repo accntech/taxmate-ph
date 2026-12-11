@@ -1,5 +1,5 @@
 <script lang="ts">
-	import VatListingsWorkspace from '$lib/vat-relief/vat-listings-workspace.svelte';
+	import VatListingsWorkspace from '#lib/vat-relief/vat-listings-workspace.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();

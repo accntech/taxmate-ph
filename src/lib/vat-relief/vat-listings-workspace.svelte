@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
-	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
-	import { toast } from '$lib/components/ui/toaster';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
+	import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
+	import { Button, Dialog, ImportDialog, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
+	import { toast } from '#lib/components/ui/toaster/index.ts';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import EntryPage from './entry-page.svelte';
 	import { fiscalPeriodForMonth, fiscalQuarterOptions, fiscalYearLabel } from './fiscal-period';
 	import IconSprite from './icon-sprite.svelte';
@@ -70,8 +70,8 @@
 		? wantsEntry ? `${entryMode === 'edit' ? 'Edit' : 'Add'} ${lists[listing.kind].singular}` : lists[listing.kind].summary
 		: 'VAT listings');
 
-	function listingUrl(url: URL) {
-		const target = new URL(url);
+	function listingUrl(href: string) {
+		const target = new URL(href);
 		if (target.searchParams.get('entry') === 'edit') target.searchParams.delete('row');
 		target.searchParams.delete('entry');
 		return target;
@@ -79,7 +79,7 @@
 
 	async function openEntry(rowId?: string) {
 		if (wantsEntry || entryNavigationPending) return;
-		const target = new URL(page.url);
+		const target = new URL(page.url.href);
 		target.searchParams.set('entry', rowId ? 'edit' : 'add');
 		if (rowId) target.searchParams.set('row', rowId);
 		entryNavigationPending = true;
@@ -93,7 +93,7 @@
 	function closeEntry() {
 		if (!wantsEntry || entryNavigationPending) return;
 		entryNavigationPending = true;
-		const target = listingUrl(page.url);
+		const target = listingUrl(page.url.href);
 		if ((page.state as EntryPageState).vatEntryOrigin === target.href) history.back();
 		else void goto(target, { replaceState: true }).finally(() => { entryNavigationPending = false; });
 	}
@@ -124,7 +124,7 @@
 			(entryMode === 'edit' && !snapshot.rows.some(row => row.id === editId)));
 		if (invalid || (snapshot.screen === 'error' && !snapshot.retry)) {
 			entryNavigationPending = true;
-			void goto(listingUrl(page.url), { replaceState: true }).finally(() => { entryNavigationPending = false; });
+			void goto(listingUrl(page.url.href), { replaceState: true }).finally(() => { entryNavigationPending = false; });
 		}
 	}
 
@@ -135,7 +135,7 @@
 			takeFeedback() {
 				if (listing) return;
 				const { vatListingFeedback, ...state } = page.state;
-				if (vatListingFeedback) replaceState(page.url, state);
+				if (vatListingFeedback) replaceState(page.url.href, state);
 				return vatListingFeedback;
 			},
 			onAddEntry: () => void openEntry(),
@@ -160,12 +160,13 @@
 		return () => workspace?.destroy();
 	});
 
-	beforeNavigate(({ cancel, from, to, type, delta, willUnload }) => {
+	beforeNavigate((navigation) => {
+		const { cancel, from, to, type, willUnload } = navigation;
 		if (workspace?.busy()) {
 			cancel();
 			return;
 		}
-		if (listing && from && to && listingUrl(from.url).href === listingUrl(to.url).href) return;
+		if (listing && from && to && listingUrl(from.url.href).href === listingUrl(to.url.href).href) return;
 		if (!workspace?.editing()) return;
 		cancel();
 		// Browsers supply their own confirmation for a reload or tab close.
@@ -173,7 +174,7 @@
 		const destination = to.url;
 		pendingExit = () => {
 			workspace?.discard();
-			if (type === 'popstate') history.go(delta);
+			if (navigation.type === 'popstate') history.go(navigation.delta);
 			else if (willUnload) window.location.assign(destination);
 			else void goto(destination);
 		};
@@ -182,7 +183,7 @@
 	afterNavigate(({ from, to }) => {
 		entryNavigationPending = false;
 		const previousUrl = from?.url;
-		if (listing && previousUrl && to?.url && listingUrl(previousUrl).href === to.url.href) {
+		if (listing && previousUrl && to?.url && listingUrl(previousUrl.href).href === to.url.href) {
 			const previousMode = previousUrl.searchParams.get('entry');
 			if (previousMode === 'add') {
 				const entryId = addedEntryId;
@@ -246,9 +247,9 @@
 		if (view.screen !== 'listing') throw new Error('Open a VAT listing first.');
 		const kind = view.kind;
 		const { listingWorkbookTemplate } = await import('./listing-workbook');
-		const template = listingWorkbookTemplate(kind);
+		const template = await listingWorkbookTemplate(kind);
 		if (desktop) {
-			await saveDocument(template.filename, new Uint8Array(template.buffer));
+			await saveDocument(template.filename, template.buffer);
 			return;
 		}
 		return template;

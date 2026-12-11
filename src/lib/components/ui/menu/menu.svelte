@@ -9,7 +9,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import { quartOut } from "svelte/easing";
   import { fade } from "svelte/transition";
-  import { watchTriggerVisibility } from "$lib/components/ui/utils/trigger-visibility";
+  import { watchTriggerVisibility } from "#lib/components/ui/utils/trigger-visibility.ts";
 
 
   type Props = {

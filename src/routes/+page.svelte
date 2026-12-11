@@ -2,16 +2,16 @@
 	import { resolve } from '$app/paths';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './home.styles';
-	import { getFieldKitSteps, listSuiteApps } from '$lib/apps/app-shell';
-	import { Page } from '$lib/components/ui';
-	import HomeTaxCalendar from '$lib/tax-calendar/home-tax-calendar.svelte';
-	import ArrowRight from '@solar-icons/svelte/category/arrows/Linear/ArrowRight.svelte';
-	import ChevronRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
-	import Library from '@solar-icons/svelte/category/notes/Linear/Notebook.svelte';
-	import DocumentText from '@solar-icons/svelte/category/notes/Linear/DocumentText.svelte';
-	import BillList from '@solar-icons/svelte/category/money/Linear/BillList.svelte';
+	import { getFieldKitSteps, listSuiteApps } from '#lib/apps/app-shell.ts';
+	import { Page } from '#lib/components/ui/index.ts';
+	import HomeTaxCalendar from '#lib/tax-calendar/home-tax-calendar.svelte';
+	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
+	import ChevronRight from '@solar-icons/svelte/linear/alt-arrow-right';
+	import Library from '@solar-icons/svelte/linear/notebook';
+	import DocumentText from '@solar-icons/svelte/linear/document-text';
+	import BillList from '@solar-icons/svelte/linear/bill-list';
 	import UsersGroupRounded from
-		'@solar-icons/svelte/category/users/Linear/UsersGroupRounded.svelte';
+		'@solar-icons/svelte/linear/users-group-rounded';
 
 	const apps = listSuiteApps();
 	const activeApps = apps.filter((app) => app.status === 'active');

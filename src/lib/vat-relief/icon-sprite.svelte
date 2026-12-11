@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Check from '@solar-icons/svelte-v2/linear/check';
-	import Close from '@solar-icons/svelte-v2/linear/close';
-	import DangerCircle from '@solar-icons/svelte-v2/linear/danger-circle';
+	import Check from '@solar-icons/svelte/linear/check';
+	import Close from '@solar-icons/svelte/linear/close';
+	import DangerCircle from '@solar-icons/svelte/linear/danger-circle';
 
 	const icons = {
 		check: Check,

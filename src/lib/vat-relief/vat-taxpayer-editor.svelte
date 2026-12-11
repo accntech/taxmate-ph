@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
-  import { Button, ButtonLink, Card, Page, Select } from '$lib/components/ui';
-  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-  import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
-  import { reliefOwner, reliefTaxpayerProfile, type ReliefOwner } from '$lib/profiles/linked-taxpayers';
-  import type { TaxpayerProfile } from '$lib/profiles/profile';
+  import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
+  import { Button, ButtonLink, Card, Page, Select } from '#lib/components/ui/index.ts';
+  import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+  import TaxpayerProfileEditor from '#lib/ebirforms/taxpayer-profile-editor.svelte';
+  import { reliefOwner, reliefTaxpayerProfile, type ReliefOwner } from '#lib/profiles/linked-taxpayers.ts';
+  import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
   import { cleanOwner, monthNames } from './relief';
   import { vatDirectoryData } from './routes';
   import { loadWorkspace, loadWorkspaceWithProfiles, saveWorkspace } from './storage';

@@ -404,7 +404,7 @@ describe("June 2013 special-rate eligibility", () => {
 });
 
 it('preserves legacy SEC identification and clears stale CTC amounts on export', async () => {
-  const { getReturnExportValues, validateReturnValues } = await import('$lib/forms/form-runtime');
+  const { getReturnExportValues, validateReturnValues } = await import('#lib/forms/form-runtime.ts');
   const draft = values({
     rdoPg1Pt2I22: 'SEC', txtPg1Pt2I22: 'CS-00123', txtPg1Pt2I23Date: '02/29/2000',
     txtPg1Pt2I24PlaceofIssue: 'Example City', txtPg1Pt2I25AmountCTC: '925'

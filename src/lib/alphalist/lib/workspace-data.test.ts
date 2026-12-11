@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { annualYear } from '$lib/forms/carry-forward/withholding-payments';
+import { annualYear } from '#lib/forms/carry-forward/withholding-payments.ts';
 import { emptyWorkspace, type Filing, type Profile } from './domain';
 import { loadAlphalistWorkspace, loadAnnualRemittanceReview } from '../workspace-data';
 
@@ -18,9 +18,9 @@ vi.mock('./storage', () => ({ load: io.load, persist: io.persist }));
 vi.mock('./filed-returns', () => ({
   syncFiledReturns: io.sync, externalFiledReturns: io.external, createFiledReturnProfileMatcher: io.match
 }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: io.profiles }) }));
-vi.mock('$lib/tauri/return-history', () => ({ createReturnHistoryClient: () => ({ loadStored: io.history }) }));
-vi.mock('$lib/ebirforms/ebirforms-workspace.svelte', () => ({
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: io.profiles }) }));
+vi.mock('#lib/tauri/return-history.ts', () => ({ createReturnHistoryClient: () => ({ loadStored: io.history }) }));
+vi.mock('#lib/ebirforms/ebirforms-workspace.svelte.ts', () => ({
   ebirformsWorkspace: {
     createdReturns: io.createdReturns, recordedExternalFilings: [],
     loadCreatedReturns: io.working, annualCompensationRemittanceReview: io.compensation,

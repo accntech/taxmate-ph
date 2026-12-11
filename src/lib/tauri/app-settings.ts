@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect';
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 import { invokePromise as call, invokeEffect } from './effect-invoke';
 
 export const OPERATIONAL_PREFERENCES_KEY = 'taxmate-ph-prefs';

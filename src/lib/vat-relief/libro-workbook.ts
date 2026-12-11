@@ -1,6 +1,6 @@
 import type { Workbook } from 'minkexcel';
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { monthEndDate } from './fiscal-period';
 
 const currencyFormat = '###,###,###,##0.00';

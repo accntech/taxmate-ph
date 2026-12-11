@@ -6,7 +6,7 @@ import {
 	formatProfileStoreError,
 	type SavedTaxpayerProfile,
 	type TaxpayerProfileSaveReceipt
-} from '$lib/tauri/profile-store';
+} from '#lib/tauri/profile-store.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({
 	invoke: vi.fn(),

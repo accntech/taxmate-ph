@@ -11,7 +11,7 @@ import {
   type Profile,
 } from "./domain";
 import { datLayouts, type DatLayout, type DatSchedule } from "./dat-layouts";
-import { isFourCharacterRdoCode } from "$lib/profiles/rdo-codes";
+import { isFourCharacterRdoCode } from "#lib/profiles/rdo-codes.ts";
 
 function formatFor(filing: Filing) {
   const layout = datLayouts[filing.form];

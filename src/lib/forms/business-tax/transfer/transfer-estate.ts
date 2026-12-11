@@ -1,4 +1,4 @@
-import { packagedRdoCodes } from '$lib/profiles/rdo-codes';
+import { packagedRdoCodes } from '#lib/profiles/rdo-codes.ts';
 import {
 	amount, choice, grid, option, profile, reliefFields, section, sum, textField, tinFields, total,
 	when, yesNo, type Section, type Values

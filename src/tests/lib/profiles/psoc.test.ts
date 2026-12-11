@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describePsoc, psocOptions } from '$lib/profiles/psoc';
+import { describePsoc, psocOptions } from '#lib/profiles/psoc.ts';
 
 describe('PSOC catalog', () => {
 	it('offers unique four-digit codes with occupation titles', () => {

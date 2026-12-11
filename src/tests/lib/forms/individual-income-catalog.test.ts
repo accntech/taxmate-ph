@@ -5,9 +5,9 @@ import {
 	calculateIndividualIncome, createIndividualIncomeValues, getIndividualIncomeForm, hasActivityAttachment,
 	incomeCalculatedFields, incomeFilingYearBounds, incomeOutputValues, incomePageApplies, incomeProfileValues,
 	individualIncomeForms, individualIncomePeriod, validateIndividualIncome, type IncomeForm
-} from '$lib/forms/individual-income';
-import { incomeEditorFields } from '$lib/forms/individual-income/editor/editor-layout';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+} from '#lib/forms/individual-income/index.ts';
+import { incomeEditorFields } from '#lib/forms/individual-income/editor/editor-layout.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import baseline from './fixtures/individual-income-catalog-sha256.json';
 
 const profile: TaxpayerProfile = {

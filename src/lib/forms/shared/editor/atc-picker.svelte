@@ -1,8 +1,8 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { atcPicker } from './atc-picker.styles';
-	import { Combobox } from '$lib/components/ui/combobox';
-	import { Label, FieldErrors } from '$lib/components/ui';
+	import { Combobox } from '#lib/components/ui/combobox/index.ts';
+	import { Label, FieldErrors } from '#lib/components/ui/index.ts';
 	import { get1601EQATCDescription, get1601EQRate } from '../../withholding/form-1601-eq/form-1601-eq-atcs';
 	import { filterATCOptions, getLegacyInterestATCOptions } from './atc-picker';
 	import { getWithholdingAtcs } from '../../withholding/withholding-definitions';

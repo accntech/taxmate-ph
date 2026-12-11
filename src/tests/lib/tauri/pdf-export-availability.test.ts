@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { supportsPdfExport } from '$lib/tauri/pdf-export';
+import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 

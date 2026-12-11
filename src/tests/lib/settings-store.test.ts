@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const host = vi.hoisted(() => ({ native: false, read: vi.fn(), patch: vi.fn(), save: vi.fn() }));
-vi.mock('$app/environment', () => ({ browser: true, building: false, dev: false }));
+vi.mock('$app/env', () => ({ browser: true, building: false, dev: false }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => host.native }));
-vi.mock('$lib/tauri/app-settings', () => ({
+vi.mock('#lib/tauri/app-settings.ts', () => ({
 	OPERATIONAL_PREFERENCES_KEY: 'prefs', loadNativeAppSettings: host.read,
 	patchNativeOperationalPreferences: host.patch, saveNativeAppSetting: host.save
 }));
@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 it('restores browser appearance, handles external changes and releases listeners on teardown', async () => {
-	const { settings, formatRecordLabel } = await import('$lib/settings.svelte');
+	const { settings, formatRecordLabel } = await import('#lib/settings.svelte.ts');
 	stored.set('prefs', JSON.stringify({ vatReliefRate: 'invalid', uppercaseRecordText: false }));
 	const dispose = settings.init();
 	expect(settings.init()).toBeUndefined();
@@ -62,7 +62,7 @@ it('recovers after a native read or write fails and waits for queued updates in 
 	host.native = true;
 	const error = Error('storage unavailable');
 	host.read.mockRejectedValueOnce(error).mockResolvedValue({prefs:'{"vatReliefRate":"8"}'});
-	const { settings } = await import('$lib/settings.svelte');
+	const { settings } = await import('#lib/settings.svelte.ts');
 	const dispose = settings.init();
 	await expect(settings.whenReady()).rejects.toBe(error);
 	expect(settings.preferencesLoadError).toContain('Could not load');

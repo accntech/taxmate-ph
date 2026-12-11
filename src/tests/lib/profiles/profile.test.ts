@@ -8,7 +8,7 @@ import {
 	parseTinInput,
 	upsertTaxpayerProfile,
 	validateTaxpayerProfile
-} from '$lib/profiles/profile';
+} from '#lib/profiles/profile.ts';
 
 describe('profile helpers', () => {
 	it('normalizes TIN parts into the five-digit branch taxpayer id', () => {

@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { load } = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock('$lib/tauri/profile-store', () => ({
+vi.mock('#lib/tauri/profile-store.ts', () => ({
 	createProfileStoreClient: () => ({ load }),
 	formatProfileStoreError: (error: unknown) => error instanceof Error ? error.message : String(error)
 }));
 
-let workspace: typeof import('$lib/ebirforms/ebirforms-workspace.svelte').ebirformsWorkspace;
-let initialProfile: typeof import('$lib/ebirforms/ebirforms-workspace.svelte').initialProfile;
+let workspace: typeof import('#lib/ebirforms/ebirforms-workspace.svelte.ts').ebirformsWorkspace;
+let initialProfile: typeof import('#lib/ebirforms/ebirforms-workspace.svelte.ts').initialProfile;
 
 beforeEach(async () => {
 	vi.resetModules();
 	load.mockReset();
-	({ ebirformsWorkspace: workspace, initialProfile } = await import('$lib/ebirforms/ebirforms-workspace.svelte'));
+	({ ebirformsWorkspace: workspace, initialProfile } = await import('#lib/ebirforms/ebirforms-workspace.svelte.ts'));
 });
 
 describe('profile loading recovery', () => {

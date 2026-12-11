@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { getCarryForwardRule, projectCarryForwardValues } from '$lib/forms/carry-forward/coverage';
-import { resolveRelatedReturns } from '$lib/forms/carry-forward/resolve';
-import type { FilingContext, FilingEvent } from '$lib/forms/carry-forward/types';
+import { getCarryForwardRule, projectCarryForwardValues } from '#lib/forms/carry-forward/coverage.ts';
+import { resolveRelatedReturns } from '#lib/forms/carry-forward/resolve.ts';
+import type { FilingContext, FilingEvent } from '#lib/forms/carry-forward/types.ts';
 
 const tin = '123456789';
 const branch = '00001';

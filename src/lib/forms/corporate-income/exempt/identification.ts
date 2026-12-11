@@ -1,4 +1,4 @@
-import { formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { formatIso, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 import type { CorporateValues } from '../types';
 
 export const legacyExemptIdentificationFields = {

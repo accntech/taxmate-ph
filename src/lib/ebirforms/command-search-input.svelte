@@ -2,7 +2,7 @@
 	import { CommandInput } from '@ui-sdk/svelte/command';
 	import * as stylex from '@stylexjs/stylex';
 	import { tick } from 'svelte';
-	import { wrapperStyles } from '$lib/components/ui/input/input-control-wrapper.styles';
+	import { wrapperStyles } from '#lib/components/ui/input/input-control-wrapper.styles.ts';
 	import { formCommand } from './form-command.styles';
 
 	let { label, placeholder, onescape, disabled }: {

@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { scheduleCount, scheduleField, eventDate, validateTransferDate } from '$lib/forms/business-tax/transfer/transfer-fields';
-import { counterpartyTinDigits, type Values } from '$lib/forms/business-tax/types';
+import { scheduleCount, scheduleField, eventDate, validateTransferDate } from '#lib/forms/business-tax/transfer/transfer-fields.ts';
+import { counterpartyTinDigits, type Values } from '#lib/forms/business-tax/types.ts';
 import { formatInstallerDate } from './stock-submission';
 
 const formCode = '1800v2018';

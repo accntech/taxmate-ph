@@ -1,19 +1,19 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import * as stylex from '@stylexjs/stylex';
   import { beforeNavigate, invalidate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { PageProps } from './$types';
-  import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
-  import { Button, ButtonLink, Dialog, Page } from '$lib/components/ui';
-  import TaxpayerDirectory, { taxpayerDirectoryRow } from '$lib/ebirforms/taxpayer-directory.svelte';
-  import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
-  import { styles } from '$lib/ebirforms/taxpayer-directory.styles';
-  import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-  import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/profile-store';
-  import { displayName } from '$lib/vat-relief/relief';
-  import { vatDirectoryData, vatListingsHref } from '$lib/vat-relief/routes';
+  import AddCircle from '@solar-icons/svelte/linear/add-circle';
+  import { Button, ButtonLink, Dialog, Page } from '#lib/components/ui/index.ts';
+  import TaxpayerDirectory, { taxpayerDirectoryRow } from '#lib/ebirforms/taxpayer-directory.svelte';
+  import TaxpayerRowMenu from '#lib/ebirforms/taxpayer-row-menu.svelte';
+  import { styles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
+  import { ebirformsWorkspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+  import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+  import { createProfileStoreClient, formatProfileStoreError } from '#lib/tauri/profile-store.ts';
+  import { displayName } from '#lib/vat-relief/relief.ts';
+  import { vatDirectoryData, vatListingsHref } from '#lib/vat-relief/routes.ts';
 
   let { data }: PageProps = $props();
   const directory = $derived(data.directory);

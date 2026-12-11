@@ -1,12 +1,12 @@
 <script lang="ts">
 	import * as stylex from '@stylexjs/stylex';
 	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
-	import { Button } from '$lib/components/ui';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import CommandSearchInput from '$lib/ebirforms/command-search-input.svelte';
-	import { formCommand } from '$lib/ebirforms/form-command.styles';
-	import { formatRecordLabel } from '$lib/settings.svelte';
+	import { Button } from '#lib/components/ui/index.ts';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import CommandSearchInput from '#lib/ebirforms/command-search-input.svelte';
+	import { formCommand } from '#lib/ebirforms/form-command.styles.ts';
+	import { formatRecordLabel } from '#lib/settings.svelte.ts';
 	import type { Counterparty } from './listing-view';
 
 	let { counterparties, partyLabel, onselect, oncancel }: {

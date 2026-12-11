@@ -1,4 +1,4 @@
-import { formatPrintAmount } from '$lib/printing/print-amount';
+import { formatPrintAmount } from '#lib/printing/print-amount.ts';
 import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionRows } from '..';
 import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRate } from '../percentage/percentage-stock';
 import { businessTaxContinuationRows, type BusinessTaxDefinition, type BusinessTaxField, type Values } from '../types';

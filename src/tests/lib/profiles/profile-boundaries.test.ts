@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
-import { emptyWorkspace } from '$lib/alphalist/lib/domain';
+import { emptyWorkspace } from '#lib/alphalist/lib/domain.ts';
 import {
 	alphaProfile,
 	alphaTaxpayerProfile,
@@ -10,10 +10,10 @@ import {
 	reliefOwner,
 	saveAlphaTaxpayer,
 	type ReliefWorkspace
-} from '$lib/profiles/linked-taxpayers';
-import { psicClassCode, psicOptionsForCode } from '$lib/profiles/psic';
-import { blankTinEntry, loadTinLibrarySnapshot, saveTinEntry } from '$lib/profiles/tin-library';
-import { formatFiveDigitBranchCode, validateTaxpayerProfile, type TaxpayerProfile } from '$lib/profiles/profile';
+} from '#lib/profiles/linked-taxpayers.ts';
+import { psicClassCode, psicOptionsForCode } from '#lib/profiles/psic.ts';
+import { blankTinEntry, loadTinLibrarySnapshot, saveTinEntry } from '#lib/profiles/tin-library.ts';
+import { formatFiveDigitBranchCode, validateTaxpayerProfile, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 const io = vi.hoisted(() => ({
 	read: vi.fn(),
@@ -22,8 +22,8 @@ const io = vi.hoisted(() => ({
 	load: vi.fn(),
 	save: vi.fn()
 }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({ load: io.load, save: io.save }) }));
-vi.mock('$lib/tauri/suite-workspaces', () => ({
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: io.load, save: io.save }) }));
+vi.mock('#lib/tauri/suite-workspaces.ts', () => ({
 	readSuiteWorkspace: io.read,
 	readSuiteWorkspaceSnapshot: io.readSnapshot,
 	writeSuiteWorkspace: io.write

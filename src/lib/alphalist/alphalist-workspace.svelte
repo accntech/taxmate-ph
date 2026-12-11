@@ -1,45 +1,45 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import * as stylex from '@stylexjs/stylex';
-  import AddCircle from '@solar-icons/svelte/category/ui/Linear/AddCircle.svelte';
-  import Icon from '$lib/components/ui/icon/icon.svelte';
-  import DisclosureChevron from '$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
-  import { glyphs } from '$lib/components/ui/icons';
-  import TaxpayerDirectory, { taxpayerDirectoryRow } from '$lib/ebirforms/taxpayer-directory.svelte';
-  import TaxpayerDeleteDialog from '$lib/ebirforms/taxpayer-delete-dialog.svelte';
-  import TaxpayerRowMenu from '$lib/ebirforms/taxpayer-row-menu.svelte';
-  import TaxpayerProfileEditor from '$lib/ebirforms/taxpayer-profile-editor.svelte';
-  import TaxpayerDetails from '$lib/profiles/taxpayer-details.svelte';
-  import { styles as directoryStyles } from '$lib/ebirforms/taxpayer-directory.styles';
-  import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-  import type { TaxpayerProfile } from '$lib/profiles/profile';
+  import AddCircle from '@solar-icons/svelte/linear/add-circle';
+  import Icon from '#lib/components/ui/icon/icon.svelte';
+  import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
+  import { glyphs } from '#lib/components/ui/icons.ts';
+  import TaxpayerDirectory, { taxpayerDirectoryRow } from '#lib/ebirforms/taxpayer-directory.svelte';
+  import TaxpayerDeleteDialog from '#lib/ebirforms/taxpayer-delete-dialog.svelte';
+  import TaxpayerRowMenu from '#lib/ebirforms/taxpayer-row-menu.svelte';
+  import TaxpayerProfileEditor from '#lib/ebirforms/taxpayer-profile-editor.svelte';
+  import TaxpayerDetails from '#lib/profiles/taxpayer-details.svelte';
+  import { styles as directoryStyles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
+  import { ebirformsWorkspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+  import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
   import { loadAlphalistWorkspace, loadAnnualRemittanceReview, type AlphalistWorkspaceData } from './workspace-data';
-  import { useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
-  import { useMobileBack } from '$lib/apps/mobile-back';
+  import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
+  import { useMobileBack } from '#lib/apps/mobile-back.ts';
   import { onMount, tick, untrack } from "svelte";
   import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
   import { page as route } from '$app/state';
   import { resolve } from '$app/paths';
-  import RecordTable, { type RecordColumn } from '$lib/ebirforms/record-table.svelte';
+  import RecordTable, { type RecordColumn } from '#lib/ebirforms/record-table.svelte';
   import { alphaFilingHref, alphaFilingsHref, alphaRecordHref } from './routes';
-  import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-  import { toast } from '$lib/components/ui/toaster';
-  import SdkModal from '$lib/components/ui/dialog/sdk-modal.svelte';
-  import { formatRecordLabel } from '$lib/settings.svelte';
-  import { Badge, Button, ButtonLink, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '$lib/components/ui';
-  import { alphaProfile, alphaTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
+  import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+  import { toast } from '#lib/components/ui/toaster/index.ts';
+  import SdkModal from '#lib/components/ui/dialog/sdk-modal.svelte';
+  import { formatRecordLabel } from '#lib/settings.svelte.ts';
+  import { Badge, Button, ButtonLink, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
+  import { alphaProfile, alphaTaxpayerProfile } from '#lib/profiles/linked-taxpayers.ts';
   import './workspace.css';
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
-  import Download from "@solar-icons/svelte-v2/linear/download";
-  import Upload from "@solar-icons/svelte-v2/linear/upload";
-  import CheckCircle from "@solar-icons/svelte-v2/linear/check-circle";
-  import Close from "@solar-icons/svelte-v2/linear/close";
-  import CloseSquare from "@solar-icons/svelte-v2/linear/close-square";
-  import TrashBin from "@solar-icons/svelte-v2/linear/trash-bin-trash";
-  import Pen from "@solar-icons/svelte-v2/linear/pen";
-  import ArrowLeft from "@solar-icons/svelte-v2/linear/arrow-left";
-  import Calculator from "@solar-icons/svelte-v2/linear/calculator-minimalistic";
-  import FileCheck from "@solar-icons/svelte-v2/linear/file-check";
+  import Download from "@solar-icons/svelte/linear/download";
+  import Upload from "@solar-icons/svelte/linear/upload";
+  import CheckCircle from "@solar-icons/svelte/linear/check-circle";
+  import Close from "@solar-icons/svelte/linear/close";
+  import CloseSquare from "@solar-icons/svelte/linear/close-square";
+  import TrashBin from "@solar-icons/svelte/linear/trash-bin-trash";
+  import Pen from "@solar-icons/svelte/linear/pen";
+  import ArrowLeft from "@solar-icons/svelte/linear/arrow-left";
+  import Calculator from "@solar-icons/svelte/linear/calculator-minimalistic";
+  import FileCheck from "@solar-icons/svelte/linear/file-check";
   import {
     emptyWorkspace,
     uid,
@@ -311,7 +311,7 @@
     if (!value?.startsWith('/') || value.startsWith('//')) return;
     let url: URL;
     try {
-      url = new URL(value, route.url);
+      url = new URL(value, route.url.href);
     } catch {
       return;
     }
@@ -334,7 +334,7 @@
   function leaveEditor(destination: string = editorBack) {
     if (busy || leavingEditor) return;
     leavingEditor = true;
-    if (editorOrigin && new URL(destination, route.url).href === editorOrigin) history.back();
+    if (editorOrigin && new URL(destination, route.url.href).href === editorOrigin) history.back();
     else void goto(destination, { replaceState: true }).finally(() => { leavingEditor = false; });
   }
   useMobileBack(() => {
@@ -416,7 +416,7 @@
     }
     next.profiles = next.profiles.filter(item => item.id !== previousId && item.id !== profile.id).concat(profile);
     await commit(next);
-    pendingConfirmation = { href: new URL(resolve('/alphalist'), route.url).href, message: 'Taxpayer saved' };
+    pendingConfirmation = { href: new URL(resolve('/alphalist'), route.url.href).href, message: 'Taxpayer saved' };
     sharedProfiles = ebirformsWorkspace.profiles;
   }
   async function changeTaxpayerArchive(id: string, name: string, archived: boolean) {
@@ -600,7 +600,7 @@
       }
       if (!isEditorSave) closeModal();
       if (confirmation) {
-        if (destination) pendingConfirmation = { href: new URL(destination, route.url).href, message: confirmation };
+        if (destination) pendingConfirmation = { href: new URL(destination, route.url.href).href, message: confirmation };
         else toast.success(confirmation);
       }
       if (destination && isEditorSave) leaveEditor(destination);
@@ -647,11 +647,11 @@
   }
   async function downloadImportTemplate(target: Filing) {
     const { exportWorksheet } = await import("./lib/worksheets");
-    await download(`${target.sawtReturn || target.form}-template.xlsx`, exportWorksheet(target, []));
+    await download(`${target.sawtReturn || target.form}-template.xlsx`, await exportWorksheet(target, []));
   }
   async function downloadPayrollTemplate(target: Filing) {
     const { exportCertificateWorksheet } = await import('./lib/certificate-import');
-    await download('form-2316-import-template.xlsx', exportCertificateWorksheet(target));
+    await download('form-2316-import-template.xlsx', await exportCertificateWorksheet(target));
   }
   async function reviewAnnualRemittances(target: Filing) {
     const profile = agent(target);
@@ -677,12 +677,16 @@
   async function previewExcelImport(target: Filing, { buffer }: ImportDialogFileInput) {
     try {
       if (buffer.byteLength > 32 * 1024 * 1024) throw new Error("File exceeds 32 MB.");
-      const { previewWorksheet } = await import("./lib/worksheets");
+      const [{ previewWorksheet }, { readAlphalistWorkbook }] = await Promise.all([
+        import("./lib/worksheets"), import("./lib/worksheet-columns"),
+      ]);
       const profile = agent(target);
-      const certificatePreview = profile && certificateImportKind(target)
-        ? (await import('./lib/certificate-import')).previewCertificateWorksheet(target, profile, buffer, data.entries)
+      const certificates = profile && certificateImportKind(target) ? await import('./lib/certificate-import') : undefined;
+      const workbook = await readAlphalistWorkbook(buffer, certificates?.certificateSheetNames);
+      const certificatePreview = certificates && profile
+        ? certificates.previewCertificateWorksheet(target, profile, workbook, data.entries)
         : undefined;
-      const { entries, errors, totalRows } = certificatePreview ?? previewWorksheet(target, buffer);
+      const { entries, errors, totalRows } = certificatePreview ?? previewWorksheet(target, workbook);
       return {
         entries, totalRows, willCreate: errors.length ? 0 : entries.length,
         willSkipDuplicate: certificatePreview?.willSkipDuplicate ?? 0,

@@ -1,4 +1,4 @@
-import { fillFourBranchCodeBoxes } from '$lib/printing/branch-code-boxes';
+import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
 import type { IncomeForm } from '..';
 import { paperControls, renderIndividualIncomeValues } from '../printing/paper';
 

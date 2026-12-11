@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import * as Config from 'effect/Config';
 import * as Effect from 'effect/Effect';
 
-const port = Effect.runSync(Config.port('TAXMATE_BROWSER_TEST_PORT').pipe(Config.withDefault(1422)));
+const port = Effect.runSync(Config.Port('TAXMATE_BROWSER_TEST_PORT').pipe(Config.withDefault(1422)));
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({

@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const { load, save, saveOne } = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), saveOne: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
-vi.mock('$lib/tauri/working-returns', () => ({ createWorkingReturnsClient: () => ({ load, save, saveOne }) }));
-import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+vi.mock('#lib/tauri/working-returns.ts', () => ({ createWorkingReturnsClient: () => ({ load, save, saveOne }) }));
+import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 const empty = {version: 1, returns: [], archivedTaxpayerIds: []};
 let original: string;
 const writeBackup = vi.fn();

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeDonorSubmission as serialize } from '$lib/legacy/donor-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeDonorSubmission as serialize } from '#lib/legacy/donor-submission.ts';
 
 const date = { 'frm1800v2018:txtMonth': '3', 'frm1800v2018:txtDate': '7', 'frm1800v2018:txtYear': '2024' };
 const div = (id: string, value: string) => `<div>${id}=${value}${id}=</div>`;

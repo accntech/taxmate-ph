@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { PrintButton } from "../print-button";
   import { Icon as SolarIcon } from "../icon/base";
   import type { IconComponent } from "../icon/base";

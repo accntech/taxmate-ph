@@ -1,6 +1,6 @@
 <script lang="ts">
-  import PanelLeftOpenIcon from "@solar-icons/svelte-v2/linear/panel-left-open";
-  import PanelLeftCloseIcon from "@solar-icons/svelte-v2/linear/panel-left-close";
+  import PanelLeftOpenIcon from "@solar-icons/svelte/linear/panel-left-open";
+  import PanelLeftCloseIcon from "@solar-icons/svelte/linear/panel-left-close";
   import { topbar as topbarLayout } from "./topbar.styles";
 
   import * as stylex from "@stylexjs/stylex";

@@ -1,10 +1,10 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
-import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-import { toast } from '$lib/components/ui/toaster';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
+import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+import { toast } from '#lib/components/ui/toaster/index.ts';
 import { vatListingHref, vatListingsHref } from './routes';
-import type { ReliefOwner, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
-import { loadTinLibrary, type TinEntry } from '$lib/profiles/tin-library';
+import type { ReliefOwner, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
+import { loadTinLibrary, type TinEntry } from '#lib/profiles/tin-library.ts';
 import type { ListingEntry, ListingKind, VatListingView } from './listing-view';
 import { buildLibroVatZip } from './libro-dat';
 import {

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { reviewAnnualCompensationRemittances as review, withSubmittedCompensationDeclaration } from '$lib/forms/carry-forward/annual-compensation-remittances';
-import { projectCarryForwardValues } from '$lib/forms/carry-forward/coverage';
-import type { FilingContext, FilingEvent } from '$lib/forms/carry-forward/types';
-import type { CreatedReturn, ExternalFilingEvent } from '$lib/ebirforms/created-returns';
+import { reviewAnnualCompensationRemittances as review, withSubmittedCompensationDeclaration } from '#lib/forms/carry-forward/annual-compensation-remittances.ts';
+import { projectCarryForwardValues } from '#lib/forms/carry-forward/coverage.ts';
+import type { FilingContext, FilingEvent } from '#lib/forms/carry-forward/types.ts';
+import type { CreatedReturn, ExternalFilingEvent } from '#lib/ebirforms/created-returns.ts';
 
 it.each([
  ['1601C', ['txtTax18', 'txtTax19', 'txtTax21A', 'txtTax21B', 'txtTax24D', 'txtTax20', 'txtTax22', 'txtTax23', 'txtTax25']],

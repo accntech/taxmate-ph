@@ -1,10 +1,10 @@
 import { msSpecialDeductionId, msSpecialDeductionIndices } from './annual-1701ms-special-deductions';
 import { incomeIncludesSpouse } from '../profile-fields';
-import { currencyInputError, normalizeCurrencyInput, roundWholePeso } from '$lib/components/ui/currency-input/currency';
+import { currencyInputError, normalizeCurrencyInput, roundWholePeso } from '#lib/components/ui/currency-input/currency.ts';
 import { annual1701ABaseDetailFields, annual1701ADetailAmount, annual1701ADetailFields, annual1701ADetailRows, annual1701AVisibleDetailRows } from './annual-1701a-income-detail';
 import { has1701MSOverpayment, is1701MSOverpaymentSelected, overpaymentOptions1701MS, validate1701MSOverpayment } from './form-1701ms-overpayment';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
-import { hasValidLegacyTinChecksum } from '$lib/profiles/legacy-tin-check';
+import { hasValidLegacyTinChecksum } from '#lib/profiles/legacy-tin-check.ts';
 
 type Values = Record<string, string>;
 

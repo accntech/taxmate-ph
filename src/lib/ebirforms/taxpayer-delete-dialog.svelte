@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { beforeNavigate } from '$app/navigation';
-	import { Button, Dialog } from '$lib/components/ui';
-	import { createProfileStoreClient, formatProfileStoreError } from '$lib/tauri/profile-store';
+	import { Button, Dialog } from '#lib/components/ui/index.ts';
+	import { createProfileStoreClient, formatProfileStoreError } from '#lib/tauri/profile-store.ts';
 	import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
 	import { styles } from './taxpayer-directory.styles';
 

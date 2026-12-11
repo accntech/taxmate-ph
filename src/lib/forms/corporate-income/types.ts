@@ -1,4 +1,4 @@
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 
 export type CorporateValues = Record<string, string>;
 

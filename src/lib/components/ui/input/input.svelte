@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './input-wrapper.styles';
 	import type { Snippet } from 'svelte';
-	import { Input as BaseInput, type InputProps } from '$lib/components/ui/input/base';
+	import { Input as BaseInput, type InputProps } from '#lib/components/ui/input/base.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { FieldErrors } from '../field-errors';
 	import { Label } from '../label';

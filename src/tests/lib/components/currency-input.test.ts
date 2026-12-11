@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import * as UI from '$lib/components/ui';
-import { commitCurrencyInput, normalizeCurrencyInput, formatCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import * as UI from '#lib/components/ui/index.ts';
+import { commitCurrencyInput, normalizeCurrencyInput, formatCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 
 describe('currency input', () => {
  it('renders a labeled peso amount with grouping and two decimal places', () => {

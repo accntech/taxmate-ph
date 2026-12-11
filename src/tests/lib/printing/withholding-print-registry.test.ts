@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getWithholdingPrintComponent, getWithholdingPrintStyles } from '$lib/printing/withholding-print-registry';
+import { getWithholdingPrintComponent, getWithholdingPrintStyles } from '#lib/printing/withholding-print-registry.ts';
 
 describe('withholding print registry', () => {
 	it('preserves errors for unknown forms', async () => {

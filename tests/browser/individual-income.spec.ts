@@ -1184,7 +1184,7 @@ for (const [code, count] of Object.entries(cases)) {
 				await expect(footers).toHaveCount(4);
 				await expect(print.locator('body > .pdf-report-header')).toBeHidden();
 				await expect(print.locator('body > .pdf-report-footer')).toBeHidden();
-				const reportDate = new Intl.DateTimeFormat('en-GB').format(new Date());
+				const reportDate = new Intl.DateTimeFormat('en-US').format(new Date());
 				for (const [index, text] of [first, second, third, fourth].entries()) {
 					await expect(headers.nth(index)).toContainText(`Page ${index + 1} of 4`);
 					await expect(footers.nth(index).locator('span').last()).toHaveText(reportDate);

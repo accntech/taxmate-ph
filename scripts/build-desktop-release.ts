@@ -1,11 +1,9 @@
 import * as Config from 'effect/Config';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 function signingVariable(name: string) {
-  return Config.string(name).pipe(
-    Config.map(value => value.trim()),
-    Config.validate({ message: 'Signing variable is empty', validation: value => value.length > 0 })
-  );
+  return Config.schema(Schema.Trim.check(Schema.isNonEmpty()), name);
 }
 
 const build = Effect.gen(function* () {
@@ -28,7 +26,7 @@ const build = Effect.gen(function* () {
   ).exited);
 });
 
-process.exit(await Effect.runPromise(Effect.catchAll(build, () => Effect.sync(() => {
+process.exit(await Effect.runPromise(Effect.catch(build, () => Effect.sync(() => {
   console.error('Set TAURI_UPDATER_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY before building a desktop release.');
   return 1;
 }))));

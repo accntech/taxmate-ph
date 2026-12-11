@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './nav-item-wrapper.styles';
 	import { isActivePath, isParent, type NavItem } from '../types';
-	import AltArrowDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
+	import AltArrowDown from '@solar-icons/svelte/linear/alt-arrow-down';
 
 	let {
 		item,

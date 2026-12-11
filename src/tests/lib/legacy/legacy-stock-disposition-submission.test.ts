@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeLegacyStockDispositionSubmission } from '$lib/legacy/legacy-stock-disposition-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeLegacyStockDispositionSubmission } from '#lib/legacy/legacy-stock-disposition-submission.ts';
 
 const prefix = 'frm1707:';
 const draft = {

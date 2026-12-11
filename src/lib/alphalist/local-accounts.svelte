@@ -8,9 +8,9 @@
 </script>
 
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { invoke } from "@tauri-apps/api/core";
-  import Logout from "@solar-icons/svelte-v2/linear/logout-3";
+  import Logout from "@solar-icons/svelte/linear/logout-3";
   let { access, onstatus }: {
     access: LocalAccess;
     onstatus: (status: LocalAccess) => Promise<void>;

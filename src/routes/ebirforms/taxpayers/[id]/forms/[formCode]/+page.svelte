@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './return.styles';
 	import { onMount, setContext, type Snippet } from 'svelte';
@@ -8,38 +8,38 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-	import { businessTaxFields } from '$lib/forms/business-tax';
-	import { corporateFieldLabel } from '$lib/forms/corporate-income';
-	import { getCarryForwardRule } from '$lib/forms/carry-forward/coverage';
-	import type { CarryForwardProposal } from '$lib/forms/carry-forward/types';
-	import type BusinessTaxEditor from '$lib/forms/business-tax/editor/business-tax-editor.svelte';
-	import type CorporateEditor from '$lib/forms/corporate-income/editor/corporate-editor.svelte';
-	import type IncomeEditor from '$lib/forms/individual-income/editor/income-editor.svelte';
-	import type WithholdingEditor from '$lib/forms/withholding/withholding-editor.svelte';
-	import { selectReturnEditor } from '$lib/forms/return-editor-selection';
-	import FormSkeleton from '$lib/forms/shared/editor/form-skeleton.svelte';
+	import { businessTaxFields } from '#lib/forms/business-tax/index.ts';
+	import { corporateFieldLabel } from '#lib/forms/corporate-income/index.ts';
+	import { getCarryForwardRule } from '#lib/forms/carry-forward/coverage.ts';
+	import type { CarryForwardProposal } from '#lib/forms/carry-forward/types.ts';
+	import type BusinessTaxEditor from '#lib/forms/business-tax/editor/business-tax-editor.svelte';
+	import type CorporateEditor from '#lib/forms/corporate-income/editor/corporate-editor.svelte';
+	import type IncomeEditor from '#lib/forms/individual-income/editor/income-editor.svelte';
+	import type WithholdingEditor from '#lib/forms/withholding/withholding-editor.svelte';
+	import { selectReturnEditor } from '#lib/forms/return-editor-selection.ts';
+	import FormSkeleton from '#lib/forms/shared/editor/form-skeleton.svelte';
 	import {
 		mobileReturnPaginationContext,
 		returnHrefWithoutPage,
 		returnReadOnlyContext,
 		type RegisterMobileReturnPagination
-	} from '$lib/forms/shared/editor/return-page-navigation';
-	import ReturnPdfExport from '$lib/ebirforms/return-pdf-export.svelte';
-	import { supportsPdfExport } from '$lib/tauri/pdf-export';
-	import ReturnXmlExport from '$lib/ebirforms/return-xml-export.svelte';
-	import Download from '@solar-icons/svelte/category/arrows-action/Linear/Download.svelte';
-	import { hasReturnUpload } from '$lib/ebirforms/created-returns';
-	import ReturnErrors from '$lib/forms/shared/editor/return-errors.svelte';
-	import ReturnTaxpayerInformation from '$lib/forms/shared/editor/return-taxpayer-information.svelte';
-	import June1701CpaNotice from '$lib/ebirforms/june-1701-cpa-notice.svelte';
-	import { june1701AuditorTinId } from '$lib/forms/individual-income/form-1701/annual-june-auditor';
-	import { ebirformsWorkspace as workspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-	import { Badge, Button, ButtonLink, CurrencyInput, Dialog, Menu, Page } from '$lib/components/ui';
-	import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
-	import MenuItem from '$lib/components/ui/menu-item/menu-item.svelte';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import { toast } from '$lib/components/ui/toaster';
+	} from '#lib/forms/shared/editor/return-page-navigation.ts';
+	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
+	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
+	import ReturnXmlExport from '#lib/ebirforms/return-xml-export.svelte';
+	import Download from '@solar-icons/svelte/linear/download';
+	import { hasReturnUpload } from '#lib/ebirforms/created-returns.ts';
+	import ReturnErrors from '#lib/forms/shared/editor/return-errors.svelte';
+	import ReturnTaxpayerInformation from '#lib/forms/shared/editor/return-taxpayer-information.svelte';
+	import June1701CpaNotice from '#lib/ebirforms/june-1701-cpa-notice.svelte';
+	import { june1701AuditorTinId } from '#lib/forms/individual-income/form-1701/annual-june-auditor.ts';
+	import { ebirformsWorkspace as workspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+	import { Badge, Button, ButtonLink, CurrencyInput, Dialog, Menu, Page } from '#lib/components/ui/index.ts';
+	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+	import MenuItem from '#lib/components/ui/menu-item/menu-item.svelte';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import { toast } from '#lib/components/ui/toaster/index.ts';
 	import WithholdingReceiptReview from './withholding-receipt-review.svelte';
 
 	let { params } = $props();
@@ -267,7 +267,8 @@
 		if (workspace.profileLoadState === 'loaded') openRequestedReturn();
 		ready = true;
 	}
-	beforeNavigate(({ cancel, from, to, type, delta, willUnload }) => {
+	beforeNavigate((navigation) => {
+		const { cancel, from, to, type, willUnload } = navigation;
 		if (busy) {
 			workspace.statusMessage = 'Wait for the current operation to finish before leaving.';
 			cancel();
@@ -283,7 +284,7 @@
 			const destination = to.url;
 			pendingExit = () => {
 				workspace.discardReturnChanges();
-				if (type === 'popstate') history.go(delta);
+				if (navigation.type === 'popstate') history.go(navigation.delta);
 				else if (willUnload) window.location.assign(destination);
 				else void goto(destination);
 			};

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Page } from '$lib/components/ui';
-	import { ErrorState } from '$lib/components/ui/error-state';
-	import { reliefTaxpayerProfile } from '$lib/profiles/linked-taxpayers';
-	import TaxpayerDetails from '$lib/profiles/taxpayer-details.svelte';
-	import { vatListingsHref } from '$lib/vat-relief/routes';
+	import { Page } from '#lib/components/ui/index.ts';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
+	import { reliefTaxpayerProfile } from '#lib/profiles/linked-taxpayers.ts';
+	import TaxpayerDetails from '#lib/profiles/taxpayer-details.svelte';
+	import { vatListingsHref } from '#lib/vat-relief/routes.ts';
 	import type { PageProps } from './$types';
 
 	let { data, params }: PageProps = $props();

@@ -1,4 +1,4 @@
-import { getOrThrowWith } from 'effect/Either';
+import { getOrThrowWith } from 'effect/Result';
 import { identity } from 'effect/Function';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';

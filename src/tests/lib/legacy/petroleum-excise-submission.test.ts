@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializePetroleumExciseSubmission } from '$lib/legacy/petroleum-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializePetroleumExciseSubmission } from '#lib/legacy/petroleum-excise-submission.ts';
 
 const form = '2200P';
 const prefix = 'frm2200P:';

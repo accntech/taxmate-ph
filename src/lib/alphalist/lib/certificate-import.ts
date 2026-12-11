@@ -1,13 +1,18 @@
-import { read, utils, write } from "xlsx";
+import { Workbook, writeWorkbook } from "minkexcel";
 import rates from "./bir-rates.json";
 import { certificateImportKind } from "./certificate-options";
 import { certificateWorkbookGuide } from "./certificate-workbook-guide";
 import { calculatedTax, cents, decimal, displayName, formFor, issues, uid, type Entry, type Filing, type Profile } from "./domain";
 import { calculateCompensationTotals } from "./payroll";
 import { sawtReferenceRate } from "./reference-rate";
-import { filingWorksheetLabels, readWorksheetHeader } from "./worksheet-columns";
+import { addImportWorkbookGuide } from "./import-workbook-guide";
+import {
+  checkWorksheetCells, filingWorksheetLabels, isBlankWorksheetRow, maxAlphalistRecords,
+  readWorksheetHeader, worksheetValue, type AlphalistImportWorkbook,
+} from "./worksheet-columns";
 
 const sheets = { "2307": "Form 2307 records", "2316": "Form 2316 and payroll" } as const;
+export const certificateSheetNames: readonly string[] = Object.values(sheets);
 const creditRequired = [
   "payee_tin", "payee_branch_code", "period_from", "period_to", "payor_tin", "payor_branch_code",
   "payor_name", "atc_code", "income_payment", "tax_withheld",
@@ -16,8 +21,6 @@ const employeeRequired = [
   "employer_tin", "employer_branch_code", "tax_year", "minimum_wage_earner", "tin", "branch_code",
   "last_name", "first_name",
 ];
-const maxRows = 10_000;
-
 type Kind = keyof typeof sheets;
 type Values = Entry["values"];
 type ImportError = { rowNumber: number; field: string; message: string };
@@ -60,22 +63,25 @@ function columns(kind: Kind) {
   return { required: employeeRequired, labels };
 }
 
-export function exportCertificateWorksheet(filing: Filing): Uint8Array {
+export function exportCertificateWorksheet(filing: Filing): Promise<Uint8Array> {
   const kind = certificateImportKind(filing);
   if (!kind) throw new Error("Certificate worksheets are unavailable for this filing.");
   const { labels } = columns(kind);
-  const sheet = utils.aoa_to_sheet([[...labels.values()]]);
-  sheet["!cols"] = [...labels.values()].map(label => ({ wch: Math.max(15, label.length + 3) }));
-  for (const [col, key] of [...labels.keys()].entries()) {
+  const workbook = new Workbook();
+  addImportWorkbookGuide(workbook, certificateWorkbookGuide(filing, kind, sheets[kind], labels));
+  const sheet = workbook.addWorksheet(sheets[kind]);
+  sheet.addRow([...labels.values()]);
+  for (const [index, [key, label]] of [...labels].entries()) {
+    const column = index + 1;
+    sheet.getColumn(column).width = Math.max(15, label.length + 3);
     if (!/(^|_)(tin|branch_code)$/.test(key)) continue;
-    for (let row = 1; row <= 250; row++)
-      sheet[utils.encode_cell({ r: row, c: col })] = { t: "s", v: "", z: "@" };
+    for (let row = 2; row <= 251; row++) {
+      const cell = sheet.getCell(row, column);
+      cell.value = "";
+      cell.numFmt = "@";
+    }
   }
-  sheet["!ref"] = utils.encode_range({ r: 0, c: 0 }, { r: 250, c: labels.size - 1 });
-  const workbook = utils.book_new();
-  utils.book_append_sheet(workbook, certificateWorkbookGuide(filing, kind, sheets[kind], labels), "Instructions");
-  utils.book_append_sheet(workbook, sheet, sheets[kind]);
-  return new Uint8Array(write(workbook, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer);
+  return writeWorkbook(workbook);
 }
 
 const cleanTin = (value = "") => value.replace(/[\s-]/g, "");
@@ -204,33 +210,23 @@ function certificateIdentity(kind: Kind, values: Values) {
   return JSON.stringify(recipient);
 }
 
-export function previewCertificateWorksheet(filing: Filing, profile: Profile, bytes: Uint8Array, existing: Entry[]) {
-  const workbook = read(bytes, {
-    type: "array", sheetRows: maxRows + 2, cellDates: true, cellFormula: true, cellHTML: false,
-    sheets: Object.values(sheets),
-  });
-  const matches = (Object.keys(sheets) as Kind[]).filter(kind => workbook.SheetNames.includes(sheets[kind]));
+export function previewCertificateWorksheet(filing: Filing, profile: Profile, workbook: AlphalistImportWorkbook, existing: Entry[]) {
+  const matches = workbook.sheets.filter(sheet => certificateSheetNames.includes(sheet.name));
   if (!matches.length) return;
   const kind = certificateImportKind(filing);
-  if (!kind || matches.length !== 1 || matches[0] !== kind || profile.id !== filing.profileId)
+  const [sheet] = matches;
+  if (!kind || matches.length !== 1 || sheet.name !== sheets[kind] || profile.id !== filing.profileId)
     throw new Error("This certificate worksheet does not match the selected filing.");
-  const sheet = workbook.Sheets[sheets[kind]];
-  if (!sheet?.["!ref"]) throw new Error("The certificate worksheet is empty.");
-  const range = utils.decode_range(sheet["!fullref"] ?? sheet["!ref"]);
+  if (sheet.lastRow < 0) throw new Error("The certificate worksheet is empty.");
   const { required, labels } = columns(kind);
-  if (range.s.r !== 0 || range.s.c !== 0 || range.e.r > maxRows || range.e.c >= labels.size)
+  if (sheet.firstRow !== 0 || sheet.firstColumn !== 0 || sheet.lastRow > maxAlphalistRecords || sheet.lastColumn >= labels.size)
     throw new Error("Use the certificate template with up to 10,000 records.");
-  const [head, ...rows] = utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", blankrows: true });
-  const header = readWorksheetHeader(head, labels);
+  const header = readWorksheetHeader(sheet, labels);
   if (new Set(header).size !== header.length || required.some(key => !header.includes(key)) ||
       header.includes(""))
     throw new Error("Use the certificate template downloaded from this filing and keep its column names.");
 
-  for (const [address, cell] of Object.entries(sheet)) {
-    if (!address.startsWith("!") && typeof cell === "object" && cell &&
-      ("f" in cell || "F" in cell || cell.t === "e"))
-      throw new Error(`Cell ${address} has a formula or error. Paste the resulting values before importing.`);
-  }
+  checkWorksheetCells(sheet);
   const entries: Entry[] = [];
   const errors: ImportError[] = [];
   const candidates = new Map<string, Entry[]>();
@@ -251,14 +247,12 @@ export function previewCertificateWorksheet(filing: Filing, profile: Profile, by
   const importedEmployees = new Map<string, Entry>();
   let willSkipDuplicate = 0;
   let totalRows = 0;
-  for (const [index, cells] of rows.entries()) {
-    if (cells.every(cell => cell === "")) continue;
+  for (let rowIndex = 1; rowIndex < sheet.rows.length; rowIndex++) {
+    const cells = sheet.rows[rowIndex];
+    if (isBlankWorksheetRow(cells)) continue;
     totalRows++;
     try {
-      const row = Object.fromEntries(header.map((key, col) => {
-        const value = cells[col] ?? "";
-        return [key, value instanceof Date ? value.toISOString().slice(0, 10) : String(value).trim()];
-      }));
+      const row = Object.fromEntries(header.map((key, col) => [key, worksheetValue(cells[col]).trim()]));
       const entry = kind === "2307" ? creditRow(filing, profile, row) : employeeRow(filing, profile, row);
       const problems = issues(entry, filing);
       if (problems.length) throw new Error(problems.join(" "));
@@ -285,7 +279,7 @@ export function previewCertificateWorksheet(filing: Filing, profile: Profile, by
       }
       entries.push(entry);
     } catch (cause) {
-      errors.push({ rowNumber: index + 2, field: `Form ${kind}`, message: cause instanceof Error ? cause.message : String(cause) });
+      errors.push({ rowNumber: rowIndex + 1, field: `Form ${kind}`, message: cause instanceof Error ? cause.message : String(cause) });
     }
   }
   return { entries, errors, totalRows, willSkipDuplicate };

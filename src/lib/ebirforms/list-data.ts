@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
 
 export const ebirformsListData = 'taxmate:ebirforms-list';

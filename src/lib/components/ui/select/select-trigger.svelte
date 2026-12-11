@@ -3,7 +3,7 @@
   import { SelectTrigger as SdkSelectTrigger, type SelectTriggerProps } from '@ui-sdk/svelte/select';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
-  import AltArrowDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
+  import AltArrowDown from '@solar-icons/svelte/linear/alt-arrow-down';
   import { wrapperStyles } from './select-trigger-wrapper.styles';
 
   let {

@@ -6,7 +6,7 @@ import {
 	getSuiteApp,
 	listSuiteApps,
 	listSuiteNavItems
-} from '$lib/apps/app-shell';
+} from '#lib/apps/app-shell.ts';
 
 describe('suite app shell metadata', () => {
 	it('lists all three compliance workspaces as active', () => {

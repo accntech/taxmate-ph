@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterATCOptions } from '$lib/forms/shared/editor/atc-picker';
+import { filterATCOptions } from '#lib/forms/shared/editor/atc-picker.ts';
 
 describe('ATC search', () => {
  it('finds an income description as well as a case-insensitive code', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReturn, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
-import { serializeIndividualSubmission } from '$lib/legacy/individual-submission';
+import { calculateReturn, getReturnExportValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
+import { serializeIndividualSubmission } from '#lib/legacy/individual-submission.ts';
 
 const field = (name: string) => 'frm1701:' + name;
 const agency = (column: string, slot: string) => field('txtPg1mScAI1InvestmentPromotion' + column + slot);

@@ -1,5 +1,5 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import { mixedHasActivities } from '$lib/forms/corporate-income/mixed/attachments';
+import { mixedHasActivities } from '#lib/forms/corporate-income/mixed/attachments.ts';
 import definitions from './mixed-submission-controls.json';
 
 type Values = Record<string, string>;

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Heart from '@solar-icons/svelte-v2/bold/heart';
-	import Star from '@solar-icons/svelte-v2/bold/star';
-	import Bug from '@solar-icons/svelte-v2/linear/bug';
-	import { ButtonLink, Dialog, ThemeToggle, Tooltip } from '$lib/components/ui';
-	import { settings } from '$lib/settings.svelte';
+	import Heart from '@solar-icons/svelte/bold/heart';
+	import Star from '@solar-icons/svelte/bold/star';
+	import Bug from '@solar-icons/svelte/linear/bug';
+	import { ButtonLink, Dialog, ThemeToggle, Tooltip } from '#lib/components/ui/index.ts';
+	import { settings } from '#lib/settings.svelte.ts';
 	import UpdateNotifications from './update-notifications.svelte';
 
 	let {

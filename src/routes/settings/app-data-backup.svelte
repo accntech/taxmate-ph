@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { Button, Dialog, Input } from '$lib/components/ui';
+	import { browser } from '$app/env';
+	import { Button, Dialog, Input } from '#lib/components/ui/index.ts';
 	import { save } from '@tauri-apps/plugin-dialog';
 	import { writeFile } from '@tauri-apps/plugin-fs';
-	import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup, type RecoveredImport } from '$lib/tauri/app-data-backup';
-	import { formatSubmissionError } from '$lib/tauri/submission';
-	import { settings } from '$lib/settings.svelte';
+	import { exportAppBackup, listRecoveredImports, readRecoveredImport, restoreAppBackup, type RecoveredImport } from '#lib/tauri/app-data-backup.ts';
+	import { formatSubmissionError } from '#lib/tauri/submission.ts';
+	import { settings } from '#lib/settings.svelte.ts';
 
 	type Mode = 'backup' | 'restore';
 	let mode = $state<Mode>('backup');

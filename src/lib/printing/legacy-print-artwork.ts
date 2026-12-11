@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import artworkPaths from './legacy-print-artwork-paths.json';
 
 async function readBundledArtwork(source: string): Promise<readonly [string, string]> {

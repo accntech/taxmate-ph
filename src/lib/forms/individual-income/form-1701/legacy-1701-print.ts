@@ -1,4 +1,4 @@
-import { fillFourBranchCodeBoxes } from '$lib/printing/branch-code-boxes';
+import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
 import { paperControls } from '../printing/paper';
 
 const datePart = /^(\w+Month(?:[1-4]|C[12])?)([MDY])$/;

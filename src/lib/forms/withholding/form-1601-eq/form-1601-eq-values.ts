@@ -1,4 +1,4 @@
-import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '$lib/profiles/profile';
+import { joinRegisteredLines, registeredNameLines, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
 
 export function form1601EQProfileValues(profile: TaxpayerProfile): Record<string, string> {

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { save } from '@tauri-apps/plugin-dialog';
-	import { Button, Dialog } from '$lib/components/ui';
-	import { toast } from '$lib/components/ui/toaster';
-	import type { CreatedReturnStatus } from '$lib/ebirforms/created-returns';
-	import type { FormDefinition } from '$lib/forms';
-	import { getReturnPeriod, getReturnTin } from '$lib/forms/form-runtime';
-	import { normalizeTinParts, type TaxpayerProfile } from '$lib/profiles/profile';
-	import { settings } from '$lib/settings.svelte';
-	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, openGeneratedPdf as openSavedPdf, type PdfExportProgress } from '$lib/tauri/pdf-export';
+	import { Button, Dialog } from '#lib/components/ui/index.ts';
+	import { toast } from '#lib/components/ui/toaster/index.ts';
+	import type { CreatedReturnStatus } from '#lib/ebirforms/created-returns.ts';
+	import type { FormDefinition } from '#lib/forms/index.ts';
+	import { getReturnPeriod, getReturnTin } from '#lib/forms/form-runtime.ts';
+	import { normalizeTinParts, type TaxpayerProfile } from '#lib/profiles/profile.ts';
+	import { settings } from '#lib/settings.svelte.ts';
+	import { buildPdfExportFilename, cancelPdfExport, createPdfExportClient, formatPdfExportError, openGeneratedPdf as openSavedPdf, type PdfExportProgress } from '#lib/tauri/pdf-export.ts';
 
 	let { busy = $bindable(false) }: { busy?: boolean } = $props();
 	let isGenerating = $state(false);
@@ -42,7 +42,7 @@
 			const updateProgress = (progress: PdfExportProgress) => {
 				if (pdfJob === job && !isCanceling && !job.canceled && progress.completedSteps >= pdfProgress.completedSteps) pdfProgress = progress;
 			};
-			const { buildReturnReport } = await import('$lib/printing/return-report');
+			const { buildReturnReport } = await import('#lib/printing/return-report.ts');
 			const html = await buildReturnReport(definition, values, status, paperSize, {
 				showHeaderFooter: showPdfHeaderFooter,
 				onProgress: (completedSteps, stage) => updateProgress({ completedSteps, totalSteps: 7, stage })

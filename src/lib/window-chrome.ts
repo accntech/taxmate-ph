@@ -1,4 +1,4 @@
-import { invokePromise as invoke } from "$lib/tauri/effect-invoke";
+import { invokePromise as invoke } from "#lib/tauri/effect-invoke.ts";
 import { constUndefined } from "effect/Function";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";

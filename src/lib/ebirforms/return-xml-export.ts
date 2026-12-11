@@ -1,10 +1,10 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeTextFile } from '@tauri-apps/plugin-fs';
-import { serializeLegacyXml } from '$lib/legacy/xml';
-import { readFiledReturnXml } from '$lib/tauri/return-history';
+import { serializeLegacyXml } from '#lib/legacy/xml.ts';
+import { readFiledReturnXml } from '#lib/tauri/return-history.ts';
 import type { PreparedReturnXml } from './created-returns';
 
 export type ReturnXmlSource = Pick<PreparedReturnXml, 'version' | 'filename' | 'values'>;

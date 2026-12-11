@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { getEbirformsShellState, registerEbirformsShellState } from '$lib/ebirforms/shell-state.svelte';
+import { getEbirformsShellState, registerEbirformsShellState } from '#lib/ebirforms/shell-state.svelte.ts';
 
 it('retains and replaces the host callbacks by identity', () => {
 	const initial = { restartBlocked: vi.fn().mockReturnValue(false), taxpayerLabel: vi.fn(), formLabel: vi.fn() };

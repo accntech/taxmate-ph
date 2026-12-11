@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { CalculatedValue, Input } from '$lib/components/ui';
-	import { joinRegisteredLines } from '$lib/profiles/profile';
+	import { CalculatedValue, Input } from '#lib/components/ui/index.ts';
+	import { joinRegisteredLines } from '#lib/profiles/profile.ts';
 	import type { CorporateField, CorporateValues } from '../types';
 
 	let { fields, values, errors }: {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeIaetSubmission as serialize } from '$lib/legacy/iaet-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeIaetSubmission as serialize } from '#lib/legacy/iaet-submission.ts';
 
 describe('Form 1704 installer submission', () => {
 	it('encodes the original control order and fiscal return identity from TaxMate fields', () => {

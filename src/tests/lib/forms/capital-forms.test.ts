@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { businessTaxSectionRows, getBusinessTaxForm, visibleBusinessTaxEditorSections } from '$lib/forms/business-tax';
+import { businessTaxSectionRows, getBusinessTaxForm, visibleBusinessTaxEditorSections } from '#lib/forms/business-tax/index.ts';
 
 describe('capital gains and accumulated earnings revisions', () => {
 	it.each([

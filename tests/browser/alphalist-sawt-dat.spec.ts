@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { CFB, utils, write } from "xlsx";
+import { unzipSync } from "fflate";
 
 test("SAWT keeps return setup in the Import dialog and generates DAT from Excel records", async ({
   page,
@@ -72,18 +72,20 @@ test("SAWT keeps return setup in the Import dialog and generates DAT from Excel 
     "CSAWT,C2551Q,999001111,0004,03/2026,10000.00,200.00",
     "",
   ].join("\r\n");
-  const book = utils.book_new();
-  utils.book_append_sheet(book, utils.json_to_sheet([{
-    Schedule: "D1", TIN: "999002222", "Branch code": "0005", "Registered name": "TEST SERVICES",
-    ATC: "WI010", "Tax rate (%)": "2.00", "Income payment": "10000.00", "Actual tax withheld": "200.00",
-  }]), "Alphalist records");
-  const fileChooser = page.waitForEvent("filechooser");
-  await importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" }).click();
-  await (await fileChooser).setFiles({
-    name: "sawt.xls",
-    mimeType: "application/vnd.ms-excel",
-    buffer: write(book, { type: "buffer", bookType: "xls" }),
-  });
+  async function uploadWorkbook(name: string) {
+    const fileChooser = page.waitForEvent("filechooser");
+    await importDialog.getByRole("button", { name: "Choose .xlsx or .xls file" }).click();
+    await (await fileChooser).setFiles({
+      name,
+      mimeType: "application/vnd.ms-excel",
+      buffer: await readFile(new URL(`./fixtures/${name}`, import.meta.url)),
+    });
+  }
+  await uploadWorkbook("sawt-formula.xls");
+  await expect(importDialog.getByText(/Cell H2 has a formula or error/)).toBeVisible();
+  await expect(importDialog.getByRole("button", { name: "Import 0 records", exact: true })).toBeDisabled();
+  await importDialog.getByRole("button", { name: "Pick another" }).click();
+  await uploadWorkbook("sawt.xls");
   await importDialog.getByRole("button", { name: "Import 1 record", exact: true }).click();
   await importDialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(
@@ -93,7 +95,7 @@ test("SAWT keeps return setup in the Import dialog and generates DAT from Excel 
   await generate.click();
   const download = await pending;
   expect(download.suggestedFilename()).toBe("alphalist-2551Q-9990011110004-2026-03.zip");
-  const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
-  const dat = CFB.find(archive, "/alphalist-output/DAT Files/99900111100040320262551Q.dat");
-  expect(Buffer.from(dat.content).toString("utf8")).toBe(fixture);
+  const archive = unzipSync(await readFile(await download.path()));
+  const dat = archive["alphalist-output/DAT Files/99900111100040320262551Q.dat"];
+  expect(Buffer.from(dat).toString("utf8")).toBe(fixture);
 });

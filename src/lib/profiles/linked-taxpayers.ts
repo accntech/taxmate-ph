@@ -1,8 +1,8 @@
 import * as Effect from 'effect/Effect';
-import { parseWorkspace, profileSchema, type Profile, type Workspace } from '$lib/alphalist/lib/domain';
-import { formatTinValue } from '$lib/components/ui/tin-input/tin';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
-import { createProfileStoreClient } from '$lib/tauri/profile-store';
+import { parseWorkspace, profileSchema, type Profile, type Workspace } from '#lib/alphalist/lib/domain.ts';
+import { formatTinValue } from '#lib/components/ui/tin-input/tin.ts';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
+import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
 import { normalizeTinParts, type TaxpayerProfile } from './profile';
 
 export type ReliefOwner = {

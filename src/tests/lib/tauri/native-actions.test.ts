@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { invoke, type Channel } from '@tauri-apps/api/core';
-import * as agent from '$lib/tauri/agent-bridge';
-import * as pdf from '$lib/tauri/pdf-export';
-import * as submission from '$lib/tauri/submission';
+import * as agent from '#lib/tauri/agent-bridge.ts';
+import * as pdf from '#lib/tauri/pdf-export.ts';
+import * as submission from '#lib/tauri/submission.ts';
 
 vi.mock('@tauri-apps/api/core', async importOriginal => ({
 	...await importOriginal<typeof import('@tauri-apps/api/core')>(), invoke: vi.fn()

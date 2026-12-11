@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ErrorState } from "$lib/components/ui/error-state";
-  import { Badge, Button, Dialog } from '$lib/components/ui';
-  import DisclosureChevron from '$lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
-  import type { AnnualWithholdingQuarterReview } from '$lib/forms/carry-forward/annual-withholding-receipts';
+  import { ErrorState } from "#lib/components/ui/error-state/index.ts";
+  import { Badge, Button, Dialog } from '#lib/components/ui/index.ts';
+  import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
+  import type { AnnualWithholdingQuarterReview } from '#lib/forms/carry-forward/annual-withholding-receipts.ts';
 
   let { year, load }: {
     year: string;

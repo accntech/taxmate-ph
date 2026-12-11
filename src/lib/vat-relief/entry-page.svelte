@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { onMount, tick, untrack } from 'svelte';
-  import { Button, CurrencyInput, DateInput, Dialog, Input, TinInput } from '$lib/components/ui';
-  import { commitCurrencyInput } from '$lib/components/ui/currency-input/currency';
-  import Icon from '$lib/components/ui/icon/icon.svelte';
-  import { glyphs } from '$lib/components/ui/icons';
-  import { getTinDigits } from '$lib/components/ui/tin-input/tin';
-  import { tinKey } from '$lib/profiles/tin-library';
-  import { settings } from '$lib/settings.svelte';
+  import { Button, CurrencyInput, DateInput, Dialog, Input, TinInput } from '#lib/components/ui/index.ts';
+  import { commitCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
+  import Icon from '#lib/components/ui/icon/icon.svelte';
+  import { glyphs } from '#lib/components/ui/icons.ts';
+  import { getTinDigits } from '#lib/components/ui/tin-input/tin.ts';
+  import { tinKey } from '#lib/profiles/tin-library.ts';
+  import { settings } from '#lib/settings.svelte.ts';
   import CounterpartyCommand from './counterparty-command.svelte';
   import { relatedVatAmount } from './relief';
   import type { Counterparty, ListingDetail, ListingEntry, ListingField, ListingKind } from './listing-view';

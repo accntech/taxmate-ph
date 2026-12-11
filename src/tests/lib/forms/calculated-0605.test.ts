@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
+import { getReturnExportValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
 
 it('uses December to validate and export a calendar-year 0605 draft', () => {
 	const values = {

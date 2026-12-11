@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { ErrorState } from "$lib/components/ui/error-state";
-	import { ACTIVE_MODAL_SELECTOR } from '$lib/components/ui/dialog/active-modal';
+	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
+	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { scheduleItems } from './schedule-items.styles';
 	import { tick, type Snippet } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { Sheet } from '$lib/components/ui/sheet';
-	import AltArrowRight from '@solar-icons/svelte/category/arrows/Linear/AltArrowRight.svelte';
-	import TrashBinTrash from '@solar-icons/svelte/category/ui/Linear/TrashBinTrash.svelte';
-	import { Button, CalculatedValue, CurrencyInput, DateInput, Input, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
+	import { Sheet } from '#lib/components/ui/sheet/index.ts';
+	import AltArrowRight from '@solar-icons/svelte/linear/alt-arrow-right';
+	import TrashBinTrash from '@solar-icons/svelte/linear/trash-bin-trash';
+	import { Button, CalculatedValue, CurrencyInput, DateInput, Input, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import { attachScheduleDragPreview, createScheduleReorder } from './schedule-reorder.svelte';
 	import AtcPicker from './atc-picker.svelte';
 	import { calculateWithholding, isRequiredRemittanceField } from '../../withholding/withholding-rules';

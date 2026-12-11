@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import artworkPaths from '$lib/printing/legacy-print-artwork-paths.json';
-import { loadLegacyPrintArtwork } from '$lib/printing/legacy-print-artwork';
+import artworkPaths from '#lib/printing/legacy-print-artwork-paths.json';
+import { loadLegacyPrintArtwork } from '#lib/printing/legacy-print-artwork.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 

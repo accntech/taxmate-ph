@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import TaxpayerList from '../../routes/ebirforms/taxpayers/+page.svelte';
-import { ebirformsWorkspace as workspace, initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 
 const loaded = { profileResult: { profiles: [initialProfile], error: null }, storageReady: true, storageError: '' };
 

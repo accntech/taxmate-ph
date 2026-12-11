@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReturn, validateReturnValues } from '$lib/forms/form-runtime';
+import { calculateReturn, validateReturnValues } from '#lib/forms/form-runtime.ts';
 
 describe('regular corporate payment details', () => {
 	it.each([

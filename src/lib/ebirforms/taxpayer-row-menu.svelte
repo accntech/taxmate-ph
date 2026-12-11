@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Menu, MenuItem } from '$lib/components/ui';
-  import Icon from '$lib/components/ui/icon/icon.svelte';
-  import { glyphs } from '$lib/components/ui/icons';
+  import { Menu, MenuItem } from '#lib/components/ui/index.ts';
+  import Icon from '#lib/components/ui/icon/icon.svelte';
+  import { glyphs } from '#lib/components/ui/icons.ts';
 
   import type { Snippet } from 'svelte';
 

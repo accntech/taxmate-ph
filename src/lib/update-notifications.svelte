@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { ErrorState } from "$lib/components/ui/error-state";
+	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { relaunch } from '@tauri-apps/plugin-process';
 	import { check, type Update } from '@tauri-apps/plugin-updater';
-	import { Button } from '$lib/components/ui';
-	import { glyphs } from '$lib/components/ui/glyphs';
-	import { BIR_TAX_REMINDER_URL } from '$lib/tax-calendar';
-	import { manilaDate, upcomingDeadlineWindow, watchManilaDate } from '$lib/tax-calendar/deadline-reminders';
-	import { checkAndroidUpdate, getAppUpdateChannel, type AndroidUpdate, type AppUpdateChannel } from '$lib/tauri/app-updates';
+	import { Button } from '#lib/components/ui/index.ts';
+	import { glyphs } from '#lib/components/ui/glyphs.ts';
+	import { BIR_TAX_REMINDER_URL } from '#lib/tax-calendar/index.ts';
+	import { manilaDate, upcomingDeadlineWindow, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
+	import { checkAndroidUpdate, getAppUpdateChannel, type AndroidUpdate, type AppUpdateChannel } from '#lib/tauri/app-updates.ts';
 
 	type Phase = 'checking' | 'current' | 'check-error' | 'downloading' | 'download-error'
 		| 'available' | 'ready' | 'installing' | 'install-error' | 'restarting' | 'restart-required';

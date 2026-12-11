@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getBusinessTaxForm, validateBusinessTax } from '$lib/forms/business-tax';
-import { vatForms } from '$lib/forms/business-tax/vat/vat';
+import { businessTaxSectionRows, getBusinessTaxForm, validateBusinessTax } from '#lib/forms/business-tax/index.ts';
+import { vatForms } from '#lib/forms/business-tax/vat/vat.ts';
+import { sawtReturnRows } from '#lib/forms/sawt-return-rows.ts';
+import { businessTaxSubmissionRows } from '#lib/legacy/business-tax-submission-rows.ts';
 
 function form(code: string) {
 	return vatForms.find((item) => item.code === code)!;

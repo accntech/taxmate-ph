@@ -1,4 +1,4 @@
-import { formatIso, parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { formatIso, parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 
 export function corporateDateIso(value: string): string | undefined {
 	const source = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);

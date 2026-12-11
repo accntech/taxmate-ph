@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
-import { CFB, read, utils, write } from 'xlsx';
+import { unzipSync } from 'fflate';
+import { readWorkbook, writeWorkbook } from 'minkexcel';
 import { fiscalPeriodForMonth, fiscalQuarterMonths, fiscalQuarterOptions, fiscalYearLabel, monthEndDate } from './fiscal-period';
 import { buildLibroVatZip } from './libro-dat';
 import { listingWorkbookTemplate, previewListingWorkbook } from './listing-workbook';
 import { exportDat, cleanOwner, cleanRow, freshWorkspace, emptyMonth, monthKey, displayMonth, displayName, localMonth, peso, totals } from './relief';
 import { vatListingHref, vatListingKind, vatListingsHref } from './routes';
-import type { ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
+import type { ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 
 const owner = { id: 'owner', ...cleanOwner({ tin: '001234563', registered: 'Café Taxpayer', trade: 'Test & Co', rdo: '040', address1: 'Street', start: '11' }) };
 const counterparty = { tin: '999002222', registered: 'Café Customer' };
@@ -32,30 +34,32 @@ function quarterWorkspace(): ReliefWorkspace {
   return workspace;
 }
 
-it('preserves quarterly DAT and worksheet XML bytes with grouped sales, purchases and credits', async () => {
+it('produces the expected quarterly DAT and worksheet XML with grouped sales, purchases and credits', async () => {
   const { name, bytes } = await buildLibroVatZip(quarterWorkspace(), owner, '2026', '1');
   expect(name).toBe('vat-relief-2025-11-2026-01.zip');
-  const archive = CFB.read(bytes, { type: 'array' });
+  const archive = unzipSync(bytes);
   const digests: Record<string, string> = {};
-  for (const file of archive.FileIndex) {
-    if (file.name.endsWith('.DAT')) {
-      digests[file.name] = createHash('sha256').update(file.content).digest('hex');
-    } else if (file.name.endsWith('.xlsx')) {
-      const book = CFB.read(file.content, { type: 'array' });
-      for (const part of book.FileIndex.filter((part: { name: string }) => /^sheet\d+\.xml$/.test(part.name))) {
-        digests[file.name + '/' + part.name] = createHash('sha256').update(part.content).digest('hex');
+  for (const [path, contents] of Object.entries(archive)) {
+    const name = path.split('/').at(-1)!;
+    if (name.endsWith('.DAT')) {
+      digests[name] = createHash('sha256').update(contents).digest('hex');
+    } else if (name.endsWith('.xlsx')) {
+      for (const [partPath, part] of Object.entries(unzipSync(contents))) {
+        if (/^xl\/worksheets\/sheet\d+\.xml$/.test(partPath)) {
+          digests[name + '/' + partPath.split('/').at(-1)] = createHash('sha256').update(part).digest('hex');
+        }
       }
-      const { Sheets } = read(file.content, { type: 'array' });
-      expect(Sheets.SALES.K19).toMatchObject({ f: 'SUM(K15:K16)', v: 113.12 });
-      expect(Sheets.PURCHASES.M19).toMatchObject({ f: 'SUM(M15:M16)', v: 6.12 });
+      const workbook = await readWorkbook(contents);
+      expect(workbook.getWorksheet('SALES')!.getCell('K19').value).toMatchObject({ formula: 'SUM(K15:K16)', result: 113.12 });
+      expect(workbook.getWorksheet('PURCHASES')!.getCell('M19').value).toMatchObject({ formula: 'SUM(M15:M16)', result: 6.12 });
     }
   }
   expect(digests).toMatchInlineSnapshot(`
     {
       "001234563P012026.DAT": "56d9d2cee0035664aad4ba340ad8546c51a563703f73e9e8a62c475a4ba0d397",
       "001234563S112025.DAT": "b1b955b8ebe733f09c41010259c7c71d3544f3991ed05e4f0e38133e3da20b38",
-      "11302025-01312026.xlsx/sheet1.xml": "a5ea6c0d6cc63a81ff7ce3de288a80200e0c974060675e3b531aa39d36a4ffc9",
-      "11302025-01312026.xlsx/sheet2.xml": "063418898e95f6124a085f987724386634f052596f00ea0a8470f99f2ae20d1f",
+      "11302025-01312026.xlsx/sheet1.xml": "528df9b1c74d365ed7fbc8739f6562622fcdbf723fa3878f13ee07d4bed3d8bd",
+      "11302025-01312026.xlsx/sheet2.xml": "ff7cf1dfd97a09a761ad0688c440d0e5d0cf9606881d163393f9616908696972",
     }
   `);
 });
@@ -72,31 +76,83 @@ it('reports a bad quarter, empty quarter, contradictory identity, or invalid VAT
   await expect(buildLibroVatZip(workspace, owner, '2026', '1')).rejects.toThrow('Noncreditable input VAT');
 });
 
-it.each(['S', 'P', 'I', 'V'] as const)('builds and reads the %s workbook template and rejects formula input', kind => {
-  const { buffer } = listingWorkbookTemplate(kind);
-  const workbook = read(buffer, { type: 'array', cellNF: true });
-  const sheetName = workbook.SheetNames[1];
-  expect(workbook.SheetNames[0]).toBe('Instructions');
-  expect(workbook.Sheets.Instructions.A7.v).toBe('Column');
-  const empty = previewListingWorkbook(kind, owner.tin, new Uint8Array(buffer));
+it.each(['S', 'P', 'I', 'V'] as const)('builds and reads the %s workbook template and rejects formula input', async kind => {
+  const { buffer } = await listingWorkbookTemplate(kind);
+  const workbook = await readWorkbook(buffer, { preservePresentation: true });
+  const [instructions, sheet] = workbook.worksheets;
+  expect(instructions.name).toBe('Instructions');
+  expect(instructions.getCell('A7').value).toBe('Column');
+  expect(sheet.getCell(kind === 'V' ? 'L2' : 'A2').numFmt).toBe('@');
+  const empty = await previewListingWorkbook(kind, owner.tin, buffer);
   expect(empty.errors[0]).toMatchObject({ rowNumber: 2, message: 'Enter at least one listing entry.' });
-  const sheet = workbook.Sheets[sheetName];
-  sheet.A2 = { t: 'n', v: 1, f: '1+0' };
-  const invalid = previewListingWorkbook(kind, owner.tin, new Uint8Array(write(workbook, { type: 'array', bookType: 'xlsx' })));
+  sheet.getCell('A2').value = { formula: '1+0', result: 1 };
+  const invalid = await previewListingWorkbook(kind, owner.tin, await writeWorkbook(workbook));
   expect(invalid.errors[0]).toMatchObject({ rowNumber: 2, message: 'Paste the value from this formula.' });
   expect(invalid.willCreate).toBe(0);
 });
 
-it('preserves leading-zero text, validates rows, and rejects mixed-validity workbook imports', () => {
-  const { buffer } = listingWorkbookTemplate('S');
-  const workbook = read(buffer, { type: 'array', cellNF: true });
-  const sheet = workbook.Sheets.Sales;
-  utils.sheet_add_aoa(sheet, [['001002003', '009', 'Customer'], ['invalid', '', 'Other']], { origin: 'A2' });
-  const preview = previewListingWorkbook('S', owner.tin, new Uint8Array(write(workbook, { type: 'array', bookType: 'xlsx' })));
+it('preserves leading-zero text, validates rows, and rejects mixed-validity workbook imports', async () => {
+  const { buffer } = await listingWorkbookTemplate('S');
+  const workbook = await readWorkbook(buffer);
+  const sheet = workbook.getWorksheet('Sales')!;
+  sheet.getRow(2).values = ['001002003', '009', 'Customer'];
+  sheet.getRow(3).values = ['invalid', '', 'Other'];
+  const preview = await previewListingWorkbook('S', owner.tin, await writeWorkbook(workbook));
   expect(preview.totalRows).toBe(2);
   expect(preview.rows[0]).toMatchObject({ tin: '001002003', branch: '00009' });
   expect(preview.errors).toEqual([{ rowNumber: 3, field: 'Entry', message: 'Enter a 9-digit counterparty TIN.' }]);
   expect(preview.canImport).toBe(false);
+});
+
+it('enforces the listing row limit even when entry rows are sparse', async () => {
+  const { buffer } = await listingWorkbookTemplate('S');
+  const workbook = await readWorkbook(buffer);
+  const sheet = workbook.getWorksheet('Sales')!;
+  sheet.getCell('C10001').value = 'Last allowed row';
+  const withinLimit = await previewListingWorkbook('S', owner.tin, await writeWorkbook(workbook));
+  expect(withinLimit.willCreate).toBe(1);
+
+  sheet.getCell('C10002').value = 'Beyond the row limit';
+  const overLimit = await previewListingWorkbook('S', owner.tin, await writeWorkbook(workbook));
+  expect(overLimit.errors).toEqual([
+    { rowNumber: 1, field: 'Worksheet', message: 'Use up to 10,000 entry rows per workbook.' }
+  ]);
+});
+
+const legacyListings = new URL('./fixtures/legacy-vat-listings.xls', import.meta.url);
+
+it('imports formatted identifiers and both styled and bare serial dates from a 1904 Excel workbook', async () => {
+  const preview = await previewListingWorkbook('I', owner.tin, await readFile(legacyListings));
+
+  expect(preview.canImport).toBe(true);
+  expect(preview.rows[0]).toMatchObject({
+    entry: '0000000123', assessment: '2024-02-29', imported: '2024-02-28'
+  });
+});
+
+it('rejects a styled number for the nonexistent February 29, 1900', async () => {
+  const { buffer } = await listingWorkbookTemplate('I');
+  const workbook = await readWorkbook(buffer);
+  const sheet = workbook.getWorksheet('Importations')!;
+  sheet.getRow(2).values = ['001', 59, 'Supplier', '1900-02-28', 'Japan'];
+  sheet.getRow(3).values = ['002', 60, 'Supplier', '1900-02-28', 'Japan'];
+  sheet.getCell('B2').numFmt = 'yyyy-mm-dd';
+  sheet.getCell('B3').numFmt = 'yyyy-mm-dd';
+
+  const preview = await previewListingWorkbook('I', owner.tin, await writeWorkbook(workbook));
+
+  expect(preview.rows).toHaveLength(1);
+  expect(preview.rows[0].assessment).toBe('1900-02-28');
+  expect(preview.errors).toEqual([
+    { rowNumber: 3, field: 'Entry', message: 'Assessment / release date must be a valid date.' }
+  ]);
+});
+
+it('rejects an Excel 97–2003 formula with an empty cached value and reports its actual row', async () => {
+  const preview = await previewListingWorkbook('S', owner.tin, await readFile(legacyListings));
+
+  expect(preview.canImport).toBe(false);
+  expect(preview.errors).toEqual([{ rowNumber: 3, field: 'VATable sales', message: 'Paste the value from this formula.' }]);
 });
 
 it('round-trips every fiscal month and quarter including leap-day and calendar-year boundaries', () => {

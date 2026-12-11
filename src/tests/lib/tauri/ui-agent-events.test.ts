@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { listenForUiAgentRequests } from '$lib/ui-agent';
+import { listenForUiAgentRequests } from '#lib/ui-agent.ts';
 
 const native = vi.hoisted(() => ({
 	invoke: vi.fn(),

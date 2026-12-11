@@ -1,12 +1,12 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import * as Effect from 'effect/Effect';
-import { isUnknownException } from 'effect/Cause';
-import { runPromisePreservingError } from '$lib/effect/run-promise';
-import { ebirformsWorkspace } from '$lib/ebirforms/ebirforms-workspace.svelte';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
-import { annualYear } from '$lib/forms/carry-forward/withholding-payments';
-import { createProfileStoreClient } from '$lib/tauri/profile-store';
-import { createReturnHistoryClient, type SubmittedReturn } from '$lib/tauri/return-history';
+import { isUnknownError } from 'effect/Cause';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import { ebirformsWorkspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+import { annualYear } from '#lib/forms/carry-forward/withholding-payments.ts';
+import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
+import { createReturnHistoryClient, type SubmittedReturn } from '#lib/tauri/return-history.ts';
 import type { Filing, Profile, Workspace } from './lib/domain';
 import { createFiledReturnProfileMatcher, externalFiledReturns, syncFiledReturns } from './lib/filed-returns';
 import { load, persist } from './lib/storage';
@@ -51,7 +51,7 @@ export function loadAnnualRemittanceReview(filing: Filing, profile: Profile) {
       ebirformsWorkspace.annualExpandedRemittanceReview({ ...context, formCode: '1604Ev2018' }, profiles, true)
     );
     return { form: '1604E', rows } as const;
-  }).pipe(Effect.mapError(error => isUnknownException(error) ? error.cause : error)));
+  }).pipe(Effect.mapError(error => isUnknownError(error) ? error.cause : error)));
 }
 
 function readWorkspace(): Effect.Effect<AlphalistWorkspaceData> {
@@ -75,9 +75,9 @@ function readWorkspace(): Effect.Effect<AlphalistWorkspaceData> {
 
     return yield* synchronizeFilings(snapshot, profiles, workingReturnsLoaded).pipe(
       Effect.map(synced => ({ ...data, ...synced })),
-      Effect.catchAllCause(() => Effect.succeed({ ...data, filingSyncFailed: true }))
+      Effect.catchCause(() => Effect.succeed({ ...data, filingSyncFailed: true }))
     );
-  }).pipe(Effect.catchAllCause(() => Effect.succeed({ access, workspace: null, profiles: [], loadFailed: true })));
+  }).pipe(Effect.catchCause(() => Effect.succeed({ access, workspace: null, profiles: [], loadFailed: true })));
 }
 
 function synchronizeFilings(

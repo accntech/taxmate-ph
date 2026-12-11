@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { serializeBusinessTaxSubmission } from '$lib/legacy/business-tax-submission';
-import { serializeLegacySubmission, supportsLegacySubmission } from '$lib/legacy/submission-payload';
-import { legacyVatAtcs } from '$lib/forms/business-tax/vat/vat-legacy';
+import { serializeBusinessTaxSubmission } from '#lib/legacy/business-tax-submission.ts';
+import { serializeLegacySubmission, supportsLegacySubmission } from '#lib/legacy/submission-payload.ts';
+import { legacyVatAtcs } from '#lib/forms/business-tax/vat/vat-legacy.ts';
 
 const revisionCases = [
 	['2550M', 'frm2550m:', 'txtTIN1', 'RtnYear', 'txtYear', '', '', ''],

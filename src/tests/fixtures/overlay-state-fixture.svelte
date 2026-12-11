@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { provideDeletionState, recordDeletion } from '$lib/components/ui/deletion';
-	import { toast } from '$lib/components/ui/toaster/toast-api';
+	import { provideDeletionState, recordDeletion } from '#lib/components/ui/deletion/index.ts';
+	import { toast } from '#lib/components/ui/toaster/toast-api.ts';
 
 	const deletion = provideDeletionState();
 	const attachment = recordDeletion(() => 'fixture-record');

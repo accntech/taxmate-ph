@@ -1,4 +1,4 @@
-import type { RecordRow } from '$lib/ebirforms/record-table.svelte';
+import type { RecordRow } from '#lib/ebirforms/record-table.svelte';
 import type { vatListingKind } from './routes';
 
 export type ListingKind = NonNullable<ReturnType<typeof vatListingKind>>;

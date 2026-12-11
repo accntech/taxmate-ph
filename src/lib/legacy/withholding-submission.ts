@@ -1,8 +1,8 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '$lib/forms/withholding/withholding-definitions';
-import { taxTypeOptions } from '$lib/forms/form-0605/tax-types';
-import { monthlyRemittanceDueDate } from '$lib/forms/withholding/withholding-rules';
-import { joinRegisteredLines } from '$lib/profiles/profile';
+import { getWithholdingAtcs, getWithholdingDefinition, normalizeWithholdingTreatyScheduleCode, withholdingFields, withholdingSchedules, withoutInactiveWithholdingScheduleValues } from '#lib/forms/withholding/withholding-definitions.ts';
+import { taxTypeOptions } from '#lib/forms/form-0605/tax-types.ts';
+import { monthlyRemittanceDueDate } from '#lib/forms/withholding/withholding-rules.ts';
+import { joinRegisteredLines } from '#lib/profiles/profile.ts';
 import { withholdingSubmissionAtcs } from './withholding-submission-atcs';
 import { withholdingControlLayouts } from './withholding-submission-controls';
 

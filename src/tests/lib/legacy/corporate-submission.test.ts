@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { corporateIncomeForms, getCorporateIncomeForm } from '$lib/forms/corporate-income';
-import { serializeCorporateSubmission, supportsCorporateSubmission } from '$lib/legacy/corporate-submission';
+import { corporateIncomeForms, getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
+import { serializeCorporateSubmission, supportsCorporateSubmission } from '#lib/legacy/corporate-submission.ts';
 
 describe('corporate submission serialization', () => {
 	it.each(['1702Q', '1702Qv2008C', '1702Qv2018C'])('uses the installer filename identity for %s', (code) => {

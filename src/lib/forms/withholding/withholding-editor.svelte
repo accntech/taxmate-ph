@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
-	import type { TaxpayerProfile } from '$lib/profiles/profile';
+	import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 	import PaperFormHeader from '../shared/editor/paper-form-header.svelte';
 	import ReturnPagination from '../shared/editor/return-pagination.svelte';
 	import { getReturnPage, selectReturnPage } from '../shared/editor/return-page-navigation';
@@ -8,9 +8,9 @@
 	import ReturnTaxpayerInformation from '../shared/editor/return-taxpayer-information.svelte';
 	import { compareFormItems, getWithholdingPaperLayout, getWithholdingSupportingPages } from './withholding-paper-layout';
 	import AtcPicker from '../shared/editor/atc-picker.svelte';
-	import { Button, CalculatedValue, CurrencyInput, DateInput, Input, NumberInput, RadioGroup, Select, TinInput } from '$lib/components/ui';
-	import MonthYearInput from '$lib/components/ui/month-year-input/month-year-input.svelte';
-	import { commitCurrencyInput, normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+	import { Button, CalculatedValue, CurrencyInput, DateInput, Input, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
+	import { commitCurrencyInput, normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 	import { withholdingSchedules, withholdingSchedulesEnabled, type WithholdingDefinition, type WithholdingField, type WithholdingSchedule } from './withholding-definitions';
 	import { calculateWithholding, hasConflictingInstallmentPrices } from './withholding-rules';
 	import ScheduleItems from '../shared/editor/schedule-items.svelte';

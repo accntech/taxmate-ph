@@ -1,8 +1,8 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import { createEffectTransport } from './effect-invoke';
 
 export type SavedTaxpayerProfile = TaxpayerProfile;

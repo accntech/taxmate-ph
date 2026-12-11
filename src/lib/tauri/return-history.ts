@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { SawtReturnRow } from '$lib/forms/sawt-return-rows';
+import type { SawtReturnRow } from '#lib/forms/sawt-return-rows.ts';
 import { createEffectTransport, invokePromise } from './effect-invoke';
 
 export type SubmittedReturn = {

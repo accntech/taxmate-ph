@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validate1701MS } from '$lib/forms/individual-income/short-returns/annual-short';
+import { validate1701MS } from '#lib/forms/individual-income/short-returns/annual-short.ts';
 
 const overpayment = {
 	'frm1701MS:civilStatus': 'Single',

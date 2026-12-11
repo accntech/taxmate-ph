@@ -1,10 +1,10 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { createWorkingReturnsClient } from '$lib/tauri/working-returns';
-import { loadNativeAppSettings } from '$lib/tauri/app-settings';
+import { createWorkingReturnsClient } from '#lib/tauri/working-returns.ts';
+import { loadNativeAppSettings } from '#lib/tauri/app-settings.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: vi.fn() }));
-vi.mock('$lib/tauri/app-settings', () => ({ loadNativeAppSettings: vi.fn() }));
+vi.mock('#lib/tauri/app-settings.ts', () => ({ loadNativeAppSettings: vi.fn() }));
 
 beforeEach(() => vi.resetAllMocks());
 

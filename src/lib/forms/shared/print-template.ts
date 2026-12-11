@@ -1,6 +1,6 @@
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 
 type PrintTemplateKind = 'paper' | 'packaged-paper' | 'schedule' | 'corporate-paper';
 type PrintTemplateFailure = {

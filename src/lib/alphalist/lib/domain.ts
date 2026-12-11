@@ -1,6 +1,6 @@
 import * as Option from "effect/Option";
 import { z } from "zod";
-import { isFourCharacterRdoCode } from "$lib/profiles/rdo-codes";
+import { isFourCharacterRdoCode } from "#lib/profiles/rdo-codes.ts";
 import catalog from "./catalog.json";
 export type Field = {
   key: string;

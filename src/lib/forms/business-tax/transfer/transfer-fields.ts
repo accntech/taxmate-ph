@@ -1,4 +1,4 @@
-import type { DateSegmentIds } from '$lib/components/ui/date-input/date-helpers';
+import type { DateSegmentIds } from '#lib/components/ui/date-input/date-helpers.ts';
 import {
 	amount, calendarDate, choice, count, option, range, repeating, rowCount, section, textField,
 	yesNo, type Field, type Section, type Values

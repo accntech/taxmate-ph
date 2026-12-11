@@ -1,4 +1,4 @@
-import { currencyInputError } from '$lib/components/ui/currency-input/currency';
+import { currencyInputError } from '#lib/components/ui/currency-input/currency.ts';
 import { juneSourceDate } from './annual-june-auditor';
 import { philippineCalendarDate } from '../../shared/filing-calendar';
 

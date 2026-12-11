@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
-	import { Button as BaseButton, type ButtonVariant as BaseButtonVariant, type ButtonSize as BaseButtonSize } from '$lib/components/ui/button/base';
+	import { Button as BaseButton, type ButtonVariant as BaseButtonVariant, type ButtonSize as BaseButtonSize } from '#lib/components/ui/button/base.ts';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import {
 		type ButtonSize,

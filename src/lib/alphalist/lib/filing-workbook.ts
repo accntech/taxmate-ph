@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
-import { runPromiseWithCause } from "$lib/effect/run-promise-with-cause";
+import { runPromiseWithCause } from "#lib/effect/run-promise-with-cause.ts";
 import type { Workbook, Worksheet } from "minkexcel";
-import { formatTinValue } from "$lib/components/ui/tin-input/tin";
+import { formatTinValue } from "#lib/components/ui/tin-input/tin.ts";
 import lookups from "./bir-lookups.json";
 import { cents, formFor, type Entry, type Filing, type Profile, type Schedule } from "./domain";
 import { returnNames, type ReturnCode } from "./return-data";

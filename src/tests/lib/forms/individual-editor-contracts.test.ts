@@ -1,15 +1,15 @@
 import { expect, test } from 'vitest';
 
-import { calculateIndividualIncome, getIndividualIncomeForm, validateIndividualIncome } from '$lib/forms/individual-income';
-import { incomeEditorPageTitle, incomeEditorRowGroups, type IncomeEditorField } from '$lib/forms/individual-income/editor/editor-layout';
-import { requires1701SpecialDeductionDetails, validate1701ScheduleRow } from '$lib/forms/individual-income/form-1701/annual-1701-schedule-validation';
-import { isRevisedActivityRollupField } from '$lib/forms/individual-income/form-1701/annual-activity-calculations';
-import { juneActivityCountId, juneActivityElection, juneActivityRegimeId, juneActivitySlots, validateJuneActivities } from '$lib/forms/individual-income/form-1701/annual-june-activities';
-import { incomeIncludesSpouse } from '$lib/forms/individual-income/profile-fields';
-import { quarterlyTaxReliefPatch } from '$lib/forms/individual-income/quarterly';
-import { msSpecialDeductionFields, msSpecialDeductionIndices } from '$lib/forms/individual-income/short-returns/annual-1701ms-special-deductions';
-import { isShortAnnualEligibilityInput } from '$lib/forms/individual-income/short-returns/annual-short';
-import { clear1701MSOverpayment, is1701MSOverpaymentField, overpaymentOptions1701MS } from '$lib/forms/individual-income/short-returns/form-1701ms-overpayment';
+import { calculateIndividualIncome, getIndividualIncomeForm, validateIndividualIncome } from '#lib/forms/individual-income/index.ts';
+import { incomeEditorPageTitle, incomeEditorRowGroups, type IncomeEditorField } from '#lib/forms/individual-income/editor/editor-layout.ts';
+import { requires1701SpecialDeductionDetails, validate1701ScheduleRow } from '#lib/forms/individual-income/form-1701/annual-1701-schedule-validation.ts';
+import { isRevisedActivityRollupField } from '#lib/forms/individual-income/form-1701/annual-activity-calculations.ts';
+import { juneActivityCountId, juneActivityElection, juneActivityRegimeId, juneActivitySlots, validateJuneActivities } from '#lib/forms/individual-income/form-1701/annual-june-activities.ts';
+import { incomeIncludesSpouse } from '#lib/forms/individual-income/profile-fields.ts';
+import { quarterlyTaxReliefPatch } from '#lib/forms/individual-income/quarterly.ts';
+import { msSpecialDeductionFields, msSpecialDeductionIndices } from '#lib/forms/individual-income/short-returns/annual-1701ms-special-deductions.ts';
+import { isShortAnnualEligibilityInput } from '#lib/forms/individual-income/short-returns/annual-short.ts';
+import { clear1701MSOverpayment, is1701MSOverpaymentField, overpaymentOptions1701MS } from '#lib/forms/individual-income/short-returns/form-1701ms-overpayment.ts';
 
 function field(id: string, column: string, rowKey: string, kind = 'text'): IncomeEditorField {
 	return { id, label: column, column, rowKey, kind, section: 'Sample', page: '1', options: [], maxLength: null, choiceLabels: {} };

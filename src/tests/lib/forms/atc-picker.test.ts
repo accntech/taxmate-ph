@@ -1,6 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
-import AtcPicker from '$lib/forms/shared/editor/atc-picker.svelte';
+import AtcPicker from '#lib/forms/shared/editor/atc-picker.svelte';
 
 describe('ATC picker', () => {
  it('uses the exact withholding template catalog instead of the 1601EQ catalog', () => {

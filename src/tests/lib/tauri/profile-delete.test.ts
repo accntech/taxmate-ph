@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProfileStoreClient } from '$lib/tauri/profile-store';
+import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
 
 describe('taxpayer profile deletion', () => {
 	it('deletes the selected profile through the Tauri boundary', async () => {

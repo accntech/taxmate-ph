@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { serializeStockDisposition2018Submission, serializeStockDispositionSubmission } from '$lib/legacy/stock-disposition-submission';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
+import { serializeStockDisposition2018Submission, serializeStockDispositionSubmission } from '#lib/legacy/stock-disposition-submission.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
 
 const code = '1707v2021';
 const prefix = 'frm1707v2021:';

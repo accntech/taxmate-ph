@@ -2,7 +2,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import TaxpayerList from '../../routes/ebirforms/taxpayers/+page.svelte';
 
-import { initialProfile } from '$lib/ebirforms/ebirforms-workspace.svelte';
+import { initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 
 const props = {
 	data: { list: { profileResult: { profiles: [initialProfile], error: null }, storageReady: true, storageError: '' } },

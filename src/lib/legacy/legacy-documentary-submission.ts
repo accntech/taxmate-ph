@@ -1,6 +1,6 @@
 import { formatSubmissionRecords } from './submission-envelope';
-import { legacyDocumentaryMonthly } from '$lib/forms/business-tax/documentary-stamp/documentary-stamp-monthly';
-import { counterpartyTinDigits, moneyValue, type Values } from '$lib/forms/business-tax/types';
+import { legacyDocumentaryMonthly } from '#lib/forms/business-tax/documentary-stamp/documentary-stamp-monthly.ts';
+import { counterpartyTinDigits, moneyValue, type Values } from '#lib/forms/business-tax/types.ts';
 import type { SubmissionRecord } from './business-tax-submission-rows';
 
 const prefix = 'frm2000:';

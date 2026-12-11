@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import NumberInput from '$lib/components/ui/number-input/number-input.svelte';
-import { numberInputError } from '$lib/components/ui/number-input/number';
+import NumberInput from '#lib/components/ui/number-input/number-input.svelte';
+import { numberInputError } from '#lib/components/ui/number-input/number.ts';
 
 describe('number input', () => {
 	it('validates integer quantities and bounds without coercing invalid text', () => {

@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TaxpayerProfile } from '$lib/profiles/profile';
-import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, saveAlphaTaxpayer, reliefTaxpayerProfile, type ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
-import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, loadTinLibrarySnapshot, saveTinEntry } from '$lib/profiles/tin-library';
-import { emptyWorkspace } from '$lib/alphalist/lib/domain';
-import { exportDat } from '$lib/alphalist/lib/dat';
-import { exportDat as exportVatDat, parseBackup } from '$lib/vat-relief/relief';
-import { createInitialFormValues, validateReturnValues } from '$lib/forms/form-runtime';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+import { alphaProfile, alphaSnapshot, linkAlphalist, linkRelief, reliefOwner, saveAlphaTaxpayer, reliefTaxpayerProfile, type ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
+import { alphaRecipients, blankTinEntry, collectTinEntries, loadTinLibrary, loadTinLibrarySnapshot, saveTinEntry } from '#lib/profiles/tin-library.ts';
+import { emptyWorkspace } from '#lib/alphalist/lib/domain.ts';
+import { exportDat } from '#lib/alphalist/lib/dat.ts';
+import { exportDat as exportVatDat, parseBackup } from '#lib/vat-relief/relief.ts';
+import { createInitialFormValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
 
 const stores = vi.hoisted(() => ({ profiles: [] as TaxpayerProfile[], library: [] as unknown[] }));
-vi.mock('$lib/tauri/profile-store', () => ({ createProfileStoreClient: () => ({
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({
 	load: async () => structuredClone(stores.profiles),
 	save: async (p: TaxpayerProfile) => { stores.profiles = stores.profiles.filter(x => x.id !== p.id).concat(p); return { profile: p, path: '' }; }
 }) }));
-vi.mock('$lib/tauri/suite-workspaces', () => ({
+vi.mock('#lib/tauri/suite-workspaces.ts', () => ({
 	readSuiteWorkspace: async (kind: string) => kind === 'tin-library' ? stores.library : null,
 	readSuiteWorkspaceSnapshot: async () => ({ data: stores.library, revision: 'tin-library' }),
 	writeSuiteWorkspace: async (_kind: string, data: unknown[]) => { stores.library = data; }

@@ -1,5 +1,5 @@
-import { get1601EQRate } from "$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs";
-import { getWithholdingAtcs } from "$lib/forms/withholding/withholding-definitions";
+import { get1601EQRate } from "#lib/forms/withholding/form-1601-eq/form-1601-eq-atcs.ts";
+import { getWithholdingAtcs } from "#lib/forms/withholding/withholding-definitions.ts";
 import rates from "./bir-rates.json";
 import type { Filing } from "./domain";
 

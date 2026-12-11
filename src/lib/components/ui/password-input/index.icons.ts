@@ -1,5 +1,5 @@
-import LinearEyeClosedIcon from "@solar-icons/svelte-v2/linear/eye-closed";
-import LinearEyeIcon from "@solar-icons/svelte-v2/linear/eye";
+import LinearEyeClosedIcon from "@solar-icons/svelte/linear/eye-closed";
+import LinearEyeIcon from "@solar-icons/svelte/linear/eye";
 
 export const icons = {
   hideIcon: LinearEyeClosedIcon,

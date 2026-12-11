@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Input } from '$lib/components/ui';
+	import { Input } from '#lib/components/ui/index.ts';
 	import { externalAuditorLabels } from '../../shared/external-auditor';
 	import type { CorporateField, CorporateValues } from '../types';
 

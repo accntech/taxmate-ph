@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { setRegisterMobileBack, useMobileBack } from '$lib/apps/mobile-back';
-import { setRegisterTaxpayerBreadcrumb, useTaxpayerBreadcrumb } from '$lib/apps/taxpayer-breadcrumb';
+import { setRegisterMobileBack, useMobileBack } from '#lib/apps/mobile-back.ts';
+import { setRegisterTaxpayerBreadcrumb, useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
 
 const lifecycle = vi.hoisted(() => ({
 	context: new Map<symbol, unknown>(), mount: vi.fn()

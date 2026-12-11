@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createDeletionState } from '$lib/components/ui/deletion/state.svelte';
-import { toast } from '$lib/components/ui/toaster/toast-api';
-import { toastState } from '$lib/components/ui/toaster/toast-instance.svelte';
+import { createDeletionState } from '#lib/components/ui/deletion/state.svelte.ts';
+import { toast } from '#lib/components/ui/toaster/toast-api.ts';
+import { toastState } from '#lib/components/ui/toaster/toast-instance.svelte.ts';
 import {
 	toastClass, toastDuration, toastEntrance, toastExit, toastReorder, toastRole
-} from '$lib/components/ui/toaster/toast-presentation';
-import { ToastState } from '$lib/components/ui/toaster/toast-state-class.svelte';
+} from '#lib/components/ui/toaster/toast-presentation.ts';
+import { ToastState } from '#lib/components/ui/toaster/toast-state-class.svelte.ts';
 
 afterEach(() => {
 	toastState.dismissOutsidePage(new URL('https://example.test/test-reset'));

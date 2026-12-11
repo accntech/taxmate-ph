@@ -1,4 +1,4 @@
-import { parseIso } from '$lib/components/ui/date-input/date-arithmetic';
+import { parseIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 import { filedAmount, type FiledPeriod } from './rule-types';
 import type { FilingEvent } from './types';
 

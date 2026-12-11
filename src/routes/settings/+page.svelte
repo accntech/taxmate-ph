@@ -1,36 +1,36 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import AppDataBackup from './app-data-backup.svelte';
 	import * as stylex from '@stylexjs/stylex';
 	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
 	import { styles } from './settings.styles';
-	import { Badge, Button, Card, Dialog, Input, Page, PageHeader, Select } from '$lib/components/ui';
-	import { settings, type ColorTheme, type PaperSize, type Prefs } from '$lib/settings.svelte';
-	import { isBirClientVersion, isDispatcherAddress } from '$lib/ebirforms/bir-dispatcher-config';
+	import { Badge, Button, Card, Dialog, Input, Page, PageHeader, Select } from '#lib/components/ui/index.ts';
+	import { settings, type ColorTheme, type PaperSize, type Prefs } from '#lib/settings.svelte.ts';
+	import { isBirClientVersion, isDispatcherAddress } from '#lib/ebirforms/bir-dispatcher-config.ts';
 	import {
 		clearSubmissionLog, createSubmissionLogClient, formatSubmissionError, formatSubmissionLog, getSubmissionPasswordStatus,
 		saveSubmissionPasswords, testDispatcherConnection, type DispatcherConnection, type DispatcherConnectionTest,
 		type SubmissionLog, type SubmissionPasswordStatus
-	} from '$lib/tauri/submission';
-	import { copyAgentAccessToken, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus } from '$lib/tauri/agent-bridge';
+	} from '#lib/tauri/submission.ts';
+	import { copyAgentAccessToken, getAgentBridgeStatus, setAgentBridgeEnabled, type AgentBridgeStatus } from '#lib/tauri/agent-bridge.ts';
 	import { getVersion } from '@tauri-apps/api/app';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { version as packageVersion } from '../../../package.json';
-	import Settings from '@solar-icons/svelte/category/settings/Linear/Settings.svelte';
-	import Palette from '@solar-icons/svelte/category/tools/Linear/Palette.svelte';
-	import Printer from '@solar-icons/svelte/category/devices/Linear/Printer.svelte';
-	import Database from '@solar-icons/svelte/category/ui/Linear/Database.svelte';
-	import InfoCircle from '@solar-icons/svelte/category/ui/Linear/InfoCircle.svelte';
-	import TrashBin from '@solar-icons/svelte/category/ui/Linear/TrashBinMinimalistic.svelte';
-	import Copy from '@solar-icons/svelte/category/ui/Linear/Copy.svelte';
-	import Key from '@solar-icons/svelte/category/security/Linear/Key.svelte';
-	import Sun from '@solar-icons/svelte/category/weather/Linear/Sun.svelte';
-	import Moon from '@solar-icons/svelte/category/weather/Linear/Moon.svelte';
-	import Monitor from '@solar-icons/svelte/category/devices/Linear/Monitor.svelte';
-	import Send from '@solar-icons/svelte/category/messages/Linear/Plain.svelte';
-	import Folder from '@solar-icons/svelte/category/folders/Linear/Folder.svelte';
-	import ChevronDown from '@solar-icons/svelte/category/arrows/Linear/AltArrowDown.svelte';
-	import ChevronUp from '@solar-icons/svelte/category/arrows/Linear/AltArrowUp.svelte';
+	import Settings from '@solar-icons/svelte/linear/settings';
+	import Palette from '@solar-icons/svelte/linear/palette';
+	import Printer from '@solar-icons/svelte/linear/printer';
+	import Database from '@solar-icons/svelte/linear/database';
+	import InfoCircle from '@solar-icons/svelte/linear/info-circle';
+	import TrashBin from '@solar-icons/svelte/linear/trash-bin-minimalistic';
+	import Copy from '@solar-icons/svelte/linear/copy';
+	import Key from '@solar-icons/svelte/linear/key';
+	import Sun from '@solar-icons/svelte/linear/sun';
+	import Moon from '@solar-icons/svelte/linear/moon';
+	import Monitor from '@solar-icons/svelte/linear/monitor';
+	import Send from '@solar-icons/svelte/linear/plane';
+	import Folder from '@solar-icons/svelte/linear/folder';
+	import ChevronDown from '@solar-icons/svelte/linear/alt-arrow-down';
+	import ChevronUp from '@solar-icons/svelte/linear/alt-arrow-up';
 	import { onMount, tick, type Snippet, type Component } from 'svelte';
 
 	let appVersion = $state(packageVersion);

@@ -1,4 +1,4 @@
-import { read, utils, write } from "xlsx";
+import { Workbook, writeWorkbook } from "minkexcel";
 import {
   formFor,
   issues,
@@ -6,10 +6,12 @@ import {
   type Entry,
   type Filing,
 } from "./domain";
-import { filingWorksheetLabels, readWorksheetHeader } from "./worksheet-columns";
+import {
+  alphalistDataSheet, checkWorksheetCells, filingWorksheetLabels, isBlankWorksheetRow, maxAlphalistRecords,
+  readAlphalistWorkbook, readWorksheetHeader, worksheetValue, type AlphalistImportWorkbook,
+} from "./worksheet-columns";
 import { filingWorkbookGuide } from "./filing-workbook-guide";
-
-const dataSheet = "Alphalist records";
+import { addImportWorkbookGuide } from "./import-workbook-guide";
 
 export function exportWorksheet(filing: Filing, entries: Entry[]) {
   const labels = filingWorksheetLabels(filing);
@@ -21,35 +23,33 @@ export function exportWorksheet(filing: Filing, entries: Entry[]) {
       ...keys.map((key) => values[key] || ""),
     ]),
   ];
-  const sheet = utils.aoa_to_sheet(rows);
-  sheet["!cols"] = rows[0].map((name) => ({
-    wch: Math.max(13, name.length + 4),
-  }));
-  sheet["!autofilter"] = { ref: sheet["!ref"]! };
-  const workbook = utils.book_new();
+  const workbook = new Workbook();
+  if (!entries.length) {
+    addImportWorkbookGuide(workbook, filingWorkbookGuide(filing, alphalistDataSheet, labels));
+  }
+  const sheet = workbook.addWorksheet(alphalistDataSheet);
+  sheet.addRows(rows);
+  rows[0].forEach((name, index) => {
+    sheet.getColumn(index + 1).width = Math.max(13, name.length + 4);
+  });
+  sheet.autoFilter = { from: "A1", to: sheet.getCell(rows.length, labels.size).address };
   if (!entries.length) {
     const formattedRows = 250;
     for (const key of ["tin", "branch_code"]) {
-      const column = keys.indexOf(key) + 1;
-      if (!column) continue;
-      for (let row = 1; row <= formattedRows; row++) {
-        sheet[utils.encode_cell({ r: row, c: column })] = { t: "s", v: "", z: "@" };
+      const index = keys.indexOf(key);
+      if (index === -1) continue;
+      for (let row = 2; row <= formattedRows + 1; row++) {
+        const cell = sheet.getCell(row, index + 2);
+        cell.value = "";
+        cell.numFmt = "@";
       }
     }
-    sheet["!ref"] = utils.encode_range({ r: 0, c: 0 }, { r: formattedRows, c: keys.length });
-    utils.book_append_sheet(workbook, filingWorkbookGuide(filing, dataSheet, labels), "Instructions");
   }
-  utils.book_append_sheet(workbook, sheet, dataSheet);
-  const bytes: ArrayBuffer = write(workbook, {
-    type: "array",
-    bookType: "xlsx",
-    compression: true,
-  });
-  return new Uint8Array(bytes);
+  return writeWorkbook(workbook);
 }
 
-export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
-  const { entries, errors } = previewWorksheet(filing, bytes);
+export async function importWorksheet(filing: Filing, bytes: Uint8Array): Promise<Entry[]> {
+  const { entries, errors } = previewWorksheet(filing, await readAlphalistWorkbook(bytes));
   if (errors.length) {
     const firstRow = errors[0].rowNumber;
     throw new Error(`Worksheet row ${firstRow}: ${errors.filter(error => error.rowNumber === firstRow).map(error => error.message).join(" ")}`);
@@ -57,38 +57,21 @@ export function importWorksheet(filing: Filing, bytes: Uint8Array): Entry[] {
   return entries;
 }
 
-export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
-  const maxRows = 10000;
-  const workbook = read(bytes, {
-    type: "array",
-    sheetRows: maxRows + 2,
-    cellDates: true,
-    cellFormula: true,
-    cellHTML: false,
-    sheets: [0, dataSheet],
-  });
-  const sheet = workbook.Sheets[dataSheet] ?? workbook.Sheets[workbook.SheetNames[0]];
-  if (!sheet?.["!ref"])
+export function previewWorksheet(filing: Filing, workbook: AlphalistImportWorkbook) {
+  const sheet = workbook.sheets.find(sheet => sheet.name === alphalistDataSheet) ?? workbook.sheets[0];
+  if (!sheet || sheet.lastRow < 0)
     throw new Error("The workbook has no Alphalist records sheet.");
-  const range = utils.decode_range(sheet["!fullref"] ?? sheet["!ref"]);
   const labels = filingWorksheetLabels(filing);
   if (
-    range.s.r !== 0 ||
-    range.s.c !== 0 ||
-    range.e.r > maxRows ||
-    range.e.c >= labels.size
+    sheet.firstRow !== 0 ||
+    sheet.firstColumn !== 0 ||
+    sheet.lastRow > maxAlphalistRecords ||
+    sheet.lastColumn >= labels.size
   )
     throw new Error(
       "Use the Alphalist worksheet template with up to 10,000 records.",
     );
-  const data = utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: "",
-    raw: true,
-    blankrows: true,
-  });
-  const [head, ...rows] = data;
-  const header = readWorksheetHeader(head, labels);
+  const header = readWorksheetHeader(sheet, labels);
   if (
     header[0] !== "schedule" ||
     new Set(header).size !== header.length ||
@@ -97,35 +80,22 @@ export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
     throw new Error(
       "Use the worksheet template downloaded from this filing. The first column must be Schedule.",
     );
-  for (const [address, cell] of Object.entries(sheet)) {
-    if (
-      !address.startsWith("!") &&
-      cell &&
-      typeof cell === "object" &&
-      ("f" in cell || "F" in cell || cell.t === "e")
-    )
-      throw new Error(
-        `Cell ${address} has a formula or error. Paste the resulting values before importing.`,
-      );
-  }
+  checkWorksheetCells(sheet);
   const entries: Entry[] = [];
   const errors: { rowNumber: number; field: string; message: string }[] = [];
-  for (const [index, row] of rows.entries()) {
-    if (row.every((value) => value === "")) continue;
+  for (let rowIndex = 1; rowIndex < sheet.rows.length; rowIndex++) {
+    const row = sheet.rows[rowIndex];
+    if (isBlankWorksheetRow(row)) continue;
     const values: Record<string, string> = {};
     for (const [n, key] of header.slice(1).entries()) {
-      const value = row[n + 1] ?? "";
-      values[key] =
-        value instanceof Date
-          ? value.toISOString().slice(0, 10)
-          : String(value);
+      values[key] = worksheetValue(row[n + 1]);
     }
     if (/^\d{1,4}$/.test(values.branch_code || ""))
       values.branch_code = values.branch_code.padStart(4, "0");
     const entry = {
       id: uid(),
       filingId: filing.id,
-      schedule: String(row[0]).trim().toUpperCase(),
+      schedule: worksheetValue(row[0]).trim().toUpperCase(),
       values,
     };
     const fieldErrors: Record<string, string> = {};
@@ -135,7 +105,7 @@ export function previewWorksheet(filing: Filing, bytes: Uint8Array) {
         const key = Object.keys(fieldErrors).find(key => fieldErrors[key] === message);
         const field = formFor(filing).schedules.find(schedule => schedule.id === entry.schedule)
           ?.fields.find(field => field.key === key)?.label;
-        errors.push({ rowNumber: index + 2, field: field ?? "Record", message });
+        errors.push({ rowNumber: rowIndex + 1, field: field ?? "Record", message });
       }
     } else {
       entries.push(entry);

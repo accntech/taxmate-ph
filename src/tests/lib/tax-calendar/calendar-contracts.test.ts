@@ -10,12 +10,12 @@ import {
 	HOLIDAY_MAP,
 	TAX_CALENDAR_YEAR,
 	taxCalendarCovers
-} from '$lib/tax-calendar';
+} from '#lib/tax-calendar/index.ts';
 import {
 	manilaDate,
 	upcomingDeadlineWindow,
 	watchManilaDate
-} from '$lib/tax-calendar/deadline-reminders';
+} from '#lib/tax-calendar/deadline-reminders.ts';
 
 afterEach(() => {
 	vi.useRealTimers();

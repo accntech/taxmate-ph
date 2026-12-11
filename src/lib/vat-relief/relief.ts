@@ -1,5 +1,5 @@
-import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '$lib/profiles/linked-taxpayers';
-import { isFourCharacterRdoCode } from '$lib/profiles/rdo-codes';
+import type { ReliefOwner, ReliefRow, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
+import { isFourCharacterRdoCode } from '#lib/profiles/rdo-codes.ts';
 
 import type { ListingField, ListingKind } from './listing-view';
 

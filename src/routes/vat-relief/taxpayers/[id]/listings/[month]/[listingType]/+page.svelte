@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { vatListingKind } from '$lib/vat-relief/routes';
-	import VatListingsWorkspace from '$lib/vat-relief/vat-listings-workspace.svelte';
+	import { vatListingKind } from '#lib/vat-relief/routes.ts';
+	import VatListingsWorkspace from '#lib/vat-relief/vat-listings-workspace.svelte';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { formatTinInput, type TaxpayerProfile } from '$lib/profiles/profile';
+  import { formatTinInput, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 
   export function taxpayerDirectoryRow(profile: TaxpayerProfile, archived: boolean) {
     return {
@@ -17,7 +17,7 @@
 <script lang="ts">
   import * as stylex from '@stylexjs/stylex';
   import type { Snippet } from 'svelte';
-  import { Badge } from '$lib/components/ui';
+  import { Badge } from '#lib/components/ui/index.ts';
   import RecordTable, { type RecordRow } from './record-table.svelte';
   import { styles } from './taxpayer-directory.styles';
 

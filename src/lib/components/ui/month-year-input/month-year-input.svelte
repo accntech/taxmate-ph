@@ -8,8 +8,8 @@
 	import { dateInput } from '../date-input/date-input.styles';
 	import FieldErrors from '../field-errors/field-errors.svelte';
 	import Label from '../label/label.svelte';
-	import Back from '@solar-icons/svelte-v2/linear/alt-arrow-left';
-	import Forward from '@solar-icons/svelte-v2/linear/alt-arrow-right';
+	import Back from '@solar-icons/svelte/linear/alt-arrow-left';
+	import Forward from '@solar-icons/svelte/linear/alt-arrow-right';
 	import DateCalendarTrigger from '../date-input/date-calendar-trigger.svelte';
 	import { containDatePopoverTab, datePopoverIntro, datePopoverOutro, focusDatePopover, getPopoverPortalParent, place, type Side } from '../date-input/date-popover';
 	import { calendarMonths, monthNumber, splitMonthYear } from './month-year';

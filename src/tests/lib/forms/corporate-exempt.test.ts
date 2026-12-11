@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getFormDefinition } from '$lib/forms';
-import { calculateReturn, getReturnExportValues, validateReturnValues } from '$lib/forms/form-runtime';
-import { legacyExemptIdentificationPatch } from '$lib/forms/corporate-income/exempt';
+import { getFormDefinition } from '#lib/forms/index.ts';
+import { calculateReturn, getReturnExportValues, validateReturnValues } from '#lib/forms/form-runtime.ts';
+import { legacyExemptIdentificationPatch } from '#lib/forms/corporate-income/exempt/index.ts';
 
 const id = (name: string) => `frm1702EX:${name}`;
 const identificationNumber = id('txtPg1Pt2I23CommunityTax');

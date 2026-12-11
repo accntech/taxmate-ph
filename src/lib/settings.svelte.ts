@@ -1,12 +1,12 @@
 import * as Effect from 'effect/Effect';
-import { runPromisePreservingError } from '$lib/effect/run-promise';
-import { browser } from '$app/environment';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import { browser } from '$app/env';
 import { isTauri } from '@tauri-apps/api/core';
-import type { PrintPaperSize } from '$lib/printing/profiles';
-import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress, type BirDispatcherConfig } from '$lib/ebirforms/bir-dispatcher-config';
-import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, saveNativeAppSetting } from '$lib/tauri/app-settings';
-import type { SubmissionMode } from '$lib/tauri/submission';
-import { validateVatRate } from '$lib/vat-relief/relief';
+import type { PrintPaperSize } from '#lib/printing/profiles.ts';
+import { defaultBirDispatcherConfig, isBirClientVersion, isDispatcherAddress, type BirDispatcherConfig } from '#lib/ebirforms/bir-dispatcher-config.ts';
+import { loadNativeAppSettings, OPERATIONAL_PREFERENCES_KEY, patchNativeOperationalPreferences, saveNativeAppSetting } from '#lib/tauri/app-settings.ts';
+import type { SubmissionMode } from '#lib/tauri/submission.ts';
+import { validateVatRate } from '#lib/vat-relief/relief.ts';
 
 export type ColorTheme = 'ebirforms' | 'teal' | 'catppuccin';
 

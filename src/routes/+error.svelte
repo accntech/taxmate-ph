@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { ErrorState, Page } from '$lib/components/ui';
+	import { ErrorState, Page } from '#lib/components/ui/index.ts';
 
 	const missing = $derived(page.status === 404);
 	const title = $derived(missing ? 'Page not found' : 'Could not open this page');

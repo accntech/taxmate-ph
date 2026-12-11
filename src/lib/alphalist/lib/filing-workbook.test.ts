@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { read, utils } from "xlsx";
+import { readWorkbook } from "minkexcel";
 import { type Entry, type Filing, type Profile } from "./domain";
 import { buildFilingWorkbooks } from "./filing-workbook";
 
@@ -34,10 +34,11 @@ function entry(id: string, schedule: string, values: Record<string, string>): En
     values: { tin: "001002333", branch_code: "0005", registered_name: "SAMPLE CORPORATION", ...values },
   };
 }
-function open(bytes: Uint8Array) {
-  const wb = read(bytes, { cellNF: true, cellStyles: true });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  const rows = utils.sheet_to_json<(string | number)[]>(sheet, { header: 1, blankrows: true });
+async function open(bytes: Uint8Array) {
+  const sheet = (await readWorkbook(bytes, { preservePresentation: true })).worksheets[0];
+  const rows = Array.from({ length: sheet.rowCount }, (_, index) =>
+    sheet.getRow(index + 1).values.slice(1).map(value =>
+      value !== null && typeof value === "object" && "formula" in value ? value.result : value));
   return { sheet, rows };
 }
 
@@ -51,7 +52,7 @@ it("retains all six SAWT entries and correctly totals their payments and withhol
     }),
   );
   const [file] = await buildFilingWorkbooks(base, profile, [{ filing: base, records }], "2026-08");
-  const { sheet, rows } = open(file.bytes);
+  const { sheet, rows } = await open(file.bytes);
   expect(rows[0][0]).toContain("1702Q");
   expect(rows.flat()).toEqual(
     expect.arrayContaining(["SUMMARY ALPHALIST OF WITHHOLDING TAXES (SAWT)", "END OF REPORT"]),
@@ -59,10 +60,9 @@ it("retains all six SAWT entries and correctly totals their payments and withhol
   expect(rows.filter((r) => r.includes("001-002-333-0005"))).toHaveLength(6);
   const totalIndex = rows.findIndex((r) => String(r[0]).startsWith("Grand Total"));
   expect(rows[totalIndex]).toEqual(expect.arrayContaining([684785, 13695.7]));
-  const total = sheet[utils.encode_cell({ r: totalIndex, c: rows[totalIndex].indexOf(684785) })];
-  expect(total.t).toBe("n");
-  expect(total.f).toMatch(/^SUM\(/);
-  expect(total.z).toContain("0.00");
+  const total = sheet.getCell(totalIndex + 1, rows[totalIndex].indexOf(684785) + 1);
+  expect(total.value).toMatchObject({ formula: /^SUM\(/, result: 684785 });
+  expect(total.numFmt).toContain("0.00");
 });
 
 it("places amounts in the correct quarter months and reconciles across missing months", async () => {
@@ -88,13 +88,12 @@ it("places amounts in the correct quarter months and reconciles across missing m
     ],
     "2026-Q3",
   );
-  const { rows } = open(file.bytes);
+  const { sheet, rows } = await open(file.bytes);
   const total = rows.find((r) => String(r[0]).startsWith("Grand Total"));
   expect(total).toBeDefined();
   expect(total?.slice(6)).toEqual([100.1, undefined, 1, 0, undefined, 0, 200.5, undefined, 4.01, 300.6, 5.01]);
-  const { sheet } = open(file.bytes);
-  expect(sheet.P13).toMatchObject({ f: "SUM(G13,J13,M13)", v: 100.1 });
-  expect(sheet.Q14).toMatchObject({ f: "SUM(I14,L14,O14)", v: 4.01 });
+  expect(sheet.getCell("P13").value).toMatchObject({ formula: "SUM(G13,J13,M13)", result: 100.1 });
+  expect(sheet.getCell("Q14").value).toMatchObject({ formula: "SUM(I14,L14,O14)", result: 4.01 });
 });
 
 it("generates distinct final withholding, fringe benefit, and exempt annual reports", async () => {
@@ -106,11 +105,11 @@ it("generates distinct final withholding, fringe benefit, and exempt annual repo
   ];
   const files = await buildFilingWorkbooks(filing, profile, [{ filing, records }], "2026");
   expect(new Set(files.map((f) => f.name)).size).toBe(3);
-  const totals = files.map(({ bytes }) =>
-    open(bytes)
+  const totals = await Promise.all(files.map(async ({ bytes }) =>
+    (await open(bytes))
       .rows.find((r) => String(r[0]).startsWith("Grand Total"))
       ?.filter((v) => typeof v === "number"),
-  );
+  ));
   expect(totals).toEqual([[12500, 2500], [6500, 10000, 3500], [3200]]);
 });
 
@@ -130,7 +129,7 @@ it("reports the present and previous employer breakdowns and adjusted annual wit
     actual_amt_wthld: "37.45",
   });
   const [file] = await buildFilingWorkbooks(filing, profile, [{ filing, records: [record] }], "2026");
-  const { rows } = open(file.bytes);
+  const { rows } = await open(file.bytes);
   expect(rows.flat()).toEqual(
     expect.arrayContaining(["PRESENT EMPLOYER", "PREVIOUS EMPLOYER", "YEAR-END ADJUSTMENT"]),
   );
@@ -147,7 +146,7 @@ it("uses the eight numbered 1604E Schedule 3 report columns", async () => {
     actual_amt_wthld: "8.20",
   });
   const [file] = await buildFilingWorkbooks(filing, profile, [{ filing, records: [record] }], "2026");
-  const { rows } = open(file.bytes);
+  const { rows } = await open(file.bytes);
   expect(rows[10]).toHaveLength(8);
   expect(rows[11]).toEqual(["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)"]);
 });
@@ -161,12 +160,11 @@ it("prints the QAP reference numbers without assigning a number to nature of pay
     actual_amt_wthld: "8.20",
   });
   const [file] = await buildFilingWorkbooks(filing, profile, [{ filing, records: [record] }], "2026-Q3");
-  const { rows } = open(file.bytes);
+  const { sheet, rows } = await open(file.bytes);
   expect(rows[1][0]).toContain("PAYEES WHOSE INCOME PAYMENTS ARE EXEMPT");
   expect(rows[11][4]).toBe("(5)");
   expect(rows[11][5]).toBeUndefined();
   expect(rows[11][16]).toBe("(16)");
-  const { sheet } = open(file.bytes);
-  expect(sheet.F13.v).toMatch(/top withholding agents/i);
-  expect(sheet["!rows"]?.[12]?.hpt ?? 0).toBeGreaterThan(25);
+  expect(sheet.getCell("F13").text).toMatch(/top withholding agents/i);
+  expect(sheet.getRow(13).height ?? 0).toBeGreaterThan(25);
 });

@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect';
-import { runPromiseWithCause } from '$lib/effect/run-promise-with-cause';
+import { runPromiseWithCause } from '#lib/effect/run-promise-with-cause.ts';
 
 type Producer = () => Promise<Uint8Array | ArrayBuffer | Blob>;
 

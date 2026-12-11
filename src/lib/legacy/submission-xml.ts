@@ -1,4 +1,4 @@
-import { get1601EQATCs } from '$lib/forms/withholding/form-1601-eq/form-1601-eq-atcs';
+import { get1601EQATCs } from '#lib/forms/withholding/form-1601-eq/form-1601-eq-atcs.ts';
 import { formatSubmissionRecords } from './submission-envelope';
 
 // Serialize the RDO copy separately from the escaped draft format in xml.ts.

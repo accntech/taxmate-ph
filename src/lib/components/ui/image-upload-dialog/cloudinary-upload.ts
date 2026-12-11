@@ -1,6 +1,6 @@
 import * as Effect from 'effect/Effect';
-import * as Either from 'effect/Either';
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import * as Result from 'effect/Result';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 import type { ImageUploadResult } from './types';
 
 type Options = {
@@ -12,14 +12,14 @@ type Options = {
 	signal?: AbortSignal;
 };
 
-function parseResponse(xhr: XMLHttpRequest): Either.Either<ImageUploadResult, Error> {
-	const body = Either.try(() => JSON.parse(xhr.responseText));
+function parseResponse(xhr: XMLHttpRequest): Result.Result<ImageUploadResult, Error> {
+	const body = Result.try(() => JSON.parse(xhr.responseText));
 	if (xhr.status >= 200 && xhr.status < 300) {
-		return Either.isRight(body) ? Either.right(body.right) : Either.left(new Error('Failed to parse upload response'));
+		return Result.isSuccess(body) ? Result.succeed(body.success) : Result.fail(new Error('Failed to parse upload response'));
 	}
 	const fallback = 'Upload failed with status ' + xhr.status;
-	const error = Either.try(() => new Error(Either.isRight(body) ? body.right?.error?.message ?? fallback : fallback));
-	return Either.left(Either.isRight(error) ? error.right : new Error(fallback));
+	const error = Result.try(() => new Error(Result.isSuccess(body) ? body.success?.error?.message ?? fallback : fallback));
+	return Result.fail(Result.isSuccess(error) ? error.success : new Error(fallback));
 }
 
 export function uploadImageEffect({ blob, cloudName, uploadPreset, folder, onProgress, signal }: Options) {
@@ -47,8 +47,8 @@ export function uploadImageEffect({ blob, cloudName, uploadPreset, folder, onPro
 			xhr.onload = () => {
 				cleanup();
 				const response = parseResponse(xhr);
-				if (Either.isLeft(response)) reject(response.left);
-				else resolve(response.right);
+				if (Result.isFailure(response)) reject(response.failure);
+				else resolve(response.success);
 			};
 			xhr.onerror = () => {
 				cleanup();

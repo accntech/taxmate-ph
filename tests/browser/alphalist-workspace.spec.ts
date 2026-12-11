@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { CFB } from "xlsx";
+import { unzipSync } from "fflate";
 import { seedFiledWithholdingReturn } from "./fixtures";
 test("agent, filing, records, exports and reload work at desktop and mobile sizes", async ({
   page,
@@ -112,11 +112,10 @@ test("agent, filing, records, exports and reload work at desktop and mobile size
   await expect(page.locator('[data-slot="toaster"]')).toHaveCount(1);
   await expect(page.locator('[data-slot="toast"][data-type="success"]')).toHaveText(/Alphalist ZIP saved/);
   await download.saveAs(info.outputPath("alphalist-test.zip"));
-  const archive = CFB.read(await readFile(await download.path()), { type: "buffer" });
-  const paths: string[] = archive.FullPaths;
+  const paths = Object.keys(unzipSync(await readFile(await download.path())));
   expect(paths).toEqual(expect.arrayContaining([
-    expect.stringMatching(/\/alphalist-output\/DAT Files\/99900111100000320261601EQ\.dat$/),
-    expect.stringMatching(/\/alphalist-output\/[^/]+\.xlsx$/),
+    expect.stringMatching(/^alphalist-output\/DAT Files\/99900111100000320261601EQ\.dat$/),
+    expect.stringMatching(/^alphalist-output\/[^/]+\.xlsx$/),
   ]));
   expect(paths.filter(path => /\.(dat|xlsx|pdf|csv)$/i.test(path))).toHaveLength(2);
   await expect(generate).toBeFocused();

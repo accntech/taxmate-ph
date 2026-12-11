@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getBusinessTaxForm } from '$lib/forms/business-tax';
-import type { Values } from '$lib/forms/business-tax/types';
+import { getBusinessTaxForm } from '#lib/forms/business-tax/index.ts';
+import type { Values } from '#lib/forms/business-tax/types.ts';
 
 const prefix = 'frm2200Av2020:';
 const metroManila = 'National Capital Region (NCR)';

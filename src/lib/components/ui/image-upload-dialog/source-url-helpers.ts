@@ -1,4 +1,4 @@
-import * as Either from 'effect/Either';
+import * as Result from 'effect/Result';
 
 export type ImageResponseDetails = {
 	ok: boolean;
@@ -7,15 +7,15 @@ export type ImageResponseDetails = {
 };
 
 export function imageResponseFormat(response: ImageResponseDetails, formats: readonly string[]) {
-	if (!response.ok) return Either.left(`Failed to fetch image (${response.status})`);
+	if (!response.ok) return Result.fail(`Failed to fetch image (${response.status})`);
 	const mime = response.contentType;
 	const format = mime.startsWith('image/') ? mime.slice(6).split(';', 1)[0].trim() : '';
-	if (!format) return Either.left('URL does not point to an image');
-	if (formats.includes(format) || (format === 'jpeg' && formats.includes('jpg'))) return Either.right(format);
-	return Either.left(`Unsupported format. Allowed: ${formats.join(', ')}`);
+	if (!format) return Result.fail('URL does not point to an image');
+	if (formats.includes(format) || (format === 'jpeg' && formats.includes('jpg'))) return Result.succeed(format);
+	return Result.fail(`Unsupported format. Allowed: ${formats.join(', ')}`);
 }
 
 export function validateImageResponse(response: ImageResponseDetails, formats: string[]): string | null {
 	const result = imageResponseFormat(response, formats);
-	return Either.isLeft(result) ? result.left : null;
+	return Result.isFailure(result) ? result.failure : null;
 }

@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {startWindowChrome} from '$lib/window-chrome';
+import {startWindowChrome} from '#lib/window-chrome.ts';
 
 const mock = vi.hoisted(() => ({native:false,invoke:vi.fn(),fullscreen:vi.fn(),drag:vi.fn(),resize:vi.fn()}));
 vi.mock('@tauri-apps/api/core',()=>({isTauri:()=>mock.native,invoke:mock.invoke}));

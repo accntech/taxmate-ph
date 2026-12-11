@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { CFB, read, utils, write } from 'xlsx';
+import { unzipSync } from 'fflate';
+import { readWorkbook, writeWorkbook, type CellValue } from 'minkexcel';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seedWorkspace } from './fixtures';
 import { findPdfText, inspectPdf } from './helpers/pdf-inspection';
+import { workbookBuffer } from './helpers/workbook';
 
 const profile = {
 	id: '00123456300008', tin1: '001', tin2: '234', tin3: '563', branchCode: '00008',
@@ -398,10 +400,8 @@ test('VAT routes reject unknown taxpayers and unsaved listing URLs', async ({ pa
 const salesHeaders = ['TIN (9 digits)', 'Branch code', 'Registered name', 'Last name', 'First name',
 	'Middle name', 'Address line 1', 'Address line 2', 'VAT exempt', 'Zero rated', 'VATable sales', 'Output VAT'];
 
-function salesWorkbook(rows: unknown[][]) {
-	const workbook = utils.book_new();
-	utils.book_append_sheet(workbook, utils.aoa_to_sheet([salesHeaders, ...rows]), 'Sales');
-	return write(workbook, { type: 'buffer', bookType: 'xlsx' });
+function salesWorkbook(rows: CellValue[][]) {
+	return workbookBuffer('Sales', [salesHeaders, ...rows]);
 }
 
 async function chooseWorkbook(dialog: Locator, buffer: Buffer) {
@@ -445,7 +445,7 @@ test('a failed Excel autosave keeps its preview open for retry', async ({ page }
 	await page.goto(salesPath + '?new=true');
 	await page.getByRole('button', { name: 'Import Excel', exact: true }).press('Enter');
 	const dialog = page.getByRole('dialog', { name: 'Import Sales', exact: true });
-	await chooseWorkbook(dialog, salesWorkbook([['009002222', '00017', 'EXCEL CUSTOMER', '', '', '', '', '', '', '', 1000, 120]]));
+	await chooseWorkbook(dialog, await salesWorkbook([['009002222', '00017', 'EXCEL CUSTOMER', '', '', '', '', '', '', '', 1000, 120]]));
 	const importEntry = dialog.getByRole('button', { name: 'Import 1 entry', exact: true });
 	await expect(importEntry).toBeEnabled();
 	expect(await savedSales(page)).toBeNull();
@@ -614,10 +614,10 @@ test('the VAT listings toolbar downloads a fiscal quarter across years as Libro 
 	await dialog.getByRole('button', { name: 'Download ZIP' }).click();
 	const download = await downloadPromise;
 	expect(download.suggestedFilename()).toBe('vat-relief-2025-11-2026-01.zip');
-	const zip = CFB.read(await readFile((await download.path())!), { type: 'buffer' });
-	const paths: string[] = zip.FullPaths;
-	const actual = Object.fromEntries(paths.flatMap((path, index) =>
-		path.endsWith('.DAT') ? [[path.replace(/^[^/]+\//, ''), Buffer.from(zip.FileIndex[index].content).toString('utf8')]] : []));
+	const zip = unzipSync(await readFile((await download.path())!));
+	const decoder = new TextDecoder();
+	const actual = Object.fromEntries(Object.entries(zip).flatMap(([path, bytes]) =>
+		path.endsWith('.DAT') ? [[path, decoder.decode(bytes)]] : []));
 	expect(actual).toEqual({
 		'vat-relief-output/DAT Files/001234563S112025.DAT':
 			'H,S,"001234563","SAMPLE COMPANY","","","","SAMPLE COMPANY","123 TEST STREET","TEST CITY",0.00,0.00,100.00,12.00,040,11/30/2025,10\n' +
@@ -626,25 +626,26 @@ test('the VAT listings toolbar downloads a fiscal quarter across years as Libro 
 			'H,P,"001234563","SAMPLE COMPANY","","","","SAMPLE COMPANY","123 TEST STREET","TEST CITY",0.00,0.00,25.50,0.00,0.00,3.06,2.06,1.00,040,01/31/2026,10\n' +
 			'D,P,"999002223","SAMPLE SUPPLIER","","","","","",0,0,25.5,0,0,3.06,001234563,01/31/2026\n'
 	});
-	const workbookPath = '/vat-relief-output/11302025-01312026.xlsx';
-	const workbookFile = CFB.find(zip, workbookPath);
+	const workbookPath = 'vat-relief-output/11302025-01312026.xlsx';
+	const workbookFile = zip[workbookPath];
 	expect(workbookFile, `Libro workbook at ${workbookPath}`).toBeTruthy();
-	const workbook = read(workbookFile.content, { type: 'buffer', cellNF: true });
-	expect(workbook.SheetNames).toEqual(['SALES', 'PURCHASES']);
-	const sales = workbook.Sheets.SALES;
-	const purchases = workbook.Sheets.PURCHASES;
-	expect(sales.A2.v).toBe('RECONCILIATION OF LISTING FOR ENFORCEMENT');
-	expect(sales.A6.v).toBe('TIN : 001234563');
-	expect(sales.A15.v).toBe('11/30/2025');
-	expect(sales.B15).toMatchObject({ t: 's', v: '999002222' });
-	expect(sales.C15.v).toBe('CAFE CUSTOMER');
-	expect(sales.K15).toMatchObject({ v: 112, z: '###,###,###,##0.00' });
-	expect(sales.K18).toMatchObject({ f: 'SUM(K15:K15)', v: 112 });
-	expect(purchases.A15.v).toBe('01/31/2026');
-	expect(purchases.J15.v).toBe(25.5);
-	expect(purchases.M15.v).toBe(3.06);
-	expect(purchases.N18).toMatchObject({ f: 'SUM(N15:N15)', v: 28.56 });
-	expect(purchases.A20.v).toBe('END OF REPORT');
+	const workbook = await readWorkbook(workbookFile, { preservePresentation: true });
+	expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['SALES', 'PURCHASES']);
+	const sales = workbook.getWorksheet('SALES')!;
+	const purchases = workbook.getWorksheet('PURCHASES')!;
+	expect(sales.getCell('A2').value).toBe('RECONCILIATION OF LISTING FOR ENFORCEMENT');
+	expect(sales.getCell('A6').value).toBe('TIN : 001234563');
+	expect(sales.getCell('A15').value).toBe('11/30/2025');
+	expect(sales.getCell('B15').value).toBe('999002222');
+	expect(sales.getCell('C15').value).toBe('CAFE CUSTOMER');
+	expect(sales.getCell('K15').value).toBe(112);
+	expect(sales.getCell('K15').numFmt).toBe('###,###,###,##0.00');
+	expect(sales.getCell('K18').value).toMatchObject({ formula: 'SUM(K15:K15)', result: 112 });
+	expect(purchases.getCell('A15').value).toBe('01/31/2026');
+	expect(purchases.getCell('J15').value).toBe(25.5);
+	expect(purchases.getCell('M15').value).toBe(3.06);
+	expect(purchases.getCell('N18').value).toMatchObject({ formula: 'SUM(N15:N15)', result: 28.56 });
+	expect(purchases.getCell('A20').value).toBe('END OF REPORT');
 	await expect(dialog).toBeHidden();
 	await expect(trigger).toBeFocused();
 	await expect(page.getByText('VAT Relief ZIP saved.', { exact: true })).toBeVisible();
@@ -930,13 +931,13 @@ test('Excel validation reports worksheet row numbers and blocks partial imports'
 	await page.getByRole('button', { name: 'Import Excel', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Import Sales', exact: true });
 	const valid = ['009002222', '00017', 'VALID CUSTOMER', '', '', '', '', '', '', '', 1000, 120];
-	await chooseWorkbook(dialog, salesWorkbook([valid, [], ['BAD-TIN', '', 'INVALID CUSTOMER']]));
+	await chooseWorkbook(dialog, await salesWorkbook([valid, [], ['BAD-TIN', '', 'INVALID CUSTOMER']]));
 	await expect(dialog.getByText('Row 4', { exact: true })).toBeVisible();
 	await expect(dialog.getByText('Enter a 9-digit counterparty TIN.')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Import 0 entries' })).toBeDisabled();
 	expect(await savedSales(page)).toBeNull();
 	await dialog.getByRole('button', { name: 'Pick another' }).click();
-	await chooseWorkbook(dialog, salesWorkbook([valid, valid]));
+	await chooseWorkbook(dialog, await salesWorkbook([valid, valid]));
 	await dialog.getByRole('button', { name: 'Import 2 entries' }).click();
 	await expect(dialog.getByText('Import complete')).toBeVisible();
 	expect((await savedSales(page)).rows).toHaveLength(2);
@@ -973,19 +974,25 @@ for (const scenario of [
 		await dialog.getByRole('button', { name: 'Download blank template' }).click();
 		const download = await downloadPromise;
 		expect(download.suggestedFilename()).toBe(scenario.slug + '-template.xlsx');
-		const workbook = read(await readFile((await download.path())!));
-		expect(workbook.SheetNames).toEqual(['Instructions', scenario.sheet]);
-		const instructions = utils.sheet_to_csv(workbook.Sheets.Instructions);
+		const workbook = await readWorkbook(await readFile((await download.path())!));
+		expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['Instructions', scenario.sheet]);
+		let instructions = '';
+		workbook.getWorksheet('Instructions')!.eachRow(row => {
+			instructions += row.values.slice(1).join(' ') + '\n';
+		});
 		expect(instructions).toContain('row 2');
-		const sheet = workbook.Sheets[scenario.sheet];
-		const [headers, ...blank] = utils.sheet_to_json<string[]>(sheet, { header: 1, blankrows: false });
-		expect(blank.every(row => row.every(cell => !cell))).toBe(true);
+		const sheet = workbook.getWorksheet(scenario.sheet)!;
+		const headers = sheet.getRow(1).values.slice(1).map(String);
+		sheet.eachRow((row, rowNumber) => {
+			if (rowNumber !== 1) expect(row.values.every(cell => !cell)).toBe(true);
+		});
 		for (const label of Object.keys(scenario.data)) {
 			expect(headers).toContain(label);
 			expect(instructions).toContain(label);
 		}
-		utils.sheet_add_aoa(sheet, [headers.map(label => (scenario.data as Record<string, unknown>)[label])], { origin: 'A2' });
-		await chooseWorkbook(dialog, write(workbook, { type: 'buffer', bookType: 'xlsx' }));
+		const values: Record<string, CellValue | undefined> = scenario.data;
+		sheet.getRow(2).values = headers.map(label => values[label] ?? null);
+		await chooseWorkbook(dialog, Buffer.from(await writeWorkbook(workbook)));
 		await dialog.getByRole('button', { name: 'Import 1 entry', exact: true }).click();
 		await expect(dialog.getByText('Import complete')).toBeVisible();
 		await dialog.getByRole('button', { name: 'Done', exact: true }).click();

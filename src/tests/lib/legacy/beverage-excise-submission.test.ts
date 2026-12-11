@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getReturnExportValues } from '$lib/forms/form-runtime';
-import { serializeBeverageExciseSubmission } from '$lib/legacy/beverage-excise-submission';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
+import { serializeBeverageExciseSubmission } from '#lib/legacy/beverage-excise-submission.ts';
 
 const form = '2200S';
 const clock = new Date('2026-12-06T16:06:07Z');

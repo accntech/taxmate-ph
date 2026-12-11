@@ -2,7 +2,7 @@
   import { Button } from "../button/base";
   import { idleWarning } from "./idle-warning.styles";
 
-  import Logout from "@solar-icons/svelte-v2/linear/logout-3";
+  import Logout from "@solar-icons/svelte/linear/logout-3";
   import { Dialog } from "../dialog/base";
 
   type Props = {

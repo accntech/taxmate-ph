@@ -1,4 +1,4 @@
-import { normalizeCurrencyInput } from '$lib/components/ui/currency-input/currency';
+import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 
 export type Annual1701ADetailItem = '42' | '51';
 export type Annual1701ADetailPerson = 'taxpayer' | 'spouse';

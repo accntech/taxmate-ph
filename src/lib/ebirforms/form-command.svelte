@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { ErrorState } from '$lib/components/ui/error-state';
+	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import fuzzysort from 'fuzzysort';
 	import { formCommand } from './form-command.styles';
 	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
-	import type { FormSummary } from '$lib/forms';
-	import { Button } from '$lib/components/ui';
-	import { Badge } from '$lib/components/ui/badge';
+	import type { FormSummary } from '#lib/forms/index.ts';
+	import { Button } from '#lib/components/ui/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import CommandSearchInput from './command-search-input.svelte';
-	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { glyphs } from '$lib/components/ui/icons';
-	import SearchHighlight from '$lib/components/ui/search-highlight.svelte';
+	import Icon from '#lib/components/ui/icon/icon.svelte';
+	import { glyphs } from '#lib/components/ui/icons.ts';
+	import SearchHighlight from '#lib/components/ui/search-highlight.svelte';
 
 	const formLabel = 'BIR Form';
 	const minimumFuzzyScore = 0.2;

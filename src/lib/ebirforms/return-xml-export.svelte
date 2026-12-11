@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button, Dialog } from '$lib/components/ui';
-	import { toast } from '$lib/components/ui/toaster';
+	import { Button, Dialog } from '#lib/components/ui/index.ts';
+	import { toast } from '#lib/components/ui/toaster/index.ts';
 	import type { PreparedReturnXml } from './created-returns';
 	import { exportFiledReturnXml, exportReturnXml, type ReturnXmlSource } from './return-xml-export';
 

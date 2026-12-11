@@ -1,7 +1,7 @@
 import { invokeEffect } from './effect-invoke';
 import * as Effect from 'effect/Effect';
 
-import { runPromisePreservingError } from '$lib/effect/run-promise';
+import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 
 import type { AndroidUpdate, AppUpdateChannel } from './app-updates';
 import type { RecoveredImport, RestoreReceipt } from './app-data-backup';

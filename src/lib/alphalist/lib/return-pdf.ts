@@ -1,7 +1,7 @@
 import {
   PDFDocument, StandardFonts, TextAlignment, drawLine, rgb, type PDFPage,
 } from "pdf-lib";
-import type { AnnualWithholdingQuarterReview } from "$lib/forms/carry-forward/annual-withholding-receipts";
+import type { AnnualWithholdingQuarterReview } from "#lib/forms/carry-forward/annual-withholding-receipts.ts";
 import { cents, decimal, type Filing, type Profile, type Workspace } from "./domain";
 import { returnAmounts, returnNames, returnPeriod, type ReturnCode } from "./return-data";
 

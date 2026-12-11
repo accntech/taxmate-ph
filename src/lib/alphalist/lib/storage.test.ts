@@ -9,9 +9,9 @@ const io = vi.hoisted(() => ({
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: io.native }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: io.save }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeTextFile: io.writeText, writeFile: io.writeFile }));
-vi.mock('$lib/tauri/suite-workspaces', () => ({ readSuiteWorkspaceSnapshot: io.read, writeSuiteWorkspace: io.write }));
-vi.mock('$lib/profiles/linked-taxpayers', () => ({ linkAlphalist: io.link, alphaSnapshot: io.snapshot }));
-vi.mock('$lib/profiles/tin-library', () => ({ loadTinLibrary: io.library, alphaRecipients: io.recipients }));
+vi.mock('#lib/tauri/suite-workspaces.ts', () => ({ readSuiteWorkspaceSnapshot: io.read, writeSuiteWorkspace: io.write }));
+vi.mock('#lib/profiles/linked-taxpayers.ts', () => ({ linkAlphalist: io.link, alphaSnapshot: io.snapshot }));
+vi.mock('#lib/profiles/tin-library.ts', () => ({ loadTinLibrary: io.library, alphaRecipients: io.recipients }));
 
 beforeEach(() => {
   vi.resetAllMocks();

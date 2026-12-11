@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getFormDefinition } from '$lib/forms';
-import { getBusinessTaxForm } from '$lib/forms/business-tax';
+import { getFormDefinition } from '#lib/forms/index.ts';
+import { getBusinessTaxForm } from '#lib/forms/business-tax/index.ts';
 
 const revisions = [
 	['2200A', '2200-A', 'April 2014 (ENCS)'],
