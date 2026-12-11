@@ -69,7 +69,6 @@ for (const code of codes) {
    expect(html.includes('EXAMPLE WITHHOLDING COMPANY'), `${code}/${paper} taxpayer`).toBe(true);
    expect(html.includes('data:image/'), `${code}/${paper} original assets`).toBe(true);
    expect(/<script\b|\son(?:click|load|change|blur|keypress)\s*=|<object\b|<iframe\b/i.test(html), `${code}/${paper} inert markup`).toBe(false);
-   // Every form uses its compiled print component.
    if (code !== '1601EQ') expect(html.includes(`data-form-code="${code}"`), `${code}/${paper} compiled form component`).toBe(true);
    const printPage = await context.newPage();
    const external: string[] = [];

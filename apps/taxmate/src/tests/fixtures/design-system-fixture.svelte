@@ -189,7 +189,6 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- 01 · Color -->
 	<section class={stylex.attrs(designSystem.section).class}>
 		{@render sectionHead('01', 'Color', 'Surfaces stay quiet so a single accent and the status hues carry meaning. Values are live — click any token to copy.')}
 		<div class={stylex.attrs(designSystem.colorGrid).class}>
@@ -228,7 +227,6 @@
 		</div>
 	</section>
 
-	<!-- 02 · Typography & figures -->
 	<section class={stylex.attrs(designSystem.section).class}>
 		{@render sectionHead('02', 'Type & figures', 'Geist for prose, a monospaced face for every number. Amounts use tabular figures so columns stay aligned to the centavo.')}
 		<div class={stylex.attrs(designSystem.typeGrid).class}>
@@ -265,7 +263,6 @@
 		</div>
 	</section>
 
-	<!-- 03 · Form, radius, motion -->
 	<section class={stylex.attrs(designSystem.section).class}>
 		{@render sectionHead('03', 'Shape & motion', 'Two radii, three elevations, and one easing curve. Restraint keeps the interface feeling engineered, not decorated.')}
 		<div class={stylex.attrs(designSystem.shapeGrid).class}>
@@ -308,7 +305,6 @@
 		</div>
 	</section>
 
-	<!-- 04 · Components -->
 	<section class={stylex.attrs(designSystem.section).class}>
 		{@render sectionHead('04', 'Components', 'Buttons, badges, fields, and overlays — the building blocks every workspace shares.')}
 

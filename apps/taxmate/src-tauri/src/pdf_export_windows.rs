@@ -203,7 +203,6 @@ fn start_print(
                         Ok(())
                     },
                 ));
-                // Preserve the workpaper's CSS paper size and margins.
                 if let Err(error) = webview.CallDevToolsProtocolMethod(
                     w!("Page.printToPDF"),
                     w!(r#"{"preferCSSPageSize":true,"printBackground":true,"transferMode":"ReturnAsStream"}"#),

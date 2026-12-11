@@ -4,7 +4,6 @@
   let { size = 24 }: IconProps = $props();
 </script>
 
-<!-- Outline rendition of the Acrobat mark, matching the shared line icons. -->
 <svg
   xmlns="http://www.w3.org/2000/svg"
   viewBox="8 8 44 42"

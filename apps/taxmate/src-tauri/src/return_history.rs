@@ -89,7 +89,6 @@ impl FilingSnapshot {
     }
 }
 
-// Store the full snapshot alongside the public submission metadata.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 struct StoredReturn {
     #[serde(flatten)]

@@ -53,7 +53,6 @@ export function fitLegacyIncomePrintValues(root: ParentNode): void {
 }
 
 export function renderIncomePrintChoices(root: ParentNode, form: IncomeForm): void {
-	// Display the selected label in the dropdown's slot.
 	if (!['1700v2018', '1701v2018', '1701A', '1701Q', '1701Qv2018'].includes(form.code)) return;
 	for (const control of root.querySelectorAll<HTMLSelectElement>('select[data-income-field]')) {
 		const label = document.createElement('span');

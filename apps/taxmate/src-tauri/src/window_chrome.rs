@@ -1,6 +1,5 @@
 //! Adapted from Suki apps/dining/src-tauri/src/window_chrome.rs (MIT declared in package.json).
 //! Source commit: 072f8ef0b8c360906875fcd3388b44cef3c88198. Native appearance only; no application data access.
-//! Native window appearance only; this module never touches application data.
 
 #[derive(Debug, Default, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

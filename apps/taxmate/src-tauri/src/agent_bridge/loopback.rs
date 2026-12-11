@@ -32,7 +32,6 @@ pub(super) struct Endpoint {
 impl Endpoint {
     pub(super) fn bind(path: &Path) -> io::Result<Self> {
         let directory = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-        // Windows puts the endpoint in the current user's LocalAppData directory.
         fs::create_dir_all(directory)?;
         let lock = OpenOptions::new()
             .read(true)

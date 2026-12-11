@@ -1,4 +1,3 @@
-<!-- Outline treatment of the Codex cloud-and-terminal mark. -->
 <svg
 	width="16"
 	height="16"

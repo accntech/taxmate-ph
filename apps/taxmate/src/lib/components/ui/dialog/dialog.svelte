@@ -89,7 +89,6 @@
 </SdkModal>
 
 <style>
-	/* The closing state shares the initial opacity and transform. */
 	:global(dialog.taxmate-dialog) {
 		opacity: 0;
 		translate: 0 100%;

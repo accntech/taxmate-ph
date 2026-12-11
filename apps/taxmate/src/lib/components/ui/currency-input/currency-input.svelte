@@ -63,7 +63,6 @@
 		class={className}
 		onfocus={(event) => {
 			if (!readonly) {
-				// Select the ungrouped amount for replacement.
 				draft = commitCurrencyInput(value, inputDecimals, allowNegative);
 				const input = event.currentTarget;
 				input.value = draft;

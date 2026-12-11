@@ -12,7 +12,6 @@ body, html {
     background: none !important;
     zoom: 1;
 }
-/* input, select { color:#000 !important; font-family:Arial, Helvetica, sans-serif; font-size:10px; } */
 
 #wrapper, #container {
     padding: 1%;
@@ -121,8 +120,6 @@ body, html {
     }
 
     .tblForm td.tblFormTdNoTopBorder {
-        /* background-image: url("/forms/individual-income/shared/frmbg.png");
-        background-repeat: repeat-x; */
         background-position: top;
         padding: 1px 0 1px 0;
         border-right: #AAAAAA 1px solid;
@@ -143,7 +140,6 @@ body, html {
 
 .aBox {
     background-color: #e2e2e2;
-    /*border: 1px solid #a9a9a9;*/
     color: #000000;
     padding: 0px;
     margin: 0px;
@@ -153,7 +149,7 @@ body, html {
     z-index: 100000;
 }
 
-    .aBox input, .aBox label { /*border:0 !important;*/
+    .aBox input, .aBox label {
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 11px !important;
     }
@@ -271,7 +267,6 @@ ul.topnav {
                 background-position: center bottombottom;
                 cursor: pointer;
             }
-        /*--Hover effect for trigger--*/
         ul.topnav li ul.subnav {
             list-style: none;
             position: absolute; /*--Important - Keeps subnav from affecting main navigation flow--*/
@@ -329,19 +324,6 @@ html ul.topnav li ul.subnav li a {
     font-family: Arial, sans-serif, Helvetica;
     font-size: 10px;
 }
-/* 
-.modalColumnHeader {
-font-weight:bold;
-font-family:Arial, sans-serif, Helvetica;
-font-size:12px;
-}
- 
-.modalHeader {
-font-weight:bold;
-font-family:Arial, sans-serif, Helvetica;
-font-size:14px;
-}
-*/
 .modalColumnHeader {
     font-weight: bold;
     font-family: Arial, sans-serif, Helvetica;
@@ -499,7 +481,6 @@ font-size:14px;
 
 #minitable {
     width: 50%;
-    /*position: relative;*/
     text-align: center;
     border-collapse: collapse;
 }
@@ -614,7 +595,6 @@ body { font-family:Arial;  }
     .radio {
       background: url("/forms/individual-income/shared/xbox.png") no-repeat;
     }
-/*END*/
 
 td.FormHeaderLogo
 {
@@ -752,17 +732,6 @@ table.RowSubTable
     border-spacing: 0;
 }
 
-/* table.RowSubTable tr td
-{
-    padding: 0;
-    margin: 0;
-    background-image: url("/forms/individual-income/shared/frmbg.png");
-	background-repeat: repeat-x;
-	background-position: top;
-	border-top: #AAAAAA 1px solid;
-	border-right: #AAAAAA 1px solid;
-} */
-
 .numbertext { text-align: right; }
 
 /* Non-Page 1 Headers */
@@ -817,4 +786,3 @@ border-top: #000000 2px solid;
     .radio {
       background: url("/forms/individual-income/shared/xbox.png") no-repeat;
     }
-/*END*/

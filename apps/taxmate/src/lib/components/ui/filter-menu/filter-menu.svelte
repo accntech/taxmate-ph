@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Its StyleX declarations are translated below without a second styling runtime.
   import { tick } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import Menu from "../menu/menu.svelte";

@@ -1,4 +1,3 @@
-/** Calculations and filing options for quarterly Form 1701Q. */
 import { philippineCalendarDate } from '../shared/filing-calendar';
 import { hasValidLegacyTinChecksum } from '#lib/profiles/legacy-tin-check.ts';
 

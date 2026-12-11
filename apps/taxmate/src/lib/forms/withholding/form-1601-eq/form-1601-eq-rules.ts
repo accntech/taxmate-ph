@@ -4,7 +4,6 @@ import { philippineCalendarDate } from '../../shared/filing-calendar';
 import { isPackagedRdoCode } from '#lib/profiles/rdo-codes.ts';
 import { get1601EQATCs, get1601EQRate, malformed1601EQATCs } from './form-1601-eq-atcs';
 
-/** Withholding rows used in Form 1601-EQ. */
 export const form1601EQRows = [13, 14, 15, 16, 17, 18] as const;
 export const form1601EQPaymentFields = [
 	'txtRemittanceFirstMonth', 'txtRemittanceSecondMonth',
