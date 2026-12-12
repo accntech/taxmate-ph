@@ -14,6 +14,15 @@ can restore source backups. VAT Relief imports CSV entries from the listing.
 | `/tin-library` | Independent shared directory, search, manual corrections, DBF/JSON import and JSON export |
 | `/ebirforms/taxpayers` | Canonical taxpayer profiles used by all three modules |
 
+## Generated ZIP files
+
+On desktop, generate a filing from Alphalist or a quarter from VAT Relief.
+Rename the ZIP in the save dialog. After the write completes, **Show in folder**
+should select that file in the system file manager. **Not now** should leave
+the file saved and return focus to **Generate**. Canceling the picker or a
+failed write should never offer to open the folder. Browser downloads and
+mobile saves keep the save confirmation without a desktop folder action.
+
 ## Ownership and compatibility
 
 `src/lib/tauri/profile-store.ts` remains the canonical taxpayer store. The

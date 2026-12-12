@@ -58,6 +58,8 @@
     type Entry,
   } from "./lib/domain";
   import { persist, download } from "./lib/storage";
+  import GeneratedZipDialog from '#lib/components/generated-zip-dialog.svelte';
+  import { saveGeneratedZip } from '#lib/tauri/zip-export.ts';
   import { agentFileExport, type AgentFileDelivery } from "#lib/agent-files.ts";
   import { isTauri } from "@tauri-apps/api/core";
   import { certificateImportKind, certificateOptions, type CertificateKind } from "./lib/certificate-options";
@@ -114,6 +116,7 @@
   let remittanceReview = $state.raw<Awaited<ReturnType<typeof loadAnnualRemittanceReview>> | null>();
   let remittanceRequest = 0;
   let generating = $state(false);
+  let savedZipPath = $state<string>();
   let archiveFilingId = $state('');
   let access = $state(initial.access);
   const accountLocked = $derived(access.enabled && !access.username);
@@ -141,6 +144,7 @@
     if (!to) return;
     const confirmation = pendingConfirmation;
     pendingConfirmation = undefined;
+    savedZipPath = undefined;
     if (confirmation?.href === to.url.href) toast.success(confirmation.message);
     importDialogOpen = false;
     leavingEditor = false;
@@ -697,7 +701,11 @@
     generating = true;
     try {
       const zip = await buildFilingZip($state.snapshot(target), $state.snapshot(data));
-      if (await writeExport(zip.name, zip.bytes, deliver) && !deliver && route.url === origin) toast.success("Alphalist ZIP saved");
+      const saved = await saveGeneratedZip(zip.name, zip.bytes, deliver);
+      if (saved && route.url === origin) {
+        if (saved.path) savedZipPath = saved.path;
+        else toast.success("Alphalist ZIP saved");
+      }
     } finally {
       generating = false;
     }
@@ -1294,6 +1302,7 @@
     </ImportDialog>
   {/key}
 {/if}
+<GeneratedZipDialog bind:path={savedZipPath} />
 <Dialog open={!!pendingEditorExit} onOpenChange={(open) => { if (!open) pendingEditorExit = null; }} hideCloseButton
   title="Discard unsaved changes?"
   description="Your changes to this recipient record will be lost if you leave without saving.">

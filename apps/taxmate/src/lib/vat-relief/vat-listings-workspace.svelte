@@ -1,4 +1,6 @@
 <script lang="ts">
+	import GeneratedZipDialog from '#lib/components/generated-zip-dialog.svelte';
+	import type { SavedZip } from '#lib/tauri/zip-export.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
@@ -44,7 +46,8 @@
 	let creatingListing = $state(false);
 	let choosingQuarter = $state(false);
 	let generating = $state(false);
-	let quarterExportSaved = false;
+	let quarterExportSaved: SavedZip | undefined;
+	let savedZipPath = $state<string>();
 	let exportYear = $state('');
 	let exportQuarter = $state('');
 	let exportError = $state('');
@@ -213,6 +216,7 @@
 	afterNavigate(navigation => {
 		if (isSameUrlStateUpdate(navigation)) return;
 		const { from, to } = navigation;
+		savedZipPath = undefined;
 		entryNavigationPending = false;
 		entryExitApproved = false;
 		const previousUrl = from?.url;
@@ -261,8 +265,9 @@
 		generating = true;
 		exportError = '';
 		try {
-			if (await workspace.downloadQuarter(exportYear, exportQuarter, deliver) && !deliver) {
-				quarterExportSaved = true;
+			const saved = await workspace.downloadQuarter(exportYear, exportQuarter, deliver);
+			if (saved) {
+				quarterExportSaved = saved;
 				choosingQuarter = false;
 			}
 		} catch (error) {
@@ -281,8 +286,9 @@
 
 	function reportQuarterExport(open: boolean) {
 		if (open || !quarterExportSaved) return;
-		quarterExportSaved = false;
-		toast.success('VAT Relief ZIP saved.');
+		if (quarterExportSaved.path) savedZipPath = quarterExportSaved.path;
+		else toast.success('VAT Relief ZIP saved.');
+		quarterExportSaved = undefined;
 	}
 
 	async function downloadImportTemplate(deliver?: AgentFileDelivery) {
@@ -426,6 +432,8 @@
 		</Button>
 	{/snippet}
 </Dialog>
+
+<GeneratedZipDialog bind:path={savedZipPath} />
 
 <Dialog
 	open={!!pendingExit}

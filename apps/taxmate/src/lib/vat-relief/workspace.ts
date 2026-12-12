@@ -7,6 +7,7 @@ import { vatListingHref, vatListingsHref } from './routes';
 import type { ReliefOwner, ReliefWorkspace } from '#lib/profiles/linked-taxpayers.ts';
 import { loadTinLibrary, type TinEntry } from '#lib/profiles/tin-library.ts';
 import type { ListingEntry, ListingKind, VatListingView } from './listing-view';
+import { saveGeneratedZip } from '#lib/tauri/zip-export.ts';
 import { buildLibroVatZip } from './libro-dat';
 import {
   cents, cleanOwner, cleanRow, decimal, displayMonth, displayName, emptyMonth, encodeDat, exportDat,
@@ -240,18 +241,14 @@ function whileBusy<A>(action: () => Promise<A>) {
 }
 
 async function downloadQuarter(year: string, quarter: string, deliver?: AgentFileDelivery) {
-  if (state.busy) return false;
+  if (state.busy) return;
   return whileBusy(async () => {
     const latest = await loadWorkspace();
     const taxpayer = latest.owners.find(({ id }) => id === taxpayerId);
     if (!taxpayer) throw new Error('This taxpayer is no longer available.');
     if (taxpayer.start !== owner()?.start) throw new Error('The fiscal year start changed. Reload VAT listings and try again.');
     const { name, bytes } = await buildLibroVatZip(latest, taxpayer, year, quarter);
-    if (deliver) {
-      deliver(name, bytes);
-      return true;
-    }
-    return await saveDocument(name, bytes);
+    return saveGeneratedZip(name, bytes, deliver);
   });
 }
 
