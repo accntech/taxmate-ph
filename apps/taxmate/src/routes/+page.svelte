@@ -148,7 +148,9 @@
 			padding: 0.7rem 0.85rem;
 		}
 		.workspace-arrow { display: flex; }
-		.available-workspaces .workspace-link + .workspace-link { border-block-start: 0; }
+		.available-workspaces .workspace-link + .workspace-link { margin-block-start: -1px; }
+		.available-workspaces .workspace-link:hover { z-index: 1; }
+		.available-workspaces .workspace-link:focus-visible { z-index: 2; outline-offset: -2px; }
 		.available-workspaces .workspace-link:not(:first-child) { border-start-start-radius: 0; border-start-end-radius: 0; }
 		.available-workspaces .workspace-link:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
 		.workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }

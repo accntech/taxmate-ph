@@ -201,16 +201,13 @@
 			background: var(--bg-elev);
 		}
 
-		.mobile-tabs :is(a, button), .tab-highlight {
+		.mobile-tabs :is(a, button) {
+			position: relative;
 			display: grid;
 			grid-template-rows: var(--tab-icon-height) var(--tab-label-height);
 			place-content: center;
 			justify-items: center;
 			gap: var(--tab-gap);
-		}
-
-		.mobile-tabs :is(a, button) {
-			position: relative;
 			min-height: 44px;
 			border: 0;
 			border-radius: var(--radius-md);
@@ -236,8 +233,10 @@
 
 		.tab-highlight::before {
 			content: '';
-			width: 2.75rem;
-			height: var(--tab-icon-height);
+			display: block;
+			max-width: 4rem;
+			height: 100%;
+			margin-inline: auto;
 			border-radius: var(--radius-md);
 			background: var(--accent-soft);
 		}
@@ -264,6 +263,8 @@
 		:global(dialog.taxmate-dialog:has(.mobile-more)) {
 			top: auto;
 			bottom: 0;
+			/* Android WebView can paint the popover below the fixed tabs. */
+			z-index: 60;
 			margin: 0 auto;
 			width: 100%;
 			max-width: none;

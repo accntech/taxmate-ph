@@ -24,6 +24,9 @@ test('mobile tabs switch workspaces and More exposes shared destinations', async
 
 	await more.click();
 	await expect(sheet.getByRole('link', { name: 'Settings' })).toBeVisible();
+	// Android WebView can paint the open popover in the normal stacking order.
+	const tabLayer = await tabs.evaluate(element => Number(getComputedStyle(element).zIndex));
+	expect(await sheet.evaluate(element => Number(getComputedStyle(element).zIndex))).toBeGreaterThan(tabLayer);
 	await expect(sheet).toBeInViewport({ ratio: 0.9 });
 	await page.screenshot({ path: info.outputPath('mobile-more.png'), animations: 'disabled' });
 	await sheet.getByRole('link', { name: 'TIN Library' }).click();
@@ -109,6 +112,8 @@ test('the bottom tab highlight slides between workspaces and respects reduced mo
 	await expect(highlight).toBeVisible({ timeout: 5000 });
 	const tabBounds = (await tabs.boundingBox())!;
 	const homeBounds = (await home.boundingBox())!;
+	const highlightHeight = await highlight.evaluate(element => parseFloat(getComputedStyle(element, '::before').height));
+	expect(highlightHeight).toBeCloseTo(homeBounds.height, 0);
 	expect(homeBounds.y - tabBounds.y).toBeGreaterThanOrEqual(7);
 	expect(tabBounds.y + tabBounds.height - homeBounds.y - homeBounds.height).toBeGreaterThanOrEqual(13);
 
