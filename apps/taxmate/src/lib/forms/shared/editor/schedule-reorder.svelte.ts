@@ -4,13 +4,21 @@ type Position = { left: number; top: number; width: number; height: number };
 type DropPoint = { pointerY: number; startY: number; cardCenter: number; rowCenter: number };
 
 type ScheduleReorderOptions<Row, Id> = {
-	list: () => HTMLOListElement | undefined;
+	list: () => HTMLElement | undefined;
 	rows: () => readonly Row[];
 	rowId: (row: Row) => Id;
 	canStart: () => boolean;
 	isBeforeRow: (point: DropPoint) => boolean;
 	onMove: (from: number, to: number) => void;
 };
+
+function restingRect(node: Element) {
+	const rect = node.getBoundingClientRect();
+	const transform = getComputedStyle(node).transform;
+	if (!transform || transform === 'none') return rect;
+	const { m41, m42 } = new DOMMatrixReadOnly(transform);
+	return new DOMRect(rect.left - m41, rect.top - m42, rect.width, rect.height);
+}
 
 export function createScheduleReorder<Row, Id extends string | number>({
 	list, rows, rowId, canStart, isBeforeRow, onMove
@@ -36,7 +44,9 @@ export function createScheduleReorder<Row, Id extends string | number>({
 		if (grip.matches(':disabled')) return;
 		event.preventDefault();
 		grip.focus({ preventScroll: true });
-		const bounds = grip.closest('li')!.getBoundingClientRect();
+		const item = Array.from(element.children).find(child => child.contains(grip));
+		if (!item) return;
+		const bounds = item.getBoundingClientRect();
 		pointer = {
 			id: event.pointerId,
 			row: rowId(row),
@@ -44,7 +54,7 @@ export function createScheduleReorder<Row, Id extends string | number>({
 			offset: event.clientY - bounds.top,
 			bounds,
 			centers: Array.from(element.children, (child, index) => {
-				const rect = child.getBoundingClientRect();
+				const rect = restingRect(child);
 				return { row: rowId(currentRows[index]), center: rect.top + rect.height / 2 };
 			})
 		};

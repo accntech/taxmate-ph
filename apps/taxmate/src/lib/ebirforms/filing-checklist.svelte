@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Button, Combobox, DateInput, Dialog, Label, NumberInput, Sheet, Tooltip } from '#lib/components/ui/index.ts';
@@ -7,6 +10,7 @@
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { daysInMonth, formatIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
 	import { glyphs } from '#lib/components/ui/glyphs.ts';
+	import { attachScheduleDragPreview, createScheduleReorder } from '#lib/forms/shared/editor/schedule-reorder.svelte.ts';
 	import { manilaDate, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
 	import type { FormSummary } from '#lib/forms/index.ts';
 	import { formatProfileStoreError } from '#lib/tauri/profile-store.ts';
@@ -33,7 +37,41 @@
 	let selected = $state<string[]>([]);
 	let removing = $state('');
 	let editing = $state<{ code: string; month: number; day: string; submitted: string }>();
+	let scrollElement = $state<HTMLDivElement>();
+	let bodyElement = $state<HTMLTableSectionElement>();
+	let pendingOrder = $state.raw<FilingRow[] | null>(null);
 	const rows = $derived(snapshot?.data.years[year] ?? []);
+	const baseRows = $derived(pendingOrder ?? rows);
+	const reorder = createScheduleReorder({
+		list: () => bodyElement,
+		rows: () => baseRows,
+		rowId: row => row.code,
+		canStart: () => !archived && !saving && !adding && !editing && !removing,
+		isBeforeRow: ({ pointerY, startY, cardCenter, rowCenter }) =>
+			pointerY < startY ? cardCenter <= rowCenter + 1 : cardCenter < rowCenter - 1,
+		onMove: moveRow
+	});
+	const dragging = $derived(reorder.dragging);
+	const dragPosition = $derived(reorder.position);
+	const displayRows = $derived(reorder.previewRows ?? baseRows);
+	const draggedRow = $derived(baseRows.find(row => row.code === dragging));
+	const dragFrame = $derived.by(() => {
+		if (!dragPosition) return null;
+		const viewport = scrollElement?.getBoundingClientRect();
+		const scrollLeft = scrollElement?.scrollLeft ?? 0;
+		const headerWidth = bodyElement?.querySelector('th')?.getBoundingClientRect().width ?? 200;
+		const left = viewport ? Math.max(dragPosition.left, viewport.left) : dragPosition.left;
+		const width = viewport ? Math.min(dragPosition.width, viewport.width) : dragPosition.width;
+		return {
+			left,
+			top: dragPosition.top,
+			width,
+			height: dragPosition.height,
+			tableWidth: dragPosition.width,
+			scrollLeft,
+			headerWidth
+		};
+	});
 	const catalog = $derived.by(() => {
 		const returns = forms.map(({ code, title }) => ({
 			value: code, label: code, secondary: title, group: 'Tax returns', badge: 'Tax returns'
@@ -132,13 +170,86 @@
 		void persist(next, `${code} · ${months[month - 1]} ${year} updated.`);
 	}
 
+	function moveRow(from: number, to: number) {
+		if (archived || saving || from === to || from < 0 || to < 0 || from >= baseRows.length || to >= baseRows.length) return;
+		const next = [...baseRows];
+		const [moved] = next.splice(from, 1);
+		next.splice(to, 0, moved);
+		pendingOrder = next;
+		void persist(next, `Moved ${moved.code} to row ${to + 1} of ${next.length}.`).then(() => {
+			pendingOrder = null;
+			void tick().then(() => {
+				const grips = bodyElement?.querySelectorAll<HTMLButtonElement>('button.grip');
+				grips?.[to]?.focus();
+			});
+		});
+	}
+
 	function changeYear(delta: number) {
+		reorder.cancel();
 		const url = new URL(page.url.href);
 		url.searchParams.set('year', String(year + delta));
 		void goto(url, { replace: true, reset: false, state: page.state });
 		notice = '';
 	}
 </script>
+
+<svelte:window onkeydown={event => { reorder.cancelOnEscape(event); }} onblur={reorder.cancel} />
+<svelte:document onscrollcapture={reorder.cancel} />
+
+{#snippet gripIcon()}
+	<svg width="14" height="20" viewBox="0 0 16 24" fill="currentColor" aria-hidden="true">
+		<circle cx="5" cy="6" r="1.5" /><circle cx="11" cy="6" r="1.5" />
+		<circle cx="5" cy="12" r="1.5" /><circle cx="11" cy="12" r="1.5" />
+		<circle cx="5" cy="18" r="1.5" /><circle cx="11" cy="18" r="1.5" />
+	</svg>
+{/snippet}
+
+{#snippet cellContent(due: string, filed: string, indicator: ReturnType<typeof deadlineIndicator>, monthIndex: number)}
+	<span class={['deadline', { empty: !due }]} data-status={indicator?.tone}>
+		{calendarLabel(due, year, monthIndex + 1)}
+		{#if indicator}
+			{@const StatusIcon = statusIcons[indicator.tone]}
+			<StatusIcon size={15} color="currentColor" strokeWidth={2} aria-hidden="true" />
+		{/if}
+	</span>
+	<span class={['submitted', { empty: !filed, extended: filed && !filed.startsWith(String(year)) }]}>{calendarLabel(filed, year, monthIndex + 1)}</span>
+{/snippet}
+
+{#if draggedRow && dragFrame}
+	<div
+		{@attach attachScheduleDragPreview}
+		class="drag-preview"
+		aria-hidden="true"
+		style:--row-header={`${dragFrame.headerWidth}px`}
+		style:width={`${dragFrame.width}px`}
+		style:height={`${dragFrame.height}px`}
+		style:transform={`translate3d(${dragFrame.left}px, ${dragFrame.top}px, 0)`}
+	>
+		<table style:width={`${dragFrame.tableWidth}px`} style:min-width="0" style:transform={dragFrame.scrollLeft ? `translateX(${-dragFrame.scrollLeft}px)` : undefined}>
+			<tbody>
+				<tr>
+					<th scope="row" style:transform={dragFrame.scrollLeft ? `translateX(${dragFrame.scrollLeft}px)` : undefined}>
+						<div class="row-label">
+							<span class="grip active">{@render gripIcon()}</span>
+							<span class="row-code">{draggedRow.code}</span>
+							<span class="preview-trash"><glyphs.trash size={15} aria-hidden="true" /></span>
+						</div>
+					</th>
+					{#each months as name, i (name)}
+						{@const dates = draggedRow.months[i + 1]}
+						{@const due = dates?.deadline ?? ''}
+						{@const filed = dates?.submitted ?? ''}
+						{@const indicator = deadlineIndicator(dates, todayIso)}
+						<td>
+							<div class="cell">{@render cellContent(due, filed, indicator, i)}</div>
+						</td>
+					{/each}
+				</tr>
+			</tbody>
+		</table>
+	</div>
+{/if}
 
 {#if loadError}
 	<ErrorState title="Could not load filing checklist" description={loadError} onRetry={load} />
@@ -169,24 +280,49 @@
 				</Button>
 			{/if}
 		</div>
-		<div class="scroll">
+		<div class="scroll" bind:this={scrollElement}>
 			<table aria-label={`Filing checklist for ${year}`}>
 				<thead>
 					<tr>
 						<th scope="col">Filing type</th>
 						{#each months as name, i (name)}
 							<th scope="col" aria-label={name} aria-current={todayIso.startsWith(`${year}-${String(i + 1).padStart(2, '0')}-`) ? 'date' : undefined}>
-								<Tooltip floating label={name}><abbr>{name.slice(0, 3)}</abbr></Tooltip>
+								<Tooltip floating disabled={dragging !== null} label={name}><abbr>{name.slice(0, 3)}</abbr></Tooltip>
 							</th>
 						{/each}
 					</tr>
 				</thead>
-				<tbody>
-					{#each rows as row (row.code)}
-						<tr>
-							<th scope="row">
+				<tbody
+					bind:this={bodyElement}
+					onpointermove={reorder.preview}
+					onpointerup={reorder.finish}
+					onpointercancel={reorder.cancel}
+					onlostpointercapture={reorder.cancel}
+				>
+					{#each displayRows as row, rowIndex (row.code)}
+						<tr
+							animate:flip={{ duration: prefersReducedMotion.current ? 0 : 180, easing: cubicOut }}
+							class={{ dragging: dragging === row.code }}
+						>
+							<th scope="row" class={{ reorderable: !archived }}>
 								<div class="row-label">
-									<Tooltip floating label={filingReport(row.code)?.group ?? forms.find(form => form.code === row.code)?.title}>{row.code}</Tooltip>
+									{#if !archived}
+										<button
+											type="button"
+											class="grip"
+											disabled={rows.length < 2 || saving}
+											aria-label={`Drag ${row.code}`}
+											aria-describedby="checklist-drag-help"
+											data-taxmate-agent-keys="ArrowUp ArrowDown Home End"
+											onpointerdown={(event) => reorder.start(event, row)}
+											onkeydown={(event) => reorder.keydown(event, rowIndex)}
+										>
+											{@render gripIcon()}
+										</button>
+									{/if}
+									<span class="row-code">
+										<Tooltip floating disabled={dragging !== null} label={filingReport(row.code)?.group ?? forms.find(form => form.code === row.code)?.title}>{row.code}</Tooltip>
+									</span>
 									{#if !archived}
 										<Button size="icon" variant="danger" aria-label={`Remove ${row.code}`} disabled={saving} onclick={() => removing = row.code}>
 											<glyphs.trash size={15} aria-hidden="true" />
@@ -202,17 +338,10 @@
 								{@const label = `${row.code}, ${name} ${year}. Deadline ${due || 'not set'}${indicator ? ', ' + indicator.message : ''}. Submission date ${filed || 'not set'}.`}
 								{@const hint = indicator ? `${row.code} is ${indicator.message} (${name} ${Number(due.slice(-2))}, ${year}). No submission recorded.` : label}
 								<td>
-									<Tooltip label={hint} floating class="cell-hint" disabled={!!editing}>
+									<Tooltip label={hint} floating class="cell-hint" disabled={!!editing || dragging !== null}>
 										<button type="button" class="cell" aria-label={label} disabled={archived || saving}
 											onclick={() => editCell(row.code, i + 1, dates)}>
-											<span class={['deadline', { empty: !due }]} data-status={indicator?.tone}>
-												{calendarLabel(due, year, i + 1)}
-												{#if indicator}
-													{@const StatusIcon = statusIcons[indicator.tone]}
-													<StatusIcon size={15} color="currentColor" strokeWidth={2} aria-hidden="true" />
-												{/if}
-											</span>
-											<span class={['submitted', { empty: !filed, extended: filed && !filed.startsWith(String(year)) }]}>{calendarLabel(filed, year, i + 1)}</span>
+											{@render cellContent(due, filed, indicator, i)}
 										</button>
 									</Tooltip>
 								</td>
@@ -232,10 +361,12 @@
 	<div class="feedback">
 		<p>
 			{#if !archived && rows.length}<span>Select a month to edit its dates.</span>{/if}
+			{#if !archived && rows.length > 1}<span id="checklist-drag-help">Drag the grip to reorder, or use ↑/↓ when focused.</span>{/if}
 			<span>Checklist entries do not submit filings or change filing history.</span>
 		</p>
 		<p role="status">{notice}</p>
 	</div>
+	{#if !adding && !editing && !removing}{@render failure()}{/if}
 {/if}
 
 {#snippet failure()}
@@ -313,12 +444,54 @@
 	tr > :last-child { border-inline-end: 0; }
 	th { background: var(--bg-elev); font-size: .875rem; font-weight: 600; position: sticky; z-index: 1; }
 	th:first-child { left: 0; width: var(--row-header); text-align: left; padding-inline: .875rem .25rem; }
+	tbody th.reorderable { padding-inline: .25rem; }
 	thead th { top: 0; background: var(--bg-elev-2); color: var(--fg-muted); height: 2.75rem; text-align: center; }
 	thead th:first-child { z-index: 2; }
 	th[aria-current] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
 	abbr { text-decoration: none; }
 	.row-label { justify-content: space-between; gap: .25rem; padding-block: .375rem; overflow-wrap: anywhere; }
+	.row-code { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 	.row-label :global(button) { flex-shrink: 0; }
+	.grip {
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 2rem;
+		flex-shrink: 0;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		color: var(--fg-subtle);
+		background: transparent;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		transition: color 120ms ease, background-color 120ms ease;
+	}
+	.grip:hover:not(:disabled):not(:focus-visible) { color: var(--fg); background: var(--bg-hover); }
+	.grip:active:not(:disabled), .grip.active { cursor: grabbing; color: var(--accent); }
+	.grip:disabled { opacity: .35; cursor: default; }
+	.grip:focus-visible { outline: none; border-color: var(--field-focus-border); box-shadow: 0 0 0 3px var(--field-focus-halo); color: var(--fg); }
+	tbody tr.dragging { opacity: .32; }
+	tbody tr.dragging th, tbody tr.dragging td { background: var(--accent-soft); border-block-start-color: var(--accent); }
+	tbody tr.dragging + tr th, tbody tr.dragging + tr td { border-block-start-color: var(--accent); }
+	.drag-preview {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 100;
+		pointer-events: none;
+		overflow: hidden;
+		border: 1px solid var(--accent);
+		border-radius: 6px;
+		background: var(--bg-elev);
+		box-shadow: 0 12px 32px rgb(0 0 0 / .28);
+		will-change: transform;
+	}
+	.drag-preview table { height: 100%; }
+	.drag-preview th, .drag-preview td { border-block-start: 0; height: 100%; }
+	.drag-preview th:first-child { position: relative; padding-inline: .25rem; }
+	.preview-trash { display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; color: var(--danger); opacity: .7; }
 	td { position: relative; }
 	tbody th { height: 4.75rem; }
 	.calendar :global(.cell-hint) { position: absolute; inset: 0; }
@@ -356,6 +529,8 @@
 	@container (width < 38rem) {
 		.toolbar { gap: .875rem; padding: .875rem; }
 		.legend { order: 1; width: 100%; }
-		th:first-child { padding-inline-start: .5rem; }
+		thead th:first-child, tbody th:first-child:not(.reorderable) { padding-inline-start: .5rem; }
+		.grip { width: 1.375rem; }
 	}
+	@media (forced-colors: active) { .grip:focus-visible { outline: 2px solid Highlight; box-shadow: none; } }
 </style>

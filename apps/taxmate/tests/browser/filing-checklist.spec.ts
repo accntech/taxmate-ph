@@ -596,3 +596,96 @@ test('Manila midnight updates indicators without moving a December edit to a dif
 	await expect(cell).toHaveAccessibleName(/2026-12-31, overdue by 1 day/);
 	await expect(cell.locator('[data-status="error"] svg')).toBeVisible();
 });
+
+test('rows reorder by drag handle and keyboard, animate a floating preview, and persist across reload', async ({ page }) => {
+	await page.addInitScript(() => {
+		const key = 'taxmate.filing-checklist.v1.legacy-id';
+		if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+			version: 1,
+			years: {
+				2026: [
+					{ code: '1601C', months: { 12: { deadline: '2026-12-10', submitted: '' } } },
+					{ code: '1701MS', months: { 4: { deadline: '2026-04-15', submitted: '2026-04-15' } } },
+					{ code: '2550Qv2024', months: { 7: { deadline: '2026-07-25', submitted: '2026-10-08' } } }
+				]
+			}
+		}));
+	});
+	await page.goto(path);
+	const headers = page.getByRole('rowheader');
+	await expect(headers).toHaveText(['1601C', '1701MS', '2550Qv2024'], { useInnerText: true });
+
+	// Pointer drag shows floating preview and cancels on Escape without mutating order.
+	const grip3 = page.getByRole('button', { name: 'Drag 2550Qv2024', exact: true });
+	const grip1 = page.getByRole('button', { name: 'Drag 1601C', exact: true });
+	const box3 = (await grip3.boundingBox())!;
+	const box1 = (await grip1.boundingBox())!;
+	await page.mouse.move(box3.x + box3.width / 2, box3.y + box3.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box1.x + box1.width / 2, box1.y + box1.height / 2, { steps: 6 });
+	await expect(page.locator('.drag-preview')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await page.mouse.up();
+	await expect(page.locator('.drag-preview')).toHaveCount(0);
+	await expect(headers).toHaveText(['1601C', '1701MS', '2550Qv2024'], { useInnerText: true });
+	await page.locator('tbody').evaluate(async body => {
+		await Promise.all(body.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+	});
+
+	// Pointer drag commits the new order and preserves row dates.
+	await grip3.dragTo(grip1);
+	await expect(headers).toHaveText(['2550Qv2024', '1601C', '1701MS'], { useInnerText: true });
+	await expect(page.getByRole('button', { name: /^2550Qv2024, July 2026/ }).locator('span')).toHaveText(['25', '10/08']);
+
+	// Keyboard reordering keeps focus on the moved row's grip handle.
+	const movedGrip = page.getByRole('button', { name: 'Drag 2550Qv2024', exact: true });
+	await movedGrip.focus();
+	await movedGrip.press('ArrowDown');
+	await expect(headers).toHaveText(['1601C', '2550Qv2024', '1701MS'], { useInnerText: true });
+	await expect(movedGrip).toBeFocused();
+	await movedGrip.press('End');
+	await expect(headers).toHaveText(['1601C', '1701MS', '2550Qv2024'], { useInnerText: true });
+	await expect(movedGrip).toBeFocused();
+	await movedGrip.press('Home');
+	await expect(headers).toHaveText(['2550Qv2024', '1601C', '1701MS'], { useInnerText: true });
+	await expect(movedGrip).toBeFocused();
+
+	// Reload confirms the reordered sequence was persisted.
+	await page.reload();
+	await expect(headers).toHaveText(['2550Qv2024', '1601C', '1701MS'], { useInnerText: true });
+});
+
+test('failed reorder rolls back and reports an inline error; archived checklists hide drag handles', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('taxmate.filing-checklist.v1.legacy-id', JSON.stringify({
+		version: 1,
+		years: {
+			2026: [
+				{ code: '1601C', months: {} },
+				{ code: '1701MS', months: {} }
+			]
+		}
+	})));
+	await page.goto(path);
+	const headers = page.getByRole('rowheader');
+	await page.evaluate(() => {
+		const write = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key, value) {
+			if (key.startsWith('taxmate.filing-checklist.')) {
+				Storage.prototype.setItem = write;
+				throw new Error('Disk full');
+			}
+			write.call(this, key, value);
+		};
+	});
+	const grip = page.getByRole('button', { name: 'Drag 1601C', exact: true });
+	await grip.focus();
+	await grip.press('ArrowDown');
+	await expect(page.getByText('Disk full')).toBeVisible();
+	await expect(headers).toHaveText(['1601C', '1701MS'], { useInnerText: true });
+
+	await page.evaluate(() => localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify({
+		version: 1, returns: [], archivedTaxpayerIds: ['legacy-id']
+	})));
+	await page.reload();
+	await expect(page.getByRole('button', { name: /^Drag / })).toHaveCount(0);
+});
