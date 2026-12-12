@@ -4,6 +4,7 @@
   import Download from '@solar-icons/svelte/linear/download';
   import Upload from '@solar-icons/svelte/linear/upload';
   import { Badge, Button, ButtonLink, Menu, MenuItem } from '#lib/components/ui/index.ts';
+  import FilingDeadlines from '#lib/ebirforms/filing-deadlines.svelte';
   import RecordTable, { type RecordColumn, type RecordFilter, type RecordRow } from '#lib/ebirforms/record-table.svelte';
   import Icon from '#lib/components/ui/icon/icon.svelte';
   import { glyphs } from '#lib/components/ui/icons.ts';
@@ -115,6 +116,10 @@
         <span class="action-icon"><Icon icon={glyphs.addCircle} /></span>Create listing
       </Button>
     </header>
+    {#if view.checklistId}
+      <FilingDeadlines taxpayerId={view.checklistId}
+        checklistHref={resolve('/ebirforms/taxpayers/[id]/checklist?from=vat-relief', { id: view.checklistId })} />
+    {/if}
     <section class="listing-index" aria-label="Saved VAT listings">
       <RecordTable rows={view.rows} {columns} label="VAT listings" stateKey={`vat-listings-${taxpayerId}`} emptyMessage="No saved listings"
         mobileSummary={{ primary: 'listing', status: 'status' }} compactActions>

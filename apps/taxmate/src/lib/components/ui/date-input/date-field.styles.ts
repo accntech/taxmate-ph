@@ -61,6 +61,12 @@ export const dateField = stylex.create({
   mutedSegment: {
     color: "var(--fg-muted)",
   },
+  clearButton: {
+    flex: "none",
+    width: "calc(var(--spacing) * 6)",
+    height: "calc(var(--spacing) * 6)",
+    marginBlock: "calc(var(--spacing) * -1)",
+  },
   calendarButton: {
     display: "grid",
     placeItems: "center",

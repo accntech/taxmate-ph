@@ -51,7 +51,7 @@ import {
 	validateTaxpayerProfile,
 	type TaxpayerProfile
 } from '#lib/profiles/profile.ts';
-import { createProfileStoreClient, formatProfileStoreError } from '#lib/tauri/profile-store.ts';
+import { createProfileStoreClient, formatProfileStoreError, notifyTaxpayerChange } from '#lib/tauri/profile-store.ts';
 import {
 	createSubmissionClient,
 	formatSubmissionError,
@@ -998,6 +998,7 @@ class EbirformsWorkspace {
 		if (!this.#workingCopiesLoaded && !await this.loadCreatedReturns()) return false;
 		if (!this.profiles.some(item => item.id === id)) return false;
 		if (!await this.#persistWorkingCopies(this.createdReturns, [...new Set([...this.archivedTaxpayerIds, id])])) return false;
+		notifyTaxpayerChange();
 		this.statusMessage = 'Taxpayer archived. Their saved forms are retained.';
 		return true;
 	}
@@ -1005,6 +1006,7 @@ class EbirformsWorkspace {
 	async restoreTaxpayerProfile(id: string): Promise<boolean> {
 		if (!this.#workingCopiesLoaded && !await this.loadCreatedReturns()) return false;
 		if (!await this.#persistWorkingCopies(this.createdReturns, this.archivedTaxpayerIds.filter(item => item !== id))) return false;
+		notifyTaxpayerChange();
 		this.statusMessage = 'Taxpayer restored.';
 		return true;
 	}
@@ -1103,6 +1105,7 @@ class EbirformsWorkspace {
 		try {
 			const store = createProfileStoreClient();
 			const receipt = await store.save(profile);
+			notifyTaxpayerChange();
 			this.profiles = profiles;
 			this.selectedProfileId = id;
 			this.profile = profile;

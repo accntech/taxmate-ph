@@ -139,7 +139,104 @@ pub async fn delete_taxpayer_profile(
         .map_err(|error| ProfileStoreError::new(format!("Profile delete task failed: {error}")))?
 }
 
-/// Delete only the taxpayer profile. Saved returns and submission history are retained.
+// A checklist belongs to the saved profile, independently of working returns and uploads.
+fn checklist_key(id: &str) -> String {
+    format!("filing-checklist/{id}")
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveChecklist {
+    id: String,
+    taxpayer_name: String,
+    document: String,
+}
+
+#[tauri::command]
+pub async fn list_active_filing_checklists(
+    app: tauri::AppHandle,
+) -> Result<Vec<ActiveChecklist>, String> {
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || active_checklists(&root))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn active_checklists(root: &Path) -> Result<Vec<ActiveChecklist>, String> {
+    let mut db = crate::app_data::connect(root)?;
+    let tx = db.transaction().map_err(store::sql_error)?;
+    for table in ["suite_snapshot", "taxpayer_profile"] {
+        if !crate::app_data::has_table(&tx, table).map_err(store::sql_error)? {
+            return Ok(Vec::new());
+        }
+    }
+    // The archive list lives in the working snapshot, which may not exist yet.
+    let mut sql = "SELECT p.id, json_extract(p.document, '$.taxpayerName'), s.document
+        FROM taxpayer_profile p JOIN suite_snapshot s ON s.source = 'filing-checklist/' || p.id"
+        .to_owned();
+    if crate::app_data::has_table(&tx, "working_return_snapshot").map_err(store::sql_error)? {
+        sql.push_str(
+            " WHERE p.id NOT IN (
+                SELECT value FROM working_return_snapshot, json_each(data, '$.archivedTaxpayerIds')
+            )",
+        );
+    }
+    let mut query = tx.prepare(&sql).map_err(store::sql_error)?;
+    let rows = query
+        .query_map([], |row| {
+            Ok(ActiveChecklist {
+                id: row.get(0)?,
+                taxpayer_name: row.get(1)?,
+                document: row.get(2)?,
+            })
+        })
+        .map_err(store::sql_error)?;
+    rows.collect::<Result<_, _>>().map_err(store::sql_error)
+}
+
+#[tauri::command]
+pub fn load_filing_checklist(
+    app: tauri::AppHandle,
+    taxpayer_id: String,
+) -> Result<store::WorkspaceSnapshot, String> {
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let key = checklist_key(&taxpayer_id);
+    store::read_workspace(&root, &key, |tx| store::load_versioned(tx, &key))
+}
+
+#[tauri::command]
+pub fn save_filing_checklist(
+    app: tauri::AppHandle,
+    taxpayer_id: String,
+    data: serde_json::Value,
+    revision: String,
+) -> Result<String, String> {
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    save_checklist(&root, &taxpayer_id, &data, &revision)
+}
+
+fn save_checklist(
+    root: &Path,
+    id: &str,
+    data: &serde_json::Value,
+    revision: &str,
+) -> Result<String, String> {
+    store::transact(root, |tx| {
+        let exists: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM taxpayer_profile WHERE id=?1)",
+                [id],
+                |row| row.get(0),
+            )
+            .map_err(store::sql_error)?;
+        if !exists {
+            return Err("Taxpayer not found.".into());
+        }
+        store::save_versioned(tx, &checklist_key(id), data, revision)
+    })
+}
+
+/// Delete the taxpayer profile and checklist. Saved returns and submission history are retained.
 pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), ProfileStoreError> {
     // Imported profiles can have legacy identifiers. The ID is a bound SQLite
     // key and must never be interpreted as a filesystem path.
@@ -154,6 +251,8 @@ pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), Pr
         if removed == 0 {
             return Err("Could not delete taxpayer profile: record does not exist".into());
         }
+        tx.execute("DELETE FROM suite_snapshot WHERE source=?1", [checklist_key(id)])
+            .map_err(store::sql_error)?;
         Ok(())
     })
     .map_err(ProfileStoreError::new)
@@ -412,6 +511,71 @@ impl ProfileStoreError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reminders_only_read_active_profiles_with_saved_checklists() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        assert!(active_checklists(root).unwrap().is_empty());
+        store::transact(root, |tx| {
+            for id in ["active", "archived", "no-list"] {
+                tx.execute(
+                    "INSERT INTO taxpayer_profile VALUES (?1, json_object('taxpayerName', ?1))",
+                    [id],
+                )
+                .map_err(store::sql_error)?;
+            }
+            for id in ["active", "archived", "orphan"] {
+                tx.execute(
+                    "INSERT INTO suite_snapshot VALUES (?1, '{}')",
+                    [checklist_key(id)],
+                )
+                .map_err(store::sql_error)?;
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(active_checklists(root).unwrap().len(), 2);
+        let db = crate::app_data::connect(root).unwrap();
+        crate::working_returns::ensure_snapshot_table(&db).unwrap();
+        db.execute(
+            r#"INSERT INTO working_return_snapshot VALUES (1, '{"archivedTaxpayerIds":["archived"]}')"#,
+            [],
+        )
+        .unwrap();
+        let lists = active_checklists(root).unwrap();
+        assert_eq!(lists.len(), 1);
+        assert_eq!(lists[0].id, "active");
+        assert_eq!(lists[0].taxpayer_name, "active");
+    }
+
+    #[test]
+    fn checklist_is_versioned_and_deleted_with_its_taxpayer() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let id = "legacy-id";
+        let key = checklist_key(id);
+        store::transact(root, |tx| {
+            tx.execute("INSERT INTO taxpayer_profile VALUES (?1, '{}')", [id])
+                .map_err(store::sql_error)?;
+            Ok(())
+        })
+        .unwrap();
+        let read = || store::transact(root, |tx| store::load(tx, &key)).unwrap();
+        let revision = || {
+            let snapshot = store::transact(root, |tx| store::load_versioned(tx, &key)).unwrap();
+            serde_json::to_value(snapshot).unwrap()["revision"].as_str().unwrap().to_owned()
+        };
+        let data = serde_json::json!({"version":1, "years":{"2026":[{"code":"1601EQ","months":{}}]}});
+        let initial = revision();
+        let saved = save_checklist(root, id, &data, &initial).unwrap();
+        assert_eq!(read(), Some(data.clone()));
+        assert_eq!(revision(), saved);
+        assert!(save_checklist(root, id, &data, &initial).is_err());
+        delete_taxpayer_profile_from_root(root, id).unwrap();
+        assert_eq!(read(), None);
+        assert!(save_checklist(root, id, &data, &revision()).is_err());
+    }
 
     #[test]
     fn taxpayer_list_remains_readable_during_a_writer_reservation() {

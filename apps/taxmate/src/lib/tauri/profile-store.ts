@@ -3,6 +3,7 @@ import * as Effect from 'effect/Effect';
 
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+import { filingChecklistKey } from './suite-workspaces';
 import { createEffectTransport } from './effect-invoke';
 
 export type SavedTaxpayerProfile = TaxpayerProfile;
@@ -38,6 +39,18 @@ function browserOperation<A>(operation: () => A) {
 	});
 }
 
+// Same-window writes do not trigger the browser storage event.
+const taxpayerChanges = new EventTarget();
+
+export function notifyTaxpayerChange() {
+	taxpayerChanges.dispatchEvent(new Event('change'));
+}
+
+export function watchTaxpayerChanges(refresh: () => void) {
+	taxpayerChanges.addEventListener('change', refresh);
+	return () => taxpayerChanges.removeEventListener('change', refresh);
+}
+
 function createBrowserProfileStore(): ProfileStoreClient {
 	const key = 'taxmate.taxpayer-profiles.v1';
 	const load = browserOperation((): SavedTaxpayerProfile[] => {
@@ -58,7 +71,13 @@ function createBrowserProfileStore(): ProfileStoreClient {
 			update(profiles => profiles.filter(item => item.id !== profile.id).concat(profile)),
 			{ profile, path: 'browser storage' }
 		)),
-		delete: id => runProfileOperation(update(profiles => profiles.filter(item => item.id !== id)))
+		delete: id => runProfileOperation(Effect.andThen(
+			update(profiles => profiles.filter(item => item.id !== id)),
+			browserOperation(() => {
+				localStorage.removeItem(filingChecklistKey(id));
+				notifyTaxpayerChange();
+			})
+		))
 	};
 }
 
@@ -74,7 +93,10 @@ export function createProfileStoreClient(
 	return {
 		save: profile => send<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile }),
 		load: () => send<SavedTaxpayerProfile[]>('list_taxpayer_profiles'),
-		delete: id => send<void>('delete_taxpayer_profile', { id })
+		delete: id => {
+			const result = send<void>('delete_taxpayer_profile', { id });
+			return call === invoke ? result.then(notifyTaxpayerChange) : result;
+		}
 	};
 }
 

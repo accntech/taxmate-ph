@@ -29,5 +29,5 @@ export type ListingDetail = {
 export type VatListingView =
   | { screen: 'loading' }
   | { screen: 'error'; heading: string; detail: string; retry: boolean }
-  | { screen: 'index'; taxpayer: ListingTaxpayer; fiscalYearStart: number; saving: boolean; rows: SavedListing[] }
+  | { screen: 'index'; checklistId?: string; taxpayer: ListingTaxpayer; fiscalYearStart: number; saving: boolean; rows: SavedListing[] }
   | ListingDetail;

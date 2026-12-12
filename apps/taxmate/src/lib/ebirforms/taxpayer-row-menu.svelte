@@ -28,9 +28,10 @@
     onDelete?: never;
   };
 
-  let { name, openHref, editLabel, items, editHref, archived, onArchive, onRestore, onDelete }: {
+  let { name, openHref, checklistHref, editLabel, items, editHref, archived, onArchive, onRestore, onDelete }: {
     name: string;
     openHref?: string;
+    checklistHref?: string;
     editLabel?: string;
   } & Actions = $props();
 </script>
@@ -64,6 +65,11 @@
           onSelect={close}
         >
           <span class="action-icon"><Icon icon={glyphs.pencil} /></span>Edit
+        </MenuItem>
+      {/if}
+      {#if checklistHref}
+        <MenuItem href={checklistHref} variant="ghost" size="compact" class="taxpayer-action" onSelect={close}>
+          <span class="action-icon"><Icon icon={glyphs.checkCircle} /></span>Filing checklist
         </MenuItem>
       {/if}
       {#if archived}

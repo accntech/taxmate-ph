@@ -114,7 +114,8 @@ describe('createProfileStoreClient', () => {
 		let raw = JSON.stringify([profile, other]);
 		const getItem = vi.fn(() => raw);
 		const setItem = vi.fn((_key: string, value: string) => { raw = value; });
-		vi.stubGlobal('localStorage', { getItem, setItem });
+		const removeItem = vi.fn();
+		vi.stubGlobal('localStorage', { getItem, setItem, removeItem });
 		const client = createProfileStoreClient();
 		const amended = { ...profile, taxpayerName: 'Updated Name' };
 
@@ -123,6 +124,7 @@ describe('createProfileStoreClient', () => {
 		expect(setItem).toHaveBeenCalledExactlyOnceWith('taxmate.taxpayer-profiles.v1', JSON.stringify([other, amended]));
 		await expect(save).resolves.toEqual({ profile: amended, path: 'browser storage' });
 		await expect(client.delete(other.id)).resolves.toBeUndefined();
+		expect(removeItem).toHaveBeenCalledExactlyOnceWith('taxmate.filing-checklist.v1.another-id');
 		expect(setItem).toHaveBeenLastCalledWith('taxmate.taxpayer-profiles.v1', JSON.stringify([amended]));
 		expect(setItem).toHaveBeenCalledTimes(2);
 		expect(invoke).not.toHaveBeenCalled();

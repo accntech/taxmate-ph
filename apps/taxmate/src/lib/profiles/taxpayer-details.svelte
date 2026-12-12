@@ -12,10 +12,11 @@
 	} from '#lib/profiles/profile.ts';
 	import { describePsoc } from '#lib/profiles/psoc.ts';
 
-	let { profile, recordsHref, recordsLabel, editHref, formFiles }: {
+	let { profile, recordsHref, recordsLabel, checklistHref, editHref, formFiles }: {
 		profile: TaxpayerProfile;
 		recordsHref: string;
 		recordsLabel: string;
+		checklistHref?: string;
 		editHref: string;
 		formFiles?: { returnFilename?: string };
 	} = $props();
@@ -107,6 +108,9 @@
 					<glyphs.pencil size={16} color="currentColor" aria-hidden="true" />
 					Edit profile
 				</ButtonLink>
+				{#if checklistHref}
+					<ButtonLink href={checklistHref} variant="secondary" size="touch">Filing checklist</ButtonLink>
+				{/if}
 				<ButtonLink href={recordsHref} size="touch">
 					{recordsLabel}
 					<glyphs.chevronRight size={16} color="currentColor" aria-hidden="true" />
@@ -432,6 +436,10 @@
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			width: 100%;
+		}
+
+		.actions :global(a:nth-child(3)) {
+			grid-column: 1 / -1;
 		}
 
 		.detail-rows > div {

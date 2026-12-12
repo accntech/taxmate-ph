@@ -5,7 +5,7 @@
 	import Label from '../label/label.svelte';
 	import FieldErrors from '../field-errors/field-errors.svelte';
 	import type { DateSegmentIds } from './date-helpers';
-	let { id, segmentIds, label = '', value = $bindable(''), error = '', required = false, disabled = false, min, max, onchange, onblur }: {
+	let { id, segmentIds, label = '', value = $bindable(''), error = '', required = false, disabled = false, clearable = false, min, max, onchange, onblur }: {
 		id: string;
 		segmentIds?: DateSegmentIds;
 		label?: string;
@@ -13,6 +13,7 @@
 		error?: string;
 		required?: boolean;
 		disabled?: boolean;
+		clearable?: boolean;
 		min?: string;
 		max?: string;
 		onchange?: (value: string) => void;
@@ -39,6 +40,7 @@
 		aria-describedby={error ? `${uid}-error` : undefined}
 		invalid={!!error}
 		{disabled}
+		{clearable}
 		{required}
 		{min}
 		{max}

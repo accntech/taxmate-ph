@@ -24,6 +24,7 @@
 	import { isManualStockReturn } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
 	import { registerAgentControls } from '#lib/ui-agent.ts';
 	import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
+	import FilingDeadlines from '#lib/ebirforms/filing-deadlines.svelte';
 	import FormCommand from '#lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
 	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
@@ -447,6 +448,9 @@
 			<div><h1 class={stylex.attrs(styles.heading).class}>Tax Returns</h1><p class={stylex.attrs(styles.description).class}><span data-record-text>{profile.taxpayerName}</span> · <span class={stylex.attrs(styles.tin).class}>{formatTinInput(profile)}</span> · <span class="font-mono">{rows.length}</span> {rows.length === 1 ? 'return' : 'returns'}</p></div>
 			<Button class="create-return-action" data-taxmate-agent="Create return" data-taxmate-agent-sdk="" disabled={busy || archived || !storageReady} onclick={() => { createError = ''; createOpen = true; }}><AddCircle size={18} color="currentColor" />Create return</Button>
 		</header>
+		{#key profile.id}
+			<FilingDeadlines taxpayerId={profile.id} />
+		{/key}
 		{#if archived}<p class={stylex.attrs(styles.status).class}>This taxpayer is archived. Restore the profile to create new returns.</p>{/if}
 		{#if archivedNoticeRecord}
 			{@const archivedRecord = archivedNoticeRecord}

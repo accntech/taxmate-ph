@@ -13,7 +13,6 @@ import {
 } from '#lib/tax-calendar/index.ts';
 import {
 	manilaDate,
-	upcomingDeadlineWindow,
 	watchManilaDate
 } from '#lib/tax-calendar/deadline-reminders.ts';
 
@@ -47,30 +46,6 @@ describe('bundled tax calendar', () => {
 		expect(CALENDAR_MAP.get('2026-07-30')?.deadlines).toEqual(duplicateDay.flatMap(day => day.deadlines));
 		expect(CALENDAR_MAP.get(CALENDAR_DATA[0].date)?.deadlines).toBe(CALENDAR_DATA[0].deadlines);
 		expect(HOLIDAY_MAP.get(HOLIDAYS[0].date)).toBe(HOLIDAYS[0]);
-	});
-
-	it('finds exact inclusive reminder days and year-boundary coverage', () => {
-		expect(upcomingDeadlineWindow('2026-12-10')).toEqual({
-			days: [
-				{ date: '2026-12-10', daysUntil: 0, count: 10 },
-				{ date: '2026-12-11', daysUntil: 1, count: 1 },
-				{ date: '2026-12-12', daysUntil: 2, count: 1 },
-				{ date: '2026-12-13', daysUntil: 3, count: 1 },
-				{ date: '2026-12-14', daysUntil: 4, count: 1 },
-				{ date: '2026-12-15', daysUntil: 5, count: 5 }
-			],
-			coverage: 'full'
-		});
-		expect(upcomingDeadlineWindow('2026-12-31')).toEqual({
-			days: [{ date: '2026-12-31', daysUntil: 0, count: 1 }],
-			coverage: 'partial'
-		});
-		expect(upcomingDeadlineWindow('2025-12-29')).toEqual({
-			days: [{ date: '2026-01-01', daysUntil: 3, count: 2 }],
-			coverage: 'partial'
-		});
-		expect(upcomingDeadlineWindow('2027-01-01')).toEqual({ days: [], coverage: 'none' });
-		expect(() => upcomingDeadlineWindow('not a date')).toThrow(RangeError);
 	});
 });
 

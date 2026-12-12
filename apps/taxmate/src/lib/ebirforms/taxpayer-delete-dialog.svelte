@@ -48,7 +48,7 @@
 	open={!!taxpayer}
 	onOpenChange={open => { if (!open) dismiss(); }}
 	title="Delete taxpayer?"
-	description={`Delete the saved profile for ${taxpayer?.name || 'this taxpayer'}? This cannot be undone. Saved returns${keepFilings ? ' and filings' : ''} will be kept.`}
+	description={`Delete the saved profile and filing checklist for ${taxpayer?.name || 'this taxpayer'}? This cannot be undone. Saved returns${keepFilings ? ' and filings' : ''} will be kept.`}
 	closedByBackdrop={!deleting}
 	closedByEscape={!deleting}
 >

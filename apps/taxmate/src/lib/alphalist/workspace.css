@@ -59,6 +59,7 @@
     gap: .5rem;
   }
 
+  .filing-deadlines { margin-block-end: 1rem; }
   .alpha-table { container-type: inline-size; }
 
   .alpha-filing-link {

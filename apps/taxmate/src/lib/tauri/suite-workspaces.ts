@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 
-export type WorkspaceKind = 'alphalist' | 'vat-relief' | 'tin-library';
+export type WorkspaceKind = 'alphalist' | 'vat-relief' | 'tin-library' | { filingChecklist: string };
 export type WorkspaceSnapshot<T> = { data: T | null; revision: string };
 const workspaces = {
 	alphalist: {
@@ -26,6 +26,21 @@ const workspaces = {
 	}
 } as const;
 
+export function filingChecklistKey(id: string) {
+	return `taxmate.filing-checklist.v1.${id}`;
+}
+
+function workspaceConfig(kind: WorkspaceKind) {
+	if (typeof kind === 'string') return { ...workspaces[kind], args: undefined };
+	return {
+		key: filingChecklistKey(kind.filingChecklist),
+		load: 'load_filing_checklist',
+		save: 'save_filing_checklist',
+		payloadField: 'data',
+		args: { taxpayerId: kind.filingChecklist }
+	};
+}
+
 type WorkspaceFailure = {
 	operation: 'detect-platform' | 'read' | 'serialize' | 'write';
 	cause: unknown;
@@ -43,10 +58,12 @@ const detectPlatform = Effect.try({ try: isTauri, catch: workspaceFailure('detec
 
 function readSnapshotEffect<T>(kind: WorkspaceKind) {
 	return Effect.gen(function* () {
-		const workspace = workspaces[kind];
+		const workspace = workspaceConfig(kind);
 		if (yield* detectPlatform) {
 			return yield* Effect.tryPromise({
-				try: () => invoke<WorkspaceSnapshot<T>>(workspace.load),
+				try: () => workspace.args
+					? invoke<WorkspaceSnapshot<T>>(workspace.load, workspace.args)
+					: invoke<WorkspaceSnapshot<T>>(workspace.load),
 				catch: workspaceFailure('read')
 			});
 		}
@@ -68,10 +85,14 @@ export function readSuiteWorkspaceSnapshot<T>(kind: WorkspaceKind): Promise<Work
 	return runWorkspaceEffect(readSnapshotEffect<T>(kind));
 }
 
-function writeBrowserWorkspace(key: string, json: string, revision: string) {
+function writeBrowserWorkspace(key: string, json: string, revision: string, taxpayerId?: string) {
 	function commit() {
 		if ((localStorage.getItem(key) ?? 'null') !== revision) {
 			throw new Error('This workspace changed elsewhere. Reload it before trying again.');
+		}
+		if (taxpayerId !== undefined) {
+			const profiles: { id: string }[] = JSON.parse(localStorage.getItem('taxmate.taxpayer-profiles.v1') ?? '[]');
+			if (!profiles.some(profile => profile.id === taxpayerId)) throw new Error('Taxpayer not found.');
 		}
 		localStorage.setItem(key, json);
 		return json;
@@ -97,13 +118,13 @@ export function writeSuiteWorkspace(kind: WorkspaceKind, data: unknown, revision
 			},
 			catch: workspaceFailure('serialize')
 		});
-		const workspace = workspaces[kind];
+		const workspace = workspaceConfig(kind);
 		if (yield* detectPlatform) {
 			return yield* Effect.tryPromise({
-				try: () => invoke<string>(workspace.save, { [workspace.payloadField]: data, revision }),
+				try: () => invoke<string>(workspace.save, { ...workspace.args, [workspace.payloadField]: data, revision }),
 				catch: workspaceFailure('write')
 			});
 		}
-		return yield* writeBrowserWorkspace(workspace.key, json, revision);
+		return yield* writeBrowserWorkspace(workspace.key, json, revision, workspace.args?.taxpayerId);
 	}));
 }

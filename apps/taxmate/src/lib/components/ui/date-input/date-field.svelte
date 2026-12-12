@@ -1,5 +1,8 @@
 <script lang="ts">
   import { Input as SdkInput } from "@ui-sdk/svelte/input";
+  import { tick } from "svelte";
+  import { Button } from "../button/base";
+  import { glyphs } from "../glyphs";
   import DateCalendarTrigger from "./date-calendar-trigger.svelte";
 
   import { dateField } from "./date-field.styles";
@@ -25,6 +28,7 @@
     "aria-labelledby"?: string;
     "aria-describedby"?: string;
     disabled?: boolean;
+    clearable?: boolean;
     invalid?: boolean;
     required?: boolean;
     min?: string;
@@ -44,6 +48,7 @@
     "aria-labelledby": labelledBy,
     "aria-describedby": describedBy,
     disabled = false,
+    clearable = false,
     invalid = false,
     required = false,
     min,
@@ -59,6 +64,7 @@
   let month = $state<string | null>(null);
   let day = $state<string | null>(null);
   let year = $state<string | null>(null);
+  const canClear = $derived(clearable && !disabled && !!(month || day || year));
   let buffers: Record<Segment, string> = $state({
     month: "",
     day: "",
@@ -165,6 +171,17 @@
     lastSeenValue = next;
     value = next;
     if (candidate && next !== candidate) syncFromValue();
+  }
+
+  async function clearDate() {
+    if (popoverOpen) triggerPopover?.();
+    lastSeenValue = "";
+    value = "";
+    // Partial dates can already have an empty bound value.
+    syncFromValue();
+    // Let the calendar restore its trigger focus before moving to the input.
+    await tick();
+    segmentFocus.focus("month");
   }
 
   function clearSegmentValue(seg: Segment) {
@@ -448,6 +465,19 @@
       />
     {/each}
   </div>
+
+  {#if canClear}
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      sx={dateField.clearButton}
+      aria-label="Clear date"
+      onclick={clearDate}
+    >
+      <glyphs.closeCircle size="14" aria-hidden="true" focusable="false" />
+    </Button>
+  {/if}
 
   {#if picker}
     <DateCalendarTrigger

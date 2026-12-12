@@ -28,6 +28,7 @@
 	<TaxpayerDetails
 		{profile}
 		recordsHref={`${profileHref}/forms`}
+		checklistHref={resolve('/ebirforms/taxpayers/[id]/checklist?from=profile', { id: params.id })}
 		recordsLabel="Tax returns"
 		editHref={`${profileHref}/edit`}
 		formFiles={{ returnFilename: workspace.selectedProfileId === profile.id ? workspace.returnFilename : undefined }}

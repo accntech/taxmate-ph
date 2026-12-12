@@ -169,6 +169,10 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 			if (uiAgent && command === 'plugin:window|destroy') { Reflect.set(window, 'testWindowClosed', true); return; }
 			if (uiAgent && command === 'taxmate_ui_agent_reply') { agentReply?.(args?.response); return; }
 				if (command === 'load_working_returns') return JSON.parse(localStorage.getItem('ebirforms-created-returns-v1') || 'null');
+				if (command === 'load_filing_checklist') {
+					const revision = localStorage.getItem(`taxmate.filing-checklist.v1.${args?.taxpayerId}`) ?? 'null';
+					return { data: JSON.parse(revision), revision };
+				}
 				if (command === 'query_filing_history') return [];
 				if (command === 'save_working_returns') { localStorage.setItem('ebirforms-created-returns-v1', JSON.stringify(args?.data)); return; }
 				if (command === 'save_working_return') {

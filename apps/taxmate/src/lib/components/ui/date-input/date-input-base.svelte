@@ -21,6 +21,7 @@
     "aria-invalid"?: "true" | "false" | boolean;
     invalid?: boolean;
     disabled?: boolean;
+    clearable?: boolean;
     required?: boolean;
     min?: string;
     max?: string;
@@ -44,6 +45,7 @@
     "aria-invalid": ariaInvalid,
     invalid = false,
     disabled = false,
+    clearable = false,
     required = false,
     min,
     max,
@@ -226,6 +228,7 @@
     aria-labelledby={labelledBy}
     aria-describedby={describedBy}
     {disabled}
+    {clearable}
     {required}
     invalid={invalid || ariaInvalid === true || ariaInvalid === "true"}
     {min}

@@ -86,6 +86,12 @@ fn validate(source: &str, value: &Value) -> Result<(), String> {
             Ok(())
         }
         TIN if value.is_array() => Ok(()),
+        key if key.starts_with("filing-checklist/")
+            && value["version"].as_u64() == Some(1)
+            && value["years"].is_object() =>
+        {
+            Ok(())
+        }
         ACCOUNTS => {
             let accounts = value.as_array().ok_or("Invalid account registry")?;
             if !accounts.iter().all(|account| {

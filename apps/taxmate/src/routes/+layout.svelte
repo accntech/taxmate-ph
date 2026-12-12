@@ -229,6 +229,7 @@
 				monospace: taxpayerLabel !== undefined
 			};
 			if (pathname === `${taxpayerPath}/edit`) return [directory, taxpayer, { label: 'Edit taxpayer' }];
+			if (pathname === `${taxpayerPath}/checklist`) return [directory, taxpayer, { label: 'Filing checklist' }];
 			if (pathname === `${taxpayerPath}/forms`) return [directory, taxpayer, { label: 'Tax Returns' }];
 			if (page.params.formCode) {
 				const formLabel = getEbirformsShellState()?.formLabel(page.params.formCode);

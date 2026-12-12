@@ -5,6 +5,7 @@
   import Icon from '#lib/components/ui/icon/icon.svelte';
   import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
   import { glyphs } from '#lib/components/ui/icons.ts';
+  import FilingDeadlines from '#lib/ebirforms/filing-deadlines.svelte';
   import TaxpayerDirectory, { taxpayerDirectoryRow } from '#lib/ebirforms/taxpayer-directory.svelte';
   import TaxpayerDeleteDialog from '#lib/ebirforms/taxpayer-delete-dialog.svelte';
   import TaxpayerRowMenu from '#lib/ebirforms/taxpayer-row-menu.svelte';
@@ -1035,6 +1036,12 @@
           </div>
           {#if !activeProfile}{@render mobileViews()}{/if}
         </header>
+        {#if activeAgent && sharedProfilesById.has(activeAgent.id)}
+          {#key activeAgent.id}
+            <FilingDeadlines taxpayerId={activeAgent.id}
+              checklistHref={withFilingGroup(resolve('/ebirforms/taxpayers/[id]/checklist?from=alphalist', { id: activeAgent.id }))} />
+          {/key}
+        {/if}
         {#if filingSyncFailed}
           <ErrorState variant="inline" description="Filings from eBIRForms could not be synced." onRetry={loadWorkspace} />
         {/if}

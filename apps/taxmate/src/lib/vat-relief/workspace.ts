@@ -53,6 +53,7 @@ const state = {
   workspace: freshWorkspace(), ownerId: taxpayerId, month: listing?.month ?? localMonth(), kind: listing?.kind ?? 'S',
   query: '', loading: true, loadError: '', busy: false,
 };
+let checklistId: string | undefined;
 let savingListing = false;
 let removedEntry: { row: ListingEntry; index: number } | null = null;
 let routeError = '';
@@ -116,6 +117,7 @@ function listingView(): VatListingView {
   const taxpayer = { name: displayName(current), identifier: taxpayerIdentifier(current) };
   if (!listing) return {
     screen: 'index',
+    checklistId,
     taxpayer,
     fiscalYearStart: Number(current.start),
     saving: savingListing,
@@ -512,7 +514,10 @@ async function initialize() {
   removedEntry = null;
   render();
   try {
-    state.workspace = await loadWorkspace();
+    const { workspace, profiles } = await loadWorkspaceWithProfiles();
+    state.workspace = workspace;
+    // Old listings retain owner snapshots even after a shared taxpayer is deleted.
+    checklistId = profiles.find(profile => profile.id === taxpayerId)?.id;
     if (!owner()) routeError = 'Taxpayer not found';
     else if (listing) {
       if (!isMonth(listing.month) || !isListingKind(listing.kind)) {

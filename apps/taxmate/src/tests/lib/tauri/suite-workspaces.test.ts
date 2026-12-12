@@ -117,3 +117,22 @@ test('preserves serialization failure identity and skips persistence', async () 
 	expect(setItem).not.toHaveBeenCalled();
 	expect(invoke).not.toHaveBeenCalled();
 });
+
+test('native checklist commands carry the saved taxpayer ID and revision', async () => {
+	vi.mocked(isTauri).mockReturnValue(true);
+	const kind = { filingChecklist: 'legacy-id' };
+	const data = { version: 1, years: {} };
+	vi.mocked(invoke).mockResolvedValueOnce({ data: null, revision: 'before' }).mockResolvedValueOnce('after');
+	const { revision } = await readSuiteWorkspaceSnapshot(kind);
+	await expect(writeSuiteWorkspace(kind, data, revision)).resolves.toBe('after');
+	expect(vi.mocked(invoke).mock.calls).toEqual([
+		['load_filing_checklist', { taxpayerId: 'legacy-id' }],
+		['save_filing_checklist', { taxpayerId: 'legacy-id', data, revision: 'before' }]
+	]);
+});
+
+test('a deleted profile cannot acquire a new checklist from a stale tab', async () => {
+	await expect(writeSuiteWorkspace({ filingChecklist: 'removed' }, { version: 1, years: {} }, 'null'))
+		.rejects.toThrow('Taxpayer not found');
+	expect(setItem).not.toHaveBeenCalled();
+});

@@ -6,10 +6,11 @@
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { relaunch } from '@tauri-apps/plugin-process';
 	import { check, type Update } from '@tauri-apps/plugin-updater';
-	import { Button } from '#lib/components/ui/index.ts';
+	import { Button, Tooltip } from '#lib/components/ui/index.ts';
 	import { glyphs } from '#lib/components/ui/glyphs.ts';
-	import { BIR_TAX_REMINDER_URL } from '#lib/tax-calendar/index.ts';
-	import { manilaDate, upcomingDeadlineWindow, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
+	import { loadFilingReminders, reminderDays } from '#lib/ebirforms/filing-checklist.ts';
+	import { watchTaxpayerChanges } from '#lib/tauri/profile-store.ts';
+	import { manilaDate, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
 	import { checkAndroidUpdate, getAppUpdateChannel, type AndroidUpdate, type AppUpdateChannel } from '#lib/tauri/app-updates.ts';
 
 	type Phase = 'checking' | 'current' | 'check-error' | 'downloading' | 'download-error'
@@ -29,7 +30,7 @@
 		'restart-required': { title: 'Restart required', icon: glyphs.refresh, tone: 'warn' }
 	} satisfies Record<Phase, { title: string; icon: typeof glyphs.sync; tone: 'info' | 'success' | 'warn' }>;
 
-	const deadlineDateFormat = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+	const deadlineDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 	const checkInterval = 4 * 60 * 60 * 1000;
 	const panelId = $props.id();
 	let { restartBlocked }: { restartBlocked: boolean } = $props();
@@ -38,12 +39,10 @@
 	let version = $state('');
 	let percent = $state<number>();
 	let open = $state(false);
-	let today = $state(manilaDate());
-	const { days: deadlineDays, coverage } = $derived(upcomingDeadlineWindow(today));
-	const deadlineCount = $derived(deadlineDays.reduce((total, day) => total + day.count, 0));
-	const coverageNotice = $derived(coverage === 'partial'
-		? 'The bundled BIR calendar covers only part of the next five days.'
-		: coverage === 'none' ? 'BIR deadline data is unavailable for the next five days.' : '');
+	let reminders = $state.raw<Awaited<ReturnType<typeof loadFilingReminders>>>();
+	let request = 0;
+	const deadlineCount = $derived(reminders?.items.length ?? 0);
+	const overdueCount = $derived(reminders?.items.filter(item => item.daysUntil < 0).length ?? 0);
 	let active = false;
 	let interval: ReturnType<typeof setInterval> | undefined;
 	let update: Update | null = null;
@@ -60,16 +59,35 @@
 	const notificationLabel = $derived([
 		'Notifications',
 		updateBadge,
-		deadlineCount && `${deadlineCount} BIR ${deadlineCount === 1 ? 'deadline' : 'deadlines'}`
+		deadlineCount && `${deadlineCount} filing ${deadlineCount === 1 ? 'deadline' : 'deadlines'}`,
+		overdueCount && `${overdueCount} overdue`
 	].filter(Boolean).join(', '));
 
 	function dueLabel(daysUntil: number) {
+		if (daysUntil < 0) return 'Overdue';
 		if (daysUntil === 0) return 'Due today';
 		if (daysUntil === 1) return 'Due tomorrow';
 		return `Due in ${daysUntil} days`;
 	}
 
-	onMount(() => watchManilaDate(date => { today = date; }));
+	async function refreshDeadlines() {
+		const current = ++request;
+		try {
+			const result = await loadFilingReminders(manilaDate());
+			if (current === request) reminders = result;
+		} catch {
+			if (current === request) reminders = { items: [], failed: true };
+		}
+	}
+
+	onMount(() => {
+		const stopClock = watchManilaDate(refreshDeadlines);
+		const stopWatching = watchTaxpayerChanges(refreshDeadlines);
+		return () => {
+			stopClock();
+			stopWatching();
+		};
+	});
 
 	onMount(() => {
 		if (!isTauri()) return;
@@ -187,14 +205,13 @@
 	}
 </script>
 
-<svelte:window onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} />
+<svelte:window onstorage={refreshDeadlines} onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} />
 
-{#if channel || deadlineCount || coverageNotice || open}
+<Tooltip label="Notifications" disabled={open}>
 	<button
 		bind:this={trigger}
 		type="button"
 		class="titlebar-action notification-trigger"
-		title={open ? undefined : 'Notifications'}
 		aria-label={notificationLabel}
 		aria-expanded={open}
 		aria-controls={open ? panelId : undefined}
@@ -202,101 +219,100 @@
 	>
 		<glyphs.bell size={16} color="currentColor" aria-hidden="true" />
 		{#if updateBadge || deadlineCount}
-			<span class="notification-dot" class:deadline-dot={deadlineCount > 0} aria-hidden="true"></span>
+			<span class={['notification-dot', { 'deadline-dot': deadlineCount > 0, 'overdue-dot': overdueCount > 0 }]} aria-hidden="true"></span>
 		{/if}
 	</button>
+</Tooltip>
 
-	{#if open}
-		<section bind:this={panel} id={panelId} class="notifications" aria-labelledby={`${panelId}-title`}>
-			<div class="notification-header">
-				<h2 id={`${panelId}-title`}>Notifications</h2>
-				<Button variant="ghost" size="icon" aria-label="Close notifications" onclick={closePanel}>
-					<glyphs.closeCircle size={16} color="currentColor" aria-hidden="true" />
-				</Button>
-			</div>
-			<div class="notification-content">
-				{#if channel}
-					<div class="notification-status" data-tone={status.tone}>
-						<span class="status-icon" aria-hidden="true">
-							<status.icon size={16} color="currentColor" />
-						</span>
-						<div class="status-copy" role="status">
-							<div class="status-heading">
-								<p class="status-title">{status.title}</p>
-								{#if phase === 'downloading' && percent !== undefined}
-									<span class="download-percent" aria-hidden="true">{percent}%</span>
-								{/if}
-							</div>
-							{#if version}<p class="release-title">TaxMate PH {version}</p>{/if}
-							{#if phase === 'available'}
-								<p>Download the signed APK, then open it to install the update on Android.</p>
-							{:else if phase === 'ready'}
-								<p>{restartBlocked ? 'Save your return or wait for the current operation to finish.' : 'Save your work before restarting.'}</p>
-							{:else if phase === 'install-error'}
-								<p>Try again when your work is saved.</p>
-							{:else if phase === 'restart-required'}
-								<p>Restart TaxMate PH to use the installed update.</p>
+{#if open}
+	<section bind:this={panel} id={panelId} class="notifications" aria-labelledby={`${panelId}-title`}>
+		<div class="notification-header">
+			<h2 id={`${panelId}-title`}>Notifications</h2>
+			<Button variant="ghost" size="icon" aria-label="Close notifications" onclick={closePanel}>
+				<glyphs.closeCircle size={16} color="currentColor" aria-hidden="true" />
+			</Button>
+		</div>
+		<div class="notification-content">
+			{#if channel}
+				<div class="notification-status" data-tone={status.tone}>
+					<span class="status-icon" aria-hidden="true">
+						<status.icon size={16} color="currentColor" />
+					</span>
+					<div class="status-copy" role="status">
+						<div class="status-heading">
+							<p class="status-title">{status.title}</p>
+							{#if phase === 'downloading' && percent !== undefined}
+								<span class="download-percent" aria-hidden="true">{percent}%</span>
 							{/if}
 						</div>
-						{#if phase === 'downloading'}
-							<div class="download-progress" role="progressbar" aria-label="Update download" aria-valuenow={percent}>
-								<span
-									class="download-progress-fill"
-									style:inline-size={percent === undefined ? undefined : `${percent}%`}
-								></span>
-							</div>
-						{/if}
-					</div>
-					{#if apkOpenError}<ErrorState variant="inline" description="Could not open the APK download. Try again." />{/if}
-					<div class="notification-actions">
-						{#if phase === 'current'}
-							<Button size="sm" variant="secondary" onclick={checkForUpdates}>
-								<glyphs.sync size={16} color="currentColor" aria-hidden="true" />
-								Check for updates
-							</Button>
-						{:else if phase === 'check-error'}
-							<Button size="sm" variant="secondary" onclick={checkForUpdates}>Try again</Button>
-						{:else if phase === 'download-error'}
-							<Button size="sm" variant="secondary" onclick={downloadUpdate}>Retry download</Button>
-						{:else if phase === 'available'}
-							<Button size="sm" onclick={downloadApk}>Download APK</Button>
-						{:else if phase === 'ready' || phase === 'install-error'}
-							<Button size="sm" onclick={installUpdate} disabled={restartBlocked}>Restart to update</Button>
+						{#if version}<p class="release-title">TaxMate PH {version}</p>{/if}
+						{#if phase === 'available'}
+							<p>Download the signed APK, then open it to install the update on Android.</p>
+						{:else if phase === 'ready'}
+							<p>{restartBlocked ? 'Save your return or wait for the current operation to finish.' : 'Save your work before restarting.'}</p>
+						{:else if phase === 'install-error'}
+							<p>Try again when your work is saved.</p>
 						{:else if phase === 'restart-required'}
-							<Button size="sm" onclick={restart} disabled={restartBlocked}>Restart TaxMate PH</Button>
+							<p>Restart TaxMate PH to use the installed update.</p>
 						{/if}
 					</div>
+					{#if phase === 'downloading'}
+						<div class="download-progress" role="progressbar" aria-label="Update download" aria-valuenow={percent}>
+							<span
+								class="download-progress-fill"
+								style:inline-size={percent === undefined ? undefined : `${percent}%`}
+							></span>
+						</div>
+					{/if}
+				</div>
+				{#if apkOpenError}<ErrorState variant="inline" description="Could not open the APK download. Try again." />{/if}
+				<div class="notification-actions">
+					{#if phase === 'current'}
+						<Button size="sm" variant="secondary" onclick={checkForUpdates}>
+							<glyphs.sync size={16} color="currentColor" aria-hidden="true" />
+							Check for updates
+						</Button>
+					{:else if phase === 'check-error'}
+						<Button size="sm" variant="secondary" onclick={checkForUpdates}>Try again</Button>
+					{:else if phase === 'download-error'}
+						<Button size="sm" variant="secondary" onclick={downloadUpdate}>Retry download</Button>
+					{:else if phase === 'available'}
+						<Button size="sm" onclick={downloadApk}>Download APK</Button>
+					{:else if phase === 'ready' || phase === 'install-error'}
+						<Button size="sm" onclick={installUpdate} disabled={restartBlocked}>Restart to update</Button>
+					{:else if phase === 'restart-required'}
+						<Button size="sm" onclick={restart} disabled={restartBlocked}>Restart TaxMate PH</Button>
+					{/if}
+				</div>
+			{/if}
+			<section class="deadline-reminders" aria-labelledby={`${panelId}-deadlines`}>
+				<h3 id={`${panelId}-deadlines`}><glyphs.calendarDate size={16} color="currentColor" aria-hidden="true" /> Filing deadlines</h3>
+				{#if !reminders}
+					<p class="deadline-message">Loading deadlines…</p>
+				{:else if reminders.items.length}
+					<ul>
+						{#each reminders.items as { id, taxpayerName, code, deadline, daysUntil } (JSON.stringify([id, code, deadline]))}
+							<li>
+								<a href={resolve(`/ebirforms/taxpayers/[id]/checklist?year=${deadline.slice(0, 4)}`, { id })} onclick={() => (open = false)}>
+									<span class="deadline-details">
+										<strong data-record-text>{taxpayerName}</strong>
+										<span>{code} · <time datetime={deadline}>{deadlineDateFormat.format(Date.parse(deadline))}</time></span>
+									</span>
+									<span class={['deadline-due', { 'due-today': daysUntil === 0, overdue: daysUntil < 0 }]}>{dueLabel(daysUntil)}</span>
+									<glyphs.chevronRight size={14} color="currentColor" aria-hidden="true" />
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{:else if !reminders.failed}
+					<p class="deadline-message">No taxpayer filings are overdue or due in the next {reminderDays} days.</p>
 				{/if}
-				{#if deadlineCount || coverageNotice}
-					<section class="deadline-reminders" aria-labelledby={`${panelId}-deadlines`}>
-						<h3 id={`${panelId}-deadlines`}><glyphs.calendarDate size={16} color="currentColor" aria-hidden="true" /> BIR deadlines</h3>
-						{#if deadlineCount}
-							<ul>
-								{#each deadlineDays as { date, daysUntil, count } (date)}
-									<li>
-										<a href={resolve(`/?date=${date}#tax-calendar-heading`)} onclick={() => (open = false)}>
-											<span>
-												<time datetime={date}>{deadlineDateFormat.format(new Date(date))}</time>
-												<span class="deadline-count">{count} {count === 1 ? 'deadline' : 'deadlines'}</span>
-											</span>
-											<span class="deadline-due" class:due-today={daysUntil === 0}>{dueLabel(daysUntil)}</span>
-											<glyphs.chevronRight size={14} color="currentColor" aria-hidden="true" />
-										</a>
-									</li>
-								{/each}
-							</ul>
-						{/if}
-						{#if coverageNotice}
-							<p class="deadline-coverage" aria-live="polite">{coverageNotice}</p>
-							<a class="deadline-source" href={BIR_TAX_REMINDER_URL} target="_blank" rel="noopener noreferrer">Official BIR reminders</a>
-						{/if}
-					</section>
-				{:else if !channel}
-					<p class="deadline-count">No BIR deadlines due in the next five days.</p>
+				{#if reminders?.failed}
+					<ErrorState variant="inline" description="Could not load all filing deadlines." onRetry={refreshDeadlines} />
 				{/if}
-			</div>
-		</section>
-	{/if}
+			</section>
+		</div>
+	</section>
 {/if}
 
 <style>
@@ -306,7 +322,9 @@
 
 	.notification-dot {
 		position: absolute;
-		inset: 2px 2px auto auto;
+		inset: 0;
+		margin: auto;
+		translate: 6px -6px;
 		width: 8px;
 		height: 8px;
 		border: 1px solid var(--bg);
@@ -316,6 +334,27 @@
 
 	.deadline-dot {
 		background: var(--warn);
+	}
+
+	.overdue-dot {
+		background: var(--danger);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.notification-dot::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: inherit;
+			pointer-events: none;
+			animation: notification-pulse var(--animate-pulse-soft-duration) ease-out infinite;
+		}
+	}
+
+	@keyframes notification-pulse {
+		from { transform: scale(1); opacity: 0.55; }
+		65%, to { transform: scale(2.4); opacity: 0; }
 	}
 
 	.notifications {
@@ -398,16 +437,22 @@
 
 	.deadline-reminders li a:hover { background: var(--bg-hover); }
 	.deadline-reminders a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-	.deadline-reminders time { display: block; font-weight: 600; }
-	.deadline-count, .deadline-due { color: var(--fg-muted); font-size: 12px; }
-	.deadline-coverage { margin: 4px 4px 0; color: var(--fg-muted); font-size: 12px; }
-	.deadline-source { display: inline-block; margin: 4px; color: var(--accent); font-size: 12px; text-decoration: underline; }
-	.deadline-due.due-today {
+	.deadline-details { display: grid; gap: 2px; overflow-wrap: anywhere; }
+	.deadline-details strong { color: var(--fg); font-size: 13px; font-weight: 600; }
+	.deadline-details, .deadline-message, .deadline-due { color: var(--fg-muted); font-size: 12px; }
+	.deadline-message { margin: 4px; line-height: 1.5; }
+	.deadline-details time, .deadline-due { white-space: nowrap; }
+	.deadline-due.due-today, .deadline-due.overdue {
 		padding: 2px 6px;
 		border-radius: var(--radius-field);
 		background: var(--warn-soft);
 		color: var(--warn);
 		font-weight: 650;
+	}
+
+	.deadline-due.overdue {
+		background: var(--danger-soft);
+		color: var(--danger);
 	}
 
 	.notification-status {

@@ -99,6 +99,7 @@
       <TaxpayerRowMenu
         name={String(row.name)}
         openHref={resolve("/ebirforms/taxpayers/[id]/forms", { id: row.id })}
+        checklistHref={resolve("/ebirforms/taxpayers/[id]/checklist", { id: row.id })}
         editHref={`${buildTaxpayerRoute(row.id)}/edit`}
         archived={row.status === "Archived"}
         onArchive={() => void archiveProfile(row.id, String(row.name))}
