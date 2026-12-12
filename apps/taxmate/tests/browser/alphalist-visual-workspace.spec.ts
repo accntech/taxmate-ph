@@ -244,6 +244,26 @@ test("long ledger names leave row actions visible at desktop size", async ({ pag
   expect(await table.evaluate(region => region.scrollWidth - region.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test("record deletion confirmation ends at its footer on desktop and mobile", async ({ page }) => {
+  await page.goto("/alphalist/filings/f1");
+  const actions = page.getByRole("button", { name: /^More actions for MESA/ });
+  await actions.click();
+  await page.getByRole("menuitem", { name: /^Delete MESA/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete record?" });
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const footer = dialog.locator(".taxmate-modal-footer");
+    await expect(footer).toBeInViewport();
+    const gap = await footer.evaluate(node =>
+      node.closest("dialog")!.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom
+    );
+    expect(Math.abs(gap)).toBeLessThanOrEqual(2);
+  }
+  await page.keyboard.press("Escape");
+  await expect(actions).toBeFocused();
+});
+
 test("1601EQ file actions open by keyboard and list deletion identifies the affected filing", async ({ page }) => {
   await page.goto("/alphalist/filings/f1");
   await expect(page.getByRole("link", { name: "Add record", exact: true })).toBeVisible({ timeout: 15_000 });

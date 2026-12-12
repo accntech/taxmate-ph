@@ -140,6 +140,7 @@ dialog.taxmate-native-modal {
   inset: 0;
   margin: auto;
   width: min(var(--native-modal-width), calc(100% - 2rem));
+  height: fit-content;
   max-height: calc(100dvh - 2rem);
   padding: 0;
   overflow: hidden;
