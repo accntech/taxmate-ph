@@ -15,7 +15,7 @@ mod windows;
 
 const RENDER_TIMEOUT: Duration = Duration::from_secs(60);
 #[cfg(desktop)]
-const MAX_AGENT_PDF_BYTES: usize = 32 * 1024 * 1024;
+const MAX_PDF_BYTES: usize = 32 * 1024 * 1024;
 const PDF_NETWORK_POLICY: &[u8] = br#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"#;
 const PDF_FOOTER_PLACEHOLDER: &str =
     r#"<span class="pdf-report-source" data-pdf-path="">TaxMate PH</span>"#;
@@ -362,6 +362,79 @@ impl PendingGeneratedPdf {
     }
 }
 
+// Certificates arrive as finished PDF bytes. Publish them under the same
+// save-dialog grant and one-use viewer token as rendered returns.
+#[cfg(desktop)]
+fn publish_certificate_pdf(
+    path: PathBuf,
+    bytes: &[u8],
+    is_allowed: impl FnOnce(&Path) -> bool,
+) -> Result<PathBuf, PdfExportError> {
+    if bytes.len() > MAX_PDF_BYTES
+        || !bytes.starts_with(b"%PDF-")
+        || !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+    {
+        return Err(PdfExportError::new(
+            "Choose a .pdf file for the generated certificate.",
+        ));
+    }
+    let path = authorize_output_path(Some(path), is_allowed)?
+        .ok_or_else(|| PdfExportError::new("Choose a PDF destination."))?;
+    prepare_pdf_publication(bytes, Some(&path))
+        .and_then(|temporary| publish_pdf(temporary, Some(path)))
+        .map_err(|error| PdfExportError::new(format!("Could not save the certificate: {error}")))
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub async fn save_certificate_pdf(
+    window: tauri::WebviewWindow,
+    path: PathBuf,
+    bytes: Vec<u8>,
+    job_id: String,
+) -> Result<(), PdfExportError> {
+    if window.label() != "main" || job_id.is_empty() {
+        return Err(PdfExportError::new("Invalid certificate export."));
+    }
+    let app = window.app_handle().clone();
+    let saved = tauri::async_runtime::spawn_blocking(move || {
+        publish_certificate_pdf(path, &bytes, |destination| {
+            app.try_fs_scope()
+                .is_some_and(|scope| scope.is_allowed(destination))
+        })
+    })
+    .await
+    .map_err(|error| PdfExportError::new(format!("Could not save the certificate: {error}")))??;
+    window
+        .state::<PendingGeneratedPdf>()
+        .remember(window.label().to_owned(), job_id, saved);
+    Ok(())
+}
+
+#[cfg(all(desktop, test))]
+#[test]
+fn certificate_pdf_requires_a_granted_pdf_destination_before_replacing_a_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory
+        .path()
+        .canonicalize()
+        .unwrap()
+        .join("Form 2307.PDF");
+    let bytes = b"%PDF-1.7\n%%EOF";
+    std::fs::write(&path, b"prior").unwrap();
+    assert!(publish_certificate_pdf(path.clone(), bytes, |_| false).is_err());
+    assert!(publish_certificate_pdf(path.clone(), b"invalid", |_| true).is_err());
+    assert!(publish_certificate_pdf(path.with_extension("txt"), bytes, |_| true).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"prior");
+    assert_eq!(
+        publish_certificate_pdf(path.clone(), bytes, |p| p == path).unwrap(),
+        path
+    );
+    assert_eq!(std::fs::read(path).unwrap(), bytes);
+}
+
 #[tauri::command]
 pub async fn open_generated_pdf(
     window: tauri::WebviewWindow,
@@ -540,7 +613,8 @@ fn render_pdf_export_with(
             stage: "Saving PDF".into(),
         });
     }
-    let temporary = prepare_pdf_publication(&staged_pdf, output_path.as_deref())
+    let temporary = std::fs::File::open(&staged_pdf)
+        .and_then(|file| prepare_pdf_publication(file, output_path.as_deref()))
         .map_err(|error| PdfExportError::new(format!("Could not save PDF: {error}")))?;
 
     // An accepted cancellation cannot race with the final atomic replacement.
@@ -625,7 +699,7 @@ fn write_render_input(path: &Path, html: &str, pdf_url: &tauri::Url) -> std::io:
 }
 
 fn prepare_pdf_publication(
-    staged_pdf: &Path,
+    mut source: impl Read,
     output_path: Option<&Path>,
 ) -> std::io::Result<tempfile::NamedTempFile> {
     let mut builder = tempfile::Builder::new();
@@ -638,10 +712,7 @@ fn prepare_pdf_publication(
         })?,
         None => builder.tempfile()?,
     };
-    std::io::copy(
-        &mut std::fs::File::open(staged_pdf)?,
-        temporary.as_file_mut(),
-    )?;
+    std::io::copy(&mut source, temporary.as_file_mut())?;
     temporary.as_file().sync_all()?;
     Ok(temporary)
 }
@@ -813,12 +884,9 @@ pub async fn export_form_pdf_bytes(
 fn read_agent_pdf(path: &Path) -> Result<Vec<u8>, PdfExportError> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)
-        .and_then(|file| {
-            file.take(MAX_AGENT_PDF_BYTES as u64 + 1)
-                .read_to_end(&mut bytes)
-        })
+        .and_then(|file| file.take(MAX_PDF_BYTES as u64 + 1).read_to_end(&mut bytes))
         .map_err(|error| PdfExportError::new(format!("Could not read generated PDF: {error}")))?;
-    if bytes.len() > MAX_AGENT_PDF_BYTES {
+    if bytes.len() > MAX_PDF_BYTES {
         return Err(PdfExportError::new(
             "Generated PDF exceeds the 32 MiB bridge limit.",
         ));
@@ -843,9 +911,7 @@ fn agent_pdf_read_requires_a_pdf_header_and_rejects_oversized_output() {
     let pdf = b"%PDF-1.7\n";
     std::fs::write(file.path(), pdf).unwrap();
     assert_eq!(read_agent_pdf(file.path()).unwrap(), pdf);
-    file.as_file()
-        .set_len(MAX_AGENT_PDF_BYTES as u64 + 1)
-        .unwrap();
+    file.as_file().set_len(MAX_PDF_BYTES as u64 + 1).unwrap();
     assert!(read_agent_pdf(file.path())
         .unwrap_err()
         .message

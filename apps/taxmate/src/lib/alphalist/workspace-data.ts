@@ -3,12 +3,14 @@ import * as Effect from 'effect/Effect';
 import { isUnknownError } from 'effect/Cause';
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 import { ebirformsWorkspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
-import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
+import { normalizeTinParts, type TaxpayerProfile } from '#lib/profiles/profile.ts';
 import { annualYear } from '#lib/forms/carry-forward/withholding-payments.ts';
 import { createProfileStoreClient } from '#lib/tauri/profile-store.ts';
 import { createReturnHistoryClient, type SubmittedReturn } from '#lib/tauri/return-history.ts';
 import type { Filing, Profile, Workspace } from './lib/domain';
 import { createFiledReturnProfileMatcher, externalFiledReturns, syncFiledReturns } from './lib/filed-returns';
+import { readSuiteWorkspaceSnapshot } from '#lib/tauri/suite-workspaces.ts';
+import { planQapDrafts, type QapDraftPlan, type QapSubmission } from './lib/qap-drafts';
 import { load, persist } from './lib/storage';
 import type { LocalAccess } from './local-accounts.svelte';
 
@@ -19,6 +21,7 @@ export type AlphalistWorkspaceData = {
   profiles: TaxpayerProfile[];
   loadFailed: boolean;
   filingSyncFailed?: boolean;
+  qapSubmissions?: QapSubmission[];
   hiddenSawtFilingIds?: string[];
 };
 
@@ -105,10 +108,41 @@ function synchronizeFilings(
       ? externalFiledReturns(ebirformsWorkspace.recordedExternalFilings, ebirformsWorkspace.createdReturns)
       : [];
     const { workspace: next, hiddenSawtFilingIds } = syncFiledReturns(workspace, [...native, ...external], matchProfile);
+    const qapSubmissions = qapHistory([...native, ...external]);
     const savedRevision = next === workspace ? revision : yield* Effect.tryPromise(() => persist(next, revision));
     return {
       workspace: next, revision: savedRevision, hiddenSawtFilingIds,
+      ...(qapSubmissions.length && { qapSubmissions }),
       filingSyncFailed: history === null || !workingReturnsLoaded
     };
   });
+}
+
+function qapHistory(history: QapSubmission[]): QapSubmission[] {
+  return history.filter(item => item.formCode === '0619E' || item.formCode === '1601EQ')
+    .map(({ formCode, tin, returnPeriod }) => ({ formCode, tin, returnPeriod }));
+}
+
+export async function syncQapDrafts(
+  workspace: Workspace, revision: string, target: Filing, profile: TaxpayerProfile, approved?: QapDraftPlan['code']
+) {
+  const [loaded, history, profiles] = await Promise.all([
+    ebirformsWorkspace.loadCreatedReturns(), isTauri() ? createReturnHistoryClient().loadStored() : [],
+    createProfileStoreClient().load()
+  ]);
+  const active = profiles.find(item => item.id === target.profileId);
+  if (!loaded || !active || normalizeTinParts(active) !== normalizeTinParts(profile) ||
+    ebirformsWorkspace.archivedTaxpayerIds.includes(target.profileId) ||
+    (await readSuiteWorkspaceSnapshot('alphalist')).revision !== revision)
+    throw new Error('Reload Alphalist and check the active taxpayer before syncing.');
+  const returns = ebirformsWorkspace.createdReturns;
+  const submitted = qapHistory([...history, ...externalFiledReturns(ebirformsWorkspace.recordedExternalFilings, returns)]);
+  const plans = planQapDrafts(workspace, target, active, returns, submitted, approved);
+  const changes = plans.flatMap(({ record, change }) => change ? [{
+    id: record?.id ?? crypto.randomUUID(), status: 'Draft' as const, finalFlag: '0',
+    ...record, ...change, updatedAt: Math.max(Date.now(), (record?.updatedAt ?? 0) + 1)
+  }] : []);
+  if (changes.length && !await ebirformsWorkspace.saveQapDrafts(changes))
+    throw new Error('Check saved forms and try Sync drafts again.');
+  return { submitted, plans };
 }

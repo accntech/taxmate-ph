@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GeneratedPdfDialog from '#lib/printing/generated-pdf-dialog.svelte';
 	import { tick } from 'svelte';
 	import { save } from '@tauri-apps/plugin-dialog';
 	import { Button, Dialog } from '#lib/components/ui/index.ts';
@@ -127,14 +128,7 @@
 	</Dialog>
 {/if}
 {#if generatedPdf}
-	<Dialog open onOpenChange={(open) => { if (!open) dismissGeneratedPdf(); }} title="Open generated PDF?"
-		description="Your PDF has been saved. Open it in your default PDF viewer?">
-		<p class="pdf-path">{generatedPdf.path}</p>
-		{#snippet footer()}
-			<Button variant="secondary" onclick={dismissGeneratedPdf}>Not now</Button>
-			<Button disabled={busy} onclick={openGeneratedPdf}>Open PDF</Button>
-		{/snippet}
-	</Dialog>
+	<GeneratedPdfDialog path={generatedPdf.path} {busy} ondismiss={dismissGeneratedPdf} onopen={openGeneratedPdf} />
 {/if}
 
 <style>
@@ -145,13 +139,12 @@
 		border-radius: 9999px;
 		background: var(--bg-hover);
 	}
-	.pdf-status, .pdf-path {
+	.pdf-status {
+		margin-top: calc(var(--spacing) * 3);
 		font-size: .875rem;
 		line-height: 1.25rem;
 		color: var(--fg-muted);
 	}
-	.pdf-status { margin-top: calc(var(--spacing) * 3); }
-	.pdf-path { word-break: break-all; }
 	.pdf-progress-indicator { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--accent); animation: pdf-activity 1.4s ease-in-out infinite; }
 	@keyframes pdf-activity {
 		from { transform: translateX(-100%); }

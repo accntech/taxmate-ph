@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
 import { alphaSnapshot, linkAlphalist } from '#lib/profiles/linked-taxpayers.ts';
 import { alphaRecipients, loadTinLibrary } from '#lib/profiles/tin-library.ts';
+import { formatPdfExportError, saveCertificatePdf, supportsPdfExport } from '#lib/tauri/pdf-export.ts';
 import { readSuiteWorkspaceSnapshot, writeSuiteWorkspace } from '#lib/tauri/suite-workspaces.ts';
 import { emptyWorkspace, parseWorkspace, type Workspace } from './domain';
 
@@ -46,8 +47,8 @@ function downloadBlob(name: string, content: string | Uint8Array) {
   return new Blob([new Uint8Array(content)], { type });
 }
 
-function downloadInBrowser(name: string, content: string | Uint8Array) {
-  const url = URL.createObjectURL(downloadBlob(name, content));
+function downloadInBrowser(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = name;
@@ -59,13 +60,40 @@ function downloadInBrowser(name: string, content: string | Uint8Array) {
   return true;
 }
 
-export function download(name: string, content: string | Uint8Array): Promise<boolean> {
-  return runStorage(Effect.gen(function* () {
-    if (!(yield* Effect.try(isTauri))) return yield* Effect.try(() => downloadInBrowser(name, content));
-    const path = yield* Effect.tryPromise(() => save({ defaultPath: name }).catch((error: unknown) => {
+function chooseDestination(name: string, pdf = false) {
+  return save({ defaultPath: name, ...(pdf && { filters: [{ name: 'PDF document', extensions: ['pdf'] }] }) })
+    .catch((error: unknown) => {
       if (String(error).includes('File picker cancelled')) return null;
       throw error;
-    }));
+    });
+}
+
+export type SavedPdfFile = { path: string; jobId: string } | { path: string; blob: Blob };
+
+export async function downloadCertificatePdf(name: string, content: Uint8Array): Promise<SavedPdfFile | undefined> {
+  if (!isTauri()) {
+    const blob = downloadBlob(name, content);
+    downloadInBrowser(name, blob);
+    return { path: name, blob };
+  }
+  const path = await chooseDestination(name, true);
+  if (!path) return;
+  if (!supportsPdfExport()) {
+    // A mobile picker may return a content URI, not a desktop filesystem path.
+    await writeFile(path, content);
+    return { path: name, blob: downloadBlob(name, content) };
+  }
+  try {
+    return await saveCertificatePdf(path, content);
+  } catch (cause) {
+    throw new Error(formatPdfExportError(cause));
+  }
+}
+
+export function download(name: string, content: string | Uint8Array): Promise<boolean> {
+  return runStorage(Effect.gen(function* () {
+    if (!(yield* Effect.try(isTauri))) return yield* Effect.try(() => downloadInBrowser(name, downloadBlob(name, content)));
+    const path = yield* Effect.tryPromise(() => chooseDestination(name));
     if (!path) return false;
     yield* Effect.tryPromise(() => typeof content === 'string' ? writeTextFile(path, content) : writeFile(path, content));
     return true;

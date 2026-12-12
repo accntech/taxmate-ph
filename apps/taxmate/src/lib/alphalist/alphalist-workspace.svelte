@@ -14,7 +14,9 @@
   import { styles as directoryStyles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
   import { ebirformsWorkspace } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
   import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
-  import { loadAlphalistWorkspace, loadAnnualRemittanceReview, type AlphalistWorkspaceData } from './workspace-data';
+  import QapDraftLinks from './qap-draft-links.svelte';
+  import { planQapDrafts, type QapDraftPlan } from './lib/qap-drafts';
+  import { loadAlphalistWorkspace, loadAnnualRemittanceReview, syncQapDrafts, type AlphalistWorkspaceData } from './workspace-data';
   import { useTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
   import { isSameUrlStateUpdate, useMobileBack } from '#lib/apps/mobile-back.ts';
   import { onMount, tick, untrack } from "svelte";
@@ -27,6 +29,7 @@
   import { toast } from '#lib/components/ui/toaster/index.ts';
   import SdkModal from '#lib/components/ui/dialog/sdk-modal.svelte';
   import { formatRecordLabel } from '#lib/settings.svelte.ts';
+  import Qap2307Dialog from './qap-2307-dialog.svelte';
   import { Badge, Button, ButtonLink, Dialog, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput, Tooltip } from '#lib/components/ui/index.ts';
   import { alphaProfile, alphaTaxpayerProfile } from '#lib/profiles/linked-taxpayers.ts';
   import './workspace.css';
@@ -57,12 +60,14 @@
     type Filing,
     type Entry,
   } from "./lib/domain";
-  import { persist, download } from "./lib/storage";
+  import { persist, download, downloadCertificatePdf, type SavedPdfFile } from "./lib/storage";
   import GeneratedZipDialog from '#lib/components/generated-zip-dialog.svelte';
   import { saveGeneratedZip } from '#lib/tauri/zip-export.ts';
+  import GeneratedPdfDialog from '#lib/printing/generated-pdf-dialog.svelte';
+  import { formatPdfExportError, openGeneratedPdf } from '#lib/tauri/pdf-export.ts';
   import { agentFileExport, type AgentFileDelivery } from "#lib/agent-files.ts";
   import { isTauri } from "@tauri-apps/api/core";
-  import { certificateImportKind, certificateOptions, type CertificateKind } from "./lib/certificate-options";
+  import { certificateImportKind, certificateOptions, qapFor2307, type CertificateKind } from "./lib/certificate-options";
   import { buildFilingZip, recipientCertificate } from "./lib/filing-zip";
   import birLookups from "./lib/bir-lookups.json";
   import { calculateCompensationTotals, compensationComputedKeys } from "./lib/payroll";
@@ -82,11 +87,13 @@
   const activeProfile = $derived(route.params.id);
   const currentId = $derived(route.params.filingId);
   const recordId = $derived(route.params.recordId);
-  const editor = $derived(screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
+  const creating2307 = $derived(screen === 'qap-2307');
+  const editor = $derived(creating2307 || screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
   const filingGroups = ["MAP", "QAP", "SAWT", "Annual"] as const;
   const filingGroup = $derived(filingGroups.find(group => group === route.url.searchParams.get('group')) ?? null);
   const filingsHref = $derived(alphaFilingsHref(activeProfile));
-  const editorBack = $derived(editor === 'entry' && currentId ? withFilingContext(alphaFilingHref(currentId, activeProfile))
+  const editorBack = $derived(creating2307 ? withFilingGroup(route.url.searchParams.get('from') === 'all' ? alphaFilingsHref() : filingsHref)
+    : editor === 'entry' && currentId ? withFilingContext(alphaFilingHref(currentId, activeProfile))
     : resolve('/alphalist'));
   let initializedEditor = $state('');
   let editorError = $state<HTMLDivElement>();
@@ -96,7 +103,10 @@
   let leavingEditor = false;
   let entryBaseline: Pick<Entry, 'schedule' | 'values'> | undefined;
   let pendingEditorExit = $state<(() => void) | null>(null);
-  let pendingConfirmation: { href: string; message: string } | undefined;
+  type SavedCertificatePdf = SavedPdfFile & { kind: CertificateKind };
+  let pendingConfirmation: { href: string; message: string; pdf?: SavedCertificatePdf } | undefined;
+  let certificatePdf = $state.raw<SavedCertificatePdf>();
+  let certificateTrigger: HTMLElement | null = null;
   let query = $state('');
   let recipientTable = $state.raw<ReturnType<typeof RecordTable>>();
   let ready = $state(true),
@@ -145,6 +155,8 @@
     const confirmation = pendingConfirmation;
     pendingConfirmation = undefined;
     savedZipPath = undefined;
+    certificatePdf = confirmation?.href === to.url.href ? confirmation.pdf : undefined;
+    certificateTrigger = certificatePdf ? document.getElementById('alpha-filing-heading') : null;
     if (confirmation?.href === to.url.href) toast.success(confirmation.message);
     importDialogOpen = false;
     leavingEditor = false;
@@ -216,6 +228,13 @@
       status: 'Historical'
     };
   }).sort((a, b) => a.name.localeCompare(b.name) || a.tin.localeCompare(b.tin)));
+  const qapAgents = $derived(directoryRows.filter(row => row.status === 'Active' && (!activeProfile || row.id === activeProfile)));
+  function open2307(id: string, period: string) {
+    const path = resolve('/alphalist/taxpayers/[id]/filings/2307/new', { id });
+    const params = new URLSearchParams({ period });
+    if (!activeProfile) params.set('from', 'all');
+    return goto(withFilingGroup(path + '?' + params));
+  }
   const hiddenSawtFilings = $derived(new Set(hiddenSawtFilingIds));
   const filingRows = $derived(data.filings
     .filter(f => !hiddenSawtFilings.has(f.id) && (!activeProfile || f.profileId === activeProfile))
@@ -228,7 +247,13 @@
       group: formFor(f).group, count: data.entries.filter(e => e.filingId === f.id).length
     };
   }));
-  const filing = $derived(data.filings.find(f => f.id === currentId && (!activeProfile || f.profileId === activeProfile)));
+  const filing = $derived.by(() => {
+    if (creating2307) {
+      if (!activeProfile || !qapAgents.length) return;
+      return qapFor2307(data.filings, activeProfile, route.url.searchParams.get('period') ?? '');
+    }
+    return data.filings.find(f => f.id === currentId && (!activeProfile || f.profileId === activeProfile));
+  });
   const returnHref = $derived(filing?.form === 'SAWT' ? savedReturnHref(filing.profileId) : undefined);
   const filingAgent = $derived(filing ? agent(filing) : undefined);
   const filingTin = $derived(filingAgent ? formatTinValue(filingAgent.tin + filingAgent.branch) : '');
@@ -312,6 +337,7 @@
   const currentEntry = $derived(recordId ? recordsById.get(recordId) : undefined);
   const missing = $derived(
     activeProfile && !activeAgent ? screen === 'profile-edit' ? 'Taxpayer not found' : 'Withholding agent not found'
+      : creating2307 && !filing ? 'Form 2307 unavailable'
       : currentId && !filing ? 'Filing not found'
         : recordId && !currentEntry ? 'Record not found' : ''
   );
@@ -320,14 +346,14 @@
     : filing ? { href: withFilingContext(alphaFilingHref(filing.id, activeProfile)), label: 'Filing' }
       : { href: withFilingGroup(filingsHref), label: activeProfile ? 'Filings' : 'All filings' });
   const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
-  const editorTitle = $derived(recordId ? 'Edit record' : 'Add record');
+  const editorTitle = $derived(creating2307 ? 'Create Form 2307' : recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'profile-details' ? 'Taxpayer'
         : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
         : filing ? `${filing.form} · ${filingLabel(filing)}` : '')
   );
-  const entrySubmit = $derived(editor === 'entry' && !recordId ? 'Add record' : 'Save');
+  const entrySubmit = $derived(creating2307 ? 'Save and download 2307' : editor === 'entry' && !recordId ? 'Add record' : 'Save');
   const filingToDelete = $derived(deleteType === 'filing' ? data.filings.find(item => item.id === deleteId) : undefined);
   const filingToArchive = $derived(data.filings.find(item => item.id === archiveFilingId));
   const deleteSubject = $derived(deleteType === "entry"
@@ -410,7 +436,7 @@
       entryDraft = currentEntry ? structuredClone($state.snapshot(currentEntry)) : {
         ...newEntry(),
         filingId: filing.id,
-        schedule: form.schedules.find(item => item.id === selectedSchedule)?.id ?? form.schedules[0].id
+        schedule: creating2307 ? 'D1' : form.schedules.find(item => item.id === selectedSchedule)?.id ?? form.schedules[0].id
       };
       entryValues = { branch_code: '0000', ...entryDraft.values };
       if (!currentEntry && filing.form === '1621') {
@@ -437,7 +463,42 @@
     modalError = "";
     await tick();
   }
-  async function commit(next: Workspace, message?: string) {
+  let qapSubmissions = $state.raw(initial.qapSubmissions ?? []);
+  let draftSyncFailed = $state(initial.filingSyncFailed ?? false);
+  const qapProfile = $derived(filing?.form === '1601EQ' && !filing.archived && !archivedIds.has(filing.profileId)
+    ? sharedProfilesById.get(filing.profileId) : undefined);
+  const draftPlans = $derived(filing && qapProfile && !draftSyncFailed && screen === 'detail'
+    ? planQapDrafts(data, filing, qapProfile, ebirformsWorkspace.createdReturns, qapSubmissions) : []);
+
+  async function updateDrafts(target: Filing, approved?: QapDraftPlan['code'], manual = false) {
+    const profile = sharedProfilesById.get(target.profileId);
+    if (!profile || archivedIds.has(target.profileId) || workspaceRevision === undefined) return;
+    try {
+      const { submitted, plans } = await syncQapDrafts(data, workspaceRevision, target, profile, approved);
+      qapSubmissions = submitted;
+      draftSyncFailed = false;
+      const warning = plans.find(plan => plan.warning);
+      if (warning && (manual || target.archived || !data.filings.some(item => item.id === target.id)))
+        toast.error(warning.label + ' · ' + warning.warning);
+      else if (manual) toast.success('QAP drafts synced');
+    } catch (cause) {
+      draftSyncFailed = true;
+      error = (manual ? '' : 'QAP saved. ') + 'Could not sync drafts. ' + (cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  async function retryDrafts(approved?: QapDraftPlan['code']) {
+    if (busy || !filing || !qapProfile) return;
+    busy = true;
+    error = '';
+    try {
+      await updateDrafts(filing, approved, true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function commit(next: Workspace, message?: string, target?: Filing) {
     if (loadFailed || workspaceRevision === undefined)
       throw new Error(
         "Saved data could not be loaded. Retry before saving changes.",
@@ -446,6 +507,7 @@
     try {
       workspaceRevision = await persist(next, workspaceRevision);
       data = next;
+      if (target?.form === '1601EQ' && target.year >= 2018) await updateDrafts(target);
       if (message) toast.success(message);
     } finally {
       busy = false;
@@ -520,7 +582,7 @@
     const target = next.filings.find(item => item.id === id);
     if (!target || Boolean(target.archived) === archived) return;
     target.archived = archived;
-    await commit(next, `${target.form} · ${filingLabel(target)} ${archived ? 'archived' : 'restored'}.`);
+    await commit(next, `${target.form} · ${filingLabel(target)} ${archived ? 'archived' : 'restored'}.`, target);
   }
 
   async function saveOperation(event: SubmitEvent) {
@@ -557,6 +619,7 @@
       }
       let destination: string | undefined;
       let confirmation: string | undefined;
+      let pdf: SavedCertificatePdf | undefined;
       const next = structuredClone($state.snapshot(data));
       if (operation === "entry") {
         const e: Entry = {
@@ -593,6 +656,10 @@
         if (isFringe && currentEntry?.schedule !== e.schedule) delete e.values.registered_name;
         const errors = issues(e, filing!, filing?.form === "1604C" ? compensationErrors : undefined);
         if (errors.length) throw new Error(errors.join("\n"));
+        if (creating2307 && filing && !filing.id) {
+          e.filingId = uid();
+          next.filings.push({ ...filing, id: e.filingId });
+        }
         next.entries = next.entries.filter((x) => x.id !== e.id).concat(e);
         const values = Object.fromEntries(
           recipientFields.map((f) => [f.key, e.values[f.key] || ""]),
@@ -605,9 +672,24 @@
           )
         )
           next.recipients.push({ id: uid(), values });
-        await commit(next);
+        await commit(next, undefined, e.schedule === 'D1' || currentEntry?.schedule === 'D1'
+          ? next.filings.find(item => item.id === e.filingId) : undefined);
         destination = editorBack;
         confirmation = "Record saved";
+        if (creating2307) {
+          destination = withFilingGroup(alphaFilingHref(e.filingId, activeProfile));
+          busy = true;
+          try {
+            pdf = await saveCertificate('2307', e);
+            confirmation = pdf ? 'QAP record saved and Form 2307 exported' : 'QAP record saved';
+          } catch (cause) {
+            confirmation = undefined;
+            error = 'QAP record saved. Retry Generate Form 2307 from the payee menu. ' +
+              (cause instanceof Error ? cause.message : String(cause));
+          } finally {
+            busy = false;
+          }
+        }
       } else if (operation === "delete") {
         if (deleteType === "entry")
           next.entries = next.entries.filter((e) => e.id !== deleteId);
@@ -626,14 +708,15 @@
           next.filings = next.filings.filter((f) => f.profileId !== deleteId);
           next.entries = next.entries.filter((e) => !ids.includes(e.filingId));
         }
-        await commit(next);
+        await commit(next, undefined, filingToDelete ?? (deleteType === 'entry' &&
+          data.entries.find(item => item.id === deleteId)?.schedule === 'D1' ? filing : undefined));
         confirmation = "Deleted";
         // An unlinked agent's snapshot goes away with its last filing.
         if (deleteType === 'filing' && activeProfile && !activeAgent) destination = resolve('/alphalist');
       }
       if (!isEditorSave) closeModal();
       if (confirmation) {
-        if (destination) pendingConfirmation = { href: new URL(destination, route.url.href).href, message: confirmation };
+        if (destination) pendingConfirmation = { href: new URL(destination, route.url.href).href, message: confirmation, pdf };
         else toast.success(confirmation);
       }
       if (destination && isEditorSave) {
@@ -689,11 +772,54 @@
       toast.success('1604-E PDF saved');
     }
   }
+  async function dismissCertificatePdf() {
+    const trigger = certificateTrigger;
+    certificatePdf = undefined;
+    certificateTrigger = null;
+    await tick();
+    trigger?.focus({ preventScroll: true });
+  }
+
+  async function openCertificatePdf() {
+    const saved = certificatePdf;
+    if (!saved || busy) return;
+    busy = true;
+    try {
+      if ('jobId' in saved) {
+        await openGeneratedPdf(saved.jobId);
+      } else {
+        // Use the click's user activation. Browsers don't expose download destinations.
+        const viewer = window.open('about:blank', '_blank');
+        if (!viewer) throw new Error('Allow pop-ups to preview this PDF.');
+        viewer.opener = null;
+        const url = URL.createObjectURL(saved.blob);
+        viewer.location.replace(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+    } catch (cause) {
+      toast.error(`Could not open Form ${saved.kind}. ${formatPdfExportError(cause)} The PDF was saved as ${saved.path}.`);
+    } finally {
+      busy = false;
+      await dismissCertificatePdf();
+    }
+  }
+
   async function saveCertificate(kind: CertificateKind, entry: Entry, deliver?: AgentFileDelivery) {
     if (!filing) return;
     const origin = route.url;
     const { name, content } = await recipientCertificate(filing, agent(filing)!, data, kind, entry);
-    if (await writeExport(name, content, deliver) && !deliver && route.url === origin) toast.success(`Form ${kind} exported`);
+    if ((kind === '2307' || kind === '2316') && !deliver) {
+      const file = await downloadCertificatePdf(name, content);
+      if (!file) return;
+      const saved = { ...file, kind };
+      if (creating2307 || route.url !== origin) return saved;
+      if (kind === '2307' && qapProfile && draftPlans.some(plan => plan.change)) await retryDrafts();
+      certificateTrigger = document.querySelector<HTMLElement>(`[data-alpha-edit="${CSS.escape(entry.id)}"] .alpha-row-menu-trigger`);
+      certificatePdf = saved;
+      return saved;
+    }
+    if (await writeExport(name, content, deliver) && !deliver && route.url === origin)
+      toast.success(`Form ${kind} exported`);
   }
   async function generateFiling(target: Filing, deliver?: AgentFileDelivery) {
     if (generating || busy) return;
@@ -772,7 +898,7 @@
       throw new Error("Open the active filing before importing recipient records.");
     const next = $state.snapshot(data);
     next.entries.push(...preview.entries);
-    await commit(next);
+    await commit(next, undefined, preview.entries.some(item => item.schedule === 'D1') ? target : undefined);
     return {
       kind: "committed",
       summary: { filename: input.filename, created: preview.entries.length, skippedDuplicates: preview.willSkipDuplicate },
@@ -823,7 +949,7 @@
     loadFailed = false; error = ""; ready = false;
     const {
       access: nextAccess, workspace, revision, profiles, loadFailed: failed,
-      filingSyncFailed: syncFailed, hiddenSawtFilingIds: hiddenIds
+      filingSyncFailed: syncFailed, hiddenSawtFilingIds: hiddenIds, qapSubmissions: submissions
     } = await loadAlphalistWorkspace();
     access = nextAccess;
     workspaceRevision = revision;
@@ -833,6 +959,8 @@
     }
     loadFailed = failed;
     filingSyncFailed = syncFailed ?? false;
+    draftSyncFailed = filingSyncFailed;
+    qapSubmissions = submissions ?? [];
     hiddenSawtFilingIds = hiddenIds ?? [];
     ready = true;
     initializeEditor();
@@ -903,6 +1031,7 @@
       {:else if missing}
         <ErrorState variant="page" title={missing} announce={false}
           description={missing === 'Record not found' ? 'This record is no longer available in this filing.'
+            : missing === 'Form 2307 unavailable' ? 'Choose an active withholding agent and a valid payment month from Filings.'
             : missing === 'Filing not found' ? 'This filing is no longer available at this address.'
             : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
             : 'This withholding agent is no longer available.'}
@@ -921,7 +1050,7 @@
           {@const isPaperEditor = isCompensationEntry || isPaymentEntry}
           <div class={["alpha-editor", { "alpha-paper-editor": isPaperEditor }]}>
             <Button class="mobile-inline-back" variant="ghost" size="sm" disabled={busy} onclick={requestEditorExit}>
-              <ArrowLeft size={16} aria-hidden="true" /> Back to filing
+              <ArrowLeft size={16} aria-hidden="true" /> {creating2307 ? 'Back to filings' : 'Back to filing'}
             </Button>
             <form
               aria-labelledby="alpha-editor-title"
@@ -935,7 +1064,7 @@
                   <p class="alpha-context">
                     <strong data-record-text>{filingAgent?.name}</strong>
                     <span class="font-mono">{filingTin}</span>
-                    <span>{filing.form} · {filingLabel(filing)}</span>
+                    <span>{filing.form} · {filingLabel(filing)}{creating2307 ? filing.amended ? ' · Amended QAP' : ' · Original QAP' : ''}</span>
                   </p>
                 {/if}
               </header>
@@ -948,7 +1077,7 @@
                 {:else if isPaymentEntry && filing && form}
                   {#key editorKey}
                     <PaymentRecordFields {form} period={filing} sections={fieldSections} recipients={data.recipients}
-                      disabled={busy} preserveWithholding={filing.form === 'SAWT' && !!entryDraft.sawtSource}
+                      disabled={busy} fixedSchedule={creating2307} preserveWithholding={filing.form === 'SAWT' && !!entryDraft.sawtSource}
                       bind:schedule={entryDraft.schedule} bind:values={entryValues} />
                   {/key}
                 {:else}
@@ -1043,6 +1172,11 @@
             {/if}
           </div>
           {#if !activeProfile}{@render mobileViews()}{/if}
+          {#if qapAgents.length}
+            <div class="alpha-actions">
+              <Qap2307Dialog agents={qapAgents} filings={data.filings} disabled={busy} oncontinue={open2307} />
+            </div>
+          {/if}
         </header>
         {#if activeAgent && sharedProfilesById.has(activeAgent.id)}
           {#key activeAgent.id}
@@ -1128,7 +1262,8 @@
         {:else}
           <section class="alpha-feedback" aria-labelledby="alpha-no-filings">
             <h2 id="alpha-no-filings">No saved filings</h2>
-            <p>Submit an eligible return in eBIRForms to create its Alphalist filing automatically.</p>
+            <p>{#if qapAgents.length}Create Form 2307 to start a QAP, or submit an eligible return in eBIRForms.
+              {:else}Submit an eligible return in eBIRForms to create its Alphalist filing automatically.{/if}</p>
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}
@@ -1161,6 +1296,9 @@
               <div><dt>Recorded income</dt><dd>{currency(detailTotals.income)}</dd></div>
               <div><dt>Tax withheld</dt><dd>{currency(detailTotals.tax)}</dd></div>
             </dl>
+            {#if qapProfile && filing.year >= 2018 && (draftPlans.length || draftSyncFailed)}
+              <QapDraftLinks plans={draftPlans} failed={draftSyncFailed} {busy} onsync={retryDrafts} />
+            {/if}
           </aside>
           <div class="alpha-entries">
             <section class="records-panel">
@@ -1234,7 +1372,7 @@
                             <Tooltip label={`Save unsigned BIR Form ${certificate} PDF`} placement="left" floating>
                               <MenuItem variant="ghost" size="compact" aria-label={`Generate Form ${certificate} for ${row.name}`}
                                 data-agent-native-dialog={isTauri() ? '' : undefined}
-                                {@attach agentFileExport(deliver => saveCertificate(certificate, record, deliver))}
+                                {@attach agentFileExport(async deliver => { await saveCertificate(certificate, record, deliver); })}
                                 onSelect={() => { close(); void action(() => saveCertificate(certificate, record)); }}>
                                 <FileCheck size={16} aria-hidden="true" />Generate Form {certificate}
                               </MenuItem>
@@ -1303,6 +1441,10 @@
   {/key}
 {/if}
 <GeneratedZipDialog bind:path={savedZipPath} />
+{#if certificatePdf}
+  <GeneratedPdfDialog path={certificatePdf.path} previewForm={'blob' in certificatePdf ? certificatePdf.kind : undefined} {busy}
+    ondismiss={dismissCertificatePdf} onopen={openCertificatePdf} />
+{/if}
 <Dialog open={!!pendingEditorExit} onOpenChange={(open) => { if (!open) pendingEditorExit = null; }} hideCloseButton
   title="Discard unsaved changes?"
   description="Your changes to this recipient record will be lost if you leave without saving.">

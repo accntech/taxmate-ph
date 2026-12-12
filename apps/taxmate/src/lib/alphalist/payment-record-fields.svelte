@@ -20,6 +20,7 @@
     sections,
     recipients,
     disabled,
+    fixedSchedule = false,
     preserveWithholding = false,
     schedule = $bindable(),
     values = $bindable(),
@@ -29,6 +30,7 @@
     sections: EntrySection[];
     recipients: Workspace["recipients"];
     disabled: boolean;
+    fixedSchedule?: boolean;
     preserveWithholding?: boolean;
     schedule: string;
     values: Record<string, string>;
@@ -296,10 +298,12 @@
 {/snippet}
 
 <div class="paper-sheet record-paper">
-  <div class="schedule-row">
-    <Select label="Schedule" wrapLabels {disabled} value={schedule} onchange={selectSchedule}
-      options={form.schedules.map(({ id, title }) => ({ value: id, label: `${id} · ${title}` }))} />
-  </div>
+  {#if !fixedSchedule}
+    <div class="schedule-row">
+      <Select label="Schedule" wrapLabels {disabled} value={schedule} onchange={selectSchedule}
+        options={form.schedules.map(({ id, title }) => ({ value: id, label: `${id} · ${title}` }))} />
+    </div>
+  {/if}
   {#each sections as section (section.id)}
     {@const heading = `${id}-${section.id}`}
     {@const hasLookup = section.id === "recipient" || section.id === "estate"}

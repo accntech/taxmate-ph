@@ -33,6 +33,8 @@ export type CreatedReturn = {
  finalFlag: string;
  archived?: boolean;
  preparedXml?: PreparedReturnXml[];
+ /** Last inputs supplied by QAP, kept outside the printable/exported form fields. */
+ qapSource?: { tin: string; period: string; amended: boolean; fields: Record<string, string> };
  carryForward?: Record<string, { context: string; amount: string; sourceIds: string[]; ruleRevision: string; manual?: boolean; paymentConfirmed?: boolean }>;
  filingReview?: { context: string; selectedEventIds?: string[]; distinctEventIds?: string[]; historyUnavailableConfirmed?: boolean };
 };
@@ -251,10 +253,17 @@ function mergeBrowserWorkingReturns(current: CreatedReturnsData, data: CreatedRe
  };
 }
 
-export function saveBrowserWorkingReturns(data: CreatedReturnsData): Promise<void> {
+export function saveBrowserWorkingReturns(data: CreatedReturnsData, expected?: Pick<CreatedReturnsData, 'returns' | 'archivedTaxpayerIds'>): Promise<void> {
  return runPromiseWithCause(Effect.tryPromise(async () => {
   const locks = typeof window === 'undefined' ? undefined : navigator.locks;
-  const write = () => saveCreatedReturnsData(mergeBrowserWorkingReturns(loadCreatedReturnsData(), data, !!locks));
+  const write = () => {
+   const current = loadCreatedReturnsData();
+   if (expected && (JSON.stringify(current.returns) !== JSON.stringify(expected.returns)
+    || JSON.stringify(current.archivedTaxpayerIds) !== JSON.stringify(expected.archivedTaxpayerIds))) {
+    throw new Error('Saved forms changed in another window. Reload and try again.');
+   }
+   saveCreatedReturnsData(mergeBrowserWorkingReturns(current, data, !!locks));
+  };
   if (locks) await locks.request(storageKey, write);
   else write();
  }));

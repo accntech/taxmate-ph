@@ -381,15 +381,12 @@ function writeTaxCertificate(
     });
     w.text(atc, 177, y, 43, "center");
     const month = (f.month - 1) % 3;
-    const expandedRows = [376, 390, 403, 417, 430, 444, 458, 471, 485, 499, 512];
-    const businessRows = [545, 559, 572, 586, 599, 613, 627, 640, 654, 668, 681];
-    for (const baseline of [...expandedRows, ...businessRows]) {
-      const populated = baseline === y || baseline === total;
+    for (const baseline of [y, total]) {
       for (let column = 0; column < 3; column++) {
-        w.amount(populated && column === month ? payment : 0, 222 + column * 73, baseline, 67);
+        w.amount(column === month ? payment : 0, 222 + column * 73, baseline, 67);
       }
-      w.amount(populated ? payment : 0, 441, baseline, 66);
-      w.amount(populated ? tax : 0, 513, baseline, 80);
+      w.amount(payment, 441, baseline, 66);
+      w.amount(tax, 513, baseline, 80);
     }
     w.text(p.signatory, 22, 746, 572, "center");
   } else {

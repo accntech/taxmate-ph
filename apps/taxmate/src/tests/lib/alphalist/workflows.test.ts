@@ -10,6 +10,7 @@ import {
   importLegacyProfiles,
   importLegacyRecipients,
 } from "#lib/alphalist/lib/legacy-dbf.ts";
+import { qapFor2307 } from "#lib/alphalist/lib/certificate-options.ts";
 import { recipientCertificate } from "#lib/alphalist/lib/filing-zip.ts";
 import { filingDetails } from "#lib/alphalist/lib/filed-returns.ts";
 import { calculateCompensationTotals } from "#lib/alphalist/lib/payroll.ts";
@@ -98,7 +99,19 @@ function dbf(
 }
 
 describe("Certificates and payroll", () => {
-  it.each([["2304", 15], ["2306", 18], ["2307", 104], ["2316", 40]] as const)(
+  it("reuses the matching monthly QAP for 2307 without crossing agents or reporting periods", () => {
+    const amended = { ...withholding, id: "amended", amended: true };
+    const filings = [withholding, amended];
+    expect(qapFor2307([withholding], employer.id, "03/2025")).toBe(withholding);
+    expect(qapFor2307(filings, employer.id, "03/2025")).toBe(amended);
+    expect(qapFor2307(filings, employer.id, "02/2025")).toEqual({ ...withholding, id: "", month: 2 });
+    expect(qapFor2307(filings, "another", "03/2025")).toEqual({ ...withholding, id: "", profileId: "another" });
+    expect(qapFor2307(filings, employer.id, "03/2026")).toEqual({ ...withholding, id: "", year: 2026 });
+    expect(qapFor2307(filings, employer.id, "13/2025")).toBeUndefined();
+    expect(qapFor2307(filings, employer.id, "01/2101")).toBeUndefined();
+  });
+
+  it.each([["2304", 15], ["2306", 18], ["2316", 40]] as const)(
     "renders default amount cells on Form %s", async (kind, expectedZeros) => {
       const filing = kind === "2316" ? compensation : kind === "2306"
         ? { ...withholding, form: "1601FQ" } : withholding;
@@ -116,6 +129,33 @@ describe("Certificates and payroll", () => {
       expect(zeros?.length ?? 0).toBe(expectedZeros);
     }
   );
+
+  it.each([
+    ["1601EQ", "WI010", 3, [376, 512]],
+    ["1600VT", "WV010", 2, [545, 681]],
+  ] as const)("prints amounts only on the applicable 2307 detail and total rows for %s", async (form, atc, month, rows) => {
+    const filing = { ...withholding, form, month };
+    const entry = mockEntry(filing, "D1", {
+      atc_code: atc, income_payment: "1234.56", actual_amt_wthld: "10.25",
+    });
+    const source = await readFile(new URL("../../../lib/alphalist/lib/certificate-templates/2307.pdf", import.meta.url));
+    const bytes = await buildCertificate(source, "2307", filing, employer, entry);
+    const page = Document.openDocument(bytes, "application/pdf").loadPage(0).toStructuredText("");
+    const baselines: number[] = [];
+    page.walk({
+      onChar(char, [x, y]) {
+        if (char === "." && x > 220 && y > 370 && y < 690) baselines.push(Math.round(y));
+      },
+    });
+    expect(baselines).toEqual(rows.flatMap(y => Array(5).fill(y)));
+    expect(page.asText().match(/(?<![\d,])0\.00\b/g)).toHaveLength(4);
+    expect(page.asText().match(/1,234\.56/g)).toHaveLength(4);
+    expect(page.asText().match(/10\.25/g)).toHaveLength(2);
+    if (process.env.TAXMATE_PDF_EVIDENCE) {
+      const name = form === "1601EQ" ? "certificate-2307" : "certificate-2307-business";
+      await writeFile(`${process.env.TAXMATE_PDF_EVIDENCE}/${name}.pdf`, bytes);
+    }
+  });
 
   it("calculates both 2316 schedules and applies the December adjustment once", async () => {
     for (const schedule of ["D1", "D2"]) {

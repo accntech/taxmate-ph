@@ -83,3 +83,24 @@ it('writes just the new or edited desktop return and its previous revision', asy
  expect(save).not.toHaveBeenCalled();
  expect(workspace.createdReturns[0]).toEqual(other);
 });
+
+it('saves a QAP pair in one revision-checked desktop write and retains the prior state on conflict', async () => {
+ const other = { id: 'other', taxpayerId: initialProfile.id, formCode: '1601C', status: 'Draft', finalFlag: '0', updatedAt: 7, returnPeriod: '', values: {} };
+ load.mockResolvedValue({ ...empty, returns: [other] });
+ await workspace.loadCreatedReturns();
+ const active = workspace.activeReturnId;
+ const drafts = ['1601EQ', '0619E'].map(formCode => {
+  const period = formCode === '1601EQ' ? '2026Q1' : '202601';
+  const fields = { ['frm' + formCode + (formCode === '1601EQ' ? ':txtTaxBase13' : ':txtTax14')]: '50.00' };
+  return { id: formCode, taxpayerId: initialProfile.id, formCode, status: 'Draft' as const, finalFlag: '0', updatedAt: 8,
+   returnPeriod: period, values: fields, qapSource: { tin: '99900111100012', period, amended: false, fields } };
+ });
+ save.mockRejectedValueOnce(new Error('Changed elsewhere'));
+ expect(await workspace.saveQapDrafts(drafts)).toBe(false);
+ expect(workspace.createdReturns).toEqual([other]);
+ expect(await workspace.saveQapDrafts(drafts)).toBe(true);
+ expect(save).toHaveBeenLastCalledWith({ ...empty, returns: [other, ...drafts] }, { revisions: [['other', 7, null]], archivedTaxpayerIds: [] });
+ expect(saveOne).not.toHaveBeenCalled();
+ expect(workspace.activeReturnId).toBe(active);
+ expect(workspace.createdReturns).toEqual([other, ...drafts]);
+});

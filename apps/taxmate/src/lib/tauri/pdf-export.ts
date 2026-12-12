@@ -81,3 +81,9 @@ export function cancelPdfExport(jobId: string): Promise<boolean> {
 export function openGeneratedPdf(jobId: string): Promise<void> {
 	return invoke<void>('open_generated_pdf', { jobId })
 }
+
+export async function saveCertificatePdf(path: string, bytes: Uint8Array) {
+	const jobId = crypto.randomUUID();
+	await invoke<void>('save_certificate_pdf', { path, jobId, bytes: Array.from(bytes) });
+	return { path, jobId };
+}

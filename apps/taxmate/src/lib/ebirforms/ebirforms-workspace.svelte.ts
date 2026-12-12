@@ -625,12 +625,27 @@ class EbirformsWorkspace {
 					Array.isArray(item.preparedXml) ? item.preparedXml.at(-1)?.id ?? null : null]),
 				archivedTaxpayerIds: [...this.archivedTaxpayerIds]
 			});
-			else await saveBrowserWorkingReturns(data);
+			else await saveBrowserWorkingReturns(data, { returns: this.createdReturns, archivedTaxpayerIds: this.archivedTaxpayerIds });
 			this.createdReturns = returns;
 			this.archivedTaxpayerIds = archivedTaxpayerIds;
 			if (externalFiling) this.#externalFilings = [...this.#externalFilings, externalFiling];
 			if (nativeReceipt) this.#nativePaymentReceipts = [...this.#nativePaymentReceipts, nativeReceipt];
 		});
+	}
+
+	/** Save the monthly and quarterly drafts together without opening either editor. */
+	async saveQapDrafts(changes: CreatedReturn[]): Promise<boolean> {
+		if (this.isSubmitting || !this.#workingCopiesLoaded) return false;
+		const returns = new Map(this.createdReturns.map(record => [record.id, record]));
+		for (const draft of changes) {
+			const prior = returns.get(draft.id);
+			if (!draft.qapSource || !['1601EQ', '0619E'].includes(draft.formCode) ||
+				draft.status !== 'Draft' || getReturnAccess(draft) !== 'editable' || this.archivedTaxpayerIds.includes(draft.taxpayerId) ||
+				(prior && (getReturnAccess(prior) !== 'editable' || prior.status !== 'Draft' ||
+					prior.taxpayerId !== draft.taxpayerId || prior.formCode !== draft.formCode || prior.returnPeriod !== draft.returnPeriod))) return false;
+			returns.set(draft.id, draft);
+		}
+		return this.#persistWorkingCopies([...returns.values()]);
 	}
 
 	async #persistEditorReturn(record: CreatedReturn, previous: CreatedReturn | null, index: number): Promise<boolean> {

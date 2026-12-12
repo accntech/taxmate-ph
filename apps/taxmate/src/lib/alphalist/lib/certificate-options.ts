@@ -31,3 +31,16 @@ export function certificateOptions(
       return [];
   }
 }
+
+// A QAP stores each month's payments separately. The certificate spans the quarter.
+export function qapFor2307(filings: Filing[], profileId: string, period: string): Filing | undefined {
+  const parts = /^(0[1-9]|1[0-2])\/(19\d{2}|20\d{2}|2100)$/.exec(period);
+  if (!parts) return;
+  const month = Number(parts[1]);
+  const year = Number(parts[2]);
+  const matches = filings.filter(filing => filing.profileId === profileId && filing.form === "1601EQ"
+    && filing.year === year && filing.month === month);
+  // Follow the same amendment preference as the quarterly and annual exports.
+  return matches.find(filing => filing.amended) ?? matches[0]
+    ?? { id: "", profileId, form: "1601EQ", year, month, amended: false };
+}

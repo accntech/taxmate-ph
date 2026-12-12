@@ -111,6 +111,39 @@ on route teardown; its JavaScript remains under `@ts-nocheck`, with behavioral
 tests. Source calculations and template mappings are retained rather than
 being recast as new tax rules.
 
+## QAP certificates and linked drafts
+
+For periods from January 2018, saving a QAP D1 record, including a worksheet
+import, updates editable drafts for the same withholding agent and branch.
+Generate a 2307 from the payee menu or use **Sync drafts** to link earlier
+records. QAP saves precede draft sync and PDF download. Either later step can
+be retried without saving another payee. No return is submitted by this action.
+
+After a successful Form 2307 or 2316 export, the shared eBIRForms PDF dialog offers **Open PDF**
+and **Not now**. Desktop saves register the selected file with the existing
+one-use viewer command. Browser downloads preview the same bytes in a new tab.
+Cancellation, a failed write and direct file delivery skip the prompt.
+
+- [Form 2307, January 2018](https://www.bir.gov.ph/bir-forms?tab=Certificates),
+  Part III, reports income by payment month and withholding for the quarter.
+  Only populated lines and the corresponding total show zeros for unused months.
+- [Form 0619-E, January 2018](https://efps.bir.gov.ph/efps-war/EFPSWeb_war/forms2018Version/0619E/0619e_01.xhtml),
+  items 1–4 and 14, receives the month's actual withholding. The first two months
+  of each calendar quarter use this form under
+  [RMC 73-2018](https://bir-cdn.bir.gov.ph/local/pdf/RMC%2073-2018.pdf#page=1).
+- [Form 1601-EQ, January 2018](https://bir-cdn.bir.gov.ph/local/pdf/1601-EQ%20Jan%202018%20Annex%20A.pdf#page=1),
+  Part II, items 13–19, uses active QAP payments from all three months grouped
+  by ATC and rate. The form calculator determines withholding. Conflicting
+  rates, rounding differences and more than six lines require review.
+  Items 20–21 retain the existing payment confirmation workflow per
+  [eFPS steps 5–6](https://efps.bir.gov.ph/efps-war/EFPSWeb_war/help/proc1601eq.html).
+
+The working copy tracks the last QAP inputs separately from its printable
+fields. Updates preserve manual rows and stop on overlapping manual amounts.
+Removing the last linked record clears the QAP amounts and keeps the draft.
+Filed periods require confirmation to create a separate amended draft.
+Existing period and finalization checks still apply.
+
 ## Source assets and provenance
 
 TaxMate uses the source's BIR certificate and return PDFs with their form

@@ -61,3 +61,20 @@ it('deletes only confirmed editable drafts owned by the taxpayer and skips an em
 	expect(deleteStoredDrafts(draft.taxpayerId, [draft.id]).deletedIds).toEqual([]);
 	expect(setItem).toHaveBeenCalledTimes(1);
 });
+
+it('rejects stale editor and QAP writes in either order under the browser lock', async () => {
+	const setItem = storage(data);
+	vi.stubGlobal('window', {});
+	vi.stubGlobal('navigator', { locks: { request: async (_name: string, write: () => void) => write() } });
+	const linked: CreatedReturn = { ...draft, id: 'qap', formCode: '0619E', values: { 'frm0619E:txtTax14': '50.00' },
+		qapSource: { period: '202501', amended: false, tin: '12345678900000', fields: { 'frm0619E:txtTax14': '50.00' } } };
+	const synced = { ...data, returns: [draft, linked] };
+	await saveBrowserWorkingReturns(synced, data);
+	await expect(saveBrowserWorkingReturns(data, data)).rejects.toThrow('changed in another window');
+	expect(loadCreatedReturnsData()).toEqual(synced);
+	const edited = { ...synced, returns: [draft, { ...linked, updatedAt: 10, values: { 'frm0619E:txtTax14': '45.00' } }] };
+	await saveBrowserWorkingReturns(edited, synced);
+	await expect(saveBrowserWorkingReturns(synced, synced)).rejects.toThrow('changed in another window');
+	expect(loadCreatedReturnsData()).toEqual(edited);
+	expect(setItem).toHaveBeenCalledTimes(2);
+});

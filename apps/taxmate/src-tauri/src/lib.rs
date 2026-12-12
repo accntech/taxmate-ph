@@ -147,6 +147,8 @@ pub fn run() {
             pdf_export::export_form_pdf,
             #[cfg(desktop)]
             pdf_export::export_form_pdf_bytes,
+            #[cfg(desktop)]
+            pdf_export::save_certificate_pdf,
             pdf_export::cancel_pdf_export,
             pdf_export::open_generated_pdf,
             profile_store::list_taxpayer_profiles,
