@@ -207,6 +207,7 @@ export const combobox = stylex.create({
   },
   options: {
     overflowY: "auto",
+    overscrollBehaviorY: "contain",
     paddingBlock: "var(--spacing)",
   },
   wrappingOptionsFrame: {

@@ -24,7 +24,7 @@
 
 <script lang="ts" generics="TValue extends string = string, TData = undefined">
   import type { ChangeDetails } from "@ui-sdk/core";
-  import type { ComboboxOpenChangeReason } from "@ui-sdk/core/combobox";
+  import type { ComboboxOpenChangeReason, ListHighlightDetails } from "@ui-sdk/core/combobox";
   import {
     Combobox as SdkCombobox,
     ComboboxClear,
@@ -305,10 +305,19 @@
     if (index !== -1) getStore(rowVirtualizer).scrollToIndex(index, { align });
   }
 
-  async function onHighlight(value: TValue | null) {
-    if (value === null) return;
+  async function onHighlight(value: TValue | null, { event }: ListHighlightDetails) {
+    if (value === null || event instanceof PointerEvent) return;
     await tick();
     if (controller.getHighlighted() === value) scrollToOption(value);
+  }
+
+  function guardClippedHover(event: PointerEvent & { currentTarget: HTMLDivElement }) {
+    if (!listEl || event.pointerType === "touch") return;
+    // The SDK reveals hovered options before our highlight callback settles.
+    // Keep a partially visible row from snapping into view under the pointer.
+    const row = event.currentTarget.getBoundingClientRect();
+    const viewport = listEl.getBoundingClientRect();
+    if (row.top < viewport.top || row.bottom > viewport.bottom) event.stopPropagation();
   }
 
   function handleSearchInput() {
@@ -574,6 +583,7 @@
                         {:else}
                           {@const sel = selectedSet.has(row.option.value)}
                           <div
+                            onpointermovecapture={guardClippedHover}
                             class={[stylex.attrs(comboboxLayout.groupBody).class]}
                           >
                             <ComboboxItem
