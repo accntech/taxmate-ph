@@ -13,6 +13,7 @@
 
 	const githubLabel = 'Star us on GitHub';
 	const bugReportLabel = 'Report a bug';
+	const sponsorLabel = 'Support the project';
 	let bugReportOpen = $state(false);
 </script>
 
@@ -69,37 +70,18 @@
 	</button>
 </Tooltip>
 
-<Tooltip label="Sponsor on Ko-fi" placement="bottom">
+<Tooltip label={sponsorLabel} placement="bottom">
 	{#snippet leadingIcon()}
 		<Heart size={14} color="var(--danger)" />
 	{/snippet}
 	<a
 		class="titlebar-action"
-		href="https://ko-fi.com/accountech"
+		href="https://accntech.github.io/taxmate-ph/sponsor/"
 		target="_blank"
 		rel="noreferrer"
-		aria-label="Sponsor on Ko-fi"
+		aria-label={sponsorLabel}
 	>
-		<!-- Adapted from the Simple Icons Ko-fi brand mark, CC0. -->
-		<svg
-			style:width="20px"
-			style:height="20px"
-			viewBox="-0.5 -0.5 25 25"
-			fill="currentColor"
-			aria-hidden="true"
-		>
-			<path
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1"
-				vector-effect="non-scaling-stroke"
-				stroke-linejoin="round"
-				d="M11.35 3.69c-2.76 0-4.9.03-6.62.26C2.42 4.26.97 5.87.97 8.62c0 3.43.2 5.82 1.44 8 1.33 2.5 3.79 3.69 6.84 3.69h.82c3.79 0 5.75-1.94 6.78-3.53.48-.78.9-1.65 1.17-2.65 2.9-.07 5.02-2.17 5.02-4.92V8.8c0-2.81-1.82-4.58-4.98-4.9-1.52-.14-2.5-.21-6.71-.21Z"
-			/>
-			<path
-				d="M17.898 6.949c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.051-2.026ZM7.508 7.131c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298Z"
-			/>
-		</svg>
+		<Heart size={16} color="var(--danger)" aria-hidden="true" />
 	</a>
 </Tooltip>
 
