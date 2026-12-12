@@ -9,7 +9,7 @@
 	import ArrowRightUp from '@solar-icons/svelte/linear/arrow-right-up';
 	import CalendarMark from '@solar-icons/svelte/linear/calendar-mark';
 	import Magnifier from '@solar-icons/svelte/linear/magnifier';
-	import { Badge, Button, FilterMenu, Input } from '#lib/components/ui/index.ts';
+	import { Badge, Button, FilterMenu, Input, Tooltip } from '#lib/components/ui/index.ts';
 	import { BIR_TAX_REMINDER_URL, CALENDAR_MAP, HOLIDAY_MAP, TAX_CALENDAR_YEAR, taxCalendarCovers } from './index';
 	import { manilaDate, watchManilaDate } from './deadline-reminders';
 	import type { FilterDescriptor } from '#lib/components/ui/filter-menu/index.ts';
@@ -229,14 +229,18 @@
 					<p>{deadlineCount(deadlines.length)}</p>
 				</div>
 				<div class="date-controls">
-					<Button variant="ghost" size="icon" aria-label="Previous deadline date" title="Previous deadline date"
-						disabled={!previousDeadline} onclick={() => previousDeadline && selectDate(previousDeadline)}>
-						<ArrowLeft size={16} color="currentColor" aria-hidden="true" />
-					</Button>
-					<Button variant="ghost" size="icon" aria-label="Next deadline date" title="Next deadline date"
-						disabled={!nextDeadline} onclick={() => nextDeadline && selectDate(nextDeadline)}>
-						<ArrowRight size={16} color="currentColor" aria-hidden="true" />
-					</Button>
+					<Tooltip label="Previous deadline date">
+						<Button variant="ghost" size="icon" aria-label="Previous deadline date"
+							disabled={!previousDeadline} onclick={() => previousDeadline && selectDate(previousDeadline)}>
+							<ArrowLeft size={16} color="currentColor" aria-hidden="true" />
+						</Button>
+					</Tooltip>
+					<Tooltip label="Next deadline date">
+						<Button variant="ghost" size="icon" aria-label="Next deadline date"
+							disabled={!nextDeadline} onclick={() => nextDeadline && selectDate(nextDeadline)}>
+							<ArrowRight size={16} color="currentColor" aria-hidden="true" />
+						</Button>
+					</Tooltip>
 				</div>
 			</header>
 

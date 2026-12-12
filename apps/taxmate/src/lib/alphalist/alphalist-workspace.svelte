@@ -26,7 +26,7 @@
   import { toast } from '#lib/components/ui/toaster/index.ts';
   import SdkModal from '#lib/components/ui/dialog/sdk-modal.svelte';
   import { formatRecordLabel } from '#lib/settings.svelte.ts';
-  import { Badge, Button, ButtonLink, Dialog, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput } from '#lib/components/ui/index.ts';
+  import { Badge, Button, ButtonLink, Dialog, ImportDialog, Input, Menu, MenuItem, Page, Select, type ImportDialogFileInput, Tooltip } from '#lib/components/ui/index.ts';
   import { alphaProfile, alphaTaxpayerProfile } from '#lib/profiles/linked-taxpayers.ts';
   import './workspace.css';
   import LocalAccounts, { type LocalAccess } from "./local-accounts.svelte";
@@ -1216,13 +1216,14 @@
                           </MenuItem>
                           {/if}
                           {#each certificates as certificate (certificate)}
-                            <MenuItem variant="ghost" size="compact" aria-label={`Generate Form ${certificate} for ${row.name}`}
-                              title={`Save unsigned BIR Form ${certificate} PDF`}
-                              data-agent-native-dialog={isTauri() ? '' : undefined}
-                              {@attach agentFileExport(deliver => saveCertificate(certificate, record, deliver))}
-                              onSelect={() => { close(); void action(() => saveCertificate(certificate, record)); }}>
-                              <FileCheck size={16} aria-hidden="true" />Generate Form {certificate}
-                            </MenuItem>
+                            <Tooltip label={`Save unsigned BIR Form ${certificate} PDF`} placement="left" floating>
+                              <MenuItem variant="ghost" size="compact" aria-label={`Generate Form ${certificate} for ${row.name}`}
+                                data-agent-native-dialog={isTauri() ? '' : undefined}
+                                {@attach agentFileExport(deliver => saveCertificate(certificate, record, deliver))}
+                                onSelect={() => { close(); void action(() => saveCertificate(certificate, record)); }}>
+                                <FileCheck size={16} aria-hidden="true" />Generate Form {certificate}
+                              </MenuItem>
+                            </Tooltip>
                           {/each}
                           {#if !filing.archived}
                           <div class="alpha-menu-separator" role="separator"></div>
@@ -1620,11 +1621,12 @@
             <p>Calculate withholding from the income and rate you entered.</p>
             <div class="alpha-inline-actions">
               {#if suggestedRate}
-                <button class="secondary" type="button"
-                  title="Use the reference rate from the BIR 7.4 table after confirming it applies"
-                  onclick={() => (entryValues.tax_rate = suggestedRate ?? "")}>
-                  Use BIR rate ({suggestedRate}%)
-                </button>
+                <Tooltip label="Use the reference rate from the BIR 7.4 table after confirming it applies">
+                  <button class="secondary" type="button"
+                    onclick={() => (entryValues.tax_rate = suggestedRate ?? "")}>
+                    Use BIR rate ({suggestedRate}%)
+                  </button>
+                </Tooltip>
               {/if}
               <button class="secondary" type="button" onclick={calculate}>
                 <Calculator size={16} />Calculate withholding

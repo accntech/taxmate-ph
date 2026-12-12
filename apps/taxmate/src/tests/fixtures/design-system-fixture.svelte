@@ -3,7 +3,7 @@
 	import { Toggle } from '@ui-sdk/svelte/toggle';
 	import { button as buttonStyles } from '#lib/components/ui/button/button.styles.ts';
 	import { designSystem } from "./design-system.styles";
-	import { Badge, Button, Card, Dialog, Drawer, Input, TinInput, CurrencyInput, NumberInput, Page, PageHeader, Select, Textarea, ToggleGroup } from '#lib/components/ui/index.ts';
+	import { Badge, Button, Card, Dialog, Drawer, Input, TinInput, CurrencyInput, NumberInput, Page, PageHeader, Select, Textarea, ToggleGroup, Tooltip } from '#lib/components/ui/index.ts';
 	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
 	import CheckCircle from '@solar-icons/svelte/linear/check-circle';
 	import InfoCircle from '@solar-icons/svelte/linear/info-circle';
@@ -157,12 +157,9 @@
 			</span>
 			<span class={stylex.attrs(designSystem.tokenDetails).class}>
 				<span class={stylex.attrs(designSystem.tokenNote).class}>{row.note}</span>
-				<span
-					class={stylex.attrs(designSystem.tokenValue).class}
-					title={values[row.token] ?? ''}
-				>
-					{values[row.token] ?? ''}
-				</span>
+				<Tooltip floating label={values[row.token] ?? ''}>
+					<span class={stylex.attrs(designSystem.tokenValue).class}>{values[row.token] ?? ''}</span>
+				</Tooltip>
 			</span>
 		</span>
 	</button>

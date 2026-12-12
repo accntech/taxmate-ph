@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Button, CurrencyInput, DateInput, Dialog, Input, Select, TinInput } from '#lib/components/ui/index.ts';
+  import { Button, CurrencyInput, DateInput, Dialog, Input, Select, TinInput, Tooltip } from '#lib/components/ui/index.ts';
   import Icon from '#lib/components/ui/icon/icon.svelte';
   import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
   import { glyphs } from '#lib/components/ui/icons.ts';
@@ -179,7 +179,7 @@
 </script>
 
 {#snippet itemLabel(field: CompensationEntryField, label: string)}
-  {#if field.reference}<span class="paper-item-number" title="Form 2316 item {field.reference}">{field.reference}</span>{/if}
+  {#if field.reference}<Tooltip floating label="Form 2316 item {field.reference}"><span class="paper-item-number">{field.reference}</span></Tooltip>{/if}
   {label}
 {/snippet}
 

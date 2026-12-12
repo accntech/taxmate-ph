@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { ButtonLink } from '#lib/components/ui/index.ts';
+	import { ButtonLink, Tooltip } from '#lib/components/ui/index.ts';
 	import Icon from '#lib/components/ui/icon/icon.svelte';
 	import { glyphs } from '#lib/components/ui/icons.ts';
 	import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
@@ -147,9 +147,11 @@
 <section class={['eq-section taxpayer-information', { paper, payment, remittance, 'mapped-paper': !!itemNumbers, 'income-profile': !!income, 'legacy-1700': legacy1700, 'revised-1700': revised1700 }]} aria-label="Taxpayer information">
 	<header class="eq-section-header">
 		<h2>{title ?? (paper ? 'Part I · Background Information' : 'Taxpayer information')}</h2>
-		<ButtonLink href={taxpayerHref} variant="ghost" size="icon" aria-label="Edit taxpayer information" title="Edit taxpayer information">
-			<span class="edit-icon"><Icon icon={glyphs.pencil} /></span>
-		</ButtonLink>
+		<Tooltip label="Edit taxpayer information">
+			<ButtonLink href={taxpayerHref} variant="ghost" size="icon" aria-label="Edit taxpayer information">
+				<span class="edit-icon"><Icon icon={glyphs.pencil} /></span>
+			</ButtonLink>
+		</Tooltip>
 	</header>
 	{#if itemNumbers}
 		<div class="profile-grid">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "../tooltip";
   import { getMenuPlacement, PANEL_GAP, PANEL_PAD, type Placement, type Side } from "./menu-placement";
   import type { ChangeDetails } from "@ui-sdk/core";
   import type { PopoverOpenChangeReason } from "@ui-sdk/core/popover";
@@ -260,13 +261,15 @@
 {#if panelRole === "menu"}
   <SdkMenu bind:open controller={menuController} {presentation} modal={presentation === "sheet"} onOpenChange={(next) => onopenchange?.(next)}>
     <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
-      <MenuTrigger {disabled} aria-label={label} title={tooltip} class={["menu-trigger", triggerClass]}>
-        {#snippet render({ props })}
-          <button {...props} bind:this={triggerBtn}>
-            {@render trigger({ open })}
-          </button>
-        {/snippet}
-      </MenuTrigger>
+      <Tooltip label={tooltip} disabled={open} placement="top" floating>
+        <MenuTrigger {disabled} aria-label={label} class={["menu-trigger", triggerClass]}>
+          {#snippet render({ props })}
+            <button {...props} bind:this={triggerBtn}>
+              {@render trigger({ open })}
+            </button>
+          {/snippet}
+        </MenuTrigger>
+      </Tooltip>
       <MenuContent aria-label={label} align={align === "left" ? "start" : "end"} sideOffset={PANEL_GAP}
         collisionPadding={PANEL_PAD} class={["menu-panel", "sdk-menu-panel", panelClass]}>
         {#snippet render({ props })}
@@ -280,17 +283,18 @@
 {:else}
   <Popover bind:open onOpenChange={onPopoverChange} presentation="popover">
     <div bind:this={root} {@attach dismissOnEscape} class={["menu-root", rootClass]}>
-      <PopoverTrigger
-        {disabled}
-        aria-label={label}
-        title={tooltip}
-      >
-        {#snippet render({ props })}
-          <button {...props} aria-haspopup={panelRole} bind:this={triggerBtn} class={["menu-trigger", triggerClass]}>
-            {@render trigger({ open })}
-          </button>
-        {/snippet}
-      </PopoverTrigger>
+      <Tooltip label={tooltip} disabled={open} placement="top" floating>
+        <PopoverTrigger
+          {disabled}
+          aria-label={label}
+        >
+          {#snippet render({ props })}
+            <button {...props} aria-haspopup={panelRole} bind:this={triggerBtn} class={["menu-trigger", triggerClass]}>
+              {@render trigger({ open })}
+            </button>
+          {/snippet}
+        </PopoverTrigger>
+      </Tooltip>
       {#if open && mobileSheet}
         <button
           type="button"

@@ -3,7 +3,7 @@
 	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import { getContext, tick, type Snippet } from 'svelte';
 	import { getTinDigits, splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
-	import { Button, ButtonLink, CalculatedValue, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import { Button, ButtonLink, CalculatedValue, CheckboxInput, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput, Tooltip } from '#lib/components/ui/index.ts';
 	import Icon from '#lib/components/ui/icon/icon.svelte';
 	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import { Sheet } from '#lib/components/ui/sheet/index.ts';
@@ -1260,8 +1260,8 @@
 							class:inline-description-amount={!!detail && detail.id !== 'frm1701MS:addForeignTaxCredits'
 								&& row.fields.some(field => field.kind === 'money' && !computed.has(field.id))} data-income-item={item}>
 							<td>{item}</td>
-							<th scope="row" title={fullAnnual && sourceLabel !== label ? sourceLabel : undefined}>
-								{label}
+							<th scope="row">
+								<Tooltip floating label={fullAnnual && sourceLabel !== label ? sourceLabel : undefined}>{label}</Tooltip>
 								{@render annualReferences(row.fields)}
 								{#if form.code === '1701A' && item === '39'}<span class="schedule-note">40% of item 38</span>{/if}
 								{#if detail}
@@ -1481,17 +1481,19 @@
 		{@const atcError = error || (choices.length && value && !selected ? 'Choose a tax code for this taxpayer type.' : '')}
 		<div class="annual-atc-field" data-slot="form-item">
 			<Label for={id}>{label}<span class="annual-atc-required" aria-hidden="true"> *</span></Label>
-			<select {id} class:font-mono={!!selected} value={selected?.value ?? ''} title={selected?.label} required disabled={!choices.length}
-				aria-invalid={!!atcError || undefined} aria-describedby={atcError ? `${id}-error` : undefined}
-				onchange={(event) => setValue(id, event.currentTarget.value)}>
-				<option value="" disabled>{choices.length ? 'Select tax code' : 'Choose taxpayer type first'}</option>
-				{#each choices as option (option.value)}
-					<option class="font-mono" value={option.value}>{quarterlyAtc ? option.label
-						.replace('Income from Profession', 'Profession')
-						.replace(' Income', '')
-						.replace(/\s*-\s*(Graduated|8%) IT Rates?$/, ' · $1') : option.label}</option>
-				{/each}
-			</select>
+			<Tooltip floating label={selected?.label ?? label} disabled={!selected}>
+				<select {id} class:font-mono={!!selected} value={selected?.value ?? ''} required disabled={!choices.length}
+					aria-invalid={!!atcError || undefined} aria-describedby={atcError ? `${id}-error` : undefined}
+					onchange={(event) => setValue(id, event.currentTarget.value)}>
+					<option value="" disabled>{choices.length ? 'Select tax code' : 'Choose taxpayer type first'}</option>
+					{#each choices as option (option.value)}
+						<option class="font-mono" value={option.value}>{quarterlyAtc ? option.label
+							.replace('Income from Profession', 'Profession')
+							.replace(' Income', '')
+							.replace(/\s*-\s*(Graduated|8%) IT Rates?$/, ' · $1') : option.label}</option>
+					{/each}
+				</select>
+			</Tooltip>
 			{#if atcError}<FieldErrors id={`${id}-error`} errors={[atcError]} />{/if}
 		</div>
 	{:else if annualRate}
@@ -1740,9 +1742,11 @@
 		</div>
 	{/if}
 	{#snippet editSpouseDetails()}
-		<ButtonLink href={taxpayerHref} size="icon" variant="ghost" aria-label="Edit spouse details" title="Edit spouse details">
-			<span class="edit-spouse-icon"><Icon icon={glyphs.pencil} /></span>
-		</ButtonLink>
+		<Tooltip label="Edit spouse details">
+			<ButtonLink href={taxpayerHref} size="icon" variant="ghost" aria-label="Edit spouse details">
+				<span class="edit-spouse-icon"><Icon icon={glyphs.pencil} /></span>
+			</ButtonLink>
+		</Tooltip>
 	{/snippet}
 	{#if !['1700v2018', '1701A', '1701MS'].includes(form.code) && hasVisibleSpouseFields}
 		<div class="income-spouse-action">{@render editSpouseDetails()}</div>
@@ -1890,8 +1894,10 @@
 								{@const solePerson = (fullAnnual || form.quarter || (microSmall && !total)) && jointSummary && row.fields.length === 1 && row.fields[0].person}
 								<tr class:tax-total={total}>
 									<td>{item}</td>
-									<th scope="row" title={legacySummary && total ? 'Item 28 less Item 29, plus Item 30' : row.fields[0].label}>
-										{total && negative ? (label.startsWith('Aggregate') ? 'Aggregate overpayment' : 'Overpayment') : label}
+									<th scope="row">
+										<Tooltip floating label={legacySummary && total ? 'Item 28 less Item 29, plus Item 30' : row.fields[0].label}>
+											{total && negative ? (label.startsWith('Aggregate') ? 'Aggregate overpayment' : 'Overpayment') : label}
+										</Tooltip>
 										{@render annualReferences(row.fields)}
 										{#if revisedQuarterly && item === '26' && !quarterlyReturnReady}
 											<span class="schedule-note">Complete the tax choices to calculate tax due.</span>

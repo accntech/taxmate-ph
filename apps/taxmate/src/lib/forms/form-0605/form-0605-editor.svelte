@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { CalculatedValue, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select } from '#lib/components/ui/index.ts';
+	import { CalculatedValue, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Tooltip } from '#lib/components/ui/index.ts';
 	import { Combobox } from '#lib/components/ui/combobox/index.ts';
 	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
@@ -74,7 +74,7 @@
 				{#snippet trigger(option)}
 					<span class="tax-type-selection">
 						<strong>{option.label}</strong>
-						{#if option.secondary}<span title={option.secondary}>{option.secondary}</span>{/if}
+						{#if option.secondary}<Tooltip floating label={option.secondary} class="tax-type-hint"><span>{option.secondary}</span></Tooltip>{/if}
 					</span>
 				{/snippet}
 				{#snippet option(option, matchedText)}
@@ -188,7 +188,8 @@
 	.required-mark { margin-inline-start: .25rem; color: var(--danger); }
 	.tax-type-option { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; width: 100%; }
 	.tax-type-selection { display: flex; gap: .5rem; align-items: baseline; min-width: 0; }
-	.tax-type-selection > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tax-type-selection :global(.tax-type-hint) { min-width: 0; }
+	.tax-type-selection span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.payment-cell {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

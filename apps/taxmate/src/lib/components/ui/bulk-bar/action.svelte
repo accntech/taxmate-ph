@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "../tooltip";
   import { Icon as SolarIcon } from "../icon/base";
   import type { IconComponent } from "../icon/base";
 
@@ -27,42 +28,44 @@
 </script>
 
 {#if !disabled || pending}
-  <button
-    type="button"
-    aria-label={pending ? (pendingLabel ?? label) : label}
-    title={pending ? (pendingLabel ?? label) : label}
-    disabled={disabled || pending}
-    {onclick}
-    class={[
-      stylex.attrs(
-        bulkAction.root,
-        pending ? bulkAction.pending : bulkAction.idle,
-        variant === "default" ? bulkAction.neutral : button.destructiveSoft,
-      ).class,
-    ]}
-  >
-    {#if pending}
-      <span
-        class={[
-          stylex.attrs(
-            bulkAction.spinner,
-            variant !== "default"
-              ? bulkAction.dangerSpinner
-              : bulkAction.neutralSpinner,
-          ).class,
-        ]}
-        aria-hidden="true"
-      ></span>
-      <span class={[stylex.attrs(bulkAction.label).class]}
-        >{pendingLabel ?? label}</span
-      >
-    {:else}
-      <span
-        data-icon
-        class={[stylex.attrs(bulkAction.icon).class]}
-        aria-hidden="true"><SolarIcon {icon} /></span
-      >
-      <span class={[stylex.attrs(bulkAction.label).class]}>{label}</span>
-    {/if}
-  </button>
+  {@const actionLabel = pending ? (pendingLabel ?? label) : label}
+  <Tooltip label={actionLabel}>
+    <button
+      type="button"
+      aria-label={actionLabel}
+      disabled={disabled || pending}
+      {onclick}
+      class={[
+        stylex.attrs(
+          bulkAction.root,
+          pending ? bulkAction.pending : bulkAction.idle,
+          variant === "default" ? bulkAction.neutral : button.destructiveSoft,
+        ).class,
+      ]}
+    >
+      {#if pending}
+        <span
+          class={[
+            stylex.attrs(
+              bulkAction.spinner,
+              variant !== "default"
+                ? bulkAction.dangerSpinner
+                : bulkAction.neutralSpinner,
+            ).class,
+          ]}
+          aria-hidden="true"
+        ></span>
+        <span class={[stylex.attrs(bulkAction.label).class]}
+          >{actionLabel}</span
+        >
+      {:else}
+        <span
+          data-icon
+          class={[stylex.attrs(bulkAction.icon).class]}
+          aria-hidden="true"><SolarIcon {icon} /></span
+        >
+        <span class={[stylex.attrs(bulkAction.label).class]}>{label}</span>
+      {/if}
+    </button>
+  </Tooltip>
 {/if}

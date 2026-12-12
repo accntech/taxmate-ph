@@ -6,6 +6,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { FieldErrors } from '../field-errors';
 	import { Label } from '../label';
+	import { Tooltip } from '../tooltip';
 	import InputControl from './input-control.svelte';
 
 	let {
@@ -14,6 +15,7 @@
 		class: className = '',
 		label = '',
 		help = '',
+		tooltip,
 		error = '',
 		size = 'md',
 		type = 'text',
@@ -27,6 +29,7 @@
 		class?: string;
 		label?: string;
 		help?: string;
+		tooltip?: string;
 		error?: string;
 		size?: 'md' | 'touch';
 		leading?: Snippet;
@@ -84,7 +87,11 @@
 			{label}{#if rest.required}<span class={stylex.attrs(wrapperStyles.required).class} aria-hidden="true">*</span>{/if}
 		</Label>
 	{/if}
-	{@render field()}
+	{#if tooltip}
+		<Tooltip label={tooltip}>{@render field()}</Tooltip>
+	{:else}
+		{@render field()}
+	{/if}
 	{#if error}
 		<FieldErrors id={helpId} errors={[error]} />
 	{:else if help}

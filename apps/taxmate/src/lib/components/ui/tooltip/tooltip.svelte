@@ -21,7 +21,7 @@
     class: className = '',
     children,
   }: {
-    label: string;
+    label: string | undefined;
     leadingIcon?: Snippet;
     placement?: Placement;
     align?: Align;
@@ -38,7 +38,7 @@
   let open = $state(false);
 
   $effect(() => {
-    if (disabled) open = false;
+    if (disabled || !label) open = false;
   });
 
   const gap = $derived(Number.isFinite(Number.parseFloat(offset)) ? Number.parseFloat(offset) : 8);
@@ -116,47 +116,51 @@
   }
 </script>
 
-<Tooltip {disabled} bind:open delay={0} closeDelay={0} closeOnPress={false} type="description">
-  <TooltipTrigger aria-label={label}>
-    {#snippet render({ props })}
-      <span
-        {...props}
-        bind:this={root}
-        {@attach disabled ? undefined : describeChild}
-        {...styleAttributes(
-          [floating ? tooltipLayout.floatingTrigger : tooltipLayout.trigger, sx],
-          [className].flat(Infinity).filter(Boolean).join(' '),
-        )}
-      >
-        {@render children()}
-      </span>
-    {/snippet}
-  </TooltipTrigger>
-  <TooltipContent
-    side={placement}
-    {align}
-    sideOffset={gap}
-    collisionPadding={clamp ? 8 : 0}
-    container={floating ? root?.ownerDocument.body : undefined}
-    class={[stylex.attrs(tooltipLayout.popup, floating && tooltipLayout.floatingPopup).class, 'tooltip-bubble']}
-    style={`--tooltip-enter-duration: ${floating ? 130 : 150}ms; --tooltip-exit-duration: ${floating ? 90 : 150}ms;`}
-  >
-    {#snippet render({ props, children: content, state })}
-      <div {...props} {@attach preserveUnclampedPosition}>
-        {@render content?.(state)}
-      </div>
-    {/snippet}
-    {#if leadingIcon}
-      <span class="tooltip-label">
-        <span aria-hidden="true">{@render leadingIcon()}</span>
+{#if !label}
+  {@render children()}
+{:else}
+  <Tooltip {disabled} bind:open delay={0} closeDelay={0} closeOnPress={false} type="description">
+    <TooltipTrigger aria-label={label}>
+      {#snippet render({ props })}
+        <span
+          {...props}
+          bind:this={root}
+          {@attach disabled ? undefined : describeChild}
+          {...styleAttributes(
+            [floating ? tooltipLayout.floatingTrigger : tooltipLayout.trigger, sx],
+            [className].flat(Infinity).filter(Boolean).join(' '),
+          )}
+        >
+          {@render children()}
+        </span>
+      {/snippet}
+    </TooltipTrigger>
+    <TooltipContent
+      side={placement}
+      {align}
+      sideOffset={gap}
+      collisionPadding={clamp ? 8 : 0}
+      container={floating ? root?.ownerDocument.body : undefined}
+      class={[stylex.attrs(tooltipLayout.popup, floating && tooltipLayout.floatingPopup).class, 'tooltip-bubble']}
+      style={`--tooltip-enter-duration: ${floating ? 130 : 150}ms; --tooltip-exit-duration: ${floating ? 90 : 150}ms;`}
+    >
+      {#snippet render({ props, children: content, state })}
+        <div {...props} {@attach preserveUnclampedPosition}>
+          {@render content?.(state)}
+        </div>
+      {/snippet}
+      {#if leadingIcon}
+        <span class="tooltip-label">
+          <span aria-hidden="true">{@render leadingIcon()}</span>
+          {label}
+        </span>
+      {:else}
         {label}
-      </span>
-    {:else}
-      {label}
-    {/if}
-    <TooltipArrow class="tooltip-arrow" />
-  </TooltipContent>
-</Tooltip>
+      {/if}
+      <TooltipArrow class="tooltip-arrow" />
+    </TooltipContent>
+  </Tooltip>
+{/if}
 
 <style>
   .tooltip-label {

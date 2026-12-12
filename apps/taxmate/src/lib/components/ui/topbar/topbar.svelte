@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from '../tooltip';
 	import * as stylex from '@stylexjs/stylex';
 	import { wrapperStyles } from './topbar-wrapper.styles';
 	import type { Snippet } from 'svelte';
@@ -43,26 +44,28 @@
 	</button>
 
 	<nav aria-label="Page history" class={stylex.attrs(wrapperStyles.history).class}>
-		<button
-			type="button"
-			class={stylex.attrs(wrapperStyles.menuButton).class}
-			onclick={onBack}
-			disabled={!onBack}
-			aria-label="Go back"
-			title="Go back"
-		>
-			<glyphs.chevronLeft size={18} color="currentColor" aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class={stylex.attrs(wrapperStyles.menuButton).class}
-			onclick={onForward}
-			disabled={!onForward}
-			aria-label="Go forward"
-			title="Go forward"
-		>
-			<glyphs.chevronRight size={18} color="currentColor" aria-hidden="true" />
-		</button>
+		<Tooltip label="Go back">
+			<button
+				type="button"
+				class={stylex.attrs(wrapperStyles.menuButton).class}
+				onclick={onBack}
+				disabled={!onBack}
+				aria-label="Go back"
+			>
+				<glyphs.chevronLeft size={18} color="currentColor" aria-hidden="true" />
+			</button>
+		</Tooltip>
+		<Tooltip label="Go forward">
+			<button
+				type="button"
+				class={stylex.attrs(wrapperStyles.menuButton).class}
+				onclick={onForward}
+				disabled={!onForward}
+				aria-label="Go forward"
+			>
+				<glyphs.chevronRight size={18} color="currentColor" aria-hidden="true" />
+			</button>
+		</Tooltip>
 	</nav>
 
 	<nav data-tauri-drag-region aria-label="Breadcrumb" class={stylex.attrs(wrapperStyles.breadcrumbs).class}>

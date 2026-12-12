@@ -19,6 +19,6 @@
 		<CalculatedValue id={primary.id} label={primary.label ?? ''} value={managedText} error={managedError} />
 	{:else}
 		<Input id={primary.id} label={primary.label} error={managedError} readonly
-			title="Use Edit taxpayer information for profile details." />
+			tooltip="Use Edit taxpayer information for profile details." />
 	{/if}
 </div>

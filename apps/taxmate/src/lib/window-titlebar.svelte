@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from '#lib/components/ui/tooltip/index.ts';
 	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
 	import { onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
@@ -62,17 +63,23 @@
 	{#if customCaption}
 		<div class="window-controls" aria-label="Window controls">
 			<span class="caption-divider" aria-hidden="true"></span>
-			<button type="button" aria-label="Minimize window" title="Minimize" onclick={() => captionAction('minimize')}>
-				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
-			</button>
-			<button id="window-maximize" type="button" aria-label={maximized ? 'Restore window' : 'Maximize window'} title={maximized ? 'Restore' : 'Maximize'} onclick={() => captionAction('maximize')}>
-				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-					{#if maximized}<path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" />{:else}<rect x=".5" y=".5" width="9" height="9" />{/if}
-				</svg>
-			</button>
-			<button type="button" class="close" aria-label="Close window" title="Close" onclick={() => captionAction('close')}>
-				<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m.5.5 9 9m0-9-9 9" /></svg>
-			</button>
+			<Tooltip label="Minimize">
+				<button type="button" aria-label="Minimize window" onclick={() => captionAction('minimize')}>
+					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
+				</button>
+			</Tooltip>
+			<Tooltip label={maximized ? 'Restore' : 'Maximize'}>
+				<button id="window-maximize" type="button" aria-label={maximized ? 'Restore window' : 'Maximize window'} onclick={() => captionAction('maximize')}>
+					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+						{#if maximized}<path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" />{:else}<rect x=".5" y=".5" width="9" height="9" />{/if}
+					</svg>
+				</button>
+			</Tooltip>
+			<Tooltip label="Close">
+				<button type="button" class="close" aria-label="Close window" onclick={() => captionAction('close')}>
+					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m.5.5 9 9m0-9-9 9" /></svg>
+				</button>
+			</Tooltip>
 		</div>
 	{/if}
 	{#if captionError}<ErrorState variant="inline" description={captionError} class="caption-error" />{/if}

@@ -23,6 +23,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { recordTable } from './record-table.styles';
   import { onMount, type Snippet } from "svelte";
+  import { Tooltip } from "#lib/components/ui/tooltip/index.ts";
   import Button from "#lib/components/ui/button/button.svelte";
   import Icon from "#lib/components/ui/icon/icon.svelte";
   import { glyphs } from "#lib/components/ui/icons.ts";
@@ -79,6 +80,7 @@
     stateKey?: string;
   } = $props();
   let showFullTable = $state(false);
+  const viewLabel = $derived(showFullTable ? "Show list view" : "Show table view");
   let query = $state("");
   const activeQuery = $derived(searchValue ?? query);
   const searchableKeys = $derived(searchKeys ?? columns.map((column) => column.key));
@@ -255,17 +257,18 @@
         {/if}
         {#if mobileSummary}
           <div class="summary-switch">
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={showFullTable ? "Show list view" : "Show table view"}
-              title={showFullTable ? "Show list view" : "Show table view"}
-              onclick={() => (showFullTable = !showFullTable)}
-            >
-              <span class="summary-switch-icon" aria-hidden="true">
-                <Icon icon={showFullTable ? glyphs.rowsComfortable : glyphs.columns} />
-              </span>
-            </Button>
+            <Tooltip label={viewLabel}>
+              <Button
+                variant="secondary"
+                size="icon"
+                aria-label={viewLabel}
+                onclick={() => (showFullTable = !showFullTable)}
+              >
+                <span class="summary-switch-icon" aria-hidden="true">
+                  <Icon icon={showFullTable ? glyphs.rowsComfortable : glyphs.columns} />
+                </span>
+              </Button>
+            </Tooltip>
           </div>
         {/if}
       </div>

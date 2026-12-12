@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "../tooltip";
   import {
     Pagination as SdkPagination,
     PaginationLink,
@@ -107,26 +108,28 @@
         {#if item === "…"}
           <span class="ellipsis">…</span>
         {:else}
-          <PaginationLink page={item} title={pageTitle?.(item)}>
-            {#snippet render({ props })}
-              {#if href}
-                <a
-                  {...props}
-                  aria-label={`Page ${item}`}
-                  aria-current={item === page ? "page" : undefined}
-                  class={["page-button", item === page && "current-page"]}
-                  data-sveltekit-reset="false">{item}</a
-                >
-              {:else}
-                <button
-                  {...props}
-                  aria-label={`Page ${item}`}
-                  aria-current={item === page ? "page" : undefined}
-                  class={["page-button", item === page && "current-page"]}>{item}</button
-                >
-              {/if}
-            {/snippet}
-          </PaginationLink>
+          <Tooltip floating label={pageTitle?.(item)}>
+            <PaginationLink page={item}>
+              {#snippet render({ props })}
+                {#if href}
+                  <a
+                    {...props}
+                    aria-label={`Page ${item}`}
+                    aria-current={item === page ? "page" : undefined}
+                    class={["page-button", item === page && "current-page"]}
+                    data-sveltekit-reset="false">{item}</a
+                  >
+                {:else}
+                  <button
+                    {...props}
+                    aria-label={`Page ${item}`}
+                    aria-current={item === page ? "page" : undefined}
+                    class={["page-button", item === page && "current-page"]}>{item}</button
+                  >
+                {/if}
+              {/snippet}
+            </PaginationLink>
+          </Tooltip>
         {/if}
       {/each}
     </div>

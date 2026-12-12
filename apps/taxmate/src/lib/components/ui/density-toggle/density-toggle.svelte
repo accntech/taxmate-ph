@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Tooltip } from "../tooltip";
   import { Toggle } from "@ui-sdk/svelte/toggle";
 
   type T = "compact" | "comfortable";
@@ -85,34 +86,35 @@
   {/if}
   {#each options as opt, i (opt.value)}
     {@const pressed = value === opt.value}
-    <Toggle
-      {pressed}
-      aria-describedby={describedBy}
-      {disabled}
-      onPressedChange={(next, details) => {
-        details.cancel();
-        if (next) handleClick(opt.value);
-      }}
-      title={opt.label}
-    >
-      {#snippet render({ props: { "aria-pressed": ariaPressed, ...buttonProps } })}
-        <button
-          {...buttonProps}
-          bind:this={buttonRefs[i]}
-          aria-label={opt.label}
-          aria-pressed={ariaPressed as "true" | "false"}
-          class={{ pressed }}
-        >
-          {#if opt.icon}
-            <span data-icon class="density-icon" aria-hidden="true">
-              <SolarIcon icon={opt.icon} />
-            </span>
-          {:else}
-            {opt.label}
-          {/if}
-        </button>
-      {/snippet}
-    </Toggle>
+    <Tooltip floating label={opt.label} class="density-hint">
+      <Toggle
+        {pressed}
+        aria-describedby={describedBy}
+        {disabled}
+        onPressedChange={(next, details) => {
+          details.cancel();
+          if (next) handleClick(opt.value);
+        }}
+      >
+        {#snippet render({ props: { "aria-pressed": ariaPressed, ...buttonProps } })}
+          <button
+            {...buttonProps}
+            bind:this={buttonRefs[i]}
+            aria-label={opt.label}
+            aria-pressed={ariaPressed as "true" | "false"}
+            class={{ pressed }}
+          >
+            {#if opt.icon}
+              <span data-icon class="density-icon" aria-hidden="true">
+                <SolarIcon icon={opt.icon} />
+              </span>
+            {:else}
+              {opt.label}
+            {/if}
+          </button>
+        {/snippet}
+      </Toggle>
+    </Tooltip>
   {/each}
 </div>
 
@@ -167,6 +169,7 @@
     pointer-events: none;
     opacity: 0.6;
   }
+  .full-width :global(.density-hint),
   .full-width button {
     width: 100%;
     flex: 1;

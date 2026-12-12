@@ -6,7 +6,7 @@
 	import { MenuSeparator, type MenuActionDetails } from '@ui-sdk/svelte/menu';
 	import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch';
 	import { styles } from './settings.styles';
-	import { Badge, Button, Card, Dialog, Input, Menu, MenuItem, Page, PageHeader, Select } from '#lib/components/ui/index.ts';
+	import { Badge, Button, Card, Dialog, Input, Menu, MenuItem, Page, PageHeader, Select, Tooltip } from '#lib/components/ui/index.ts';
 	import { settings, type ColorTheme, type PaperSize, type Prefs } from '#lib/settings.svelte.ts';
 	import { isBirClientVersion, isDispatcherAddress } from '#lib/ebirforms/bir-dispatcher-config.ts';
 	import {
@@ -1011,19 +1011,20 @@
 						<h3 class={stylex.attrs(styles.settingLabel).class}>HTTP server URL</h3>
 						<div class={stylex.attrs(styles.agentEndpoint).class}>
 							<code class={stylex.attrs(styles.agentServerUrl).class}>{agentBridge.mcp_url}</code>
-							<Button
-								variant="ghost"
-								size="icon"
-								class={stylex.attrs(styles.agentCopyIcon).class}
-								aria-label="Copy server URL"
-								aria-describedby="agent-url-hint"
-								title="Copy server URL with access token"
-								disabled={agentSetupCopyDisabled}
-								data-agent-confirm="copy-agent-setup"
-								onclick={() => void copyAgentSetup('url')}
-							>
-								<Copy size={16} color="currentColor" aria-hidden="true" />
-							</Button>
+							<Tooltip label="Copy server URL with access token">
+								<Button
+									variant="ghost"
+									size="icon"
+									class={stylex.attrs(styles.agentCopyIcon).class}
+									aria-label="Copy server URL"
+									aria-describedby="agent-url-hint"
+									disabled={agentSetupCopyDisabled}
+									data-agent-confirm="copy-agent-setup"
+									onclick={() => void copyAgentSetup('url')}
+								>
+									<Copy size={16} color="currentColor" aria-hidden="true" />
+								</Button>
+							</Tooltip>
 						</div>
 						<p id="agent-url-hint" class={stylex.attrs(styles.settingDescription).class}>
 							The copied URL includes its access token.

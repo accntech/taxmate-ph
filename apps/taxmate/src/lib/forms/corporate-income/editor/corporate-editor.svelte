@@ -10,7 +10,7 @@
 	import { Sheet } from '#lib/components/ui/sheet/index.ts';
 	import { corporateLists, nolcoListLabel, ownerListLabel, type CorporateEntry, type CorporateList } from './editor-lists';
 	import { getContext, tick } from 'svelte';
-	import { Button, ButtonLink, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput } from '#lib/components/ui/index.ts';
+	import { Button, ButtonLink, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, TinInput, Tooltip } from '#lib/components/ui/index.ts';
 	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import { splitTinSegments } from '#lib/components/ui/tin-input/tin.ts';
 	import { formatFiveDigitBranchCode } from '#lib/profiles/profile.ts';
@@ -698,9 +698,11 @@
 					<header class="eq-section-header">
 						<h3 id={`${headingId}-section-${index}`} tabindex="-1">{serviceCosts ? 'Schedule 3C - Cost of Services' : shortTitle(section.title)}</h3>
 						{#if managed}
-							<ButtonLink href={taxpayerHref} variant="ghost" size="icon" aria-label="Edit taxpayer information" title="Edit taxpayer information">
-								<span class="edit-icon"><Icon icon={glyphs.pencil} /></span>
-							</ButtonLink>
+							<Tooltip label="Edit taxpayer information">
+								<ButtonLink href={taxpayerHref} variant="ghost" size="icon" aria-label="Edit taxpayer information">
+									<span class="edit-icon"><Icon icon={glyphs.pencil} /></span>
+								</ButtonLink>
+							</Tooltip>
 						{/if}
 					</header>
 				{/if}
@@ -969,10 +971,12 @@
 													{/if}
 													<div class={['entry-values', 'entry-amounts', alignEntryAmounts && 'amount-controls']} style:--column-count={alignEntryAmounts ? amounts.length : undefined}>
 														{#each amounts as field (field.id)}
-															<span class="entry-amount" title={field.label}>
-																{#if amounts.length > 1}<span class="entry-amount-label">{field.label}</span>{/if}
-																<span class="font-mono">{display(field, calculated[field.id] ?? '') || '0'}</span>
-															</span>
+															<Tooltip floating label={field.label} class="amount-hint">
+																<span class="entry-amount">
+																	{#if amounts.length > 1}<span class="entry-amount-label">{field.label}</span>{/if}
+																	<span class="font-mono">{display(field, calculated[field.id] ?? '') || '0'}</span>
+																</span>
+															</Tooltip>
 														{/each}
 													</div>
 												</div>
@@ -1071,7 +1075,8 @@
 	.line-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; padding: .375rem .5rem; }
 	.line-list li + li { border-top: 1px solid var(--border-soft); }
 	.entry-values { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .875rem; overflow-wrap: anywhere; }
-	.entry-amount { font-weight: 550; font-variant-numeric: tabular-nums; }
+	.entry-amounts :global(.amount-hint) { display: block; min-width: 0; }
+	.entry-amount { display: block; font-weight: 550; font-variant-numeric: tabular-nums; }
 	.income-list { padding: 0; --schedule-empty-inset: var(--corporate-row-inset); }
 	.income-list .line-list-header {
 		display: grid;

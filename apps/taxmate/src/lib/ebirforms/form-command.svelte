@@ -5,7 +5,7 @@
 	import { formCommand } from './form-command.styles';
 	import { Command, CommandItem, CommandList } from '@ui-sdk/svelte/command';
 	import type { FormSummary } from '#lib/forms/index.ts';
-	import { Button } from '#lib/components/ui/index.ts';
+	import { Button, Tooltip } from '#lib/components/ui/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import CommandSearchInput from './command-search-input.svelte';
 	import Icon from '#lib/components/ui/icon/icon.svelte';
@@ -108,7 +108,9 @@
 	</div>
 	<div class={stylex.attrs(formCommand.resultHeading).class}>
 		<span class={stylex.attrs(formCommand.heading).class}>Forms</span>
-		<span data-record-text class={stylex.attrs(formCommand.taxpayer).class} title={taxpayerName}>{taxpayerName}</span>
+		<Tooltip floating label={taxpayerName} sx={formCommand.taxpayerHint}>
+			<span data-record-text class={stylex.attrs(formCommand.taxpayer).class}>{taxpayerName}</span>
+		</Tooltip>
 	</div>
 	<CommandList aria-label="BIR forms" class={stylex.attrs(formCommand.results, formCommand.formResults).class}>
 		{#each matches as form (form.code)}

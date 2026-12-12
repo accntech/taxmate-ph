@@ -73,6 +73,7 @@ export const formCommand = stylex.create({
     flexShrink: 0,
     fontWeight: 500
   },
+  taxpayerHint: { minWidth: 0 },
   taxpayer: {
     overflow: "hidden",
     textOverflow: "ellipsis",

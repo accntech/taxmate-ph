@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getContext, tick } from 'svelte';
-	import { Button, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Textarea, TinInput } from '#lib/components/ui/index.ts';
+	import { Button, CalculatedValue, CheckboxInput, Combobox, CurrencyInput, DateInput, FieldErrors, Input, Label, NumberInput, RadioGroup, Select, Textarea, TinInput, Tooltip } from '#lib/components/ui/index.ts';
 	import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
 	import MonthYearInput from '#lib/components/ui/month-year-input/month-year-input.svelte';
 	import type { DateSegmentIds } from '#lib/components/ui/date-input/date-helpers.ts';
@@ -624,7 +624,9 @@
 									{#if details}<span class="drawer-entry-details">{details}</span>{/if}
 								</span>
 								{#if amount}
-									<span class="drawer-entry-amount font-mono" title={amount.label}>{businessTaxDisplayValue(amount, calculated[amount.id]) || '—'}</span>
+									<Tooltip floating label={amount.label}>
+										<span class="drawer-entry-amount font-mono">{businessTaxDisplayValue(amount, calculated[amount.id]) || '—'}</span>
+									</Tooltip>
 								{/if}
 							{/snippet}
 							<li class="drawer-entry">
