@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/accntech/taxmate-ph/releases">Download TaxMate PH</a>
+  <a href="https://accntech.github.io/taxmate-ph/">Website</a> ·
+  <a href="https://github.com/accntech/taxmate-ph/releases">Download TaxMate PH</a> ·
+  <a href="https://github.com/accntech/taxmate-ph">GitHub</a>
 </p>
 
 ## A note to the BIR
@@ -49,8 +51,4 @@ If you don’t have a GitHub account, email [accntech.dev@gmail.com](mailto:accn
 
 ## Sponsor
 
-TaxMate PH is free and open-source. If you find it helpful and want to support development, you can sponsor via [Ko-fi](https://ko-fi.com/accountech), or directly via GCash or Maya:
-
-| GCash | Maya |
-| :---: | :---: |
-| <img src=".github/assets/sponsor-gcash.svg" alt="GCash QR code" width="220" /> | <img src=".github/assets/sponsor-maya.svg" alt="Maya QR code" width="220" /> |
+TaxMate PH is free and open-source. If you find it helpful and want to support ongoing development, visit the [Sponsor page](https://accntech.github.io/taxmate-ph/sponsor/).
