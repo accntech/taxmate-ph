@@ -1,6 +1,6 @@
 {
   "name": "taxmate",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "TaxMate PH cross-platform toolkit for Philippine tax forms and compliance workflows.",
   "type": "module",
   "imports": {
