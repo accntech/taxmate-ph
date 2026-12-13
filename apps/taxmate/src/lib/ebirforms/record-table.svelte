@@ -23,6 +23,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { recordTable } from './record-table.styles';
   import { onMount, type Snippet } from "svelte";
+  import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
   import { Tooltip } from "#lib/components/ui/tooltip/index.ts";
   import Button from "#lib/components/ui/button/button.svelte";
   import Icon from "#lib/components/ui/icon/icon.svelte";
@@ -60,6 +61,7 @@
     identifierKeys = [],
     searchPlaceholder = "Search",
     mobileSummary,
+    defaultMobileView = "list",
     stateKey,
   }: {
     rows: RecordRow[];
@@ -81,9 +83,10 @@
     identifierKeys?: string[];
     searchPlaceholder?: string;
     mobileSummary?: RecordSummary;
+    defaultMobileView?: "list" | "table";
     stateKey?: string;
   } = $props();
-  let showFullTable = $state(false);
+  let showFullTable = $derived(defaultMobileView === "table");
   const viewLabel = $derived(showFullTable ? "Show list view" : "Show table view");
   let query = $state("");
   const activeQuery = $derived(searchValue ?? query);
@@ -224,6 +227,39 @@
   }
 </script>
 
+{#snippet recordRow(row?: RecordRow)}
+  <tr role={mobileSummary ? "row" : undefined} class="record-row" aria-hidden={row ? undefined : true}>
+    {#each visibleColumns as column (column.key)}
+      <td
+        role={mobileSummary ? "cell" : undefined}
+        class:numeric={column.numeric}
+        class:summary-primary={column.key === mobileSummary?.primary}
+        class:summary-secondary={column.key === mobileSummary?.secondary}
+        class:summary-status={column.key === mobileSummary?.status}
+      >
+        {#if !row}
+          <Skeleton class="cell-skeleton" />
+        {:else if cell}
+          {@render cell(row, column.key)}
+        {:else}
+          {row[column.key] ?? "—"}
+        {/if}
+      </td>
+    {/each}
+    {#if actions}
+      <td role={mobileSummary ? "cell" : undefined} class={["actions-cell", compactActions && "compact-actions"]}>
+        <div class="row-actions">
+          {#if row}
+            {@render actions(row)}
+          {:else}
+            <Skeleton style="width: 2rem; height: 1rem" />
+          {/if}
+        </div>
+      </td>
+    {/if}
+  </tr>
+{/snippet}
+
 <section class="record-panel" class:has-summary={mobileSummary} aria-label={label}>
   <ListToolbar>
     {#snippet search()}
@@ -299,6 +335,7 @@
     tabindex="0"
     role="region"
     aria-label={`${label} table`}
+    aria-busy={loading}
   >
     <!-- Explicit roles preserve table semantics when summary rows use grid in WebKit. -->
     <table class={{ compact, "pinned-actions": pinActions, "record-summary": !showFullTable && mobileSummary }} role={mobileSummary ? "table" : undefined}>
@@ -325,13 +362,10 @@
         </tr></thead
       >
       <tbody role={mobileSummary ? "rowgroup" : undefined}>
-        {#if loading}<tr
-            ><td
-              colspan={visibleColumns.length + (actions ? 1 : 0)}
-              class="empty"
-              ><p role="status">Loading {label.toLowerCase()}…</p></td
-            ></tr
-          >
+        {#if loading}
+          {#each { length: pageSize } as _, index (index)}
+            {@render recordRow()}
+          {/each}
         {:else if !shown.length}<tr
             ><td
               colspan={visibleColumns.length + (actions ? 1 : 0)}
@@ -342,41 +376,34 @@
                 >{/if}</td
             ></tr
           >
-        {:else}{#each shown as row (row.id)}<tr role={mobileSummary ? "row" : undefined} class="record-row"
-              >{#each visibleColumns as column (column.key)}<td
-                  role={mobileSummary ? "cell" : undefined}
-                  class:numeric={column.numeric}
-                  class:summary-primary={column.key === mobileSummary?.primary}
-                  class:summary-secondary={column.key === mobileSummary?.secondary}
-                  class:summary-status={column.key === mobileSummary?.status}
-                  >{#if cell}{@render cell(row, column.key)}{:else}{row[
-                      column.key
-                    ] ?? "—"}{/if}</td
-                >{/each}{#if actions}<td role={mobileSummary ? "cell" : undefined} class={["actions-cell", compactActions && "compact-actions"]}
-                  ><div class="row-actions">{@render actions(row)}</div></td
-                >{/if}</tr
-            >{/each}{/if}
+        {:else}
+          {#each shown as row (row.id)}
+            {@render recordRow(row)}
+          {/each}
+        {/if}
       </tbody>
     </table>
   </div>
-  <Pagination
-    page={currentPage}
-    {pageSize}
-    total={filtered.length}
-    label={`${label} pagination`}
-    class={mobileSummary && !showFullTable ? "mobile-list-pagination" : undefined}
-    onchange={(next) => { page = next; onpagechange?.(); }}
-  >
-    <ListPageSizePicker
-      size={pageSize}
-      options={[12, 24, 48]}
-      onpick={(size) => {
-        pageSize = size;
-        page = 1;
-        onpagechange?.();
-      }}
-    />
-  </Pagination>
+  {#if !loading}
+    <Pagination
+      page={currentPage}
+      {pageSize}
+      total={filtered.length}
+      label={`${label} pagination`}
+      class={mobileSummary && !showFullTable ? "mobile-list-pagination" : undefined}
+      onchange={(next) => { page = next; onpagechange?.(); }}
+    >
+      <ListPageSizePicker
+        size={pageSize}
+        options={[12, 24, 48]}
+        onpick={(size) => {
+          pageSize = size;
+          page = 1;
+          onpagechange?.();
+        }}
+      />
+    </Pagination>
+  {/if}
 </section>
 
 <style>
@@ -472,7 +499,21 @@
   .compact td {
     padding: 0.6rem 0.75rem;
   }
-  tbody tr:hover {
+  td :global(.cell-skeleton) {
+    width: min(80%, 12rem);
+    height: 0.875rem;
+    margin-block: 0.25rem;
+  }
+  tr:nth-child(even) td:first-child :global(.cell-skeleton) {
+    width: min(60%, 9rem);
+  }
+  .summary-status :global(.cell-skeleton) {
+    width: 4rem;
+    height: 1.25rem;
+    margin-block: 0;
+    border-radius: 1rem;
+  }
+  tbody tr:not([aria-hidden]):hover {
     background: var(--bg-hover);
   }
   td.numeric {
