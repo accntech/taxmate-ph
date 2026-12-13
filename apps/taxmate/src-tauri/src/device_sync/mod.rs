@@ -1,4 +1,4 @@
-//! Foreground LAN discovery with one mutually approved channel at a time.
+//! One foreground pairing prompt, with independent approved sync sessions.
 mod ble;
 mod checklist;
 mod discovery;
@@ -59,8 +59,17 @@ struct Device {
     label: String,
 }
 
+#[derive(Serialize, PartialEq)]
+struct Connection {
+    id: String,
+    peer: String,
+    session: String,
+    phase: Phase,
+}
+
 #[derive(Serialize)]
 pub(crate) struct Status {
+    connections: Vec<Connection>,
     phase: Phase,
     requesting: bool,
     session: Option<String>,
@@ -102,15 +111,35 @@ struct State {
     visible: Option<Advertisement>,
     qr: Option<QrAdvertisement>,
     identity: Option<Identity>,
-    active: Option<Session>,
+    sessions: Vec<Session>,
     attempts: VecDeque<Instant>,
     error: Option<String>,
     monitoring: bool,
 }
 
 impl State {
+    fn pending(&self) -> Option<&Session> {
+        self.sessions.iter().find(|s| !s.established())
+    }
+
+    fn connections(&self) -> Vec<Connection> {
+        self.sessions
+            .iter()
+            .filter(|s| s.established())
+            .filter_map(|s| {
+                Some(Connection {
+                    id: s.remote.clone()?,
+                    peer: s.peer.clone()?,
+                    session: s.token.clone(),
+                    phase: s.phase,
+                })
+            })
+            .collect()
+    }
+
     fn status(&self) -> Status {
-        let active = self.active.as_ref();
+        // The single foreground prompt always takes precedence over existing links.
+        let active = self.pending().or_else(|| self.sessions.last());
         let peers = self
             .discovery
             .iter()
@@ -130,6 +159,7 @@ impl State {
             })
             .collect();
         Status {
+            connections: self.connections(),
             phase: active.map(|a| a.phase).unwrap_or_default(),
             requesting: active.is_some_and(|s| s.requesting),
             session: active.map(|a| a.token.clone()),
@@ -171,13 +201,24 @@ impl State {
         }
     }
 
-    fn cancel(&mut self) {
-        if let Some(session) = self.active.take() {
-            session.cancel();
-        }
-        if self.discovery.is_none() {
+    fn remove(&mut self, token: &str) -> Option<Session> {
+        let index = self.sessions.iter().position(|s| s.token == token)?;
+        let session = self.sessions.remove(index);
+        self.release_identity();
+        Some(session)
+    }
+
+    fn release_identity(&mut self) {
+        if self.sessions.is_empty() && self.discovery.is_none() && self.pairing.is_none() {
             self.identity = None;
         }
+    }
+
+    fn cancel_pending(&mut self) {
+        if let Some(index) = self.sessions.iter().position(|s| !s.established()) {
+            self.sessions.remove(index).cancel();
+        }
+        self.release_identity();
     }
 
     fn expire(&mut self) {
@@ -187,18 +228,25 @@ impl State {
         {
             self.stop_advertising();
         }
-        if let Some(session) = self.active.as_mut() {
+        for session in &mut self.sessions {
             session.interrupt_if_overdue();
         }
-        if self.active.as_ref().is_some_and(|a| now >= a.deadline) {
-            self.cancel();
-            self.error = Some("The connection timed out. Try again.".into());
+        for i in (0..self.sessions.len()).rev() {
+            if now >= self.sessions[i].deadline {
+                let session = self.sessions.remove(i);
+                self.error = Some(match &session.peer {
+                    Some(peer) => format!("The connection to {peer} timed out. Try again."),
+                    None => "The connection timed out. Try again.".into(),
+                });
+                session.cancel();
+                self.release_identity();
+            }
         }
     }
 
     fn begin(&mut self) -> Result<String, String> {
-        if self.active.is_some() {
-            return Err("A connection is already active.".into());
+        if self.pending().is_some() {
+            return Err("Finish the current pairing request first.".into());
         }
         self.stop_advertising();
         self.attempts
@@ -208,16 +256,16 @@ impl State {
         }
         self.attempts.push_back(Instant::now());
         let token = hex::encode(random::<16>()?);
-        self.active = Some(Session::new(token.clone()));
+        self.sessions.push(Session::new(token.clone()));
         self.error = None;
         Ok(token)
     }
 
     fn session(&mut self, token: &str) -> Result<&mut Session, String> {
         let session = self
-            .active
-            .as_mut()
-            .filter(|s| s.token == token)
+            .sessions
+            .iter_mut()
+            .find(|s| s.token == token)
             .ok_or(STALE)?;
         session.interrupt_if_overdue();
         if session.deadline <= Instant::now() {
@@ -241,6 +289,13 @@ impl State {
     }
 
     fn trusted_key(&self, id: &str) -> Result<String, String> {
+        if self
+            .sessions
+            .iter()
+            .any(|s| s.remote.as_deref() == Some(id))
+        {
+            return Err("This device is already connected or reconnecting.".into());
+        }
         if !self
             .identity
             .as_ref()
@@ -337,7 +392,7 @@ impl DeviceSync {
             thread::sleep(Duration::from_millis(250));
             let Ok(mut state) = self.lock() else { return };
             state.expire();
-            if state.visible.is_none() && state.qr.is_none() && state.active.is_none() {
+            if state.visible.is_none() && state.qr.is_none() && state.sessions.is_empty() {
                 state.monitoring = false;
                 return;
             }
@@ -484,7 +539,7 @@ impl DeviceSync {
         }
         match action {
             "open" => {
-                if s.active.is_none() {
+                if s.sessions.is_empty() {
                     s.identity = Some(Identity::load(root)?);
                 }
                 if s.discovery.is_none() {
@@ -498,37 +553,32 @@ impl DeviceSync {
                 s.stop_advertising();
                 s.discovery = None;
                 s.pairing = None;
-                if !s
-                    .active
-                    .as_ref()
-                    .is_some_and(|a| matches!(a.phase, Phase::Connected | Phase::Reconnecting))
-                {
-                    s.cancel();
-                }
+                s.cancel_pending();
             }
             "status" => (),
             "confirm" => s.confirm(id)?,
             "cancel" | "disconnect" => {
-                if s.session(id)?.phase == Phase::Connected {
-                    // Revoke local access immediately. Let the worker send a final
-                    // encrypted close notice, with a hard stop for an unresponsive peer.
-                    if let Some(session) = s.active.take() {
-                        session.wake_worker();
-                        thread::spawn(move || {
-                            // The Bluetooth central may be between control exchanges.
-                            let grace = if session.bluetooth.is_some() { 6 } else { 2 };
-                            thread::sleep(Duration::from_secs(grace));
-                            session.cancel();
-                        });
-                    }
+                let phase = s.session(id)?.phase;
+                let session = s.remove(id).ok_or(STALE)?;
+                if phase == Phase::Connected {
+                    // Revoke only this peer. Give the encrypted close notice a
+                    // bounded opportunity to reach the remote worker.
+                    session.wake_worker();
+                    thread::spawn(move || {
+                        let grace = if session.bluetooth.is_some() { 6 } else { 2 };
+                        thread::sleep(Duration::from_secs(grace));
+                        session.cancel();
+                    });
                 } else {
-                    s.cancel();
+                    session.cancel();
                 }
                 if s.identity.is_none() {
                     s.identity = Some(Identity::load(root)?);
                 }
             }
-            _ if s.active.is_some() => return Err("End the current connection first.".into()),
+            _ if s.pending().is_some() => {
+                return Err("Finish the current pairing request first.".into())
+            }
             "advertise" => s.advertise(id)?,
             "stopAdvertising" | "hideQr" => s.stop_advertising(),
             "showQr" => self.show_qr(&mut s, id)?,
@@ -551,10 +601,19 @@ impl DeviceSync {
                 };
                 self.start(&mut s, Endpoint::Outgoing(peer, label, pin))?;
             }
-            "forget" => s.identity.as_mut().ok_or(STALE)?.update(id, None)?,
+            "forget" => {
+                s.trusted_key(id)?;
+                if s.visible.as_ref().and_then(|ad| ad.pin.as_deref()) == Some(id) {
+                    s.stop_advertising();
+                }
+                // Bookkeeping can be regenerated on catch-up. A failed write
+                // must leave the saved trust available for a retry.
+                sync::forget_delivery(root, id)?;
+                s.identity.as_mut().ok_or(STALE)?.update(id, None)?;
+            }
             _ => return Err("Unknown device pairing action.".into()),
         }
-        if !s.monitoring && (s.visible.is_some() || s.qr.is_some() || s.active.is_some()) {
+        if !s.monitoring && (s.visible.is_some() || s.qr.is_some() || !s.sessions.is_empty()) {
             s.monitoring = true;
             let service = self.clone();
             thread::spawn(move || service.monitor());

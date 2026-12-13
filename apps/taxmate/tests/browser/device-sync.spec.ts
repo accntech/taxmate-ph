@@ -1,5 +1,6 @@
 import makeQr from 'qrcode-generator';
 import { expect, test, type Page } from '@playwright/test';
+import type { DeviceSyncConnection } from '../../src/lib/tauri/device-sync';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
 async function pairingChanged(page: Page, key: string, value: boolean) {
@@ -198,6 +199,101 @@ test('shows automatic reconnect and can stop retries or close the dialog', async
 	await expect(dialog).toBeHidden();
 	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'syncDiscoveryClosed'))).toBe(true);
 });
+
+for (const [width, theme] of [[375, 'dark'], [1366, 'light']] as const) {
+	test(`manages independent connections and adds a new peer at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 667 });
+		await seedWorkspace(page, theme, 'loaded', {}, undefined, { uiAgent: true });
+		await page.addInitScript(() => {
+			const native = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = native.invoke;
+			const laptop: DeviceSyncConnection = { id: 'laptop', peer: 'Office Laptop', session: 'session-a', phase: 'connected' };
+			const phone: DeviceSyncConnection = { id: 'phone', peer: 'Office Phone', session: 'session-b', phase: 'connected' };
+			const trusted = [{ id: laptop.id, label: laptop.peer }, { id: 'tablet', label: 'Office Tablet' }];
+			let connections = [laptop];
+			let invitation: string | null = null;
+			let approved = false;
+			native.invoke = (command: string, args: { action?: string; id?: string }) => {
+				if (command === 'device_sync_records') return Promise.resolve({
+					connected: connections.length > 0, synced: Boolean(Reflect.get(window, 'allChangesSynced')),
+					profiles: 0, drafts: 0, skipped: 0, sent: 0, received: 0, pending: 0,
+					reviews: [], jobs: [], warn: false, revision: 0
+				});
+				if (command !== 'device_sync') return invoke(command, args);
+				if (args.action === 'showQr') invitation = 'taxmate-test-invitation';
+				if (args.action === 'hideQr') invitation = null;
+				if (args.action === 'confirm' && args.id === phone.session) {
+					approved = true;
+					connections.push(phone);
+					trusted.push({ id: phone.id, label: phone.peer });
+				}
+				if (args.action === 'disconnect') {
+					connections = connections.filter(({ session }) => args.id !== session);
+					const sessions = Reflect.get(window, 'disconnectedSessions') ?? [];
+					Reflect.set(window, 'disconnectedSessions', [...sessions, args.id]);
+				}
+				const pending = Reflect.get(window, 'pendingPhone') && !approved;
+				const reported = connections.map((connection) => {
+					const interruption = connection.id === phone.id ? 'interruptedPhone' : 'interruptedLaptop';
+					if (!Reflect.get(window, interruption)) return connection;
+					return { ...connection, phase: 'reconnecting' };
+				});
+				const latest = reported.at(-1);
+				return Promise.resolve({
+					phase: pending ? 'confirm' : latest?.phase ?? 'idle',
+					session: pending ? phone.session : latest?.session,
+					peer: pending ? phone.peer : latest?.peer,
+					code: pending ? '123456' : null,
+					trusted, invitation, peers: [], connections: reported
+				});
+			};
+		});
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
+		const overview = page.getByRole('dialog', { name: 'Sync devices' });
+		const paired = overview.getByRole('list', { name: 'Paired devices' });
+		const laptop = paired.getByRole('listitem').filter({ hasText: 'Office Laptop' });
+		const phone = paired.getByRole('listitem').filter({ hasText: 'Office Phone' });
+		await expect(laptop.getByRole('status')).toHaveText('Connected');
+		await expect(overview.getByText('Syncing saved records…', { exact: true })).toBeVisible();
+		await page.evaluate(() => {
+			Reflect.set(window, 'allChangesSynced', true);
+			Reflect.get(window, 'emitSyncChange')();
+		});
+		await expect(overview.getByText('Synced', { exact: true })).toBeVisible();
+		await expect(laptop.getByRole('button', { name: 'More actions for Office Laptop' })).toHaveCount(0);
+		await expect(paired.getByRole('button', { name: 'Connect to Office Tablet' })).toBeVisible();
+		await overview.getByRole('button', { name: 'Add device' }).click();
+		const add = page.getByRole('dialog', { name: 'Add device' });
+		await expect(add.getByText(/Changes can also reach other paired devices/)).toBeVisible();
+		await add.getByRole('button', { name: 'Show QR code' }).click();
+		const invitation = page.getByRole('dialog', { name: 'Pair with QR code' });
+		await expect(invitation.getByRole('img', { name: 'TaxMate pairing invitation QR code' })).toBeVisible();
+		await pairingChanged(page, 'interruptedLaptop', true);
+		await expect(invitation.getByRole('img', { name: 'TaxMate pairing invitation QR code' })).toBeVisible();
+		await pairingChanged(page, 'interruptedLaptop', false);
+		await invitation.getByRole('button', { name: 'Back to sync options' }).click();
+		const nearby = add.getByRole('button', { name: 'Find nearby devices' });
+		await expect(nearby).toBeVisible();
+		await nearby.click();
+		await expect(page.getByRole('dialog', { name: 'Nearby devices' })).toBeVisible();
+		await pairingChanged(page, 'pendingPhone', true);
+		await expect(overview.getByText('123 456')).toBeVisible();
+		await overview.getByRole('button', { name: 'Accept and sync' }).click();
+		await expect(laptop.getByRole('status')).toHaveText('Connected');
+		await expect(phone.getByRole('status')).toHaveText('Connected');
+		await pairingChanged(page, 'interruptedPhone', true);
+		await expect(phone.getByRole('status')).toHaveText('Reconnecting…');
+		await expect(laptop.getByRole('status')).toHaveText('Connected');
+		await expect(overview.getByText('Waiting for a device to reconnect…', { exact: true })).toBeVisible();
+		await phone.getByRole('button', { name: 'Stop reconnecting to Office Phone' }).click();
+		await expect(phone.getByRole('button', { name: 'Connect to Office Phone' })).toBeFocused();
+		await expect(laptop.getByRole('status')).toHaveText('Connected');
+		await laptop.getByRole('button', { name: 'Disconnect from Office Laptop' }).click();
+		await expect(laptop.getByRole('button', { name: 'Connect to Office Laptop' })).toBeFocused();
+		expect(await page.evaluate(() => Reflect.get(window, 'disconnectedSessions'))).toEqual(['session-b', 'session-a']);
+	});
+}
 
 test('lets users pick the visible destination of a saved device when several are nearby', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });

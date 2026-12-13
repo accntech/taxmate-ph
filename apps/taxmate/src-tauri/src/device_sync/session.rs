@@ -24,6 +24,7 @@ pub(super) struct Session {
     pub token: String,
     pub phase: Phase,
     pub peer: Option<String>,
+    pub remote: Option<String>,
     pub code: Option<String>,
     pub socket: Option<TcpStream>,
     pub bluetooth: Option<Cancellation>,
@@ -40,6 +41,7 @@ impl Session {
             token,
             phase: Phase::Connecting,
             peer: None,
+            remote: None,
             code: None,
             socket: None,
             bluetooth: None,
@@ -47,6 +49,10 @@ impl Session {
             wake: None,
             deadline: Instant::now() + TIMEOUT,
         }
+    }
+
+    pub fn established(&self) -> bool {
+        matches!(self.phase, Phase::Connected | Phase::Reconnecting)
     }
 
     pub fn cancel(mut self) {
@@ -178,9 +184,14 @@ impl DeviceSync {
         thread::spawn(move || {
             if let Err(error) = service.run(&token, endpoint) {
                 if let Ok(mut state) = service.lock() {
-                    if state.active.as_ref().is_some_and(|s| s.token == token) {
-                        state.cancel();
-                        state.error = (error != protocol::ENDED).then_some(error);
+                    if let Some(session) = state.remove(&token) {
+                        if error != protocol::ENDED {
+                            state.error = Some(match &session.peer {
+                                Some(peer) => format!("{peer}: {error}"),
+                                None => error,
+                            });
+                        }
+                        session.cancel();
                     }
                 }
             }
@@ -504,7 +515,17 @@ impl DeviceSync {
         link.ready()?;
         {
             let mut state = self.lock()?;
+            // A temporary discovery label is not an identity. Reject a second
+            // link to the same authenticated peer, including during recovery.
+            if state
+                .sessions
+                .iter()
+                .any(|s| s.token != token && s.remote.as_ref() == Some(&link.remote))
+            {
+                return Err("This device is already connected or reconnecting.".into());
+            }
             let session = state.session(token)?;
+            session.remote = Some(link.remote.clone());
             session.peer = Some(peer);
             if !link.reconnect {
                 session.requesting = link.initiator;

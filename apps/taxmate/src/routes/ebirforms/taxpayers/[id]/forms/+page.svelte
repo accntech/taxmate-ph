@@ -643,7 +643,7 @@
 	onOpenChange={(next) => { if (!next) offlineFiling = null; }}
 	onOpenChangeComplete={(next) => { if (next) document.getElementById(cancelFilingId)?.focus(); }}
 	title="Send this return to BIR?"
-	description="TaxMate can’t verify whether the other device has already submitted this return. Sending it again could create a duplicate filing."
+	description="TaxMate can’t verify whether another paired device has already submitted this return. Sending it again could create a duplicate filing."
 >
 	{#if offlineFiling}
 		<p>{profile?.taxpayerName} · {returnDescription(offlineFiling.record)}</p>

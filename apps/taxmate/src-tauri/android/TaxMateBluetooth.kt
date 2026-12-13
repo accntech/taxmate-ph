@@ -27,7 +27,7 @@ import java.util.UUID
 object TaxMateBluetooth {
   private const val BUFFER_SIZE = 65536
   private const val MAX_CHUNK = 244
-  private var active: Connection? = null
+  private val connections = mutableMapOf<String, Connection>()
 
   @JvmStatic
   @Synchronized
@@ -45,20 +45,19 @@ object TaxMateBluetooth {
     if (!radio.isEnabled) return "Turn on Bluetooth and scan the QR code again."
     val advertiser = radio.bluetoothLeAdvertiser
       ?: return "This Android device cannot advertise a Bluetooth LE service."
-    val current = active
-    if (current != null && !current.closed) return "Bluetooth pairing is already active."
-    current?.close()
+    // A closed stream still owns its token until the native worker calls stop.
+    if (token in connections) return "Bluetooth pairing is already active."
     val connection = Connection(UUID.fromString(token), UUID.fromString(characteristic), advertiser)
-    active = connection
+    connections[token] = connection
     try {
       if (!connection.open(context, manager)) {
         connection.close()
-        active = null
+        connections.remove(token)
         return "Could not open the Bluetooth pairing service."
       }
     } catch (e: RuntimeException) {
       connection.close()
-      active = null
+      connections.remove(token)
       return "Could not open the Bluetooth pairing service."
     }
     return null
@@ -67,31 +66,29 @@ object TaxMateBluetooth {
   @JvmStatic
   @Synchronized
   fun connected(token: String): Int {
-    val connection = active?.takeIf { it.service.toString() == token && !it.closed } ?: return -1
+    val connection = connections[token]?.takeUnless { it.closed } ?: return -1
     return if (connection.peer == null) 0 else 1
   }
 
   @JvmStatic
   @Synchronized
   fun read(token: String, count: Int): ByteArray? =
-    active?.takeIf { it.service.toString() == token && !it.closed }?.incoming?.take(count)
+    connections[token]?.takeUnless { it.closed }?.incoming?.take(count)
 
   @JvmStatic
   @Synchronized
   fun write(token: String, bytes: ByteArray): Boolean =
-    active?.takeIf { it.service.toString() == token && !it.closed }?.outgoing?.append(bytes) ?: false
+    connections[token]?.takeUnless { it.closed }?.outgoing?.append(bytes) ?: false
 
   @JvmStatic
   @Synchronized
   fun pending(token: String): Int =
-    active?.takeIf { it.service.toString() == token && !it.closed }?.outgoing?.size ?: -1
+    connections[token]?.takeUnless { it.closed }?.outgoing?.size ?: -1
 
   @JvmStatic
   @Synchronized
   fun stop(token: String) {
-    val connection = active?.takeIf { it.service.toString() == token } ?: return
-    active = null
-    connection.close()
+    connections.remove(token)?.close()
   }
 
   private class Buffer {
@@ -129,6 +126,7 @@ object TaxMateBluetooth {
     var server: BluetoothGattServer? = null
     var peer: BluetoothDevice? = null
     var closed = false
+    private val mtuByDevice = mutableMapOf<BluetoothDevice, Int>()
     private var mtu = 23
     private var sentWriteSize = false
 
@@ -163,22 +161,21 @@ object TaxMateBluetooth {
       override fun onConnectionStateChange(device: BluetoothDevice, status: Int, next: Int) {
         synchronized(TaxMateBluetooth) {
           if (closed) return
-          if (status == BluetoothGatt.GATT_SUCCESS && next == BluetoothProfile.STATE_CONNECTED) {
-            if (peer == null) {
-              peer = device
-              runCatching { advertiser.stopAdvertising(advertisement) }
-            } else if (peer != device) {
-              runCatching { server?.cancelConnection(device) }
-            }
-          } else if (peer == device) {
-            close()
+          // Android can report a central to several GATT servers. The first
+          // read of this invitation's characteristic identifies its stream.
+          if (status != BluetoothGatt.GATT_SUCCESS || next == BluetoothProfile.STATE_DISCONNECTED) {
+            mtuByDevice.remove(device)
+            if (peer == device) close()
           }
         }
       }
 
       override fun onMtuChanged(device: BluetoothDevice, value: Int) {
         synchronized(TaxMateBluetooth) {
-          if (peer == device) mtu = value.coerceIn(23, 517)
+          if (closed) return
+          val size = value.coerceIn(23, 517)
+          if (peer == null) mtuByDevice[device] = size
+          if (peer == device) mtu = size
         }
       }
 
@@ -186,9 +183,17 @@ object TaxMateBluetooth {
         device: BluetoothDevice, requestId: Int, offset: Int, requested: BluetoothGattCharacteristic
       ) {
         synchronized(TaxMateBluetooth) {
-          if (closed || peer != device || requested.uuid != characteristic || offset != 0) {
+          if (closed || requested.service?.uuid != service || requested.uuid != characteristic || offset != 0 ||
+            (peer != null && peer != device) ||
+            (peer == null && connections.values.any { it.peer == device && !it.closed })) {
             respond(device, requestId, BluetoothGatt.GATT_FAILURE, null)
             return
+          }
+          if (peer == null) {
+            peer = device
+            mtu = mtuByDevice[device] ?: 23
+            mtuByDevice.clear()
+            runCatching { advertiser.stopAdvertising(advertisement) }
           }
           val capacity = (mtu - 3).coerceAtMost(MAX_CHUNK)
           val result = if (!sentWriteSize) {
@@ -208,7 +213,8 @@ object TaxMateBluetooth {
         preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray
       ) {
         synchronized(TaxMateBluetooth) {
-          val valid = !closed && responseNeeded && peer == device && requested.uuid == characteristic &&
+          val valid = !closed && responseNeeded && peer == device &&
+            requested.service?.uuid == service && requested.uuid == characteristic &&
             !preparedWrite && offset == 0 && value.size in 1..(mtu - 3).coerceAtMost(MAX_CHUNK) && incoming.append(value)
           if (responseNeeded) {
             val status = if (valid) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE

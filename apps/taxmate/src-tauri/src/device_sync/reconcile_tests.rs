@@ -154,3 +154,90 @@ fn money_formatting_is_not_a_dispute_and_blank_is_not_zero() {
     let (_, fields) = compare(&draft("x", "1,00", "0"), &draft("x", "100", "0"), None);
     assert_eq!(fields.len(), 1);
 }
+
+fn same_value_branches(graph: &mut Graph, count: usize) -> Vec<String> {
+    (1..=count)
+        .map(|i| {
+            let initial = Node::edit("draft:a", vec![], draft("a", &i.to_string(), "0"));
+            let parent = graph.put(initial, "Original").unwrap();
+            graph
+                .put(
+                    Node::edit("draft:a", vec![parent], draft("a", "0", "0")),
+                    "Edited",
+                )
+                .unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn legacy_join_keeps_a_projected_pair_and_its_first_edit() {
+    let mut g = Graph::default();
+    let ids = same_value_branches(&mut g, 3);
+    let mut old = ids[0].clone();
+    for id in &ids[1..] {
+        let mut join = Node::edit("draft:a", vec![old, id.clone()], draft("a", "0", "0"));
+        join.op = "join".into();
+        old = g.put(join, "Both devices").unwrap();
+    }
+    let other = g
+        .put(
+            Node::edit("draft:b", vec![], draft("b", "0", "0")),
+            "Second",
+        )
+        .unwrap();
+    let keys = vec!["draft:a".to_string(), "draft:b".to_string()];
+    let projected = draft("a", "10", "0");
+    let decision = Node {
+        key: pair_key(&keys),
+        parents: vec![],
+        op: "merge".into(),
+        value: json!({"keys":keys, "sources":[old, other], "merged":projected}),
+    };
+    g.put(decision, "Existing decision").unwrap();
+    // An offline, read-only load must honor the old join without publishing anything.
+    assert!(g.fold_joins(false).is_empty());
+    assert_eq!(g.heads["draft:a"].len(), 1);
+    // Receiving the canonical form from another peer must not undo the merge.
+    let mut canonical = Node::edit("draft:a", ids, draft("a", "0", "0"));
+    canonical.op = "join".into();
+    let canonical = g.put(canonical, "Other peer").unwrap();
+    assert!(g.fold_joins(true).is_empty());
+    assert_eq!(g.heads["draft:a"], Set::from([canonical]));
+    let plan = g.plan().unwrap();
+    assert!(plan.reviews.is_empty());
+    assert!(plan.targets["draft:b"].1.is_null());
+    assert_eq!(plan.targets["draft:a"], (old.clone(), projected));
+    let base = plan.merge_bases["draft:a"].clone();
+    assert_eq!(base.parents, [old]);
+    let parent = g.put(base, "Merged drafts").unwrap();
+    g.put(
+        Node::edit("draft:a", vec![parent], draft("a", "20", "0")),
+        "New edit",
+    )
+    .unwrap();
+    assert!(g.plan().unwrap().targets["draft:b"].1.is_null());
+}
+
+#[test]
+fn many_equal_branches_use_bounded_joins_and_preserve_unseen_concurrent_edits() {
+    let mut g = Graph::default();
+    let ids = same_value_branches(&mut g, 35);
+    let created = g.fold_joins(true);
+    assert!(created
+        .iter()
+        .all(|join| (2..=16).contains(&join.parents.len())));
+    assert_eq!(g.heads["draft:a"].len(), 1);
+    let joined = g.heads["draft:a"].first().unwrap().clone();
+    assert!(ids.iter().all(|id| g.ancestors(&joined).contains(id)));
+    assert!(g.fold_joins(true).is_empty());
+    // A disconnected author edited just one branch, not the entire group.
+    g.put(
+        Node::edit("draft:a", vec![ids[0].clone()], draft("a", "7", "0")),
+        "Offline",
+    )
+    .unwrap();
+    g.fold_joins(true);
+    assert_eq!(g.heads["draft:a"].len(), 2);
+    assert_eq!(g.plan().unwrap().reviews.len(), 1);
+}

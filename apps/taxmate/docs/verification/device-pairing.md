@@ -1,6 +1,6 @@
 # Local device pairing and sync verification
 
-Use two native TaxMate installations and synthetic eBIRForms data. Record the build, OS versions, adapters, connection method and outcomes. Use a Wi-Fi or Ethernet IPv4 subnet that allows peer connections for the LAN checks.
+Use synthetic eBIRForms data and two native TaxMate installations, plus a third installation for the relay checks. Record the build, OS versions, adapters, connection method and outcomes. Use a Wi-Fi or Ethernet IPv4 subnet that allows peer connections for the LAN checks.
 
 The sharing scope is eligible taxpayer profiles, their filing checklists, draft and unfiled final returns, archive and deletion markers, filing status and history, payment receipts, corrections, validated portable filing XML, manual TIN Library entries and supported VAT Relief listings. Form 1601-EQ supports field-level merging. Other eligible forms use whole-copy review. Alphalist data remains local because the current shared workspace cannot establish per-account ownership. Sync preserves filing evidence when a working copy is archived or removed. Suite workspace accounts, passwords, pairing keys, dispatcher settings and machine paths stay on their originating device.
 
@@ -13,6 +13,18 @@ The sharing scope is eligible taxpayer profiles, their filing checklists, draft 
 5. Close the dialog after connecting. Save a synthetic draft and verify the peer automatically receives it. Disconnect on either device. Check that sync stops and the devices remain paired.
 6. Restart both apps. On A, choose **Connect** beside B, then **Make discoverable**. Only B should be able to reconnect through this option. Verify its temporary label changed. On B, choose **Connect** and select A’s current label if prompted. Both sides should verify their saved keys and connect without a comparison or approval prompt.
 7. Disconnect and choose **Forget device** on B. A’s saved connection should fail. A fresh pairing requires verification again.
+
+## Three connected devices
+
+1. Connect A to C. On C, choose **Add device** and pair B, or choose **Connect** for a saved B. Complete one pairing request at a time. Verify C shows A and B as separate connected rows. Cancel a new request and close the dialog. Both established connections should remain active.
+2. Leave A and B unpaired with each other. Edit a profile on A and verify it reaches C and then B. Repeat from B. Save on C and verify both peers receive the change. Check that the counters settle and the same revisions do not circulate again.
+3. Disconnect A from the network. Verify C shows A reconnecting and B connected. Save on B, check C, then restore A’s network within two minutes and check that A catches up. Repeat with **Stop reconnecting** or **Disconnect** on A’s row. B should stay connected and keep syncing.
+4. Edit one profile differently on all three devices while offline. Reconnect both peers to C. Resolve the first pair of conflicting edits and check that the third edit remains available for review. Resolve the second decision and verify all three copies converge.
+5. With an already shared return, verify the filing warning remains available while one trusted device is disconnected or catching up. Cancel the warning without sending. Check that an unrelated connection error does not make a completed review appear to fail.
+6. Repeat with LAN and Bluetooth together. On hardware that supports multiple Bluetooth links, connect two separate desktops to an Android device. Verify that a duplicate invitation for one peripheral cannot end the existing link. Check independent recovery and teardown on each device.
+7. Connect A and B directly as well, so every device has two peers. Disconnect all three, save a different name on each for the same synthetic profile, then save the same final name on all three. Restore all three links. Verify that sync activity settles with no pending changes or reviews. Restart and reconnect, then edit the profile once on A. B and C should receive that edit and all counters should stop changing again.
+
+Use the updated build on all three devices for the triangle check. TaxMate combines matching values in a consistent order based on the original edits. It keeps older sync history so later edits and saved review decisions can still refer to it.
 
 ## Android emulator and the development desktop app
 
@@ -66,9 +78,13 @@ Only debug builds include this route. While discoverable, the opted-in desktop b
 
 From `apps/taxmate`, run `cargo test --manifest-path src-tauri/Cargo.toml --lib device_sync`, `bun run check` and `bun run test:browser tests/browser/device-sync.spec.ts`. Rust tests exercise the encrypted protocol over loopback. Browser tests simulate native command results. Android Rust cross-check, Kotlin compilation and manifest merge help verify platform integration.
 
-The physical two-device checks remain pending. They cover multicast and Bluetooth delivery, throughput, camera behavior, platform permission dialogs and manufacturer-specific Bluetooth behavior. Record the combinations actually checked before claiming support.
+The physical two-device and three-device checks remain pending. They cover multicast and Bluetooth delivery, throughput, camera behavior, platform permission dialogs and manufacturer-specific Bluetooth behavior. Record the combinations actually checked before claiming support.
 
 ## Implementation notes
+
+- Each authenticated device key has at most one live or recovering session. Only the pending request owns the code comparison. Closing the dialog cancels that request and keeps approved sessions running.
+- The local journal includes revisions received from other devices. With A and B connected to C, a commit on either link wakes the other worker. Revisions retain their immutable IDs across hops. Review labels beginning with “Via” name the immediate sender. Pairing can share previously received history even when the original device is offline.
+- **Synced** means every live link has caught up and no merge jobs are pending. The sent and received counts sum across current links. Local delivery receipts track each peer independently. A reconnect verifies the journal from the beginning and requests missing bodies only. Forgetting a device removes its receipt. Backup and restore clear all receipts.
 
 - An approved foreground connection uses Noise XX over local IPv4 TCP or Bluetooth. The handshake binds the sharing scope and protocol revision. The desktop Bluetooth role connects to an Android peripheral. During recovery the original initiator retries with a capped delay. The receiver uses its previous TCP address or the Bluetooth service from the active session. Only the previously verified peer can resume. Recovery ends after two minutes. A new Bluetooth session requires a fresh invitation.
 - Connect and reconnect start a full catch-up. Updated peers advertise support for wake messages in their encrypted manifests. Once caught up, the worker waits for a local journal or dirty-marker commit, a peer wake, or a session interruption. It checks for new revisions after the SQLite writer releases its lock. The LAN connection uses a 15-second heartbeat. The Bluetooth stream uses a 4-second heartbeat because Android queues data until the desktop reads it, so a save can wait for the next exchange. Heartbeats carry no record inventory. Peers without wake support retain the 900 ms polling loop.
@@ -79,4 +95,4 @@ The physical two-device checks remain pending. They cover multicast and Bluetoot
 - Both devices compare revision identifiers, request missing records, and acknowledge durable writes. Changing a draft sends a new revision, not a sequence of keystrokes. The first edit after merging two drafts includes the recalculated merged base. This distinguishes a later edit from one made without seeing the merge.
 - The editor runtime recalculates merged 1601-EQ drafts. Currency formatting differences such as 1,000.00 and 1000 compare equally. A blank and a zero remain distinct. Incompatible or unsupported merge inputs require copy-level review.
 - A portable filing XML artifact must pass validation and the 3 MiB size limit. Some history records therefore carry only metadata. Sync cannot verify a disconnected peer’s latest filing state. Both devices can proceed independently after the warning.
-- The current automated transport checks use two temporary SQLite stores and an encrypted loopback connection. They exercise live commits, replay, offline decisions, duplicate merges, filing holds and restore invalidation. Use synthetic data until physical verification and the privacy review are complete.
+- The automated transport checks include three temporary SQLite stores with two simultaneous encrypted loopback connections. They exercise live commits, replay, offline decisions, duplicate merges, filing holds and restore invalidation. Use synthetic data until physical verification and the privacy review are complete.

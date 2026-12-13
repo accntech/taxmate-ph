@@ -93,8 +93,8 @@ impl DeviceSync {
 #[derive(PartialEq)]
 struct Snapshot {
     discovery: bool,
-    phase: Phase,
-    progress: Option<(i64, usize, usize, bool)>,
+    trusted: usize,
+    sessions: Vec<(Phase, i64, usize, usize, bool)>,
     error: Option<String>,
 }
 
@@ -102,11 +102,18 @@ impl State {
     fn snapshot(&self) -> Snapshot {
         Snapshot {
             discovery: self.discovery.is_some(),
-            phase: self.active.as_ref().map(|s| s.phase).unwrap_or_default(),
-            progress: self.active.as_ref().map(|s| {
-                let p = &s.progress;
-                (p.ack, p.sent, p.received, p.ready)
-            }),
+            trusted: self
+                .identity
+                .as_ref()
+                .map_or(0, |identity| identity.peers().len()),
+            sessions: self
+                .sessions
+                .iter()
+                .map(|s| {
+                    let p = &s.progress;
+                    (s.phase, p.ack, p.sent, p.received, p.ready)
+                })
+                .collect(),
             error: self.error.clone(),
         }
     }
@@ -116,6 +123,7 @@ impl State {
 // workers and by expiry. Compare deadlines, never the seconds left on screen.
 #[derive(PartialEq)]
 struct Pairing {
+    connections: Vec<super::Connection>,
     phase: Phase,
     session: Option<String>,
     peer: Option<String>,
@@ -129,8 +137,9 @@ struct Pairing {
 impl State {
     fn pairing_snapshot(&self) -> Option<Pairing> {
         self.pairing.as_ref()?;
-        let active = self.active.as_ref();
+        let active = self.pending();
         Some(Pairing {
+            connections: self.connections(),
             phase: active.map(|s| s.phase).unwrap_or_default(),
             session: active.map(|s| s.token.clone()),
             peer: active.and_then(|s| s.peer.clone()),
@@ -228,12 +237,37 @@ mod tests {
             .unwrap()
             .refresh_deadline();
         assert!(receiver.try_recv().is_err());
-        service.lock().unwrap().cancel();
+        service.lock().unwrap().remove(&token).unwrap().cancel();
         receiver.try_recv().unwrap();
         service.lock().unwrap().error = Some("Unavailable".into());
         receiver.try_recv().unwrap();
         service.action(root.path(), "close", "", "").unwrap();
         assert!(receiver.is_closed());
+    }
+
+    #[test]
+    fn expiry_of_an_older_link_notifies_without_dismissing_a_new_prompt() {
+        let service = DeviceSync::default();
+        let (sender, mut receiver) = async_runtime::channel(1);
+        let (old, pending) = {
+            let mut state = service.lock().unwrap();
+            state.pairing = Some(sender);
+            let old = state.begin().unwrap();
+            let session = state.session(&old).unwrap();
+            session.peer = Some("Laptop".into());
+            session.remote = Some("first".into());
+            session.phase = Phase::Reconnecting;
+            session.deadline = std::time::Instant::now();
+            let pending = state.begin().unwrap();
+            state.session(&pending).unwrap().phase = Phase::Confirm;
+            (old, pending)
+        };
+        service.lock().unwrap().expire();
+        receiver.try_recv().unwrap();
+        let mut state = service.lock().unwrap();
+        assert!(state.session(&old).is_err());
+        assert_eq!(state.status().session.as_ref(), Some(&pending));
+        assert_eq!(state.status().phase, Phase::Confirm);
     }
 
     #[test]
@@ -297,7 +331,7 @@ mod tests {
         assert!(receiver.try_recv().is_err());
         service.lock().unwrap().session(&token).unwrap().phase = Phase::Reconnecting;
         receiver.try_recv().unwrap();
-        service.lock().unwrap().cancel();
+        service.lock().unwrap().remove(&token).unwrap().cancel();
         receiver.try_recv().unwrap();
         service.lock().unwrap().error = Some("Unavailable".into());
         receiver.try_recv().unwrap();

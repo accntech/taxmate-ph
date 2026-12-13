@@ -620,3 +620,240 @@ fn idle_goodbye_ends_the_session_without_a_reply() {
         crate::device_sync::protocol::ENDED
     );
 }
+
+#[test]
+fn three_conflicting_edits_survive_relay_and_converge_after_two_reviews() {
+    let (a, b, hub) = (Device::new(), Device::new(), Device::new());
+    let key = "profile:12345678900000";
+    a.seed();
+    a.init();
+    b.init();
+    hub.init();
+    exchange(&a, &hub);
+    exchange(&hub, &b);
+    for (device, name) in [(&a, "Leaf A"), (&b, "Leaf B"), (&hub, "Hub")] {
+        let mut profile = device.read(key);
+        profile["taxpayerName"] = json!(name);
+        device.save(key, Some(&profile));
+    }
+    exchange(&a, &hub);
+    exchange(&b, &hub);
+    exchange(&a, &hub);
+    assert_eq!(sync::load(&hub.db()).unwrap().heads[key].len(), 3);
+    assert_eq!(a.review(), hub.review());
+    assert_eq!(b.review(), hub.review());
+    let first = hub.review();
+    hub.service.lock().unwrap().error = Some("A different peer disconnected.".into());
+    let result = sync::summary(
+        hub.root.path(),
+        &hub.service,
+        "resolve",
+        &first,
+        &json!({"$action": "left"}),
+        &Value::Null,
+    )
+    .unwrap();
+    assert!(result["error"].is_null());
+    assert_eq!(sync::load(&hub.db()).unwrap().heads[key].len(), 2);
+    assert_ne!(first, hub.review());
+    hub.resolve("right");
+    exchange(&a, &hub);
+    exchange(&hub, &b);
+    assert!(a.empty() && b.empty() && hub.empty());
+    assert_eq!(a.read(key), hub.read(key));
+    assert_eq!(b.read(key), hub.read(key));
+    assert_eq!(exchange(&a, &b), 0);
+}
+
+#[test]
+fn delivery_receipts_and_filing_checks_include_the_slower_peer() {
+    let d = Device::new();
+    d.seed();
+    let db = d.db();
+    db.execute_batch("CREATE TABLE sync_delivery(id INTEGER PRIMARY KEY CHECK(id=1), ack INTEGER, completed INTEGER);
+        INSERT INTO sync_delivery VALUES(1,42,123);").unwrap();
+    d.init();
+    db.execute_batch("INSERT INTO sync_shared VALUES('draft:one')")
+        .unwrap();
+    let revision = sync::watermark(&db).unwrap();
+    let summary = || {
+        sync::summary(
+            d.root.path(),
+            &d.service,
+            "filing",
+            "one",
+            &Value::Null,
+            &Value::Null,
+        )
+        .unwrap()
+    };
+    let second = {
+        let mut s = d.service.lock().unwrap();
+        for name in ["a", "b"] {
+            s.identity.as_mut().unwrap().trust_in_memory(name);
+            db.execute(
+                "INSERT INTO sync_delivery VALUES(?1,?2,100)",
+                params![
+                    sync::delivery_id(name),
+                    if name == "a" { revision } else { 0 }
+                ],
+            )
+            .unwrap();
+        }
+        let a = s.session(&d.token).unwrap();
+        a.remote = Some("a".into());
+        a.progress.ready = true;
+        a.progress.ack = revision;
+        let token = s.begin().unwrap();
+        let b = s.session(&token).unwrap();
+        b.remote = Some("b".into());
+        b.phase = Phase::Connected;
+        b.progress.ready = true;
+        token
+    };
+    let lagging = summary();
+    assert_eq!(lagging["pending"], revision);
+    assert_eq!(lagging["synced"], false);
+    assert_eq!(lagging["warn"], true);
+    d.service
+        .lock()
+        .unwrap()
+        .session(&second)
+        .unwrap()
+        .progress
+        .ack = revision;
+    assert_eq!(summary()["warn"], false);
+    d.service.lock().unwrap().session(&second).unwrap().phase = Phase::Reconnecting;
+    assert_eq!(summary()["warn"], true);
+    d.service.lock().unwrap().remove(&second).unwrap().cancel();
+    assert_eq!(summary()["warn"], true);
+    d.service.lock().unwrap().remove(&d.token).unwrap().cancel();
+    assert_eq!(summary()["pending"], revision);
+    sync::forget_delivery(d.root.path(), "b").unwrap();
+    assert_eq!(summary()["pending"], 0);
+    sync::prepare_backup(&db).unwrap();
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM sync_delivery", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+}
+
+// Snapshot all three senders before delivering either of the two incoming
+// batches. Each device sees the other histories in a different cyclic order.
+fn triangle_round(devices: [&Device; 3]) -> usize {
+    let pages = devices.map(|device| inventory(&device.db(), 0).unwrap());
+    let mut transfers = 0;
+    for (i, device) in devices.iter().enumerate() {
+        let db = device.db();
+        for j in [(i + 1) % 3, (i + 2) % 3] {
+            let ids: Vec<_> = pages[j].iter().map(|(_, id, _)| id.clone()).collect();
+            let need = missing(&db, &ids).unwrap();
+            transfers += need.len();
+            let nodes = pages[j]
+                .iter()
+                .filter(|(_, id, _)| need.contains(id))
+                .map(|(_, _, body)| serde_json::from_str(body).unwrap())
+                .collect();
+            sync::receive(&db, nodes, "Via test").unwrap();
+        }
+    }
+    transfers
+}
+
+#[test]
+fn equal_histories_in_a_triangle_settle_and_allow_a_later_edit() {
+    let (a, b, c) = (Device::new(), Device::new(), Device::new());
+    let devices = [&a, &b, &c];
+    let key = "profile:12345678900000";
+    let agreed = crate::device_sync::tests::sample_profile();
+    for (device, branch) in devices.into_iter().zip(["A", "B", "C"]) {
+        device.init();
+        let mut first = agreed.clone();
+        first["taxpayerName"] = json!(branch);
+        device.save(key, Some(&first));
+        device.save(key, Some(&agreed));
+    }
+    for _ in 0..4 {
+        triangle_round(devices);
+    }
+    assert_eq!(
+        triangle_round(devices),
+        0,
+        "unchanged histories kept generating revisions"
+    );
+    let expected = sync::load(&a.db()).unwrap().heads[key].clone();
+    assert_eq!(expected.len(), 1);
+    for device in devices {
+        device.init();
+        assert_eq!(sync::load(&device.db()).unwrap().heads[key], expected);
+        assert_eq!(device.read(key), agreed);
+        assert!(device.empty());
+    }
+    let mut next = agreed;
+    next["taxpayerName"] = json!("After convergence");
+    a.save(key, Some(&next));
+    assert_eq!(triangle_round(devices), 2);
+    assert_eq!(triangle_round(devices), 0);
+    for device in devices {
+        assert_eq!(device.read(key), next);
+        assert!(device.empty());
+    }
+}
+
+#[test]
+fn equivalent_join_preserves_a_pending_manual_merge() {
+    let d = Device::new();
+    d.save(
+        "profile:12345678900000",
+        Some(&crate::device_sync::tests::sample_profile()),
+    );
+    d.init();
+    let db = d.db();
+    let key = "draft:one";
+    // Replay an older journal with a binary join across three matching drafts.
+    let append = |node: Node| {
+        db.execute(
+            "INSERT INTO sync_log(id,key,body,label) VALUES(?1,?2,?3,'Legacy')",
+            rusqlite::params![node.id(), key, json!(node).to_string()],
+        )
+        .unwrap();
+        node.id()
+    };
+    let agreed = draft("one", "4", "0");
+    let mut ids = vec![];
+    for starting in ["1", "2", "3"] {
+        let parent = append(Node::edit(key, vec![], draft("one", starting, "0")));
+        ids.push(append(Node::edit(key, vec![parent], agreed.clone())));
+    }
+    let join = |parents| {
+        let mut node = Node::edit(key, parents, agreed.clone());
+        node.op = "join".into();
+        node
+    };
+    let first = append(join(ids[..2].to_vec()));
+    let old = append(join(vec![first, ids[2].clone()]));
+    let other = append(Node::edit(key, vec![], draft("one", "7", "0")));
+    let graph = sync::load(&db).unwrap();
+    let review = graph.plan().unwrap().reviews.into_values().next().unwrap();
+    let side = if old < other { "left" } else { "right" };
+    let choices = json!({"$action":"merge","frm1601EQ:txtSurcharge":side});
+    let job = graph.choose(&review, &choices).unwrap().remove(0);
+    db.execute(
+        "INSERT INTO sync_manual VALUES(?1,?2)",
+        rusqlite::params![review.id, choices.to_string()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO sync_jobs VALUES(?1,?2)",
+        rusqlite::params![review.id, json!(job).to_string()],
+    )
+    .unwrap();
+    assert!(d.empty());
+    sync::receive(&db, vec![join(ids)], "Upgraded peer").unwrap();
+    assert!(d.empty(), "an equivalent join reopened a saved decision");
+    d.project();
+    assert_eq!(d.read(key), agreed);
+    assert!(d.empty());
+}

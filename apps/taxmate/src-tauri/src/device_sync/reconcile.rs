@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap as Map, BTreeSet as Set};
+const MAX_PARENTS: usize = 16;
+pub(super) const JOIN_LABEL: &str = "Combined changes";
 pub(super) const INVALID: &str = "Invalid or incompatible sync revision.";
 pub(super) const STALE: &str = "The saved records changed. Review the latest copies.";
 pub(super) fn hash(value: &Value) -> String {
@@ -69,13 +71,15 @@ pub(super) struct Graph {
     pub nodes: Map<String, Node>,
     pub heads: Map<String, Set<String>>,
     pub labels: Map<String, String>,
+    // Only lossless, equal-value joins are transparent. Choices, edits and
+    // merges are real revisions, even if they happen to have the same value.
+    joins: Set<String>,
 }
 #[derive(Default)]
 pub(super) struct Plan {
     pub targets: Map<String, (String, Value)>,
     pub reviews: Map<String, Review>,
     pub jobs: Map<String, Node>,
-    pub joins: Vec<Node>,
     pub absorbed: Map<String, String>,
     pub merge_bases: Map<String, Node>,
 }
@@ -348,7 +352,7 @@ impl Graph {
         if self.nodes.contains_key(&id) {
             return Ok(id);
         }
-        if node.parents.len() > 16
+        if node.parents.len() > MAX_PARENTS
             || node.parents.windows(2).any(|p| p[0] >= p[1])
             || node
                 .parents
@@ -428,14 +432,162 @@ impl Graph {
         Ok(id)
     }
     pub fn insert(&mut self, id: String, node: Node, label: String) {
-        let heads = self.heads.entry(node.key.clone()).or_default();
-        for parent in &node.parents {
-            heads.remove(parent);
+        let join = node.op == "join"
+            && !node.key.starts_with("pair:")
+            && node.parents.len() >= 2
+            && node.parents.iter().all(|parent| {
+                let input = &self.nodes[parent];
+                input.key == node.key && input.value == node.value
+            });
+        // Re-open groups folded by load() when a batch adds another edit
+        // or an equivalent join. Only genuine edits consume the inputs.
+        if let Some(heads) = self.heads.get_mut(&node.key) {
+            if heads.iter().any(|head| self.joins.contains(head)) {
+                *heads = Self::inputs(&self.nodes, &self.joins, std::mem::take(heads));
+            }
         }
-        heads.insert(id.clone());
+        if join {
+            // Retain the original ID for wire compatibility and descendants.
+            // Arrival order must never determine which histories get joined.
+            self.joins.insert(id.clone());
+        } else {
+            let heads = self.heads.entry(node.key.clone()).or_default();
+            for parent in &node.parents {
+                if self.joins.contains(parent) {
+                    for input in Self::inputs(&self.nodes, &self.joins, [parent.clone()]) {
+                        heads.remove(&input);
+                    }
+                } else {
+                    heads.remove(parent);
+                }
+            }
+            heads.insert(id.clone());
+        }
         self.labels.insert(id.clone(), label);
         self.nodes.insert(id, node);
     }
+
+    // Old journals can contain very deep, overlapping trees of joins.
+    // Traverse each join once without recursing or touching genuine edits.
+    fn inputs(
+        nodes: &Map<String, Node>,
+        joins: &Set<String>,
+        ids: impl IntoIterator<Item = String>,
+    ) -> Set<String> {
+        let mut pending: Vec<_> = ids.into_iter().collect();
+        let mut seen = Set::new();
+        let mut inputs = Set::new();
+        while let Some(id) = pending.pop() {
+            if !joins.contains(&id) {
+                inputs.insert(id);
+            } else if seen.insert(id.clone()) {
+                pending.extend(nodes[&id].parents.iter().cloned());
+            }
+        }
+        inputs
+    }
+
+    fn same_source(&self, left: &str, right: &str) -> bool {
+        left == right
+            || (self.joins.contains(left)
+                && self.joins.contains(right)
+                && Self::inputs(&self.nodes, &self.joins, [left.to_owned()])
+                    == Self::inputs(&self.nodes, &self.joins, [right.to_owned()]))
+    }
+
+    // Before upgrading, a database may have joined the same edits in another
+    // order. Reuse only a join that covers exactly the current inputs, so
+    // offline reads honor old decisions without inventing unpersisted IDs.
+    fn existing_joins(&self) -> Map<Set<String>, String> {
+        let mut tips = self.joins.clone();
+        for id in &self.joins {
+            for parent in &self.nodes[id].parents {
+                tips.remove(parent);
+            }
+        }
+        tips.into_iter()
+            .map(|id| {
+                let inputs = Self::inputs(&self.nodes, &self.joins, [id.clone()]);
+                (inputs, id)
+            })
+            .collect()
+    }
+
+    // Build the same bounded tree from sorted underlying edits on every
+    // device. Only a rebuild can publish missing nodes, in parent-first order.
+    pub fn fold_joins(&mut self, publish: bool) -> Vec<Node> {
+        let mut created = vec![];
+        let mut legacy = None;
+        let keys: Vec<_> = self
+            .heads
+            .iter()
+            .filter(|(key, heads)| {
+                heads.len() > 1
+                    && !key.starts_with("pair:")
+                    && !key.starts_with("event:")
+                    && !key.starts_with("evidence:")
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            let heads = self.heads.remove(&key).unwrap();
+            let mut groups: Map<String, Set<String>> = Map::new();
+            for id in Self::inputs(&self.nodes, &self.joins, heads) {
+                groups
+                    .entry(hash(&self.nodes[&id].value))
+                    .or_default()
+                    .insert(id);
+            }
+            let mut folded = Set::new();
+            for group in groups.into_values() {
+                if let Some(id) = self.fold_group(&key, &group, publish, &mut created) {
+                    folded.insert(id);
+                } else if let Some(id) = legacy
+                    .get_or_insert_with(|| self.existing_joins())
+                    .get(&group)
+                {
+                    folded.insert(id.clone());
+                } else {
+                    folded.extend(group);
+                }
+            }
+            self.heads.insert(key, folded);
+        }
+        created
+    }
+
+    fn fold_group(
+        &mut self,
+        key: &str,
+        group: &Set<String>,
+        publish: bool,
+        created: &mut Vec<Node>,
+    ) -> Option<String> {
+        let mut level: Vec<_> = group.iter().cloned().collect();
+        while level.len() > 1 {
+            let mut next = Vec::new();
+            for chunk in level.chunks(MAX_PARENTS) {
+                if chunk.len() == 1 {
+                    next.push(chunk[0].clone());
+                    continue;
+                }
+                let mut join = Node::edit(key, chunk.to_vec(), self.nodes[&chunk[0]].value.clone());
+                join.op = "join".into();
+                let id = join.id();
+                if !self.nodes.contains_key(&id) {
+                    if !publish {
+                        return None;
+                    }
+                    self.insert(id.clone(), join.clone(), JOIN_LABEL.into());
+                    created.push(join);
+                }
+                next.push(id);
+            }
+            level = next;
+        }
+        level.pop()
+    }
+
     pub fn ancestors(&self, start: &str) -> Set<String> {
         let mut pending = vec![start.to_string()];
         let mut all = Set::new();
@@ -563,12 +715,6 @@ impl Graph {
             }
             let parents: Vec<_> = heads.iter().take(2).cloned().collect();
             let other = &self.nodes[&parents[1]].value;
-            if value == other {
-                let mut join = Node::edit(key, parents, value.clone());
-                join.op = "join".into();
-                plan.joins.push(join);
-                continue;
-            }
             if value["status"] == "Final" || other["status"] == "Final" {
                 let hold = Review::hold(
                     key,
@@ -602,10 +748,11 @@ impl Graph {
             }
             let a = d["keys"][0].as_str().ok_or(INVALID)?;
             let b = d["keys"][1].as_str().ok_or(INVALID)?;
+            let other = d["sources"][1].as_str().ok_or(INVALID)?;
             if plan
                 .targets
                 .get(b)
-                .is_none_or(|(id, _)| *id != d["sources"][1])
+                .is_none_or(|(id, _)| !self.same_source(id, other))
             {
                 continue;
             }
@@ -625,7 +772,9 @@ impl Graph {
             // Only hide the other copy if this edit descended from the merged inputs.
             let mut base = Node::edit(a, vec![source.into()], d["merged"].clone());
             base.op = "materialize".into();
-            if id == source {
+            if self.same_source(id, source) {
+                // Keep the original materialization ID for the next local edit.
+                *id = source.to_owned();
                 *value = base.value.clone();
                 plan.merge_bases.insert(a.to_owned(), base);
             } else if !self.ancestors(id).contains(&base.id()) {
@@ -659,6 +808,29 @@ impl Graph {
             }
         }
         Ok(plan)
+    }
+
+    // A pending manual merge records left/right choices in the original
+    // source order. Reconstruct that review only for exactly equivalent inputs.
+    pub fn original_review(&self, current: &Review, id: &str, job: &Node) -> Option<Review> {
+        if !current.can_merge || !job.projection() {
+            return None;
+        }
+        let sources: Vec<String> = if current.keys.len() == 2 {
+            serde_json::from_value(job.value["sources"].clone()).ok()?
+        } else {
+            job.parents.clone()
+        };
+        if sources.len() != 2
+            || !current
+                .heads
+                .iter()
+                .all(|head| sources.iter().any(|source| self.same_source(head, source)))
+            || hash(&json!([current.keys, sources, current.pair_parents])) != id
+        {
+            return None;
+        }
+        Some(self.review(current.keys.clone(), sources, current.pair_parents.clone()))
     }
 
     pub fn choose(&self, r: &Review, choices: &Value) -> Result<Vec<Node>, String> {

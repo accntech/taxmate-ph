@@ -66,10 +66,11 @@ mod desktop {
     use super::*;
     use btleplug::{
         api::{Central, Characteristic, Manager as _, Peripheral as _, ScanFilter, WriteType},
-        platform::{Manager, Peripheral},
+        platform::{Manager, Peripheral, PeripheralId},
     };
     use std::{
-        collections::VecDeque,
+        collections::{BTreeSet, VecDeque},
+        sync::Mutex,
         time::{Duration, Instant},
     };
     use tokio::{
@@ -79,9 +80,34 @@ mod desktop {
 
     const RADIO: &str = "Turn on Bluetooth and allow this app to find nearby devices.";
 
+    // Disconnect operates on the physical peripheral, not one GATT service.
+    // Reserve it through stream teardown so a duplicate invitation cannot
+    // disconnect an established link before the Noise handshake checks its key.
+    static IN_USE: Mutex<BTreeSet<PeripheralId>> = Mutex::new(BTreeSet::new());
+    struct Reservation(PeripheralId);
+
+    impl Reservation {
+        fn acquire(id: PeripheralId) -> Result<Self, &'static str> {
+            if !IN_USE.lock().map_err(|_| RADIO)?.insert(id.clone()) {
+                return Err("This Bluetooth device is already connected.");
+            }
+            Ok(Self(id))
+        }
+    }
+
+    impl Drop for Reservation {
+        fn drop(&mut self) {
+            IN_USE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&self.0);
+        }
+    }
+
     pub(super) struct BluetoothStream {
         runtime: Runtime,
         peripheral: Peripheral,
+        _reservation: Reservation,
         characteristic: Characteristic,
         write_size: usize,
         pending: VecDeque<u8>,
@@ -96,7 +122,7 @@ mod desktop {
             .enable_all()
             .build()
             .map_err(|_| RADIO)?;
-        let (peripheral, characteristic, write_size) = runtime.block_on(async {
+        let (peripheral, characteristic, write_size, reservation) = runtime.block_on(async {
             let manager = timeout(Duration::from_secs(3), Manager::new())
                 .await
                 .ok()
@@ -129,6 +155,7 @@ mod desktop {
             .await;
             let _ = adapter.stop_scan().await;
             let peripheral = found?;
+            let reservation = Reservation::acquire(peripheral.id())?;
             let selection: Result<_, &str> = async {
                 peripheral
                     .connect_with_timeout(Duration::from_secs(4))
@@ -160,10 +187,12 @@ mod desktop {
                 let _ = timeout(Duration::from_secs(2), peripheral.disconnect()).await;
             }
             selection
+                .map(|(device, characteristic, size)| (device, characteristic, size, reservation))
         })?;
         Ok(BluetoothStream {
             runtime,
             peripheral,
+            _reservation: reservation,
             characteristic,
             write_size,
             pending: VecDeque::new(),

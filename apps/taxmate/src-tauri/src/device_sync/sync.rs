@@ -16,7 +16,43 @@ pub(super) fn enabled(db: &Connection) -> Result<bool, String> {
     app_data::has_table(db, "sync_log").map_err(sql)
 }
 
+// Delivery is local bookkeeping only. Legacy installations had one unscoped
+// receipt, which cannot establish delivery to any particular device. Rebuild
+// just that cache at the next authenticated catch-up, retaining the journal.
+fn init_delivery(db: &Connection) -> Result<(), String> {
+    let legacy: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('sync_delivery') WHERE name='id' AND type='INTEGER')",
+        [], |row| row.get(0),
+    ).map_err(sql)?;
+    if legacy {
+        db.execute_batch("DROP TABLE sync_delivery").map_err(sql)?;
+    }
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS sync_delivery(
+        id TEXT PRIMARY KEY NOT NULL, ack INTEGER NOT NULL, completed INTEGER);",
+    )
+    .map_err(sql)
+}
+
+pub(super) fn delivery_id(remote: &str) -> String {
+    hash(&json!(["delivery", remote]))
+}
+
+pub(super) fn forget_delivery(root: &Path, remote: &str) -> Result<(), String> {
+    let _lease = app_data::lease(root, false)?;
+    let db = app_data::open_database(root)?;
+    if enabled(&db)? {
+        db.execute(
+            "DELETE FROM sync_delivery WHERE id=?1",
+            [delivery_id(remote)],
+        )
+        .map_err(sql)?;
+    }
+    Ok(())
+}
+
 pub(super) fn init(db: &Connection) -> Result<(), String> {
+    init_delivery(db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS sync_log(
        seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, key TEXT NOT NULL, body TEXT NOT NULL, label TEXT NOT NULL);
        CREATE INDEX IF NOT EXISTS sync_keys ON sync_log(key);
@@ -25,7 +61,6 @@ pub(super) fn init(db: &Connection) -> Result<(), String> {
        CREATE TABLE IF NOT EXISTS sync_inbox(id TEXT PRIMARY KEY, body TEXT NOT NULL);
        CREATE TABLE IF NOT EXISTS sync_jobs(id TEXT PRIMARY KEY, body TEXT NOT NULL);
        CREATE TABLE IF NOT EXISTS sync_manual(id TEXT PRIMARY KEY, body TEXT NOT NULL);
-       CREATE TABLE IF NOT EXISTS sync_delivery(id INTEGER PRIMARY KEY CHECK(id=1), ack INTEGER, completed INTEGER);
        CREATE TABLE IF NOT EXISTS sync_shared(key TEXT PRIMARY KEY);
        CREATE TABLE IF NOT EXISTS sync_dirty(id INTEGER PRIMARY KEY);
        ").map_err(sql)?;
@@ -70,6 +105,7 @@ pub(super) fn load(db: &Connection) -> Result<Graph, String> {
         }
         g.insert(id, node, row.get(2).map_err(sql)?);
     }
+    g.fold_joins(false);
     Ok(g)
 }
 fn persist(db: &Connection, node: &Node, label: &str) -> Result<bool, String> {
@@ -261,12 +297,28 @@ pub(super) fn receive(db: &Connection, nodes: Vec<Node>, peer: &str) -> Result<(
 
 fn plan_with_choices(db: &Connection, g: &Graph) -> Result<Plan, String> {
     let mut plan = g.plan()?;
-    let mut q = db.prepare("SELECT id,body FROM sync_manual").map_err(sql)?;
+    let mut q = db
+        .prepare("SELECT m.id,m.body,j.body FROM sync_manual m LEFT JOIN sync_jobs j ON j.id=m.id")
+        .map_err(sql)?;
     let mut rows = q.query([]).map_err(sql)?;
     while let Some(r) = rows.next().map_err(sql)? {
         let id: String = r.get(0).map_err(sql)?;
         let raw: String = r.get(1).map_err(sql)?;
-        if let Some(review) = plan.reviews.remove(&id) {
+        let mut review = plan.reviews.remove(&id);
+        if review.is_none() {
+            if let Some(body) = r.get::<_, Option<String>>(2).map_err(sql)? {
+                let job: Node = serde_json::from_str(&body).map_err(|_| INVALID)?;
+                let equivalent = plan.reviews.iter().find_map(|(key, current)| {
+                    g.original_review(current, &id, &job)
+                        .map(|old| (key.clone(), old))
+                });
+                if let Some((key, original)) = equivalent {
+                    plan.reviews.remove(&key);
+                    review = Some(original);
+                }
+            }
+        }
+        if let Some(review) = review {
             let choices: Value = serde_json::from_str(&raw).map_err(|_| INVALID)?;
             let node = g.choose(&review, &choices)?.remove(0);
             plan.jobs.insert(id, node);
@@ -292,14 +344,10 @@ fn update_merge_base(db: &Connection, key: &str, base: Option<&Node>) -> Result<
 }
 
 fn rebuild(db: &Connection, g: &mut Graph) -> Result<(), String> {
-    let mut plan = plan_with_choices(db, g)?;
-    while !plan.joins.is_empty() {
-        for node in plan.joins {
-            g.put(node.clone(), "Both devices")?;
-            persist(db, &node, "Both devices")?;
-        }
-        plan = plan_with_choices(db, g)?;
+    for node in g.fold_joins(true) {
+        persist(db, &node, super::reconcile::JOIN_LABEL)?;
     }
+    let mut plan = plan_with_choices(db, g)?;
     db.execute_batch("DELETE FROM sync_inbox; DELETE FROM sync_jobs;")
         .map_err(sql)?;
     let seen = observed(db)?;
@@ -487,7 +535,7 @@ pub(super) fn decide(
     rebuild(db, &mut g)
 }
 
-fn summary(
+pub(super) fn summary(
     root: &Path,
     service: &DeviceSync,
     action: &str,
@@ -495,14 +543,41 @@ fn summary(
     choices: &Value,
     value: &Value,
 ) -> Result<Value, String> {
-    let (connected, progress, error, show_counts, ui) = {
+    let (connected, progress, all_present, error, show_counts, ui) = {
         let s = service.lock()?;
-        let session = s.active.as_ref().filter(|s| s.phase == Phase::Connected);
+        let mut progress = super::transfer::Progress::default();
+        let mut established = s
+            .sessions
+            .iter()
+            .filter(|peer| peer.established())
+            .peekable();
+        let mut connected = false;
+        let has_links = established.peek().is_some();
+        progress.ready = has_links;
+        progress.ack = if has_links { i64::MAX } else { 0 };
+        for peer in established {
+            connected |= peer.phase == Phase::Connected;
+            progress.ready &= peer.phase == Phase::Connected && peer.progress.ready;
+            progress.ack = progress.ack.min(peer.progress.ack);
+            progress.sent += peer.progress.sent;
+            progress.received += peer.progress.received;
+        }
+        // A disconnected trusted device can have newer filing evidence even
+        // when every live link has caught up.
+        let all_present = action != "filing"
+            || s.identity.as_ref().is_some_and(|identity| {
+                identity.peers().keys().all(|id| {
+                    s.sessions.iter().any(|peer| {
+                        peer.phase == Phase::Connected && peer.remote.as_ref() == Some(id)
+                    })
+                })
+            });
         (
-            session.is_some(),
-            session.map(|s| s.progress.clone()).unwrap_or_default(),
+            connected,
+            progress,
+            all_present,
             s.error.clone(),
-            s.discovery.is_some() || (s.active.is_some() && session.is_none()),
+            s.discovery.is_some() || (!s.sessions.is_empty() && !connected),
             s.ui.clone(),
         )
     };
@@ -541,18 +616,14 @@ fn summary(
             tx.commit().map_err(sql)?;
         }
         revision = watermark(&db)?;
-        if let Some((n, t)) = db
+        (ack, last) = db
             .query_row(
-                "SELECT ack,completed FROM sync_delivery WHERE id=1",
+                "SELECT coalesce(min(ack),0),
+                CASE WHEN count(completed)=count(*) THEN min(completed) END FROM sync_delivery",
                 [],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
-            .optional()
-            .map_err(sql)?
-        {
-            ack = n;
-            last = t;
-        }
+            .map_err(sql)?;
         let mut q = db
             .prepare("SELECT body FROM sync_inbox ORDER BY id")
             .map_err(sql)?;
@@ -586,19 +657,19 @@ fn summary(
     } else if matches!(action, "resolve" | "project") {
         return Err(STALE.into());
     }
-    // Global status polling must not rescan every taxpayer and draft.
+    // Background summary events should not rescan every taxpayer and draft.
     let counts = if show_counts && action == "summary" {
         Some(records::counts(&db)?)
     } else {
         None
     };
-    let error = if action == "filing" { None } else { error };
+    let error = if action == "summary" { error } else { None };
     let synced = connected && progress.ready && progress.ack >= revision && jobs.is_empty();
     Ok(
         json!({"connected":connected,"synced":synced,"sent":progress.sent,"received":progress.received,
         "profiles":counts.map(|c|c.0),"drafts":counts.map(|c|c.1),"skipped":counts.map(|c|c.2).unwrap_or_default(),"revision":revision,
         "pending":(revision-if connected{progress.ack}else{ack}).max(0) as usize+jobs.len(),
-        "lastSyncAt":last,"reviews":reviews,"jobs":jobs,"warn":shared&&!synced,"error":error}),
+        "lastSyncAt":last,"reviews":reviews,"jobs":jobs,"warn":shared&&(!synced || !all_present),"error":error}),
     )
 }
 

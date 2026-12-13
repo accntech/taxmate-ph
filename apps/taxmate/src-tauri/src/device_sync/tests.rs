@@ -46,7 +46,7 @@ use std::time::{Duration, Instant};
 fn stale_confirmation_cannot_approve_a_different_session() {
     let mut state = State::default();
     let old = state.begin().unwrap();
-    state.cancel();
+    state.cancel_pending();
     let new = state.begin().unwrap();
     state.session(&new).unwrap().phase = Phase::Confirm;
     assert!(state.confirm(&old).is_err());
@@ -132,7 +132,7 @@ fn canceled_request_cannot_be_completed_by_remote_confirmation() {
     let sa = wait_for(&a, Phase::Confirm);
     approve(&a, sa.session.as_ref().unwrap());
     wait_for(&b, Phase::Confirm);
-    b.lock().unwrap().cancel();
+    b.lock().unwrap().cancel_pending();
     assert!(first.join().unwrap().is_err());
     assert!(second.join().unwrap().is_err());
     assert!(b.lock().unwrap().status().trusted.is_empty());
@@ -175,7 +175,7 @@ fn reconnect_requires_both_saved_keys_and_no_new_prompt() {
 
     let (left, right) = channel(Some(&pin));
     let new_b = DeviceSync::default();
-    a.lock().unwrap().cancel();
+    a.lock().unwrap().cancel_pending();
     a.lock().unwrap().identity = Some(super::Identity::paired(&left.remote));
     let first = start_approval(&a, left, Some(pin));
     let second = start_approval(&new_b, right, None);
@@ -297,10 +297,11 @@ fn wait_synced(service: &DeviceSync) {
     let start = Instant::now();
     loop {
         let state = service.lock().unwrap();
-        if state
-            .active
-            .as_ref()
-            .is_some_and(|s| s.phase == Phase::Connected && s.progress.ready)
+        if !state.sessions.is_empty()
+            && state
+                .sessions
+                .iter()
+                .all(|s| s.phase == Phase::Connected && s.progress.ready)
         {
             return;
         }
@@ -315,7 +316,7 @@ fn wait_synced(service: &DeviceSync) {
     }
 }
 
-fn sample_profile() -> serde_json::Value {
+pub(super) fn sample_profile() -> serde_json::Value {
     serde_json::json!({"id":"12345678900000","tin1":"123","tin2":"456","tin3":"789","branchCode":"00000","rdoCode":"040","taxpayerName":"Sample","address":"","address2":"","zipCode":"","contactNumber":"","category":"P","email":"","taxpayerClassification":"","psicCode":"","taxpayerSize":"","lineOfBusiness":""})
 }
 
@@ -326,20 +327,37 @@ fn trusted_pair() -> (
     tempfile::TempDir,
     std::net::SocketAddr,
 ) {
-    use super::{discovery::Peer, Endpoint, Identity};
     let a_root = tempfile::tempdir().unwrap();
     let b_root = tempfile::tempdir().unwrap();
     let (a, b) = (DeviceSync::default(), DeviceSync::default());
-    let mut ai = Identity::load(a_root.path()).unwrap();
-    let mut bi = Identity::load(b_root.path()).unwrap();
+    b.lock().unwrap().identity = Some(super::Identity::load(b_root.path()).unwrap());
+    let addr = connect_leaf(&a, a_root.path(), &b);
+    (a, b, a_root, b_root, addr)
+}
+
+fn connect_leaf(a: &DeviceSync, root: &std::path::Path, b: &DeviceSync) -> std::net::SocketAddr {
+    use super::{discovery::Peer, Endpoint, Identity};
     let key = |id: &Identity| {
         hex::encode(curve25519_dalek::MontgomeryPoint::mul_base_clamped(*id.secret()).to_bytes())
     };
-    let pin = key(&bi);
-    ai.trust_in_memory(&pin);
-    bi.trust_in_memory(&key(&ai));
-    a.lock().unwrap().identity = Some(ai);
-    b.lock().unwrap().identity = Some(bi);
+    let local = {
+        let mut state = a.lock().unwrap();
+        key(state
+            .identity
+            .get_or_insert_with(|| Identity::load(root).unwrap()))
+    };
+    let pin = {
+        let mut state = b.lock().unwrap();
+        let bi = state.identity.as_mut().unwrap();
+        bi.trust_in_memory(&local);
+        key(bi)
+    };
+    a.lock()
+        .unwrap()
+        .identity
+        .as_mut()
+        .unwrap()
+        .trust_in_memory(&pin);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let label = "TaxMate AAAAAA".to_string();
@@ -360,9 +378,9 @@ fn trusted_pair() -> (
         Endpoint::Incoming(socket, label, None),
     )
     .unwrap();
-    wait_synced(&a);
-    wait_synced(&b);
-    (a, b, a_root, b_root, addr)
+    wait_synced(a);
+    wait_synced(b);
+    addr
 }
 
 #[test]
@@ -374,8 +392,8 @@ fn idle_connection_skips_inventories_and_wakes_from_either_side() {
         service
             .lock()
             .unwrap()
-            .active
-            .as_ref()
+            .sessions
+            .last()
             .unwrap()
             .progress
             .rounds
@@ -412,8 +430,8 @@ fn idle_connection_skips_inventories_and_wakes_from_either_side() {
         while !service
             .lock()
             .unwrap()
-            .active
-            .as_ref()
+            .sessions
+            .last()
             .is_some_and(|s| s.progress.ready && s.progress.sent == 1 && s.progress.received == 1)
         {
             assert!(
@@ -441,8 +459,8 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     let client_addr = || {
         a.lock()
             .unwrap()
-            .active
-            .as_ref()
+            .sessions
+            .last()
             .unwrap()
             .socket
             .as_ref()
@@ -461,8 +479,8 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     while !a
         .lock()
         .unwrap()
-        .active
-        .as_ref()
+        .sessions
+        .last()
         .is_some_and(|s| s.progress.sent == 1)
     {
         assert!(start.elapsed() < Duration::from_secs(4));
@@ -477,8 +495,8 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
         service
             .lock()
             .unwrap()
-            .active
-            .as_ref()
+            .sessions
+            .last()
             .unwrap()
             .socket
             .as_ref()
@@ -496,7 +514,7 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     // A process waking from sleep can observe expiry before the monitor.
     {
         let mut state = b.lock().unwrap();
-        state.active.as_mut().unwrap().deadline = Instant::now();
+        state.sessions.last_mut().unwrap().deadline = Instant::now();
         state.expire();
         assert_eq!(state.status().phase, Phase::Reconnecting);
     }
@@ -508,4 +526,250 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     wait_for(&b, Phase::Idle);
     assert_eq!(a.lock().unwrap().status().phase, Phase::Idle);
     assert!(TcpStream::connect(addr).is_err());
+}
+
+#[test]
+fn three_devices_relay_both_ways_and_recover_or_disconnect_independently() {
+    use super::{records, sync};
+    use crate::app_data::open_database;
+    let (a, c, a_root, c_root, _) = trusted_pair();
+    let b = DeviceSync::default();
+    let b_root = tempfile::tempdir().unwrap();
+    let a_session = c.lock().unwrap().status().session.unwrap();
+    connect_leaf(&b, b_root.path(), &c);
+    let status = c.lock().unwrap().status();
+    assert_eq!(status.connections.len(), 2);
+    let b_session = status.session.unwrap();
+    assert_ne!(a_session, b_session);
+    // Both fixtures use the same label. Only the authenticated key identifies a device.
+    assert_ne!(status.connections[0].id, status.connections[1].id);
+    assert!(c
+        .action(c_root.path(), "forget", &status.connections[0].id, "")
+        .is_err());
+    assert!(c
+        .lock()
+        .unwrap()
+        .trusted_key(&status.connections[1].id)
+        .is_err());
+    let pending = c.lock().unwrap().begin().unwrap();
+    assert!(c.lock().unwrap().begin().is_err());
+    let closed = c.action(c_root.path(), "close", "", "").unwrap();
+    assert_eq!(closed.connections.len(), 2);
+    assert!(c.lock().unwrap().session(&pending).is_err());
+
+    let db_a = open_database(a_root.path()).unwrap();
+    let db_b = open_database(b_root.path()).unwrap();
+    let db_c = open_database(c_root.path()).unwrap();
+    let save = |root: &std::path::Path, name: &str| {
+        let mut profile = sample_profile();
+        profile["taxpayerName"] = name.into();
+        crate::profile_store::save_taxpayer_profile_to_root(
+            root,
+            serde_json::from_value(profile.clone()).unwrap(),
+        )
+        .unwrap();
+        profile
+    };
+    let delivered = |db: &rusqlite::Connection, expected: &serde_json::Value| {
+        let start = Instant::now();
+        while records::snapshot(db).unwrap().get("profile:12345678900000") != Some(expected) {
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "missed relay of {expected}"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let first = save(a_root.path(), "From A");
+    delivered(&db_b, &first);
+    let second = save(b_root.path(), "From B");
+    delivered(&db_a, &second);
+    let third = save(c_root.path(), "From C");
+    delivered(&db_a, &third);
+    delivered(&db_b, &third);
+    let start = Instant::now();
+    while !c
+        .lock()
+        .unwrap()
+        .sessions
+        .iter()
+        .all(|s| s.progress.ready && s.progress.ack == 3)
+    {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(10));
+    }
+    for db in [&db_a, &db_b, &db_c] {
+        assert_eq!(sync::watermark(db).unwrap(), 3);
+    }
+    assert_eq!(
+        db_c.query_row("SELECT count(*) FROM sync_delivery WHERE ack=3", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap(),
+        2
+    );
+    let summary = sync::summary(
+        c_root.path(),
+        &c,
+        "summary",
+        "",
+        &serde_json::Value::Null,
+        &serde_json::Value::Null,
+    )
+    .unwrap();
+    assert_eq!(summary["synced"], true);
+    assert_eq!(summary["sent"], 4);
+    assert_eq!(summary["received"], 2);
+    assert_eq!(summary["pending"], 0);
+
+    c.lock()
+        .unwrap()
+        .session(&a_session)
+        .unwrap()
+        .socket
+        .as_ref()
+        .unwrap()
+        .shutdown(std::net::Shutdown::Both)
+        .unwrap();
+    wait_for(&a, Phase::Reconnecting);
+    assert_eq!(
+        c.lock().unwrap().session(&b_session).unwrap().phase,
+        Phase::Connected
+    );
+    let fourth = save(b_root.path(), "While A reconnects");
+    delivered(&db_c, &fourth);
+    delivered(&db_a, &fourth);
+    wait_synced(&c);
+    let remaining = c
+        .action(c_root.path(), "disconnect", &a_session, "")
+        .unwrap();
+    wait_for(&a, Phase::Idle);
+    assert_eq!(remaining.connections.len(), 1);
+    assert_eq!(remaining.connections[0].session, b_session);
+    assert!(c
+        .action(c_root.path(), "disconnect", &a_session, "")
+        .is_err());
+    let fifth = save(c_root.path(), "B only");
+    delivered(&db_b, &fifth);
+    assert_eq!(
+        records::snapshot(&db_a).unwrap()["profile:12345678900000"],
+        fourth
+    );
+    c.action(c_root.path(), "disconnect", &b_session, "")
+        .unwrap();
+    wait_for(&b, Phase::Idle);
+}
+
+#[test]
+fn a_second_handshake_with_the_same_key_never_replaces_the_original_link() {
+    let (left, right) = links();
+    let service = DeviceSync::default();
+    let token = {
+        let mut state = service.lock().unwrap();
+        let token = state.begin().unwrap();
+        let original = state.session(&token).unwrap();
+        original.phase = Phase::Connected;
+        original.peer = Some("Existing connection".into());
+        original.remote = Some(left.remote.clone());
+        token
+    };
+    let duplicate = start_approval(&service, left, None);
+    let other = start_approval(&DeviceSync::default(), right, None);
+    assert!(duplicate
+        .join()
+        .unwrap()
+        .unwrap_err()
+        .contains("already connected"));
+    assert!(other.join().unwrap().is_err());
+    let mut state = service.lock().unwrap();
+    state.cancel_pending();
+    assert_eq!(state.connections().len(), 1);
+    assert_eq!(state.session(&token).unwrap().phase, Phase::Connected);
+}
+
+#[test]
+fn encrypted_triangle_goes_idle_after_matching_edits() {
+    use super::{records, sync, Identity};
+    use crate::app_data::open_database;
+    let roots = ["A", "B", "C"].map(|_| tempfile::tempdir().unwrap());
+    let peers = roots.each_ref().map(|root| {
+        let peer = DeviceSync::default();
+        peer.lock().unwrap().identity = Some(Identity::load(root.path()).unwrap());
+        peer
+    });
+    let stores = roots
+        .each_ref()
+        .map(|root| open_database(root.path()).unwrap());
+    let key = "profile:12345678900000";
+    for (db, branch) in stores.iter().zip(["A", "B", "C"]) {
+        sync::init(db).unwrap();
+        let mut first = sample_profile();
+        first["taxpayerName"] = branch.into();
+        for value in [first, sample_profile()] {
+            records::apply(db, key, Some(&value)).unwrap();
+            sync::capture_if_enabled(db).unwrap();
+        }
+    }
+    for (a, b) in [(0, 2), (1, 2), (0, 1)] {
+        connect_leaf(&peers[a], roots[a].path(), &peers[b]);
+    }
+    let settle = |minimum| {
+        let start = Instant::now();
+        loop {
+            let marks = stores.each_ref().map(|db| sync::watermark(db).unwrap());
+            if marks[0] >= minimum
+                && marks == [marks[0]; 3]
+                && peers.iter().all(|peer| {
+                    let state = peer.lock().unwrap();
+                    state.sessions.len() == 2
+                        && state.sessions.iter().all(|s| {
+                            s.phase == Phase::Connected
+                                && s.progress.ready
+                                && s.progress.ack == marks[0]
+                        })
+                })
+            {
+                return marks[0];
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(8),
+                "triangle did not settle: {marks:?}"
+            );
+            thread::sleep(Duration::from_millis(15));
+        }
+    };
+    // Six saves, up to three pairwise joins, and one common join.
+    let mark = settle(8);
+    assert!(mark <= 10);
+    let mut next = sample_profile();
+    next["taxpayerName"] = "Later edit".into();
+    crate::profile_store::save_taxpayer_profile_to_root(
+        roots[0].path(),
+        serde_json::from_value(next.clone()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(settle(mark + 1), mark + 1);
+    let rounds = || {
+        peers.each_ref().map(|peer| {
+            peer.lock()
+                .unwrap()
+                .sessions
+                .iter()
+                .map(|s| s.progress.rounds)
+                .collect::<Vec<_>>()
+        })
+    };
+    let idle = rounds();
+    thread::sleep(Duration::from_millis(1200));
+    assert_eq!(rounds(), idle);
+    for db in &stores {
+        assert_eq!(records::snapshot(db).unwrap()[key], next);
+        assert_eq!(sync::watermark(db).unwrap(), mark + 1);
+    }
+    for (peer, root) in peers.iter().zip(&roots) {
+        let connections = peer.lock().unwrap().status().connections;
+        for link in connections {
+            let _ = peer.action(root.path(), "disconnect", &link.session, "");
+        }
+    }
 }

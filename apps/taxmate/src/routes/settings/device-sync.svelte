@@ -20,6 +20,12 @@
 
 	type Screen = 'overview' | 'add' | 'nearby';
 
+	function pairingPhase(value: DeviceSyncStatus | null) {
+		// With per-device rows, an established connection can coexist with pairing.
+		if (value?.connections && (value.phase === 'connected' || value.phase === 'reconnecting')) return 'idle';
+		return value?.phase ?? 'idle';
+	}
+
 	let open = $state(false);
 	let screen = $state<Screen>('overview');
 	let status = $state.raw<DeviceSyncStatus | null>(null);
@@ -35,7 +41,11 @@
 	let scanQr = $state<((data: string) => void) | null>(null);
 	let showQrAlternatives = $state(false);
 
-	const phase = $derived(status?.phase ?? 'idle');
+	const phase = $derived(pairingPhase(status));
+	const pairedDevices = $derived(status?.trusted.map((device) => ({
+		device,
+		connection: status?.connections?.find(({ id }) => id === device.id)
+	})) ?? []);
 	const invitation = $derived(phase === 'idle' ? status?.invitation : null);
 	const qr = $derived.by(() => {
 		if (!invitation) return '';
@@ -52,14 +62,15 @@
 		Boolean($syncSummary && ($syncSummary.sent || $syncSummary.received ||
 			$syncSummary.pending || $syncSummary.skipped || reviewCount || summaryError))
 	);
-	const onOverview = $derived(screen === 'overview' && Boolean(status?.trusted.length));
+	const waitingForConnection = $derived(status?.connections?.some(({ phase }) => phase === 'reconnecting'));
+	const onOverview = $derived(screen === 'overview' && pairedDevices.length > 0);
 	const title = $derived.by(() => {
 		if (scanQr) return 'Scan QR code';
 		if (invitation) return 'Pair with QR code';
 		if (reconnectPeer) return 'Connect to ' + reconnectPeer.label;
 		if (forgetPeer) return 'Forget device';
 		if (phase === 'idle' && screen === 'nearby') return 'Nearby devices';
-		if (phase === 'idle' && screen === 'add' && status?.trusted.length) return 'Add device';
+		if (phase === 'idle' && screen === 'add' && pairedDevices.length) return 'Add device';
 		return 'Sync devices';
 	});
 	const description = $derived.by(() => {
@@ -81,15 +92,21 @@
 			}
 			const next = await deviceSync(action, id, target);
 			if (current !== generation || !open || (action === 'status' && !status)) return;
-			if (next.phase !== 'idle') {
+			if (pairingPhase(next) !== 'idle') {
 				scanQr = null;
 				reconnectPeer = null;
 				forgetPeer = null;
 			}
 			if (next.invitation) scanQr = null;
-			if (forgetPeer && !next.trusted.some(({ id }) => id === forgetPeer?.id)) forgetPeer = null;
-			if (next.phase === 'connected') {
+			if (forgetPeer && (!next.trusted.some(({ id }) => id === forgetPeer?.id) || next.connections?.some(({ id }) => id === forgetPeer?.id))) {
+				forgetPeer = null;
+			}
+			const completed = next.connections?.some(({ session }) =>
+				!status?.connections?.some((connection) => connection.session === session)
+			);
+			if (completed || (!next.connections && next.phase === 'connected')) {
 				screen = 'overview';
+				reconnectPeer = null;
 			}
 			status = next;
 			showCountdown(next.visibilityRemaining);
@@ -152,7 +169,7 @@
 		busy = false;
 		if (action === 'forget' && !forgetPeer) {
 			await tick();
-			document.getElementById(status?.trusted.length ? 'sync-add-device' : 'sync-show-qr')?.focus();
+			document.getElementById(pairedDevices.length ? 'sync-add-device' : 'sync-show-qr')?.focus();
 		}
 	}
 
@@ -172,11 +189,12 @@
 		if (wasConnecting) {
 			await showScreen('overview', 'sync-add-device');
 		} else {
-			await showScreen(status?.trusted.length ? 'add' : 'overview', 'sync-find-nearby');
+			await showScreen(pairedDevices.length ? 'add' : 'overview', 'sync-find-nearby');
 		}
 	}
 
 	async function showForget(peer: Device) {
+		if (status?.connections?.some(({ id }) => id === peer.id)) return;
 		forgetPeer = peer;
 		error = '';
 		await tick();
@@ -185,6 +203,7 @@
 
 	async function chooseReconnect(event: MouseEvent, peer: Device) {
 		if (!event.isTrusted || busy || !status) return;
+		if (status.connections?.some(({ id }) => id === peer.id)) return;
 		if (status.peers.length === 1) {
 			void act(event, 'reconnect', peer.id, status.peers[0].id);
 		} else {
@@ -192,6 +211,13 @@
 			await tick();
 			document.getElementById('sync-reconnect-back')?.focus();
 		}
+	}
+
+	async function disconnect(event: MouseEvent, session: string, peerId: string) {
+		if (!event.isTrusted || busy) return;
+		await act(event, 'disconnect', session);
+		await tick();
+		if (open && onOverview && phase === 'idle') document.getElementById('sync-peer-' + peerId)?.focus();
 	}
 
 	function connectToNearby(event: MouseEvent, target: string) {
@@ -233,7 +259,7 @@
 
 {#snippet sharingScope()}
 	<div class="sharing">
-		<p class="muted">Pairing shares eligible taxpayer records in both directions.</p>
+		<p class="muted">Pairing shares eligible taxpayer records in both directions. Changes can also reach other paired devices through this device.</p>
 		<details>
 			<summary>What syncs</summary>
 			<p class="muted">Taxpayer profiles, filing checklists, supported saved drafts, unfiled final returns and their saved versions, including archive and deletion history.</p>
@@ -404,24 +430,48 @@
 			</div>
 		{:else if onOverview}
 			<ul class="device-rows" aria-label="Paired devices">
-				{#each status.trusted as peer (peer.id)}
+				{#each pairedDevices as { device: peer, connection } (peer.id)}
 					<li>
-						<span class="device-name">
-							<MonitorSmartphone size={17} color="currentColor" aria-hidden="true" />
-							<span>{peer.label}</span>
+						<span class={['device-name', connection?.phase]}>
+							{#if connection?.phase === 'connected'}
+								<CheckCircle size={17} color="currentColor" aria-hidden="true" />
+							{:else if connection?.phase === 'reconnecting'}
+								<Radar2 size={17} color="currentColor" aria-hidden="true" />
+							{:else}
+								<MonitorSmartphone size={17} color="currentColor" aria-hidden="true" />
+							{/if}
+							<span>{peer.label}
+								{#if connection}
+									<span class="connection-status" role="status">{connection.phase === 'connected' ? 'Connected' : 'Reconnecting…'}</span>
+								{/if}
+							</span>
 						</span>
 						<div class="actions row-actions">
-							<Button size="sm" variant={status.trusted.length === 1 ? 'primary' : 'secondary'} disabled={busy} aria-label={'Connect to ' + peer.label} onclick={(event) => chooseReconnect(event, peer)}>Connect</Button>
-							<Menu label={'More actions for ' + peer.label} align="right" disabled={busy} triggerClass="sync-peer-menu">
-								{#snippet trigger()}<MenuDots size={16} aria-hidden="true" />{/snippet}
-								{#snippet content({ close: closeMenu })}
-									<MenuItem size="compact" variant="destructive-soft" aria-label={'Forget ' + peer.label} onSelect={() => { closeMenu(); void showForget(peer); }}>Forget device…</MenuItem>
-								{/snippet}
-							</Menu>
+							{#if connection}
+								{@const reconnecting = connection.phase === 'reconnecting'}
+								<Button id={'sync-peer-' + peer.id} size="sm" variant="secondary" disabled={busy}
+									aria-label={reconnecting ? 'Stop reconnecting to ' + peer.label : 'Disconnect from ' + peer.label}
+									onclick={(event) => disconnect(event, connection.session, peer.id)}>
+									{reconnecting ? 'Stop reconnecting' : 'Disconnect'}
+								</Button>
+							{:else}
+								<Button id={'sync-peer-' + peer.id} size="sm" variant={pairedDevices.length === 1 ? 'primary' : 'secondary'} disabled={busy} aria-label={'Connect to ' + peer.label} onclick={(event) => chooseReconnect(event, peer)}>Connect</Button>
+								<Menu label={'More actions for ' + peer.label} align="right" disabled={busy} triggerClass="sync-peer-menu">
+									{#snippet trigger()}<MenuDots size={16} aria-hidden="true" />{/snippet}
+									{#snippet content({ close: closeMenu })}
+										<MenuItem size="compact" variant="destructive-soft" aria-label={'Forget ' + peer.label} onSelect={() => { closeMenu(); void showForget(peer); }}>Forget device…</MenuItem>
+									{/snippet}
+								</Menu>
+							{/if}
 						</div>
 					</li>
 				{/each}
 			</ul>
+			{#if status.connections?.length}
+				<p class="muted" role="status">
+					{waitingForConnection ? 'Waiting for a device to reconnect…' : $syncSummary?.synced ? 'Synced' : 'Syncing saved records…'}
+				</p>
+			{/if}
 			<div class="actions">
 				<Button size="sm" variant="ghost" id="sync-add-device" disabled={busy} onclick={() => showScreen('add', 'sync-show-qr')}>
 					<AddCircle size={16} color="currentColor" aria-hidden="true" />
@@ -436,7 +486,7 @@
 				bind:showAlternatives={showQrAlternatives}
 			/>
 			<div class="pair-navigation">
-				{#if status.trusted.length}
+				{#if pairedDevices.length}
 					<Button variant="ghost" size="sm" onclick={() => showScreen('overview', 'sync-add-device')}>
 						<ChevronLeft size={14} aria-hidden="true" />
 						Paired devices
@@ -559,6 +609,21 @@
 	.device-name :global(svg) {
 		flex: none;
 		color: var(--fg-muted);
+	}
+
+	.device-name.connected :global(svg) {
+		color: var(--success);
+	}
+
+	.device-name.reconnecting :global(svg) {
+		color: var(--accent);
+	}
+
+	.connection-status {
+		display: block;
+		color: var(--fg-muted);
+		font-size: 0.8125rem;
+		font-weight: 400;
 	}
 
 	.actions, .pair-navigation {

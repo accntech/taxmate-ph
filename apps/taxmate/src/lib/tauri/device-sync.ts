@@ -6,6 +6,13 @@ export type Device = {
 	label: string;
 };
 
+export type DeviceSyncConnection = {
+	id: string;
+	peer: string;
+	session: string;
+	phase: 'connected' | 'reconnecting';
+};
+
 export type DeviceSyncStatus = {
 	phase: 'idle' | 'connecting' | 'confirm' | 'waiting' | 'connected' | 'reconnecting';
 	requesting?: boolean;
@@ -18,6 +25,7 @@ export type DeviceSyncStatus = {
 	code?: string | null;
 	session?: string | null;
 	trusted: Device[];
+	connections?: DeviceSyncConnection[];
 	error?: string | null;
 };
 

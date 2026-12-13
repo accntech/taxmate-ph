@@ -207,7 +207,7 @@ impl Channel<'_> {
         if nodes.len() != need.len() || !nodes.iter().zip(&need).all(|(n, id)| n.id() == *id) {
             return Err(INVALID.into());
         }
-        let peer = self.link.label.clone();
+        let peer = format!("Via {}", self.link.label);
         self.local(|db| sync::receive(db, nodes, &peer))?;
         // Only committed journal rows or durable conflicts are acknowledged.
         if self.control(json!(advertised))? != json!(ids) {
@@ -218,10 +218,17 @@ impl Channel<'_> {
         let complete = last == end
             && manifest["more"] == false
             && (!progress.event_driven || (requested.is_empty() && need.is_empty()));
-        self.local(|db|{
-            db.execute("INSERT OR IGNORE INTO sync_shared SELECT DISTINCT key FROM sync_log WHERE seq>?1 AND seq<=?2",params![progress.ack,last]).map_err(sql)?;
-            db.execute("INSERT INTO sync_delivery VALUES(1,?1,CASE WHEN ?2 THEN unixepoch()*1000 END)
-                ON CONFLICT(id) DO UPDATE SET ack=excluded.ack,completed=coalesce(excluded.completed,completed)",params![last,complete]).map_err(sql)?;
+        let receipt = sync::delivery_id(&self.link.remote);
+        self.local(|db| {
+            db.execute(
+                "INSERT OR IGNORE INTO sync_shared SELECT DISTINCT key FROM sync_log WHERE seq>?1 AND seq<=?2",
+                params![progress.ack, last],
+            ).map_err(sql)?;
+            db.execute(
+                "INSERT INTO sync_delivery VALUES(?1,?2,CASE WHEN ?3 THEN unixepoch()*1000 END)
+                 ON CONFLICT(id) DO UPDATE SET ack=max(ack,excluded.ack),completed=coalesce(excluded.completed,completed)",
+                params![receipt, last, complete],
+            ).map_err(sql)?;
             Ok(())
         })?;
         progress.ack = last;
@@ -296,7 +303,16 @@ pub(super) fn run(
             .transpose()
             .map_err(|_| NETWORK)?
     };
-    channel.local(sync::init)?;
+    let receipt = sync::delivery_id(&channel.link.remote);
+    channel.local(|db| {
+        sync::init(db)?;
+        db.execute(
+            "INSERT OR IGNORE INTO sync_delivery VALUES(?1,0,NULL)",
+            [receipt],
+        )
+        .map_err(sql)?;
+        Ok(())
+    })?;
     let mut progress = Progress::default();
     loop {
         let caught_up = channel.round(&mut progress)?;
