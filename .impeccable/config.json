@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-11T07:57:02.420Z",
         "reason": "Codex: the BIR PDF review checklist calls for the approved print font, and this shared legacy template uses Arial for fixed-width individual and corporate income form layouts."
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "apps/taxmate/src/app.css"
+        ],
+        "createdAt": "2026-12-13T05:00:48.549Z",
+        "reason": "Codex review: b09b67a7 synchronizes macOS sidebar width with the frame divider during collapse. This fallback only runs without CSS.registerProperty, and shared sidebar motion disables it."
       }
     ]
   }
