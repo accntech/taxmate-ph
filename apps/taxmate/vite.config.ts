@@ -3,11 +3,43 @@ import * as Effect from 'effect/Effect';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import { stylexPlugin } from './src/lib/components/ui/stylex.vite.ts';
 
 const host = Effect.runSync(Config.String('TAURI_DEV_HOST').pipe(Config.withDefault('')));
 const desktopPort = 1420;
+
+// Browser development and preview have no Tauri transport. Fetch only the public
+// release asset server-side, without forwarding any browser cookies or headers.
+const serveReleaseData: Connect.NextHandleFunction = async (request, response, next) => {
+	const path = request.url ?? '';
+	const calendar = /^\/tax-calendar-data\/calendar-(\d{4})\.json$/.exec(path);
+	if (path !== '/tamp-data/taxpayers.json' && (!calendar || Number(calendar[1]) < 2026)) return next();
+	if (request.method !== 'GET' && request.method !== 'HEAD') return next();
+	try {
+		const asset = await fetch('https://github.com/accntech/taxmate-ph/releases/download' + path, {
+			method: request.method,
+			signal: AbortSignal.timeout(request.method === 'HEAD' ? 10_000 : 120_000)
+		});
+		if (!asset.ok) {
+			response.writeHead(asset.status === 404 ? 404 : 502).end();
+			return;
+		}
+		const tag = asset.headers.get('etag');
+		if (tag) response.setHeader('ETag', tag);
+		const bytes = await asset.arrayBuffer();
+		response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+		response.end(new Uint8Array(bytes));
+	} catch {
+		response.writeHead(502).end();
+	}
+};
+
+const referenceReleases: Plugin = {
+	name: 'taxmate-reference-releases',
+	configureServer(server) { server.middlewares.use(serveReleaseData); },
+	configurePreviewServer(server) { server.middlewares.use(serveReleaseData); }
+};
 
 const browserTestCache: Plugin = {
 	name: 'taxmate-browser-test-cache',
@@ -21,6 +53,7 @@ const browserTestCache: Plugin = {
 
 export default defineConfig(({ mode }) => ({
 	plugins: [
+		referenceReleases,
 		browserTestCache,
 		sveltekit({
 			preprocess: vitePreprocess(),
