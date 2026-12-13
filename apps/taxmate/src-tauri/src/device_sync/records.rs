@@ -53,7 +53,7 @@ fn valid_id(id: &str) -> bool {
 
 fn split_key(key: &str) -> Result<(&str, &str), String> {
     let (kind, id) = key.split_once(':').ok_or(BAD)?;
-    if !(matches!(kind, "profile" | "draft") && valid_id(id)
+    if !(matches!(kind, "profile" | "draft" | "checklist") && valid_id(id)
         || kind == "archive"
             && id
                 .split_once(':')
@@ -139,7 +139,15 @@ fn profile_document(value: &Value) -> Result<Value, String> {
 
 pub(crate) fn validate(key: &str, value: &Value) -> Result<(), String> {
     let (kind, id) = split_key(key)?;
-    if value["id"].as_str() != Some(id) || value.to_string().len() > MAX_RECORD {
+    if value.to_string().len() > MAX_RECORD {
+        return Err(BAD.into());
+    }
+    if kind == "checklist" {
+        return super::checklist::valid(value)
+            .then_some(())
+            .ok_or_else(|| BAD.into());
+    }
+    if value["id"].as_str() != Some(id) {
         return Err(BAD.into());
     }
     if kind == "archive" {
@@ -272,14 +280,24 @@ fn inventory(db: &Connection, remember: bool) -> Result<(BTreeMap<String, Value>
         }
     };
     if has(db, "taxpayer_profile")? {
-        let mut stmt = db
-            .prepare("SELECT id,document FROM taxpayer_profile ORDER BY id")
-            .map_err(sql)?;
+        let query = if has(db, "suite_snapshot")? {
+            "SELECT p.id, p.document, s.document FROM taxpayer_profile p
+             LEFT JOIN suite_snapshot s ON s.source = 'filing-checklist/' || p.id ORDER BY p.id"
+        } else {
+            "SELECT id, document, NULL FROM taxpayer_profile ORDER BY id"
+        };
+        let mut stmt = db.prepare(query).map_err(sql)?;
         let rows = stmt
-            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
+            })
             .map_err(sql)?;
         for entry in rows {
-            let (id, raw) = entry.map_err(sql)?;
+            let (id, raw, checklist) = entry.map_err(sql)?;
             let value =
                 serde_json::from_str(&raw).map_err(|_| "Invalid local taxpayer profile.")?;
             if remember {
@@ -300,6 +318,15 @@ fn inventory(db: &Connection, remember: bool) -> Result<(BTreeMap<String, Value>
             match profile_document(&value).map(|doc| profile_ids::profile(&doc)) {
                 Ok(doc) if validate(&key, &doc).is_ok() => {
                     records.insert(key, doc);
+                    if let Some(raw) = checklist {
+                        let key = format!("checklist:{verified}");
+                        match serde_json::from_str(&raw) {
+                            Ok(data) if validate(&key, &data).is_ok() => {
+                                records.insert(key, data);
+                            }
+                            _ => skipped += 1,
+                        }
+                    }
                 }
                 _ => skipped += 1,
             }
@@ -352,6 +379,27 @@ pub(crate) fn protected(db: &Connection, key: &str) -> Result<bool, String> {
                 || !row["submissionChannel"].is_null());
         }
         return Ok(false);
+    }
+    if kind == "checklist" {
+        // A hidden or unreadable local copy must never become a deletion.
+        if protected(db, &format!("profile:{id}"))? {
+            return Ok(true);
+        }
+        let local = profile_ids::local(db, id)?;
+        if !has(db, "suite_snapshot")? {
+            return Ok(false);
+        }
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT document FROM suite_snapshot WHERE source=?1",
+                [profile_store::checklist_key(&local)],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(sql)?;
+        return Ok(raw.is_some_and(|raw| {
+            serde_json::from_str(&raw).map_or(true, |data| validate(key, &data).is_err())
+        }));
     }
     if kind == "profile" {
         match profile_ids::destination(db, id)? {
@@ -492,6 +540,11 @@ pub(crate) fn blocked(
     if row.is_null() {
         return Ok(None);
     }
+    if kind == "checklist"
+        && !matches!(profile_ids::destination(db, id)?, Destination::Existing(..))
+    {
+        return Ok(Some("Waiting for the filing checklist’s taxpayer profile"));
+    }
     if kind == "profile" {
         match profile_ids::destination(db, id)? {
             Destination::Ambiguous => {
@@ -590,6 +643,17 @@ pub(crate) fn apply(db: &Connection, key: &str, record: Option<&Value>) -> Resul
             record.and_then(|r| r["archived"].as_bool()).ok_or(BAD)?,
         );
     }
+    if kind == "checklist" {
+        let source = profile_store::checklist_key(&profile_ids::local(db, id)?);
+        super::suite::setup(db)?;
+        if let Some(data) = record {
+            crate::alphalist::store::save(db, &source, data)?;
+        } else {
+            db.execute("DELETE FROM suite_snapshot WHERE source=?1", [source])
+                .map_err(sql)?;
+        }
+        return Ok(());
+    }
     if kind == "profile" {
         let wire = id;
         let (local, branch) = match profile_ids::destination(db, wire)? {
@@ -622,7 +686,7 @@ pub(crate) fn apply(db: &Connection, key: &str, record: Option<&Value>) -> Resul
             if has(db, "suite_snapshot")? {
                 db.execute(
                     "DELETE FROM suite_snapshot WHERE source=?1",
-                    [format!("filing-checklist/{id}")],
+                    [profile_store::checklist_key(id)],
                 )
                 .map_err(sql)?;
             }
@@ -814,6 +878,19 @@ mod tests {
         assert_eq!(actual["branchCode"], "0000");
         assert_eq!(actual["id"], local);
         assert!(profile_ids::local_doc(&db, wire).unwrap().is_none());
+        let key = "checklist:12345678900000";
+        let checklist = json!({"version":1,"years":{"2026":[{"code":"1601EQ","months":{}}]}});
+        apply(&db, key, Some(&checklist)).unwrap();
+        assert_eq!(snapshot(&db).unwrap()[key], checklist);
+        assert_eq!(
+            crate::alphalist::store::load(&db, &profile_store::checklist_key(local)).unwrap(),
+            Some(checklist.clone())
+        );
+        assert!(
+            crate::alphalist::store::load(&db, &profile_store::checklist_key(wire))
+                .unwrap()
+                .is_none()
+        );
         let mut edited = draft();
         edited["values"]["frm1601EQ:txtInterest"] = "25.00".into();
         apply(&db, "draft:ret-1", Some(&edited)).unwrap();
@@ -836,6 +913,7 @@ mod tests {
         )
         .unwrap();
         assert!(ambiguous_owner(&db, wire).unwrap());
+        assert!(apply(&db, key, Some(&checklist)).is_err());
         assert_eq!(counts(&db).unwrap(), (0, 0, 3));
         assert!(apply(&db, "profile:12345678900000", Some(&updated)).is_err());
         assert!(apply(&db, "draft:ret-1", Some(&edited)).is_err());
@@ -886,6 +964,8 @@ mod tests {
         assert_eq!(docs["draft:ret-1"], draft());
         apply(&db, "archive:draft:ret-1", None).unwrap();
         assert!(get_working(&db, "ret-1").unwrap().is_some());
+        let checklist = "checklist:12345678900000";
+        apply(&db, checklist, Some(&json!({"version":1,"years":{}}))).unwrap();
         let profile_archive = json!({"id":"profile:12345678900000","archived":true});
         apply(
             &db,
@@ -894,6 +974,8 @@ mod tests {
         )
         .unwrap();
         assert!(protected(&db, "profile:12345678900000").unwrap());
+        assert!(protected(&db, checklist).unwrap());
+        assert!(!snapshot(&db).unwrap().contains_key(checklist));
         assert!(!snapshot(&db).unwrap().contains_key("draft:ret-1"));
         assert_eq!(canonical_profile("1234567890000"), "12345678900000");
         assert_ne!(

@@ -29,23 +29,32 @@ struct Channel<'a> {
 }
 impl Channel<'_> {
     fn local<T>(&self, op: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, String> {
+        self.transaction(TransactionBehavior::Immediate, op)
+    }
+
+    fn transaction<T>(
+        &self,
+        behavior: TransactionBehavior,
+        op: impl FnOnce(&Connection) -> Result<T, String>,
+    ) -> Result<T, String> {
         // Holding the session guard prevents a revoked peer from committing a batch.
         // Never hold this guard or the app-data lease across a network call.
         let mut state = self.service.lock()?;
         let session = state.session(self.token)?;
+        session.validate_channel()?;
         if session.phase != Phase::Connected {
             return Err(STALE.into());
         }
-        session.validate_channel()?;
         session.refresh_deadline();
         let identity = state.identity.as_ref().ok_or(STALE)?;
         let root = identity.root();
         let _lease = app_data::lease(root, false)?;
         identity.verify_epoch()?;
         let mut db = app_data::open_database(root)?;
-        let tx = db
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(sql)?;
+        // A writer can briefly hold SQLite during a save. Wait before starting
+        // the transaction, never replay a partially applied batch or Noise frame.
+        db.busy_timeout(Duration::from_secs(12)).map_err(sql)?;
+        let tx = db.transaction_with_behavior(behavior).map_err(sql)?;
         let result = op(&tx)?;
         tx.commit().map_err(sql)?;
         Ok(result)
@@ -89,11 +98,31 @@ impl Channel<'_> {
     }
 
     fn round(&mut self, progress: &mut Progress) -> Result<bool, String> {
-        let (page, end) = self.local(|db| {
-            sync::flush(db)?;
-            let page = inventory(db, progress.ack)?;
-            Ok((page, sync::watermark(db)?))
+        // Most rounds have no local writes. Inspect a consistent read snapshot
+        // without competing for the writer slot, and restart under a write lock
+        // only if a pending edit has to be added to the journal.
+        let page_at_ack = |db: &Connection| -> Result<_, String> {
+            Ok((inventory(db, progress.ack)?, sync::watermark(db)?))
+        };
+        let clean = self.transaction(TransactionBehavior::Deferred, |db| {
+            let dirty = db
+                .query_row("SELECT EXISTS(SELECT 1 FROM sync_dirty)", [], |row| {
+                    row.get::<_, bool>(0)
+                })
+                .map_err(sql)?;
+            if dirty {
+                Ok(None)
+            } else {
+                page_at_ack(db).map(Some)
+            }
         })?;
+        let (page, end) = match clean {
+            Some(snapshot) => snapshot,
+            None => self.local(|db| {
+                sync::flush(db)?;
+                page_at_ack(db)
+            })?,
+        };
         let ids: Vec<_> = page.iter().map(|(_, id, _)| id.clone()).collect();
         let last = page.last().map_or(progress.ack, |row| row.0);
         let manifest = self.control(json!({"v":2,"ids":ids,"more":last<end}))?;
@@ -112,7 +141,8 @@ impl Channel<'_> {
         if ids.is_empty() && advertised.is_empty() && progress.ready {
             return Ok(true);
         }
-        let need = self.local(|db| missing(db, &advertised))?;
+        let need =
+            self.transaction(TransactionBehavior::Deferred, |db| missing(db, &advertised))?;
         let requested: Vec<String> =
             serde_json::from_value(self.control(json!(need))?).map_err(|_| INVALID)?;
         let selected: Vec<_> = page

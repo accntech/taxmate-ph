@@ -373,6 +373,20 @@ fn rebuild(db: &Connection, g: &mut Graph) -> Result<(), String> {
             update_merge_base(db, &key, plan.merge_bases.get(&key))?;
             continue;
         }
+        if let Some(id) = key.strip_prefix("checklist:") {
+            // A checklist may arrive in a different batch from its profile. Wait
+            // for the profile to be applied, including any conflict resolution.
+            let owner = format!("profile:{id}");
+            if !applied.contains(&owner) || records::protected(db, &key)? {
+                let hold = Review::dependency(
+                    &key,
+                    format!("Review the taxpayer profile or local filing checklist · {id}"),
+                    json!(owner),
+                );
+                plan.reviews.insert(hold.id.clone(), hold);
+                continue;
+            }
+        }
         if key.starts_with("suite:") {
             let row = (!value.is_null()).then_some(&value);
             let conflict = super::suite::owner_key_for(&key)
@@ -395,7 +409,7 @@ fn rebuild(db: &Connection, g: &mut Graph) -> Result<(), String> {
             plan.reviews.insert(hold.id.clone(), hold);
             continue;
         }
-        if records::protected(db, &key)? {
+        if !key.starts_with("checklist:") && records::protected(db, &key)? {
             let hold = Review::hold(
                 &key,
                 "A local filing or archive protects this record".into(),
@@ -642,7 +656,10 @@ pub(crate) fn restore(candidate: &Connection, current: Option<&Connection>) -> R
             required.extend(heads.iter().cloned());
             continue;
         }
-        if !key.starts_with("draft:") && !key.starts_with("profile:") {
+        if !key.starts_with("draft:")
+            && !key.starts_with("profile:")
+            && !key.starts_with("checklist:")
+        {
             continue;
         }
         for head in heads {

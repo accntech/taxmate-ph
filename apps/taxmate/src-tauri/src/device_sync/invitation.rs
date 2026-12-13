@@ -20,7 +20,7 @@ pub(super) struct Invitation {
 
 impl Invitation {
     pub fn encode(&self) -> String {
-        let mut bytes = vec![3];
+        let mut bytes = vec![4];
         bytes.extend(self.public_key);
         bytes.extend(self.secret);
         match &self.target {
@@ -46,7 +46,7 @@ impl Invitation {
             .filter(|value| value.len() <= 128)
             .ok_or(INVALID)?;
         let decoded = URL_SAFE_NO_PAD.decode(encoded).map_err(|_| INVALID)?;
-        let [3, rest @ ..] = decoded.as_slice() else {
+        let [4, rest @ ..] = decoded.as_slice() else {
             return Err(INVALID.into());
         };
         let (key, rest) = rest.split_at_checked(32).ok_or(INVALID)?;

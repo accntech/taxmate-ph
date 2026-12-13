@@ -7,7 +7,8 @@ export type Device = {
 };
 
 export type DeviceSyncStatus = {
-	phase: 'idle' | 'connecting' | 'confirm' | 'waiting' | 'connected';
+	phase: 'idle' | 'connecting' | 'confirm' | 'waiting' | 'connected' | 'reconnecting';
+	requesting?: boolean;
 	label?: string | null;
 	invitation?: string | null;
 	canShowBluetooth?: boolean;

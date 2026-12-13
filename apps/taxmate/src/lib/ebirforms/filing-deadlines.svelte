@@ -7,6 +7,7 @@
 	import { Badge, Button, ButtonLink, Card } from '#lib/components/ui/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { manilaDate, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
+	import { watchTaxpayerChanges } from '#lib/tauri/profile-store.ts';
 	import { filingChecklistKey } from '#lib/tauri/suite-workspaces.ts';
 	import { filingDeadlines, loadChecklist, type FilingChecklist } from './filing-checklist.ts';
 
@@ -40,8 +41,12 @@
 
 	onMount(() => {
 		const stop = watchManilaDate(date => { today = date; });
+		const stopWatching = watchTaxpayerChanges(refresh);
 		void refresh();
-		return stop;
+		return () => {
+			stop();
+			stopWatching();
+		};
 	});
 
 	function relative(days: number) {

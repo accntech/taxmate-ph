@@ -2,22 +2,25 @@
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/components/ui/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
-	import type { DeviceSyncAction, DeviceSyncStatus } from '#lib/tauri/device-sync.ts';
+	import type { DeviceSyncAction } from '#lib/tauri/device-sync.ts';
 	import Bluetooth from '@solar-icons/svelte/linear/bluetooth';
+	import ChevronDown from '@solar-icons/svelte/linear/alt-arrow-down';
 	import Camera from '@solar-icons/svelte/linear/camera';
 	import Gallery from '@solar-icons/svelte/linear/gallery';
 	import QrCode from '@solar-icons/svelte/linear/qr-code';
 
 	let {
-		status,
+		canShowBluetooth,
+		showAlternatives = $bindable(false),
 		busy,
 		act,
 		onScan,
 	}: {
-		status: DeviceSyncStatus;
+		canShowBluetooth?: boolean;
+		showAlternatives?: boolean;
 		onScan: (event: MouseEvent) => void;
 		busy: boolean;
-		act: (event: MouseEvent, action: DeviceSyncAction, id?: string, target?: string) => Promise<void>;
+		act: (event: Event, action: DeviceSyncAction, id?: string, target?: string) => Promise<void>;
 	} = $props();
 
 	let input = $state<HTMLInputElement>();
@@ -76,36 +79,32 @@
 </script>
 
 <section class="invitation" aria-label="QR pairing">
-	<div class="invitation-head">
-		<span class="invitation-icon" aria-hidden="true">
-			<QrCode size={16} color="currentColor" />
-		</span>
-		<div class="invitation-copy">
-			<h3>Pair with QR code</h3>
-			<p>Use a QR code if nearby discovery doesn’t find your device.</p>
-		</div>
-	</div>
-
 	<div class="qr-actions">
-		<Button id="sync-show-lan" class="qr-action-btn" size="sm" variant="secondary" disabled={busy} onclick={(event) => act(event, 'showQr', 'lan')}>
-			<QrCode size={15} color="currentColor" aria-hidden="true" />
-			Show LAN QR
+		<Button id="sync-show-qr" disabled={busy} onclick={(event) => act(event, 'showQr', 'lan')}>
+			<QrCode size={16} color="currentColor" aria-hidden="true" />
+			Show QR code
 		</Button>
-		{#if status.canShowBluetooth}
-			<Button id="sync-show-bluetooth" class="qr-action-btn" size="sm" variant="secondary" disabled={busy} onclick={(event) => act(event, 'showQr', 'bluetooth')}>
-				<Bluetooth size={15} color="currentColor" aria-hidden="true" />
-				Show Bluetooth QR
-			</Button>
-		{/if}
-		<Button id="sync-scan-qr" class="qr-action-btn" size="sm" variant="secondary" disabled={busy} onclick={onScan}>
-			<Camera size={15} color="currentColor" aria-hidden="true" />
+		<Button id="sync-scan-qr" variant="secondary" disabled={busy} onclick={onScan}>
+			<Camera size={16} color="currentColor" aria-hidden="true" />
 			Scan QR code
 		</Button>
-		<Button class="qr-action-btn" size="sm" variant="secondary" disabled={busy} onclick={chooseImage}>
-			<Gallery size={15} color="currentColor" aria-hidden="true" />
-			Choose QR image
-		</Button>
 	</div>
+
+	<details bind:open={showAlternatives}>
+		<summary id="sync-other-qr">Other QR options<ChevronDown size={14} aria-hidden="true" /></summary>
+		<div class="alternatives">
+			{#if canShowBluetooth}
+				<Button size="sm" variant="secondary" disabled={busy} onclick={(event) => act(event, 'showQr', 'bluetooth')}>
+					<Bluetooth size={15} color="currentColor" aria-hidden="true" />
+					Show Bluetooth QR
+				</Button>
+			{/if}
+			<Button size="sm" variant="secondary" disabled={busy} onclick={chooseImage}>
+				<Gallery size={15} color="currentColor" aria-hidden="true" />
+				Choose QR image
+			</Button>
+		</div>
+	</details>
 	<input type="file" accept="image/*" hidden bind:this={input} onchange={readImage} />
 
 	{#if issue}
@@ -116,69 +115,39 @@
 <style>
 	.invitation {
 		display: grid;
-		gap: 0.75rem;
-		padding: 0.875rem 1rem;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-panel);
-		background: var(--bg-elev-2);
-	}
-
-	.invitation-head {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-	}
-
-	.invitation-icon {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 1.75rem;
-		height: 1.75rem;
-		border-radius: var(--radius-field);
-		background: var(--accent-soft);
-		color: var(--accent);
-	}
-
-	.invitation-copy {
-		display: grid;
-		gap: 0.125rem;
-		min-width: 0;
-	}
-
-	.invitation-copy h3 {
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
-		line-height: 1.35;
-		color: var(--fg);
-	}
-
-	.invitation-copy p {
-		margin: 0;
-		font-size: 0.8125rem;
-		line-height: 1.4;
-		color: var(--fg-muted);
+		gap: 0.375rem;
 	}
 
 	.qr-actions {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 		gap: 0.5rem;
 	}
 
-	@media (max-width: 24rem) {
-		.qr-actions {
-			grid-template-columns: 1fr;
-		}
+	summary {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		width: fit-content;
+		min-block-size: 2rem;
+		font-size: 0.8125rem;
+		color: var(--fg-muted);
+		list-style: none;
+		cursor: pointer;
 	}
 
-	.qr-actions :global(.qr-action-btn) {
-		width: 100%;
-		justify-content: flex-start;
+	summary::-webkit-details-marker {
+		display: none;
 	}
 
-	.qr-actions :global(.qr-action-btn:last-child:nth-child(odd)) {
-		grid-column: 1 / -1;
+	details[open] summary :global(svg) {
+		rotate: 180deg;
+	}
+
+	.alternatives {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		padding-block-end: 0.125rem;
 	}
 </style>

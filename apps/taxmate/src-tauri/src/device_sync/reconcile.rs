@@ -517,6 +517,8 @@ impl Graph {
             id: hash(&json!([keys, heads, pair_parents])),
             title: if let Some(title) = super::suite::title(&keys[0]) {
                 title
+            } else if let Some(id) = keys[0].strip_prefix("checklist:") {
+                format!("Filing checklist · {id}")
             } else if keys[0].starts_with("archive:") {
                 keys[0].replace(':', " · ")
             } else {

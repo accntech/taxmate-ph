@@ -1,5 +1,6 @@
 //! Foreground LAN discovery with one mutually approved channel at a time.
 mod ble;
+mod checklist;
 mod discovery;
 #[cfg(all(debug_assertions, any(desktop, target_os = "android")))]
 mod emulator;
@@ -43,6 +44,7 @@ enum Phase {
     #[default]
     Idle,
     Connecting,
+    Reconnecting,
     Confirm,
     Waiting,
     Connected,
@@ -57,6 +59,7 @@ struct Device {
 #[derive(Serialize)]
 pub(crate) struct Status {
     phase: Phase,
+    requesting: bool,
     session: Option<String>,
     code: Option<String>,
     peer: Option<String>,
@@ -72,6 +75,7 @@ pub(crate) struct Status {
 }
 
 struct Advertisement {
+    pin: Option<String>,
     #[cfg(all(debug_assertions, desktop))]
     emulator: Option<emulator::host::Listener>,
     listener: TcpListener,
@@ -122,9 +126,10 @@ impl State {
             .collect();
         Status {
             phase: active.map(|a| a.phase).unwrap_or_default(),
+            requesting: active.is_some_and(|s| s.requesting),
             session: active.map(|a| a.token.clone()),
             code: active
-                .filter(|a| a.phase == Phase::Confirm)
+                .filter(|a| matches!(a.phase, Phase::Confirm | Phase::Waiting))
                 .and_then(|a| a.code.clone()),
             peer: active.and_then(|a| a.peer.clone()),
             label: self.visible.as_ref().map(|v| v.label.clone()),
@@ -177,6 +182,9 @@ impl State {
         {
             self.stop_advertising();
         }
+        if let Some(session) = self.active.as_mut() {
+            session.interrupt_if_overdue();
+        }
         if self.active.as_ref().is_some_and(|a| now >= a.deadline) {
             self.cancel();
             self.error = Some("The connection timed out. Try again.".into());
@@ -201,10 +209,16 @@ impl State {
     }
 
     fn session(&mut self, token: &str) -> Result<&mut Session, String> {
-        self.active
+        let session = self
+            .active
             .as_mut()
-            .filter(|s| s.token == token && s.deadline > Instant::now())
-            .ok_or_else(|| STALE.into())
+            .filter(|s| s.token == token)
+            .ok_or(STALE)?;
+        session.interrupt_if_overdue();
+        if session.deadline <= Instant::now() {
+            return Err(STALE.into());
+        }
+        Ok(session)
     }
 
     fn confirm(&mut self, token: &str) -> Result<(), String> {
@@ -213,11 +227,28 @@ impl State {
             return Err(STALE.into());
         }
         session.phase = Phase::Waiting;
-        session.code = None;
+        // Keep the comparison visible on the requester until the recipient accepts.
+        if !session.requesting {
+            session.code = None;
+        }
+        session.approved = true;
         Ok(())
     }
 
-    fn advertise(&mut self) -> Result<(), String> {
+    fn trusted_key(&self, id: &str) -> Result<String, String> {
+        if !self
+            .identity
+            .as_ref()
+            .is_some_and(|i| i.peers().contains_key(id))
+        {
+            return Err("This device is no longer paired.".into());
+        }
+        Ok(id.to_owned())
+    }
+
+    fn advertise(&mut self, id: &str) -> Result<(), String> {
+        // A visibility request from a saved row is scoped to that peer.
+        let pin = (!id.is_empty()).then(|| self.trusted_key(id)).transpose()?;
         self.stop_advertising();
         let discovery = self.discovery.as_mut().ok_or(UNAVAILABLE)?;
         let listener = TcpListener::bind("0.0.0.0:0").map_err(|_| NETWORK)?;
@@ -226,6 +257,7 @@ impl State {
         let emulator = emulator::host::Listener::start()?;
         let label = discovery.advertise(listener.local_addr().map_err(|_| NETWORK)?.port())?;
         self.visible = Some(Advertisement {
+            pin,
             #[cfg(all(debug_assertions, desktop))]
             emulator,
             listener,
@@ -260,13 +292,21 @@ impl State {
         #[cfg(all(debug_assertions, desktop))]
         if let Some(listener) = &ad.emulator {
             if let Some(socket) = listener.accept(&ad.label).map_err(|_| NETWORK)? {
-                return Ok(Some(Endpoint::Incoming(socket, ad.label.clone())));
+                return Ok(Some(Endpoint::Incoming(
+                    socket,
+                    ad.label.clone(),
+                    ad.pin.clone(),
+                )));
             }
         }
         match ad.listener.accept() {
             Ok((socket, addr)) if discovery::is_local(addr.ip()) => {
                 socket.set_nonblocking(false).map_err(|_| NETWORK)?;
-                Ok(Some(Endpoint::Incoming(socket, ad.label.clone())))
+                Ok(Some(Endpoint::Incoming(
+                    socket,
+                    ad.label.clone(),
+                    ad.pin.clone(),
+                )))
             }
             Ok(_) => Ok(None),
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(None),
@@ -393,6 +433,7 @@ impl DeviceSync {
                 &mut state,
                 Endpoint::IncomingQrBluetooth {
                     stream,
+                    service,
                     label,
                     secret,
                     cancel,
@@ -453,7 +494,7 @@ impl DeviceSync {
                 if !s
                     .active
                     .as_ref()
-                    .is_some_and(|a| a.phase == Phase::Connected)
+                    .is_some_and(|a| matches!(a.phase, Phase::Connected | Phase::Reconnecting))
                 {
                     s.cancel();
                 }
@@ -461,31 +502,30 @@ impl DeviceSync {
             "status" => (),
             "confirm" => s.confirm(id)?,
             "cancel" | "disconnect" => {
-                s.session(id)?;
-                s.cancel();
+                if s.session(id)?.phase == Phase::Connected {
+                    // Revoke local access immediately. Let the worker send a final
+                    // encrypted close notice, with a hard stop for an unresponsive peer.
+                    if let Some(session) = s.active.take() {
+                        thread::spawn(move || {
+                            thread::sleep(Duration::from_secs(2));
+                            session.cancel();
+                        });
+                    }
+                } else {
+                    s.cancel();
+                }
                 if s.identity.is_none() {
                     s.identity = Some(Identity::load(root)?);
                 }
             }
             _ if s.active.is_some() => return Err("End the current connection first.".into()),
-            "advertise" => s.advertise()?,
+            "advertise" => s.advertise(id)?,
             "stopAdvertising" | "hideQr" => s.stop_advertising(),
             "showQr" => self.show_qr(&mut s, id)?,
             "scanQr" => self.scan_qr(&mut s, id)?,
             "pair" | "reconnect" => {
                 let reconnect = action == "reconnect";
-                let pin = if reconnect {
-                    if !s
-                        .identity
-                        .as_ref()
-                        .is_some_and(|i| i.peers().contains_key(id))
-                    {
-                        return Err("This device is no longer paired.".into());
-                    }
-                    Some(id.to_owned())
-                } else {
-                    None
-                };
+                let pin = reconnect.then(|| s.trusted_key(id)).transpose()?;
                 let selected = if reconnect { target } else { id };
                 let peer = s
                     .discovery

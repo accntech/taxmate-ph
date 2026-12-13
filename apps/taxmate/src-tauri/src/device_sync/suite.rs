@@ -139,7 +139,7 @@ fn amount(value: &Value) -> bool {
     })
 }
 
-fn optional_date(value: &Value) -> bool {
+pub(super) fn optional_date(value: &Value) -> bool {
     value.as_str().is_some_and(|text| {
         text.is_empty()
             || text.len() == 10
@@ -306,7 +306,7 @@ pub(super) fn title(key: &str) -> Option<String> {
     }
 }
 
-fn setup(db: &Connection) -> Result<(), String> {
+pub(super) fn setup(db: &Connection) -> Result<(), String> {
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS suite_snapshot(source TEXT PRIMARY KEY, document TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS record_import (

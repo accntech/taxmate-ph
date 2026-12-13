@@ -8,9 +8,11 @@ use std::{
 };
 
 const PROLOGUE: &[u8] =
-    b"taxmate/ebir/profiles-drafts-finals-archive-history-xml-receipts-tin-relief/v3";
+    b"taxmate/ebir/profiles-drafts-finals-archive-history-xml-receipts-tin-relief-checklists/v4";
 const BAD_PEER: &str = "The other device could not be verified. Start pairing again.";
-const LOST: &str = "The device disconnected or stopped responding.";
+pub(super) const LOST: &str = "The device disconnected or stopped responding.";
+pub(super) const ENDED: &str = "The other device ended sync.";
+const GOODBYE: &[u8] = br#"{"disconnect":true}"#;
 const HANDSHAKE_LIMIT: usize = 256;
 pub(super) const MESSAGE_LIMIT: usize = 32 * 1024;
 const FRAME_LIMIT: usize = MESSAGE_LIMIT + 16;
@@ -27,7 +29,7 @@ pub(super) fn configure_tcp(socket: &TcpStream) -> Result<(), String> {
 
 pub(super) struct Link {
     socket: Box<dyn Stream>,
-    initiator: bool,
+    pub initiator: bool,
     cipher: snow::TransportState,
     pub remote: String,
     pub label: String,
@@ -40,7 +42,8 @@ fn send(socket: &mut dyn Stream, bytes: &[u8]) -> Result<(), String> {
     socket
         .write_all(&(bytes.len() as u16).to_be_bytes())
         .map_err(|_| LOST)?;
-    socket.write_all(bytes).map_err(|_| LOST.into())
+    socket.write_all(bytes).map_err(|_| LOST)?;
+    socket.flush().map_err(|_| LOST.into())
 }
 
 fn receive(socket: &mut dyn Stream, limit: usize) -> Result<Vec<u8>, String> {
@@ -147,6 +150,10 @@ impl Link {
                 }
                 match (step, &buf[..size]) {
                     (0, [flag @ 0..=1]) if invitation.is_none() || *flag == 0 => {
+                        // An unattended recovery socket must never allow a fresh pairing.
+                        if reconnect && *flag != 1 {
+                            return Err(BAD_PEER.into());
+                        }
                         reconnect = *flag == 1
                     }
                     (1, []) => {
@@ -165,6 +172,9 @@ impl Link {
             }
         }
         let remote = hex::encode(handshake.get_remote_static().ok_or(BAD_PEER)?);
+        if pin.is_some_and(|expected| expected != remote) {
+            return Err(BAD_PEER.into());
+        }
         let binding = handshake
             .get_handshake_hash()
             .try_into()
@@ -238,7 +248,17 @@ impl Link {
             .cipher
             .read_message(&data, &mut buf)
             .map_err(|_| BAD_PEER)?;
+        if &buf[..len] == GOODBYE {
+            return Err(ENDED.into());
+        }
         Ok(buf[..len].to_vec())
+    }
+
+    pub fn goodbye(&mut self) {
+        let mut buf = [0; 64];
+        if let Ok(len) = self.cipher.write_message(GOODBYE, &mut buf) {
+            let _ = send(self.socket.as_mut(), &buf[..len]);
+        }
     }
 
     pub fn approval(&mut self, approved: bool) -> Result<bool, String> {

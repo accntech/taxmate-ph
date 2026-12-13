@@ -99,6 +99,12 @@ impl Identity {
 
 #[cfg(test)]
 impl Identity {
+    pub fn trust_in_memory(&mut self, key: &str) {
+        self.credentials
+            .peers
+            .insert(key.into(), "Saved peer".into());
+    }
+
     pub fn paired(id: &str) -> Self {
         Self {
             root: PathBuf::new(),

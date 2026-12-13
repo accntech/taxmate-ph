@@ -28,6 +28,7 @@
 	import SettingsFilled from '@solar-icons/svelte/bold/settings';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
+	import { notifyTaxpayerChange } from '#lib/tauri/profile-store.ts';
 	import { syncRecords, syncSummary } from '#lib/tauri/device-sync.ts';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
@@ -299,6 +300,7 @@
 		let stopped = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let refreshedRevision = 0;
+		let notifiedRevision = 0;
 		const listRoutes = new Set([
 			'/ebirforms/taxpayers', '/ebirforms/taxpayers/[id]/forms', '/ebirforms/taxpayers/[id]/checklist',
 			'/tin-library', '/vat-relief'
@@ -309,6 +311,11 @@
 				const summary = await syncRecords('summary');
 				if (stopped || !summary) return;
 				syncSummary.set(summary);
+				// Reminders and checklist cards also live outside the list routes.
+				if (summary.revision !== notifiedRevision) {
+					notifiedRevision = summary.revision;
+					notifyTaxpayerChange();
+				}
 				if (summary.jobs.length) {
 					const { projectSyncJobs } = await import('#lib/tauri/sync-projection.ts');
 					if (!stopped) await projectSyncJobs(summary.jobs);

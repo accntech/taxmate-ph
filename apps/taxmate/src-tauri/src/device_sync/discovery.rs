@@ -14,7 +14,7 @@ use std::{
 };
 
 const SERVICE: &str = "_taxmate-pair._tcp.local.";
-const VERSION: &str = "3";
+const VERSION: &str = "4";
 const MAX_PEERS: usize = 64;
 
 #[derive(Clone)]

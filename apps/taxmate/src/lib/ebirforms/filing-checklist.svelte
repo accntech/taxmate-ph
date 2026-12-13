@@ -13,7 +13,7 @@
 	import { attachScheduleDragPreview, createScheduleReorder } from '#lib/forms/shared/editor/schedule-reorder.svelte.ts';
 	import { manilaDate, watchManilaDate } from '#lib/tax-calendar/deadline-reminders.ts';
 	import type { FormSummary } from '#lib/forms/index.ts';
-	import { formatProfileStoreError } from '#lib/tauri/profile-store.ts';
+	import { formatProfileStoreError, watchTaxpayerChanges } from '#lib/tauri/profile-store.ts';
 	import { filingReport, filingReports } from './filing-reports.ts';
 	import { calendarLabel, deadlineIndicator, loadChecklist, saveChecklist, submissionError, type FilingDates, type FilingRow } from './filing-checklist.ts';
 
@@ -94,20 +94,34 @@
 	const dateError = $derived(submissionError(editing?.submitted ?? ''));
 	const invalidDay = $derived(editing?.day && (!/^\d{1,2}$/.test(editing.day) || +editing.day < 1 || +editing.day > lastDay));
 
+	let requested = $state(0);
+	let loaded = -1;
 	onMount(() => {
-		void load();
-		return watchManilaDate(date => { todayIso = date; });
+		const stopClock = watchManilaDate(date => { todayIso = date; });
+		const stopWatching = watchTaxpayerChanges(() => { requested++; });
+		return () => {
+			stopClock();
+			stopWatching();
+		};
 	});
 	beforeNavigate(({ cancel }) => { if (saving) cancel(); });
 
-	async function load() {
+	// Keep the original save revision with an open edit, even if a read was
+	// already in flight when the user started editing. Catch up once idle.
+	$effect(() => {
+		const current = requested;
+		if (loaded === current || saving || adding || editing || removing || dragging || pendingOrder) return;
+		let stale = false;
 		loadError = '';
-		try {
-			snapshot = await loadChecklist(taxpayerId);
-		} catch (cause) {
-			loadError = formatProfileStoreError(cause);
-		}
-	}
+		void loadChecklist(taxpayerId).then(result => {
+			if (stale) return;
+			loaded = current;
+			snapshot = result;
+		}, cause => {
+			if (!stale) loadError = formatProfileStoreError(cause);
+		});
+		return () => { stale = true; };
+	});
 
 	function close() {
 		if (saving) return;
@@ -253,7 +267,7 @@
 {/if}
 
 {#if loadError}
-	<ErrorState title="Could not load filing checklist" description={loadError} onRetry={load} />
+	<ErrorState title="Could not load filing checklist" description={loadError} onRetry={() => { requested++; }} />
 {:else if !snapshot}
 	<p role="status">Loading filing checklist…</p>
 {:else}

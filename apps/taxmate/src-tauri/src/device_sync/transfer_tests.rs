@@ -328,6 +328,9 @@ fn live_channel_observes_a_commit_after_baseline_without_reconnecting() {
     crate::working_returns::save_one_to_root(b.root.path(), body, Some(previous)).unwrap();
     step();
     assert_eq!(a.read("draft:one"), draft("one", "77", "0"));
+    save_checklist(&a, "12345678900000", &checklist("15", ""));
+    step();
+    assert_eq!(b.read("checklist:12345678900000"), checklist("15", ""));
 }
 
 #[test]
@@ -430,4 +433,136 @@ fn restore_invalidates_even_an_already_prepared_frame() {
         channel.frame(b"prepared before restore").unwrap_err(),
         expected
     );
+}
+
+fn checklist(day: &str, submitted: &str) -> Value {
+    json!({"version":1,"years":{"2026":[{"code":"1601EQ","months":{
+        "12":{"deadline":format!("2026-12-{day}"),"submitted":submitted}
+    }}]}})
+}
+
+fn save_checklist(device: &Device, id: &str, data: &Value) -> String {
+    use crate::{alphalist::store, profile_store};
+    let revision = store::transact(device.root.path(), |tx| {
+        store::load_versioned(tx, &profile_store::checklist_key(id))
+    })
+    .unwrap();
+    let baseline = json!(revision);
+    profile_store::save_checklist(
+        device.root.path(),
+        id,
+        data,
+        baseline["revision"].as_str().unwrap(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn filing_checklist_backfills_and_syncs_live_edits_and_deletion() {
+    use crate::profile_store;
+    let (a, b) = (Device::new(), Device::new());
+    let id = "12345678900000";
+    let key = "checklist:12345678900000";
+    a.seed();
+    let original = save_checklist(&a, id, &checklist("15", ""));
+    a.init();
+    b.init();
+    exchange(&a, &b);
+    assert_eq!(b.read(key), checklist("15", ""));
+    save_checklist(&b, id, &checklist("16", "2026-12-12"));
+    assert_eq!(exchange(&b, &a), 1);
+    assert_eq!(a.read(key), checklist("16", "2026-12-12"));
+    assert!(
+        profile_store::save_checklist(a.root.path(), id, &checklist("17", ""), &original).is_err()
+    );
+    assert_eq!(exchange(&a, &b), 0);
+    profile_store::delete_taxpayer_profile_from_root(a.root.path(), id).unwrap();
+    exchange(&a, &b);
+    assert_eq!(b.read(key), Value::Null);
+    b.init();
+    a.seed();
+    exchange(&a, &b);
+    assert_eq!(b.read(key), Value::Null);
+    assert!(a.empty() && b.empty());
+}
+
+#[test]
+fn filing_checklist_conflicts_require_a_copy_choice() {
+    let (a, b) = (Device::new(), Device::new());
+    let id = "12345678900000";
+    let key = "checklist:12345678900000";
+    a.seed();
+    a.init();
+    b.init();
+    exchange(&a, &b);
+    save_checklist(&a, id, &checklist("15", ""));
+    save_checklist(&b, id, &checklist("16", ""));
+    exchange(&a, &b);
+    assert_eq!(a.review(), b.review());
+    assert_eq!(a.read(key), checklist("15", ""));
+    assert_eq!(b.read(key), checklist("16", ""));
+    a.resolve("left");
+    exchange(&a, &b);
+    assert_eq!(a.read(key), b.read(key));
+    assert!(a.empty() && b.empty());
+}
+
+#[test]
+fn checklist_waits_for_its_profile_and_protects_unreadable_local_data() {
+    let device = Device::new();
+    device.init();
+    let db = device.db();
+    let key = "checklist:12345678900000";
+    let dates = checklist("15", "");
+    let first = Node::edit(key, vec![], dates.clone());
+    sync::receive(&db, vec![first.clone()], "Peer").unwrap();
+    assert!(!device.empty());
+    assert_eq!(device.read(key), Value::Null);
+    device.seed();
+    sync::flush(&db).unwrap();
+    assert!(device.empty());
+    assert_eq!(device.read(key), dates);
+
+    db.execute("UPDATE suite_snapshot SET document='broken' WHERE source='filing-checklist/12345678900000'", []).unwrap();
+    let previous = sync::watermark(&db).unwrap();
+    sync::capture_if_enabled(&db).unwrap();
+    assert_eq!(sync::watermark(&db).unwrap(), previous);
+    let next = Node::edit(key, vec![first.id()], checklist("16", ""));
+    sync::receive(&db, vec![next], "Peer").unwrap();
+    assert!(!device.empty());
+    let stored: String = db
+        .query_row(
+            "SELECT document FROM suite_snapshot WHERE source='filing-checklist/12345678900000'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, "broken");
+}
+
+#[test]
+fn checklist_rejects_unsupported_fields_duplicate_codes_and_invalid_dates() {
+    let key = "checklist:12345678900000";
+    let valid = checklist("15", "2027-01-03");
+    assert!(records::validate(key, &valid).is_ok());
+    for (pointer, value) in [
+        ("/version", json!(2)),
+        ("/years/2026/0/code", json!("")),
+        ("/years/2026/0/months/12/deadline", json!("2026-11-15")),
+        ("/years/2026/0/months/12/submitted", json!("2026-02-29")),
+        (
+            "/years/2026/0/months/12",
+            json!({"deadline":"","submitted":"","extra":""}),
+        ),
+    ] {
+        let mut invalid = valid.clone();
+        *invalid.pointer_mut(pointer).unwrap() = value;
+        assert!(records::validate(key, &invalid).is_err());
+    }
+    let mut duplicate = valid;
+    duplicate["years"]["2026"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"code":"1601eq","months":{}}));
+    assert!(records::validate(key, &duplicate).is_err());
 }

@@ -2,34 +2,38 @@
 
 Use two native TaxMate installations and synthetic eBIRForms data. Record the build, OS versions, adapters, connection method and outcomes. Use a Wi-Fi or Ethernet IPv4 subnet that allows peer connections for the LAN checks.
 
-The sharing scope is eligible taxpayer profiles, draft and unfiled final returns, archive and deletion markers, filing status and history, payment receipts, corrections, validated portable filing XML, manual TIN Library entries and supported VAT Relief listings. Form 1601-EQ supports field-level merging. Other eligible forms use whole-copy review. Alphalist data remains local because the current shared workspace cannot establish per-account ownership. Sync preserves filing evidence when a working copy is archived or removed. Suite workspace accounts, passwords, pairing keys, dispatcher settings and machine paths stay on their originating device.
+The sharing scope is eligible taxpayer profiles, their filing checklists, draft and unfiled final returns, archive and deletion markers, filing status and history, payment receipts, corrections, validated portable filing XML, manual TIN Library entries and supported VAT Relief listings. Form 1601-EQ supports field-level merging. Other eligible forms use whole-copy review. Alphalist data remains local because the current shared workspace cannot establish per-account ownership. Sync preserves filing evidence when a working copy is archived or removed. Suite workspace accounts, passwords, pairing keys, dispatcher settings and machine paths stay on their originating device.
 
-## Nearby devices and matching codes
+## Sync devices
 
-1. Open **Settings → Data & storage → Sync devices** on both devices. Allow local-network access when prompted. Choose **Make discoverable** on A. Check that B lists A under the temporary label on A’s screen and that A does not list itself. Repeat with A and B swapped.
-2. On B, choose **Pair** beside the label. Compare all six digits, including leading zeros. Confirm on only one device and verify it waits. Confirm on the other and verify both become connected. Cancel on a mismatch.
-3. Close and reopen the dialog after connecting. Save a synthetic draft and verify the peer automatically receives it. Disconnect on either device. Verify the other leaves the connected state after the transport detects loss.
-4. Restart both apps. Make A discoverable again. Verify its temporary label changed. On B, choose **Connect** under **Paired devices** and select A’s current label if prompted. Both devices show the sharing scope and require **Accept connection**. Neither displays a new comparison code.
-5. Disconnect and choose **Forget** on B. A’s saved connection fails. Pair again and verify both screens require a fresh comparison.
+1. Open **Settings → Data & storage → Sync devices**. A device with saved peers opens to the paired list. Check that **Connect** is available, **Forget device** is in the row menu and **Sync activity** starts collapsed. Reviews and pending changes should be visible in the summary. Expand it to check counts and resolve a review.
+2. Choose **Add device** if the paired list is shown. For a first pairing this step opens directly. Check **What syncs** before starting. On a narrow screen, check that the QR code, camera and nearby discovery each use the dialog content on their own.
+3. Choose **Find nearby devices** on both devices. Allow local-network access when prompted. Choose **Make discoverable** on A. Check that B lists A under the temporary label on A’s screen and that A does not list itself.
+4. On B, choose **Select** beside the matching label. Compare all six digits, including leading zeros. Cancel on a mismatch. A should have no approval button yet. Choose **Request sync** on B, then **Accept and sync** on A. Check that B saves A automatically and both connect. Repeat with A and B swapped.
+5. Close the dialog after connecting. Save a synthetic draft and verify the peer automatically receives it. Disconnect on either device. Check that sync stops and the devices remain paired.
+6. Restart both apps. On A, choose **Connect** beside B, then **Make discoverable**. Only B should be able to reconnect through this option. Verify its temporary label changed. On B, choose **Connect** and select A’s current label if prompted. Both sides should verify their saved keys and connect without a comparison or approval prompt.
+7. Disconnect and choose **Forget device** on B. A’s saved connection should fail. A fresh pairing requires verification again.
 
 ## Android emulator and the development desktop app
 
 The Android emulator runs on a virtual subnet. Use **Nearby devices** with the desktop as the discoverable device. The emulator route does not extend LAN QR or Bluetooth.
 
 1. From `apps/taxmate`, launch the desktop with `TAXMATE_EMULATOR_SYNC=1 bun run tauri dev`. Start the Android emulator, then run `bun run tauri android dev --no-watch -c '{"build":{"beforeDevCommand":""}}'` in another terminal to share the existing dev server. If ADB restarted, restore the webview connection with `adb -s emulator-5554 reverse tcp:1420 tcp:1420` using the active emulator serial.
-2. Open **Settings → Data & storage → Sync devices** on both. Choose **Make discoverable** on the desktop. On Android, select **Pair** beside the matching temporary label. Verify the six digits on both screens before approving. Use synthetic records for transfer checks.
-3. For a saved device, make the desktop discoverable again, choose **Connect** on Android and accept on both screens. To test cancellation, stop discovery and verify the label disappears within a few seconds.
+2. Open **Settings → Data & storage → Sync devices** on both. Choose **Add device** if shown, then **Find nearby devices** on both. Make the desktop discoverable. On Android, select the matching temporary label, verify the digits and choose **Request sync**. Accept on the desktop. Use synthetic records for transfer checks.
+3. For a saved device, choose **Connect → Make discoverable** on the desktop. Choose **Connect** on Android and verify both resume without a prompt. To test cancellation, stop discovery and verify the label disappears within a few seconds.
 
-Only debug builds include this route. While discoverable, the opted-in desktop binds UDP and TCP port 41421 on IPv4 loopback. The emulator queries the host alias `10.0.2.2` for the temporary label. The connection uses the normal pairing handshake and approvals. Real devices continue to use the normal local network checks.
+Only debug builds include this route. While discoverable, the opted-in desktop binds UDP and TCP port 41421 on IPv4 loopback. The emulator queries the host alias `10.0.2.2` for the temporary label. Recovery uses the same TCP endpoint without advertising the label again. Real devices continue to use the normal local network checks.
 
 ## Direct QR and Bluetooth
 
-- Keep both devices on the same IPv4 subnet and block multicast while allowing direct peer connections. Choose **Show LAN QR** on A and **Scan QR code** on B. Verify the same code comparison and both approvals are required. Repeat with **Choose QR image** and an image containing the complete invitation. Try an expired, edited or previously consumed invitation and verify it cannot authorize a connection.
-- On a desktop with Bluetooth enabled, choose **Show Bluetooth QR**. On Android, turn off Wi-Fi and cellular data while keeping Bluetooth enabled, then scan the desktop QR. Grant camera and nearby-device access when prompted. Verify connectivity, both approvals and bidirectional sync. Retry after a radio interruption with a fresh Bluetooth QR.
+- Keep both devices on the same IPv4 subnet and block multicast while allowing direct peer connections. Choose **Show QR code** on A and **Scan QR code** on B. Verify that B shows the code and waits. Compare it with A, choose **Accept and sync** on A and check that both save the pairing automatically. Repeat with **Other QR options → Choose QR image** and an image containing the complete invitation. Try an expired, edited or previously consumed invitation and verify it cannot authorize a connection.
+- On a desktop with Bluetooth enabled, choose **Other QR options → Show Bluetooth QR**. On Android, turn off Wi-Fi and cellular data while keeping Bluetooth enabled, then scan the desktop QR. Grant camera and nearby-device access when prompted. Verify that only the desktop needs to accept. Test bidirectional sync and automatic recovery after a brief radio interruption.
 - Deny camera permission and import an invitation image instead. Deny local-network permission and test that the Bluetooth flow remains available. Deny Android nearby-device permission and verify the error explains what to grant before retrying.
 - Record time to discover, time to pair and time to deliver one representative draft and a batch of 100 drafts over each transport. Verify hashes and visible data on both ends. Bluetooth throughput depends on negotiated packet size and radio conditions. Inspect the network during Bluetooth testing to confirm records travel via Bluetooth when Wi-Fi and cellular data are off.
 
 ## Record and conflict checks
+
+- Use builds with the same sharing scope on both devices. Version 4 of the pairing protocol adds filing checklists. Save a deadline before connecting, then verify the matching taxpayer and branch on the peer. Change the date with the other device’s checklist open. Record a submission and verify that the reminder and deadline disappear. Clear the submission to bring them back. Concurrent offline checklist edits require choosing one complete copy.
 
 - Seed separately created returns for the same taxpayer, branch, form revision and period. First verify **Keep both**. Then use an independent fixture and verify **Merge drafts** displays both saved values for differences before producing one logical draft.
 - Start with one common Form 1601-EQ draft. Save ₱100 surcharge on A and ₱50 interest on B while disconnected. Reconnect and verify automatic merge, ₱150 penalties and no review prompt. Different edits to the same value require side-by-side review. Confirming that value preserves other compatible edits.
@@ -43,9 +47,10 @@ Only debug builds include this route. While discoverable, the opted-in desktop b
 
 ## Failure and recovery checks
 
-- Cancel on either device, close the dialog while waiting, or let the pairing comparison expire. Verify no usable trust or record exchange from one-sided approval. An unused discoverable session and QR invitation expire after two minutes.
+- Cancel on either device, close the dialog while waiting, or let the pairing comparison expire. Verify that an unanswered request cannot save the pairing or exchange records. An unused discoverable session and QR invitation expire after two minutes.
 - Select an unrelated device as a saved peer’s destination. A key mismatch ends reconnect and requires an explicit pairing attempt.
-- Switch networks while connected. After the session ends, rejoin the eligible network and reopen discovery. Verify an unchanged repeat sync transfers zero record payloads, and a save during the initial exchange reaches the peer.
+- Interrupt the connection twice while both apps remain open. Rejoin the original network with the same recipient address within two minutes. Verify automatic recovery without public discovery or a prompt, including with the dialog closed. Check that a save during the outage reaches the peer and that an unchanged repeat sync transfers zero record payloads.
+- During recovery choose **Stop reconnecting**. Verify that the device stays disconnected. Repeat with a timeout, a new address and an app restart. Use **Connect** with fresh discovery after the old route expires.
 - Restore a TaxMate backup on a test installation. Verify the previous pairing cannot reconnect. The separate encrypted pairing store is excluded from the portable backup. Check that a known deletion does not quietly reappear as an editable draft.
 - If LAN discovery returns no peers, check firewall, multicast support, network isolation and local-network permissions. QR can bypass blocked multicast when direct peer connections work. IPv6-only networks and routed LAN connections are outside this implementation.
 - For a shared return with the other device disconnected or still syncing, verify **Cancel** in the filing warning produces no attempt. **Send anyway** then uses normal filing checks. Preserve independent filing attempts for review if both devices sent while disconnected.
@@ -58,7 +63,7 @@ The physical two-device checks remain pending. They cover multicast and Bluetoot
 
 ## Implementation notes
 
-- An approved foreground connection uses Noise XX over local IPv4 TCP or Bluetooth. The handshake binds the sharing scope and protocol revision. The desktop Bluetooth role connects to an Android peripheral. Bluetooth reconnection needs a new QR invitation.
+- An approved foreground connection uses Noise XX over local IPv4 TCP or Bluetooth. The handshake binds the sharing scope and protocol revision. The desktop Bluetooth role connects to an Android peripheral. During recovery the original initiator retries with a capped delay. The receiver uses its previous TCP address or the Bluetooth service from the active session. Only the previously verified peer can resume. Recovery ends after two minutes. A new Bluetooth session requires a fresh invitation.
 - The SQLite journal stores immutable revisions, including old values and deletion markers. A paired device that accepts the scope can receive that history. Disconnecting or forgetting the device does not erase delivered records. Backups retain revision history and pending reviews.
 - Both devices compare revision identifiers, request missing records, and acknowledge durable writes. Changing a draft sends a new revision, not a sequence of keystrokes. The first edit after merging two drafts includes the recalculated merged base. This distinguishes a later edit from one made without seeing the merge.
 - The editor runtime recalculates merged 1601-EQ drafts. Currency formatting differences such as 1,000.00 and 1000 compare equally. A blank and a zero remain distinct. Incompatible or unsupported merge inputs require copy-level review.

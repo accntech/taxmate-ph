@@ -156,7 +156,7 @@ pub async fn delete_taxpayer_profile(
 }
 
 // A checklist belongs to the saved profile, independently of working returns and uploads.
-fn checklist_key(id: &str) -> String {
+pub(crate) fn checklist_key(id: &str) -> String {
     format!("filing-checklist/{id}")
 }
 
@@ -231,7 +231,7 @@ pub fn save_filing_checklist(
     save_checklist(&root, &taxpayer_id, &data, &revision)
 }
 
-fn save_checklist(
+pub(crate) fn save_checklist(
     root: &Path,
     id: &str,
     data: &serde_json::Value,
@@ -248,7 +248,9 @@ fn save_checklist(
         if !exists {
             return Err("Taxpayer not found.".into());
         }
-        store::save_versioned(tx, &checklist_key(id), data, revision)
+        let saved = store::save_versioned(tx, &checklist_key(id), data, revision)?;
+        crate::device_sync::sync::capture_if_enabled(tx)?;
+        Ok(saved)
     })
 }
 

@@ -31,11 +31,11 @@ object TaxMateBluetooth {
 
   @JvmStatic
   @Synchronized
-  fun start(context: Context, token: String, characteristic: String): String? {
+  fun start(context: Context, token: String, characteristic: String, prompt: Boolean): String? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
       if (permissions.any { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) {
-        MainActivity.requestBluetoothPairingPermissions()
+        if (prompt) MainActivity.requestBluetoothPairingPermissions()
         return "Allow nearby-device access, then scan the Bluetooth QR code again."
       }
     }
@@ -83,6 +83,11 @@ object TaxMateBluetooth {
 
   @JvmStatic
   @Synchronized
+  fun pending(token: String): Int =
+    active?.takeIf { it.service.toString() == token && !it.closed }?.outgoing?.size ?: -1
+
+  @JvmStatic
+  @Synchronized
   fun stop(token: String) {
     val connection = active?.takeIf { it.service.toString() == token } ?: return
     active = null
@@ -92,7 +97,8 @@ object TaxMateBluetooth {
   private class Buffer {
     private val data = ByteArray(BUFFER_SIZE)
     private var head = 0
-    private var size = 0
+    var size = 0
+      private set
 
     fun append(bytes: ByteArray): Boolean {
       if (bytes.size > data.size - size) return false

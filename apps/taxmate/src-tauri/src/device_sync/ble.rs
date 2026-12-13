@@ -47,15 +47,16 @@ pub(super) fn attach_desktop(
 pub(super) fn attach_android(
     service: [u8; 16],
     cancel: Cancellation,
+    prompt: bool,
 ) -> Result<Box<dyn super::protocol::Stream>, String> {
     #[cfg(target_os = "android")]
     {
-        android::connect(uuid::Uuid::from_bytes(service), cancel)
+        android::connect(uuid::Uuid::from_bytes(service), cancel, prompt)
             .map(|stream| Box::new(stream) as Box<dyn super::protocol::Stream>)
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (service, cancel);
+        let _ = (service, cancel, prompt);
         Err(UNSUPPORTED.into())
     }
 }
@@ -301,14 +302,15 @@ mod android {
     pub(super) fn connect(
         service: uuid::Uuid,
         cancel: Cancellation,
+        prompt: bool,
     ) -> Result<BluetoothStream, String> {
         let token = service.to_string();
         let error = adapter(|env, class, context| {
             let token = env.new_string(&token)?;
             let characteristic = env.new_string(CHARACTERISTIC.to_string())?;
             let result = env.call_static_method(
-                class, "start", "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-                &[JValue::Object(context), JValue::Object(&token), JValue::Object(&characteristic)],
+                class, "start", "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;",
+                &[JValue::Object(context), JValue::Object(&token), JValue::Object(&characteristic), JValue::Bool(prompt.into())],
             )?.l()?;
             if result.is_null() {
                 return Ok(None);
@@ -401,7 +403,35 @@ mod android {
         }
 
         fn flush(&mut self) -> io::Result<()> {
-            Ok(())
+            // Android enqueues the frame. The central pulls it in small GATT
+            // reads. Start the response timer only once those reads finish.
+            let mut previous = i32::MAX;
+            let mut progress = Instant::now();
+            while self.cancel.active() && progress.elapsed() < Duration::from_secs(8) {
+                let pending = adapter(|env, class, _| {
+                    let token = env.new_string(&self.token)?;
+                    env.call_static_method(
+                        class,
+                        "pending",
+                        "(Ljava/lang/String;)I",
+                        &[JValue::Object(&token)],
+                    )?
+                    .i()
+                })
+                .map_err(|_| disconnected())?;
+                if pending < 0 {
+                    break;
+                }
+                if pending == 0 {
+                    return Ok(());
+                }
+                if pending < previous {
+                    previous = pending;
+                    progress = Instant::now();
+                }
+                thread::sleep(Duration::from_millis(20));
+            }
+            Err(disconnected())
         }
     }
 

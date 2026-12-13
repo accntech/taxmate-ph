@@ -2,7 +2,7 @@ import makeQr from 'qrcode-generator';
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
-test('requires a deliberate match confirmation and waits for the peer before showing a connection', async ({ page }) => {
+test('requests nearby sync after comparing codes and finishes when the other device accepts', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
 	await page.addInitScript(() => {
 		const native = Reflect.get(window, '__TAURI_INTERNALS__');
@@ -16,23 +16,28 @@ test('requires a deliberate match confirmation and waits for the peer before sho
 			if (args.action === 'status' && phase === 'waiting' && Reflect.get(window, 'syncPeerConfirmed')) phase = 'connected';
 			if (args.action === 'disconnect' && args.id === 'test-session') phase = 'idle';
 			return Promise.resolve({
-				phase, peers: [peer], trusted: phase === 'connected' ? [peer] : [],
-				label: null, peer: phase === 'idle' ? null : peer.label, code: phase === 'confirm' ? '042719' : null,
+				phase, requesting: true, peers: [peer], trusted: phase === 'connected' ? [peer] : [],
+				label: null, peer: phase === 'idle' ? null : peer.label,
+				code: phase === 'confirm' || phase === 'waiting' ? '042719' : null,
 				session: phase === 'idle' ? null : 'test-session', error: null
 			});
 		};
 	});
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Find nearby devices' }).click();
+	await page.getByRole('button', { name: 'Select Office Laptop' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Sync devices' });
-	await dialog.getByRole('button', { name: 'Pair with Office Laptop' }).click();
-	await expect(dialog).toHaveAccessibleDescription(/supported saved drafts/);
 	await expect(dialog.getByText('042 719')).toHaveAttribute('data-agent-hidden', '');
-	const confirm = dialog.getByRole('button', { name: 'Codes match' });
-	await confirm.dispatchEvent('click');
-	await expect(confirm).toBeVisible();
-	await confirm.click();
-	await expect(dialog.getByText('Waiting for the other device to confirm.')).toBeVisible();
+	await dialog.getByText('What syncs', { exact: true }).click();
+	await expect(dialog.getByText(/filing checklists, supported saved drafts/)).toBeVisible();
+	const request = dialog.getByRole('button', { name: 'Request sync' });
+	await request.dispatchEvent('click');
+	await expect(request).toBeVisible();
+	await request.click();
+	await expect(dialog.getByText('Waiting for the other device to accept.')).toBeVisible();
+	await expect(dialog.getByText('042 719')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Accept and sync' })).toBeHidden();
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeHidden();
 	await page.evaluate(() => Reflect.set(window, 'syncPeerConfirmed', true));
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeVisible();
@@ -40,7 +45,7 @@ test('requires a deliberate match confirmation and waits for the peer before sho
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeHidden();
 });
 
-test('accepts a verified reconnect without a code and closes discovery when dismissed', async ({ page }) => {
+test('accepts a nearby request on the receiving device after the requester sends it', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
 	await page.addInitScript(() => {
 		const native = Reflect.get(window, '__TAURI_INTERNALS__');
@@ -48,11 +53,43 @@ test('accepts a verified reconnect without a code and closes discovery when dism
 		let phase = 'idle';
 		native.invoke = (command: string, args: { action?: string; id?: string }) => {
 			if (command !== 'device_sync') return invoke(command, args);
-			if (args.action === 'advertise') phase = 'confirm';
-			if (args.action === 'confirm' && args.id === 'trusted-session') phase = 'connected';
+			if (args.action === 'advertise') phase = 'waiting';
+			if (args.action === 'status' && phase === 'waiting' && Reflect.get(window, 'syncRequested')) phase = 'confirm';
+			if (args.action === 'confirm' && args.id === 'received-session') phase = 'connected';
+			return Promise.resolve({
+				phase, requesting: false, peers: [], trusted: [], label: null, peer: 'Android Phone',
+				code: phase === 'waiting' || phase === 'confirm' ? '042719' : null,
+				session: phase === 'idle' ? null : 'received-session', error: null
+			});
+		};
+	});
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Find nearby devices' }).click();
+	await page.getByRole('button', { name: 'Make discoverable' }).click();
+	await expect(page.getByText('042 719')).toBeVisible();
+	const accept = page.getByRole('button', { name: 'Accept and sync' });
+	await expect(accept).toBeHidden();
+	await page.evaluate(() => Reflect.set(window, 'syncRequested', true));
+	await accept.click();
+	await expect(page.getByText('Connected to Android Phone.')).toBeVisible();
+});
+
+test('shows automatic reconnect and can stop retries or close the dialog', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let phase = 'idle';
+		native.invoke = (command: string, args: { action?: string; id?: string }) => {
+			if (command !== 'device_sync') return invoke(command, args);
+			if (args.action === 'reconnect') phase = 'connected';
+			if (args.action === 'status' && Reflect.get(window, 'syncInterrupted') && phase === 'connected') phase = 'reconnecting';
+			if (args.action === 'status' && !Reflect.get(window, 'syncInterrupted') && phase === 'reconnecting') phase = 'connected';
+			if (args.action === 'disconnect' && args.id === 'trusted-session') phase = 'idle';
 			if (args.action === 'close') Reflect.set(window, 'syncDiscoveryClosed', true);
 			return Promise.resolve({
-				phase, peers: [], trusted: [{ id: 'trusted-peer', label: 'Android Phone' }],
+				phase, peers: [{ id: 'nearby', label: 'TaxMate 8193' }], trusted: [{ id: 'trusted-peer', label: 'Android Phone' }],
 				label: null, peer: 'Android Phone', code: null, session: 'trusted-session', error: null
 			});
 		};
@@ -60,10 +97,19 @@ test('accepts a verified reconnect without a code and closes discovery when dism
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
 	const dialog = page.getByRole('dialog', { name: 'Sync devices' });
-	await dialog.getByRole('button', { name: 'Make discoverable' }).click();
-	await expect(dialog.getByRole('button', { name: 'Codes match' })).toBeHidden();
-	await dialog.getByRole('button', { name: 'Accept connection' }).click();
-	await expect(dialog.getByText('Connected to Android Phone.')).toBeVisible();
+	const connect = dialog.getByRole('button', { name: 'Connect to Android Phone' });
+	const stop = dialog.getByRole('button', { name: 'Stop reconnecting' });
+	const connected = dialog.getByText('Connected to Android Phone.');
+	await connect.click();
+	await expect(connected).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Accept and sync' })).toBeHidden();
+	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', true));
+	await expect(dialog.getByText('Reconnecting to Android Phone…')).toBeVisible();
+	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', false));
+	await expect(connected).toBeVisible();
+	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', true));
+	await stop.click();
+	await expect(connect).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'syncDiscoveryClosed'))).toBe(true);
@@ -96,13 +142,47 @@ test('lets users pick the visible destination of a saved device when several are
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
 	const dialog = page.getByRole('dialog', { name: 'Sync devices' });
 	await dialog.getByRole('button', { name: 'Connect to Android Phone' }).click();
-	await expect(dialog.getByRole('heading', { name: 'Connect to Android Phone' })).toBeVisible({ timeout: 3_000 });
+	const picker = page.getByRole('dialog', { name: 'Connect to Android Phone' });
+	await expect(picker).toBeVisible();
 	expect(await page.evaluate(() => Reflect.get(window, 'reconnectRequest'))).toBeUndefined();
-	await dialog.getByRole('button', { name: 'Connect to TaxMate 8193' }).click();
+	await picker.getByRole('button', { name: 'Connect to TaxMate 8193' }).click();
 	await expect(dialog.getByText('Connected to Android Phone.')).toBeVisible();
 	expect(await page.evaluate(() => Reflect.get(window, 'reconnectRequest'))).toEqual({
 		action: 'reconnect', id: 'trusted-phone', target: 'visible-phone'
 	});
+});
+
+test('restricts a saved device connection to the intended peer and stops discovery on Back', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let label: string | null = null;
+		native.invoke = (command: string, args: { action?: string; id?: string }) => {
+			if (command !== 'device_sync') return invoke(command, args);
+			if (args.action === 'advertise') {
+				Reflect.set(window, 'advertisedFor', args.id);
+				label = 'TaxMate 123ABC';
+			}
+			if (args.action === 'stopAdvertising') {
+				Reflect.set(window, 'discoveryStopped', true);
+				label = null;
+			}
+			return Promise.resolve({
+				phase: 'idle', label, peers: [], trusted: [{ id: 'saved-phone', label: 'Android Phone' }]
+			});
+		};
+	});
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
+	await page.getByRole('button', { name: 'Connect to Android Phone' }).click();
+	const picker = page.getByRole('dialog', { name: 'Connect to Android Phone' });
+	await picker.getByRole('button', { name: 'Make discoverable' }).click();
+	await expect(picker.getByText('Visible as TaxMate 123ABC')).toBeVisible();
+	expect(await page.evaluate(() => Reflect.get(window, 'advertisedFor'))).toBe('saved-phone');
+	await picker.getByRole('button', { name: 'Back' }).click();
+	await expect(page.getByRole('list', { name: 'Paired devices' })).toBeVisible();
+	expect(await page.evaluate(() => Reflect.get(window, 'discoveryStopped'))).toBe(true);
 });
 
 test('keeps discovery retry available when opening fails', async ({ page }) => {
@@ -132,9 +212,84 @@ test('keeps discovery retry available when opening fails', async ({ page }) => {
 	await page.clock.runFor(1_200);
 	await expect(retry).toBeVisible();
 	await retry.click();
-	await expect(dialog.getByRole('button', { name: 'Make discoverable' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Show QR code' })).toBeVisible();
 	await expect(dialog.getByText('Local network permission was denied.')).toBeHidden();
 });
+
+for (const width of [375, 1366]) {
+	test(`keeps a paired-device overview compact at ${width}px`, async ({ page }, testInfo) => {
+		await page.setViewportSize({ width, height: width === 375 ? 667 : 768 });
+		await seedWorkspace(page, 'dark', 'loaded', {}, undefined, { uiAgent: true });
+		await page.addInitScript(() => {
+			const native = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = native.invoke;
+			let trusted = [{ id: 'phone', label: 'TaxMate A17132' }];
+			native.invoke = (command: string, args: { action?: string; id?: string }) => {
+				if (command === 'device_sync') {
+					if (args.action === 'forget') {
+						Reflect.set(window, 'forgotDevice', args.id);
+						trusted = [];
+					}
+					return Promise.resolve({ phase: 'idle', peers: [], trusted, canShowBluetooth: true });
+				}
+				if (command === 'device_sync_records') {
+					return Promise.resolve({
+						connected: false, synced: false, profiles: 1, drafts: 1, skipped: 119, sent: 0, received: 0,
+						pending: 0, reviews: [], jobs: [], warn: false, revision: 0
+					});
+				}
+				return invoke(command, args);
+			};
+		});
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
+		const dialog = page.getByRole('dialog', { name: 'Sync devices' });
+		await expect(dialog.getByRole('list', { name: 'Paired devices' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Connect to TaxMate A17132' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Add device' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Show QR code' })).toBeHidden();
+		await expect(dialog.getByRole('button', { name: 'Make discoverable' })).toBeHidden();
+		await expect(dialog.getByRole('menuitem', { name: 'Forget TaxMate A17132' })).toBeHidden();
+		const activity = dialog.getByText('Sync activity', { exact: true });
+		await expect(activity).toBeInViewport({ ratio: 1 });
+		const height = (await dialog.boundingBox())?.height;
+		expect(height).toBeLessThan(280);
+		await page.screenshot({ path: testInfo.outputPath(`paired-${width}.png`), animations: 'disabled' });
+		await activity.click();
+		await expect(dialog.getByText('119', { exact: true })).toBeVisible();
+		await activity.click();
+
+		await dialog.getByRole('button', { name: 'Add device' }).click();
+		const add = page.getByRole('dialog', { name: 'Add device' });
+		await expect(add.getByRole('button', { name: 'Show QR code' })).toBeFocused();
+		await expect(add.getByRole('button', { name: 'Scan QR code' })).toBeVisible();
+		await expect(add.getByRole('button', { name: 'Choose QR image' })).toBeHidden();
+		await expect(add.getByRole('button', { name: 'Show Bluetooth QR' })).toBeHidden();
+		await expect(add.getByRole('button', { name: 'Find nearby devices' })).toBeInViewport({ ratio: 1 });
+		await page.screenshot({ path: testInfo.outputPath(`add-device-${width}.png`), animations: 'disabled' });
+
+		await add.getByRole('button', { name: 'Paired devices' }).click();
+		const more = dialog.getByRole('button', { name: 'More actions for TaxMate A17132' });
+		const forgetMenuItem = dialog.getByRole('menuitem', { name: 'Forget TaxMate A17132' });
+		if (width === 375) {
+			await more.click();
+			await forgetMenuItem.click();
+		} else {
+			await more.focus();
+			await page.keyboard.press('Enter');
+			await expect(forgetMenuItem).toBeFocused();
+			await page.keyboard.press('Enter');
+		}
+		const forgetDialog = page.getByRole('dialog', { name: 'Forget device' });
+		const forget = forgetDialog.getByRole('button', { name: 'Forget device' });
+		await expect(forgetDialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+		await forget.dispatchEvent('click');
+		expect(await page.evaluate(() => Reflect.get(window, 'forgotDevice'))).toBeUndefined();
+		if (width === 375) await forget.click();
+		else await forget.press('Enter');
+		await expect.poll(() => page.evaluate(() => Reflect.get(window, 'forgotDevice'))).toBe('phone');
+	});
+}
 
 test('reviews saved conflicts while disconnected and sends the explicit field choice', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
@@ -167,6 +322,7 @@ test('reviews saved conflicts while disconnected and sends the explicit field ch
 		};
 	});
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByText('Sync activity', { exact: true }).click();
 	await page.getByRole('button', { name: 'Review BIR Form 1601-EQ · First Quarter 2026' }).click();
 	const review = page.getByRole('dialog', { name: 'Review sync conflict' });
 	await expect(review.getByRole('button', { name: 'Apply resolution' })).toBeDisabled();
@@ -237,6 +393,7 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 			const invoke = native.invoke;
 			let label: string | null = null;
 			let invitation: string | null = null;
+			let accepted = false;
 			native.invoke = (command: string, args: { action?: string; id?: string }) => {
 				if (command !== 'device_sync') return invoke(command, args);
 				if (args.action === 'advertise') label = 'TaxMate 4827';
@@ -245,8 +402,11 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 					invitation = 'synthetic-invitation';
 				}
 				if (Reflect.get(window, 'qrScanned')) {
+					if (args.action === 'confirm' && args.id === 'qr-session') accepted = true;
 					return Promise.resolve({
-						phase: 'confirm', session: 'qr-session', code: '048921', peer: 'My phone', peers: [], trusted: []
+						phase: accepted ? 'connected' : 'confirm', requesting: false, session: 'qr-session',
+						code: accepted ? null : '048921', peer: 'My phone', peers: [],
+						trusted: accepted ? [{ id: 'phone', label: 'My phone' }] : []
 					});
 				}
 				if (args.action === 'hideQr' || Reflect.get(window, 'qrExpired')) invitation = null;
@@ -259,9 +419,11 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 		}, method);
 		await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
 		const dialog = page.getByRole('dialog', { name: 'Sync devices' });
-		await dialog.getByRole('button', { name: 'Make discoverable' }).click();
-		await expect(dialog.getByText('Visibility ends in 90 s.')).toBeVisible();
-		const show = dialog.getByRole('button', { name: `Show ${method} QR` });
+		await dialog.getByRole('button', { name: 'Add device' }).click();
+		const add = page.getByRole('dialog', { name: 'Add device' });
+		const show = add.getByRole('button', { name: method === 'LAN' ? 'Show QR code' : 'Show Bluetooth QR' });
+		const otherOptions = add.getByText('Other QR options', { exact: true });
+		if (method === 'Bluetooth') await otherOptions.click();
 		await show.click();
 		const pairing = page.getByRole('dialog', { name: 'Pair with QR code' });
 		const code = pairing.getByRole('img', { name: 'TaxMate pairing invitation QR code' });
@@ -272,12 +434,12 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 		const back = pairing.getByRole('button', { name: 'Back to sync options' });
 		await expect(back).toBeFocused();
 		await back.click();
-		await expect(show).toBeFocused();
-		await expect(dialog.getByText('My phone')).toBeVisible();
+		await expect(method === 'LAN' ? show : otherOptions).toBeFocused();
+		await expect(add.getByRole('button', { name: 'Scan QR code' })).toBeVisible();
 		await show.click();
 		await expect(code).toBeVisible();
 		await page.evaluate(() => Reflect.set(window, 'qrExpired', true));
-		await expect(show).toBeFocused();
+		await expect(method === 'LAN' ? show : otherOptions).toBeFocused();
 		await expect(code).toBeHidden();
 
 		await page.evaluate(() => Reflect.set(window, 'qrExpired', false));
@@ -286,6 +448,8 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 		await page.evaluate(() => Reflect.set(window, 'qrScanned', true));
 		await expect(dialog.getByText('048 921')).toBeVisible();
 		await expect(code).toBeHidden();
+		await dialog.getByRole('button', { name: 'Accept and sync' }).click();
+		await expect(dialog.getByText('Connected to My phone.')).toBeVisible();
 	});
 }
 
@@ -305,7 +469,7 @@ for (const width of [375, 1366]) {
 				if (command !== 'device_sync') return invoke(command, args);
 				if (args.action === 'scanQr' && args.id === 'synthetic-camera-invitation') confirmed = true;
 				return Promise.resolve({
-					phase: confirmed ? 'confirm' : 'idle', code: confirmed ? '123456' : null,
+					phase: confirmed ? 'waiting' : 'idle', requesting: true, code: confirmed ? '123456' : null,
 					session: confirmed ? 'camera-session' : null, peer: 'My phone', peers: [],
 					trusted: [{ id: 'phone', label: 'My phone' }]
 				});
@@ -328,7 +492,9 @@ for (const width of [375, 1366]) {
 
 		await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: 'Sync devices' });
-		const scan = dialog.getByRole('button', { name: 'Scan QR code' });
+		await dialog.getByRole('button', { name: 'Add device' }).click();
+		const add = page.getByRole('dialog', { name: 'Add device' });
+		const scan = add.getByRole('button', { name: 'Scan QR code' });
 		const camera = page.getByRole('dialog', { name: 'Scan QR code' });
 		const back = camera.getByRole('button', { name: 'Back to sync options' });
 		const trackState = () => page.evaluate(() => Reflect.get(window, 'cameraTrack')?.readyState);
@@ -346,10 +512,13 @@ for (const width of [375, 1366]) {
 		await page.keyboard.press('Escape');
 		await expect.poll(trackState).toBe('ended');
 		await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
+		await dialog.getByRole('button', { name: 'Add device' }).click();
 		await scan.click();
 		await expect.poll(trackState).toBe('live');
 		await page.evaluate(() => Reflect.get(window, 'presentCode')());
 		await expect(dialog.getByText('123 456')).toBeVisible();
+		await expect(dialog.getByText('Waiting for the other device to accept.')).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Accept and sync' })).toBeHidden();
 		await expect.poll(trackState).toBe('ended');
 		await expect(camera).toBeHidden();
 	});
@@ -408,6 +577,7 @@ test('defers an offline deletion and requires confirmation before discarding the
 		};
 	});
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByText('Sync activity', { exact: true }).click();
 	const open = page.getByRole('button', { name: 'Review 1601EQ · 2025Q1' });
 	await open.click();
 	const dialog = page.getByRole('dialog', { name: 'Review sync conflict' });
@@ -420,4 +590,53 @@ test('defers an offline deletion and requires confirmation before discarding the
 	await dialog.getByRole('button', { name: 'Delete draft' }).click();
 	await expect(dialog).toBeHidden();
 	expect(await page.evaluate(() => Reflect.get(window, 'deletionAction'))).toBe('delete');
+});
+
+test('incoming checklist revisions refresh deadlines and reminders without replacing an open edit', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-12T05:00:00Z'));
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(id => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		const key = 'taxmate.filing-checklist.v1.' + id;
+		let revision = 0;
+		Reflect.set(window, 'receiveDates', (day: string, submitted: string) => {
+			localStorage.setItem(key, JSON.stringify({ version: 1, years: { 2026: [
+				{ code: '1601EQ', months: { 12: { deadline: '2026-12-' + day, submitted } } }
+			] } }));
+			revision++;
+		});
+		native.invoke = async (command: string, args: unknown) => {
+			if (command === 'list_active_filing_checklists') {
+				const document = localStorage.getItem(key);
+				return document ? [{ id, taxpayerName: 'Example Services', document }] : [];
+			}
+			const result = await invoke(command, args);
+			return command === 'device_sync_records' ? { ...result, revision, received: revision } : result;
+		};
+	}, taxpayerId);
+
+	const receive = (day: string, submitted = '') =>
+		page.evaluate(([day, submitted]) => Reflect.get(window, 'receiveDates')(day, submitted), [day, submitted]);
+	await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+	const card = page.getByRole('region', { name: 'Filing deadlines' });
+	const bell = page.getByRole('button', { name: /^Notifications/ });
+	await expect(card).toContainText('Add deadlines');
+	await receive('13');
+	await expect(card).toContainText('Tomorrow');
+	await expect(bell).toHaveAccessibleName(/1 filing deadline/);
+	await card.getByRole('link', { name: 'Open checklist' }).click();
+	const cell = page.getByRole('button', { name: /^1601EQ, December 2026/ });
+	await expect(cell).toHaveAccessibleName(/Deadline 2026-12-13/);
+	await receive('14');
+	await expect(cell).toHaveAccessibleName(/Deadline 2026-12-14/);
+	await cell.click();
+	const editor = page.getByRole('dialog', { name: 'December 2026' });
+	const day = editor.getByRole('textbox', { name: 'Deadline day' });
+	await day.fill('17');
+	await receive('15', '2026-12-12');
+	await expect(bell).toHaveAccessibleName('Notifications');
+	await expect(day).toHaveValue('17');
+	await editor.getByRole('button', { name: 'Cancel' }).click();
+	await expect(cell).toHaveAccessibleName(/Deadline 2026-12-15. Submission date 2026-12-12/);
 });

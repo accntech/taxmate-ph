@@ -4,7 +4,7 @@
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 
 const PORT: u16 = 41421;
-const QUERY: &[u8] = b"taxmate-emulator/3";
+const QUERY: &[u8] = b"taxmate-emulator/4";
 
 #[cfg(desktop)]
 pub(super) mod host {
