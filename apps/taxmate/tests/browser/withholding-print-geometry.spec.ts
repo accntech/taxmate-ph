@@ -176,10 +176,10 @@ test('1601FQ keeps populated page one sections joined to the form frame', async 
 });
 
 for (const { deviceScale, paper } of [{ deviceScale: 1.25, paper: 'letter' }, { deviceScale: 1.5, paper: 'legal' }]) {
-	test(`1602 at ${deviceScale * 100}% device scaling exports both ${paper} PDF pages`, async ({ baseURL }, testInfo) => {
+	test(`1602 at ${deviceScale * 100}% device scaling exports both ${paper} PDF pages`, async ({ baseURL, storageState }, testInfo) => {
 		const browser = await chromium.launch({ args: [`--force-device-scale-factor=${deviceScale}`] });
 		try {
-			const context = await browser.newContext({ baseURL, viewport: null });
+			const context = await browser.newContext({ baseURL, storageState, viewport: null });
 			const page = await context.newPage();
 			await seedLegacyPrintArtwork(page);
 			expect(await page.evaluate(() => window.devicePixelRatio)).toBe(deviceScale);

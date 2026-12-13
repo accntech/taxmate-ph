@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
+	import TermsDialog from '#lib/terms/terms-dialog.svelte';
 	import AppDataBackup from './app-data-backup.svelte';
 	import DeviceSync from './device-sync.svelte';
 	import ClaudeIcon from './claude-icon.svelte';
@@ -39,6 +40,7 @@
 	import { onMount, tick, type Snippet, type Component } from 'svelte';
 
 	let appVersion = $state(packageVersion);
+	let termsOpen = $state(false);
 
 	const colorThemes: { value: ColorTheme; label: string; description: string }[] = [
 		{ value: 'ebirforms', label: 'eBIRForms', description: 'Classic blue / red' },
@@ -1094,6 +1096,7 @@
 		</p>
 
 		<div class={stylex.attrs(styles.links).class}>
+			<Button size="sm" variant="secondary" onclick={() => termsOpen = true}>Terms and Conditions</Button>
 			{#each birLinks as link (link.href)}
 				<a
 					href={link.href}
@@ -1150,6 +1153,8 @@
 		</section>
 	</Card>
 </Page>
+
+<TermsDialog review bind:open={termsOpen} />
 
 <Dialog
 	bind:open={resetOpen}

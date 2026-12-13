@@ -30,6 +30,8 @@
 	import { isTauri } from '@tauri-apps/api/core';
 	import { notifyTaxpayerChange } from '#lib/tauri/profile-store.ts';
 	import { syncSummary, watchSyncSummary } from '#lib/tauri/device-sync.ts';
+	import { needsTerms } from '#lib/terms/terms.ts';
+	import TermsDialog from '#lib/terms/terms-dialog.svelte';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
 	import DirectoryIcon from '#lib/apps/directory-icon.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
@@ -296,9 +298,9 @@
 	}
 
 	onDestroy(() => stopStyleXRefresh?.());
-	onMount(() => settings.init());
+	onMount(() => { if (!needsTerms) return settings.init(); });
 	onMount(() => {
-		if (native) return watchSyncSummary(notifyTaxpayerChange);
+		if (!needsTerms && native) return watchSyncSummary(notifyTaxpayerChange);
 	});
 
 	const listRoutes = new Set([
@@ -313,7 +315,7 @@
 	$effect(() => {
 		const revision = $syncSummary?.revision ?? 0;
 		const route = page.route.id;
-		if (!native || !route || !listRoutes.has(route) || restartBlocked || revision === refreshedRevision) return;
+		if (needsTerms || !native || !route || !listRoutes.has(route) || restartBlocked || revision === refreshedRevision) return;
 		let cancelled = false;
 		let retry: ReturnType<typeof setTimeout> | undefined;
 		async function refreshList() {
@@ -394,7 +396,7 @@
 		};
 	});
 	onMount(() => {
-		if (!isTauri()) return;
+		if (needsTerms || !native) return;
 		const subscription = import('#lib/ui-agent.ts').then(({ listenForUiAgentRequests }) => listenForUiAgentRequests());
 		void subscription.catch(error => console.warn('TaxMate UI agent could not start', error));
 		return () => { void subscription.then(unlisten => unlisten?.()).catch(() => {}); };
@@ -440,7 +442,10 @@
 	{/if}
 </svelte:head>
 
-{#if stylesReady}
+{#if stylesReady && needsTerms}
+	<WindowTitlebar>TaxMate PH</WindowTitlebar>
+	<TermsDialog />
+{:else if stylesReady}
 	<a class="skip-link" href="#main-content" onclick={skipToContent}>Skip to content</a>
 
 	<WindowTitlebar>
