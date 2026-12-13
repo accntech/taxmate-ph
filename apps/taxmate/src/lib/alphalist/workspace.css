@@ -499,26 +499,17 @@
 }
 
 .alphalist-workspace .alpha-directory-actions { display: contents; }
-.alphalist-workspace :is(.alpha-mobile-views, .alpha-summary-period) { display: none; }
+.alphalist-workspace :is(.alpha-all-filings, .alpha-summary-period) { display: none; }
 
 @media (width < 48rem) {
   html:not([data-tauri-platform]) .alphalist-workspace {
-    .alpha-directory-actions, .alpha-mobile-views { display: grid; gap: .5rem; }
-    .alpha-mobile-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .alpha-mobile-views a {
+    .alpha-directory-actions {
       display: grid;
-      place-items: center;
-      min-block-size: 2.25rem;
-      padding: .5rem;
-      color: var(--fg-muted);
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-field);
-      font-weight: 600;
-      text-align: center;
+      grid-template-columns: 1fr;
+      grid-auto-flow: column;
+      gap: .5rem;
     }
-    .alpha-mobile-views a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
-    .alpha-mobile-views a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .alpha-all-filings { display: inline-flex; }
     .record-summary :is(.alpha-agent-cell, .alpha-record-link) { max-inline-size: none; }
     .record-summary .alpha-filing-link:focus-visible { box-shadow: none; }
     .record-summary .alpha-filing-link:focus-visible::after {

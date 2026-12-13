@@ -1009,12 +1009,6 @@
 {#if accountLocked}
   <LocalAccounts {access} onstatus={accountStatusChanged} />
 {:else}
-{#snippet mobileViews()}
-  <nav class="alpha-mobile-views" aria-label="Alphalist views">
-    <a href={resolve('/alphalist')} aria-current={screen === 'directory' ? 'page' : undefined}>Taxpayers</a>
-    <a href={resolve('/alphalist/filings')} aria-current={screen === 'filings' ? 'page' : undefined}>All filings</a>
-  </nav>
-{/snippet}
 <div class={["workspace-content", { "alpha-directory": screen === 'directory' && ready && !loadFailed }]} inert={busy && !editor}>
       {#if error && !loadFailed}
         <ErrorState variant="inline" description={error}>
@@ -1110,10 +1104,12 @@
         >
           {#snippet newTaxpayer()}
             <div class="alpha-directory-actions">
-              {@render mobileViews()}
               <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
                 <AddCircle size={18} color="currentColor" />New taxpayer
               </ButtonLink>
+              {#if directoryRows.length || data.filings.length}
+                <ButtonLink class="alpha-all-filings" href={alphaFilingsHref()} variant="ghost">All filings</ButtonLink>
+              {/if}
             </div>
           {/snippet}
           {#snippet taxpayerName(row)}
@@ -1172,7 +1168,6 @@
               </p>
             {/if}
           </div>
-          {#if !activeProfile}{@render mobileViews()}{/if}
           {#if qapAgents.length}
             <div class="alpha-actions">
               <Qap2307Dialog agents={qapAgents} filings={data.filings} disabled={busy} oncontinue={open2307} />

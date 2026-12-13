@@ -299,15 +299,33 @@ test("narrow empty ledger recovery fits the viewport", async ({ page }) => {
   expect((await message.boundingBox())!.x + (await message.boundingBox())!.width).toBeLessThanOrEqual(390);
 });
 
-test("phones can switch between withholding agents and all filings", async ({ page }, info) => {
+test("an empty phone directory offers New taxpayer without view links", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.addInitScript(() => {
+    localStorage.setItem("taxmate.alphalist.v1", JSON.stringify({
+      version: 1, profiles: [], filings: [], entries: [], recipients: [],
+    }));
+  });
+  await page.goto("/alphalist");
+  await expect(page.getByText("0 saved taxpayers")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New taxpayer", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^(Taxpayers|All filings)$/ })).toHaveCount(0);
+});
+
+test("phones open all filings and return via the mobile header without view tabs", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.goto("/alphalist");
   await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible({ timeout: 15_000 });
   const navigation = page.getByRole("navigation", { name: "Alphalist views" });
-  await expect(navigation.getByRole("link", { name: "Taxpayers", exact: true })).toHaveAttribute("aria-current", "page", { timeout: 3000 });
-  await navigation.getByRole("link", { name: "All filings", exact: true }).click();
+  await expect(navigation).toHaveCount(0);
+  const allFilings = page.getByRole("link", { name: "All filings", exact: true });
+  await allFilings.click();
   await expect(page).toHaveURL("/alphalist/filings");
-  await expect(navigation.getByRole("link", { name: "All filings", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "All filings", exact: true })).toBeVisible();
+  await expect(navigation).toHaveCount(0);
+  await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Alphalist", exact: true }).click();
+  await expect(page).toHaveURL("/alphalist");
+  await allFilings.click();
   const filingList = page.getByRole("region", { name: "Filings table" });
   await expect(filingList.getByText("Q1 · Mar 2026", { exact: true }).filter({ visible: true })).toHaveCount(2, { timeout: 3000 });
   await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
