@@ -218,7 +218,7 @@
 				if (pathname === '/ebirforms/taxpayers/new') return [library, { label: 'New taxpayer' }];
 				if (pathname.endsWith('/edit')) return [library, { label: 'Edit taxpayer' }];
 			}
-			const directory = { label: 'eBIRForms', href: '/ebirforms/taxpayers' };
+			const directory = { label: 'Tax Returns', href: '/ebirforms/taxpayers' };
 			if (pathname === directory.href) return [{ label: directory.label }];
 			if (pathname === `${directory.href}/new`) return [directory, { label: 'New taxpayer' }];
 			if (taxpayerDetails) return [directory, taxpayerDetailsCrumb];
@@ -234,10 +234,11 @@
 			};
 			if (pathname === `${taxpayerPath}/edit`) return [directory, taxpayer, { label: 'Edit taxpayer' }];
 			if (pathname === `${taxpayerPath}/checklist`) return [directory, taxpayer, { label: 'Filing checklist' }];
-			if (pathname === `${taxpayerPath}/forms`) return [directory, taxpayer, { label: 'Tax Returns' }];
+			const taxpayers = { label: 'Taxpayers', href: directory.href };
+			if (pathname === `${taxpayerPath}/forms`) return [taxpayers, taxpayer, { label: 'Tax Returns' }];
 			if (page.params.formCode) {
 				const formLabel = getEbirformsShellState()?.formLabel(page.params.formCode);
-				return [directory, taxpayer, { label: 'Tax Returns', href: `${taxpayerPath}/forms` },
+				return [taxpayers, taxpayer, { label: 'Tax Returns', href: `${taxpayerPath}/forms` },
 					{ label: `BIR Form ${formLabel ?? page.params.formCode}`, monospace: formLabel === undefined }];
 			}
 			return [directory, { label: taxpayer.label, monospace: taxpayer.monospace }];

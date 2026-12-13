@@ -391,7 +391,7 @@
 </script>
 
 <svelte:head>
-	<title>{params.formCode} | eBIRForms</title>
+	<title>{params.formCode} | Tax Returns</title>
 </svelte:head>
 
 {#snippet backToForms()}

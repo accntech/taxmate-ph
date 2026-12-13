@@ -12,7 +12,7 @@ describe('suite app shell metadata', () => {
 		expect(listSuiteApps()).toEqual([
 			{
 				id: 'ebirforms',
-				name: 'eBIRForms',
+				name: 'Tax Returns',
 				description: 'Create, save, submit, and print BIR forms by taxpayer.',
 				href: '/ebirforms/taxpayers',
 				status: 'active'
@@ -35,11 +35,11 @@ describe('suite app shell metadata', () => {
 	});
 
 	it('finds suite apps by id', () => {
-		expect(getSuiteApp('ebirforms')?.name).toBe('eBIRForms');
+		expect(getSuiteApp('ebirforms')?.name).toBe('Tax Returns');
 		expect(getSuiteApp('missing')).toBeUndefined();
 	});
 
-	it('builds taxpayer-scoped eBIRForms routes', () => {
+	it('builds taxpayer-scoped Tax Returns routes', () => {
 		expect(buildTaxpayerRoute('1234567890000')).toBe('/ebirforms/taxpayers/1234567890000');
 		expect(buildTaxpayerFormsRoute('1234567890000', '1601EQ')).toBe(
 			'/ebirforms/taxpayers/1234567890000/forms/1601EQ'
@@ -58,7 +58,7 @@ describe('suite app shell metadata', () => {
 		expect(listSuiteNavItems()[1]).toMatchObject({
 			id: 'ebirforms',
 			stepLabel: 'Prepare',
-			shortName: 'Forms'
+			shortName: 'Returns'
 		});
 	});
 });

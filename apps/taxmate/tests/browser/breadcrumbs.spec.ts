@@ -9,6 +9,7 @@ test('return breadcrumbs navigate through the taxpayer hierarchy', async ({ page
  await expect(nav).toBeVisible({ timeout: 15000 });
  await expect(nav).not.toContainText('TaxMate');
  await expect(nav.locator('[aria-current="page"]')).toHaveText('Tax Returns');
+ await expect(nav.getByRole('link', { name: 'Taxpayers', exact: true })).toHaveAttribute('href', '/ebirforms/taxpayers');
  const taxpayer = nav.locator(`a[href="/ebirforms/taxpayers/${taxpayerId}"]`);
  await expect(taxpayer).toHaveText('001-234-563-0008');
  await expect(nav).not.toContainText('Example Services Corporation');
@@ -16,8 +17,9 @@ test('return breadcrumbs navigate through the taxpayer hierarchy', async ({ page
  await taxpayer.click();
  await expect(page).toHaveURL(new RegExp(`/taxpayers/${taxpayerId}$`));
  await expect(page.getByRole('region', { name: 'Registration' })).toContainText('example@example.com');
- await nav.getByRole('link', { name: 'eBIRForms', exact: true }).click();
+ await nav.getByRole('link', { name: 'Tax Returns', exact: true }).click();
  await expect(page).toHaveURL(/\/ebirforms\/taxpayers$/);
+ await expect(page).toHaveTitle('Tax Returns');
 });
 
 test('Alphalist TIN breadcrumb opens the taxpayer details page', async ({ page }, testInfo) => {

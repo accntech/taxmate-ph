@@ -49,10 +49,10 @@
 
 </script>
 
-<svelte:head><title>eBIRForms</title></svelte:head>
+<svelte:head><title>Tax Returns</title></svelte:head>
 <Page>
   <TaxpayerDirectory
-    title="eBIRForms"
+    title="Tax Returns"
     description="Manage taxpayer profiles and tax returns. Select a taxpayer to open their tax returns."
     {rows}
     ready={data.list.profileResult.error === null}

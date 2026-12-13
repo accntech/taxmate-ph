@@ -1169,7 +1169,7 @@
           {/key}
         {/if}
         {#if filingSyncFailed}
-          <ErrorState variant="inline" description="Filings from eBIRForms could not be synced." onRetry={loadWorkspace} />
+          <ErrorState variant="inline" description="Filings from Tax Returns could not be synced." onRetry={loadWorkspace} />
         {/if}
         {#if filingRows.length}
           <div class="alpha-table">
@@ -1237,8 +1237,8 @@
         {:else}
           <section class="alpha-feedback" aria-labelledby="alpha-no-filings">
             <h2 id="alpha-no-filings">No saved filings</h2>
-            <p>{#if qapAgent}Create Form 2307 to start a QAP, or submit an eligible return in eBIRForms.
-              {:else}Submit an eligible return in eBIRForms to create its Alphalist filing automatically.{/if}</p>
+            <p>{#if qapAgent}Create Form 2307 to start a QAP, or submit an eligible return in Tax Returns.
+              {:else}Submit an eligible return in Tax Returns to create its Alphalist filing automatically.{/if}</p>
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}

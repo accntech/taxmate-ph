@@ -19,14 +19,14 @@ describe('contextual preparation guidance', () => {
  it('keeps the taxpayer directory focused on selecting a taxpayer', () => {
   page.url = new URL('http://localhost/ebirforms/taxpayers');
   const { body } = render(Layout, { props: { children } });
-  expect(body).not.toContain('aria-label="eBIRForms preparation steps"');
+  expect(body).not.toContain('aria-label="Tax Returns preparation steps"');
   expect(body).toContain('Workspaces');
   expect(body).toContain('Settings');
  });
  it('omits the sidebar preparation guide when working on a return', () => {
   page.url = new URL('http://localhost/ebirforms/taxpayers/1234567890000/forms/1601EQ');
   const { body } = render(Layout, { props: { children } });
-  expect(body).not.toContain('aria-label="eBIRForms preparation steps"');
+  expect(body).not.toContain('aria-label="Tax Returns preparation steps"');
  });
 });
 
@@ -51,7 +51,7 @@ describe('topbar breadcrumbs', () => {
   expect(nav).toContain('BIR Form 1601EQ');
  });
  it.each([
-  ['/ebirforms/taxpayers', 'eBIRForms'],
+  ['/ebirforms/taxpayers', 'Tax Returns'],
   ['/ebirforms/taxpayers/new', 'New taxpayer'],
   ['/ebirforms/taxpayers/1234567890000/edit', 'Edit taxpayer'],
   ['/settings', 'Settings'],

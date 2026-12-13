@@ -5,7 +5,7 @@ test('home groups full-row workspace and directory links on phones', async ({ pa
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
 	const workspaces = page.getByRole('region', { name: 'Available workspaces' });
-	const forms = workspaces.getByRole('link', { name: 'Open eBIRForms', exact: true });
+	const forms = workspaces.getByRole('link', { name: 'Open Tax Returns', exact: true });
 	await expect(forms).toBeVisible({ timeout: 15_000 });
 	const linkBounds = await forms.boundingBox();
 	const sectionBounds = await workspaces.boundingBox();
@@ -22,7 +22,7 @@ test('home groups full-row workspace and directory links on phones', async ({ pa
 	expect(second!.y).toBeCloseTo(first!.y + first!.height - 1, 0);
 	await page.setViewportSize({ width: 1280, height: 844 });
 	await expect(page.getByRole('main').getByRole('link', { name: 'TIN Library', exact: true })).toBeHidden();
-	await expect(forms).toHaveAccessibleName('Open eBIRForms');
+	await expect(forms).toHaveAccessibleName('Open Tax Returns');
 	await expect(forms).toHaveAttribute('href', '/ebirforms/taxpayers');
 });
 
@@ -140,17 +140,17 @@ test('mobile Alphalist filings return to the profile they were opened from', asy
 
 for (const { path, heading, action } of [
 	{ path: `/ebirforms/taxpayers/${taxpayerId}/forms`, heading: 'Tax Returns', action: 'Create return' },
-	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', action: 'New taxpayer' },
+	{ path: '/ebirforms/taxpayers', heading: 'Tax Returns', action: 'New taxpayer' },
 	{ path: '/alphalist', heading: 'Alphalist', action: 'New taxpayer' },
 	{ path: '/tin-library', heading: 'TIN Library', action: 'Add Taxpayer' },
 	{ path: '/vat-relief', heading: 'VAT Relief', action: 'New taxpayer' }
 ]) {
-	test(`${heading} primary action fills its row on phones`, async ({ page }, testInfo) => {
+	test(`${heading} primary action (${action}) fills its row on phones`, async ({ page }, testInfo) => {
 		await seedWorkspace(page, 'dark', 'loaded', {}, []);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(path);
 		const header = page.getByRole('heading', { name: heading, exact: true }).locator('xpath=ancestor::header');
-		const primary = header.getByRole(heading === 'Tax Returns' ? 'button' : 'link', { name: action, exact: true });
+		const primary = header.getByRole(action === 'Create return' ? 'button' : 'link', { name: action, exact: true });
 		await expect(primary).toBeVisible();
 		const mobileHeader = (await header.boundingBox())!;
 		const mobileAction = (await primary.boundingBox())!;

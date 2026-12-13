@@ -22,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>Taxpayer | eBIRForms</title>
+	<title>Taxpayer | Tax Returns</title>
 </svelte:head>
 
 {#if workspace.profileLoadState === 'loaded' && profile}

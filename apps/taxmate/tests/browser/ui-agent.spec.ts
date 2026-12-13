@@ -509,7 +509,7 @@ test('bulk draft deletion is previewed and confirmed only through the agent', as
 	expect(await readIds()).toEqual(original);
 
 	const stale = await prepare();
-	await expect(press('Forms')).resolves.toMatchObject({ ok: true });
+	await expect(press('Returns')).resolves.toMatchObject({ ok: true });
 	await expect(page.getByRole('link', { name: 'Example Services Corporation', exact: true })).toBeVisible();
 	await expect(press('Example Services Corporation')).resolves.toMatchObject({ ok: true });
 	await expect(page.getByRole('searchbox', { name: 'Search tax returns' })).toBeVisible();

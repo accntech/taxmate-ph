@@ -36,7 +36,7 @@ test('topbar follows app history and clears forward history after a new visit', 
 
 	await page.setViewportSize({ width: 390, height: 700 });
 	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
-	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
+	await expect(tabs.getByRole('link', { name: 'Returns' })).toHaveAttribute('aria-current', 'page');
 	await expect(titlebar).toBeHidden();
 	await tabs.screenshot({ path: testInfo.outputPath('narrow-history.png') });
 	await page.goBack();
@@ -44,7 +44,7 @@ test('topbar follows app history and clears forward history after a new visit', 
 	await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 	await page.goForward();
 	await expect(page).toHaveURL('/ebirforms/taxpayers');
-	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
+	await expect(tabs.getByRole('link', { name: 'Returns' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('sidebar tooltips label collapsed links on hover and keyboard focus', async ({ page }) => {
@@ -54,14 +54,14 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 
 	const sidebar = page.getByRole('complementary', { name: 'Primary' });
 	const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
-	const forms = sidebar.getByRole('link', { name: /^eBIRForms/ });
+	const forms = sidebar.getByRole('link', { name: /^Tax Returns/ });
 	const tooltip = page.getByRole('tooltip').and(page.locator('[data-open]'));
 	await forms.hover();
 	await expect(tooltip).toBeHidden();
 
 	await toggle.click();
 	await expect(sidebar).toHaveAttribute('data-state', 'collapsed');
-	for (const label of ['TaxMate PH home', 'Suite', 'eBIRForms', 'VAT Relief', 'Alphalist', 'Settings']) {
+	for (const label of ['TaxMate PH home', 'Suite', 'Tax Returns', 'VAT Relief', 'Alphalist', 'Settings']) {
 		await sidebar.getByRole('link', { name: label, exact: true }).hover();
 		await expect(tooltip).toHaveText(label);
 		await expect(tooltip).toBeInViewport({ ratio: 1 });
@@ -71,7 +71,7 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 	await sidebar.getByRole('link', { name: 'Suite', exact: true }).focus();
 	await page.keyboard.press('Tab');
 	await expect(forms).toBeFocused();
-	await expect(tooltip).toHaveText('eBIRForms');
+	await expect(tooltip).toHaveText('Tax Returns');
 	await page.keyboard.press('Escape');
 	await expect(tooltip).toBeHidden();
 
@@ -86,7 +86,7 @@ test('sidebar tooltips label collapsed links on hover and keyboard focus', async
 
 	await page.setViewportSize({ width: 390, height: 800 });
 	await expect(sidebar).toBeHidden();
-	await expect(page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Forms' })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Workspaces' }).getByRole('link', { name: 'Returns' })).toBeVisible();
 	await expect(tooltip).toBeHidden();
 });
 

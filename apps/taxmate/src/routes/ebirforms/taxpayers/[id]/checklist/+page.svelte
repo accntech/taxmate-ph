@@ -45,7 +45,7 @@
 	});
 </script>
 
-<svelte:head><title>Filing checklist | eBIRForms</title></svelte:head>
+<svelte:head><title>Filing checklist | Tax Returns</title></svelte:head>
 
 <Page>
 	{#if data.list.profileResult.error}

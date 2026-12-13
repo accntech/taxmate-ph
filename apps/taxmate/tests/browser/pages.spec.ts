@@ -8,7 +8,7 @@ const pages = [
 	{ path: '/alphalist', heading: 'Alphalist' },
 	{ path: '/vat-relief', heading: 'VAT Relief' },
 	{ path: '/tin-library', heading: 'TIN Library' },
-	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', dark: true },
+	{ path: '/ebirforms/taxpayers', heading: 'Tax Returns', name: 'Taxpayer directory', dark: true },
 	{ path: '/ebirforms/taxpayers/new', heading: 'New taxpayer' },
 	{ path: taxpayerPath, heading: 'Example Services Corporation' },
 	{ path: `${taxpayerPath}/edit`, heading: 'Edit taxpayer' },
@@ -48,7 +48,7 @@ test('Settings header and cards share a centered column up to 56rem', async ({ p
 for (const route of pages) {
 	for (const theme of route.dark ? ['light', 'dark'] : ['light']) {
 		for (const width of theme === 'light' ? [1920, 1440, 390] : [1440, 390]) {
-			test(`${route.heading ?? route.region} at ${width}px in ${theme} renders without errors or overflow`, async ({ page }) => {
+			test(`${route.name ?? route.heading ?? route.region} at ${width}px in ${theme} renders without errors or overflow`, async ({ page }) => {
 				const errors: string[] = [];
 				page.on('pageerror', error => errors.push(error.message));
 				await page.setViewportSize({ width, height: 960 });

@@ -473,7 +473,7 @@
 	});
 </script>
 
-<svelte:head><title>Tax Returns | eBIRForms</title></svelte:head>
+<svelte:head><title>Tax Returns</title></svelte:head>
 <Page>
 	{#if data.list.profileResult.error !== null}
 		<ErrorState variant="page" title="Could not load taxpayer" description={data.list.profileResult.error.message}

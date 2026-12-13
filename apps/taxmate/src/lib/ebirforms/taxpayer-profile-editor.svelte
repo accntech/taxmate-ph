@@ -37,13 +37,13 @@
 		validateAdditional?: (profile: TaxpayerProfile) => string | undefined;
 		onSaved?: (id: string) => Promise<void>;
 	} = $props();
-	const appName = $derived(alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms');
+	const appName = $derived(alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'Tax Returns');
 	const mobileViewport = new MediaQuery('(width < 48rem)');
 	const correctionReturnTo = $derived(!vatRelief && !alphalist && profileId ? workspace.profileCorrectionReturnTo(profileId) : undefined);
 	const exitHref = $derived(correctionReturnTo ?? resolve(fromTinLibrary ? '/tin-library' : alphalist ? '/alphalist' : vatRelief ? '/vat-relief' : '/ebirforms/taxpayers'));
 	useMobileBack(() => ({
 		href: exitHref,
-		label: correctionReturnTo ? 'Return' : fromTinLibrary ? 'TIN Library' : alphalist ? 'Alphalist' : vatRelief ? 'VAT Relief' : 'eBIRForms',
+		label: correctionReturnTo ? 'Return' : fromTinLibrary ? 'TIN Library' : appName,
 		disabled: isSavingProfile,
 		replaceState: !!correctionReturnTo
 	}));

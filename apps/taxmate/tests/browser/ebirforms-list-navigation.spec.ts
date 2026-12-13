@@ -55,7 +55,7 @@ for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 390, t
 		await holdProfileRead(page);
 
 		const backToTaxpayers = width === 390
-			? page.getByRole('navigation', { name: 'Workspaces', exact: true }).getByRole('link', { name: 'Forms', exact: true })
+			? page.getByRole('navigation', { name: 'Workspaces', exact: true }).getByRole('link', { name: 'Returns', exact: true })
 			: page.getByRole('link', { name: /Back to taxpayers/ });
 		try {
 			await backToTaxpayers.press('Enter');

@@ -10,7 +10,7 @@ const profile = {
 };
 
 const workspaces = [
-	{ slug: 'ebirforms', name: 'eBIRForms', directory: '/ebirforms/taxpayers', records: 'forms', action: 'Tax returns' },
+	{ slug: 'ebirforms', name: 'Tax Returns', directory: '/ebirforms/taxpayers', records: 'forms', action: 'Tax returns' },
 	{ slug: 'vat-relief', name: 'VAT Relief', directory: '/vat-relief', records: 'listings', action: 'VAT listings' },
 	{ slug: 'alphalist', name: 'Alphalist', directory: '/alphalist', records: 'filings', action: 'Alphalist filings' }
 ];

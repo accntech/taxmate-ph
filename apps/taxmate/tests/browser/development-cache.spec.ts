@@ -10,5 +10,5 @@ test('serves optimized UI modules from the test cache with revalidation', async 
 	const url = new URL(response.url());
 	expect(url.pathname).toContain(`/node_modules/.vite-browser-test-${url.port}/deps/`);
 	expect(response.headers()['cache-control']).toBe('no-cache');
-	await expect(page.getByRole('link', { name: 'Open eBIRForms', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open Tax Returns', exact: true })).toBeVisible();
 });

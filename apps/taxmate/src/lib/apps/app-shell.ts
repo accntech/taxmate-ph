@@ -23,8 +23,8 @@ export type SuiteNavItem = {
 const workspaces: (SuiteApp & SuiteNavItem)[] = [
 	{
 		id: 'ebirforms',
-		name: 'eBIRForms',
-		shortName: 'Forms',
+		name: 'Tax Returns',
+		shortName: 'Returns',
 		stepLabel: 'Prepare',
 		description: 'Create, save, submit, and print BIR forms by taxpayer.',
 		href: '/ebirforms/taxpayers',

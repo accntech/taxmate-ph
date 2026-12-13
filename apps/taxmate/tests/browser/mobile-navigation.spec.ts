@@ -66,8 +66,8 @@ test('a mobile deep link exposes the parent and keeps editor actions clear of ta
 	await discard.getByRole('button', { name: 'Discard changes' }).click();
 	await expect(page).toHaveURL(taxpayer + '/forms');
 	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
-	await expect(tabs.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
-	await expect(header.getByRole('link', { name: 'eBIRForms', exact: true })).toHaveAttribute('href', '/ebirforms/taxpayers');
+	await expect(tabs.getByRole('link', { name: 'Returns' })).toHaveAttribute('aria-current', 'page');
+	await expect(header.getByRole('link', { name: 'Taxpayers', exact: true })).toHaveAttribute('href', '/ebirforms/taxpayers');
 	await expect(page.getByRole('navigation', { name: 'Tax returns pagination' })).toBeHidden();
 	await expect(page.getByRole('button', { name: 'Rows per page' })).toBeVisible();
 	await page.screenshot({ path: info.outputPath('320px-tax-returns.png'), animations: 'disabled' });
@@ -108,7 +108,7 @@ test('the bottom tab highlight slides between workspaces and respects reduced mo
 	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
 	const highlight = tabs.locator('[data-tab-highlight]');
 	const home = tabs.getByRole('link', { name: 'Home', exact: true });
-	const forms = tabs.getByRole('link', { name: 'Forms', exact: true });
+	const forms = tabs.getByRole('link', { name: 'Returns', exact: true });
 	await expect(highlight).toBeVisible({ timeout: 5000 });
 	const tabBounds = (await tabs.boundingBox())!;
 	const homeBounds = (await home.boundingBox())!;
