@@ -2,13 +2,12 @@
 	import { resolve } from '$app/paths';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './home.styles';
+	import DirectoryIcon from '#lib/apps/directory-icon.svelte';
 	import { listSuiteApps } from '#lib/apps/app-shell.ts';
 	import { Page } from '#lib/components/ui/index.ts';
 	import HomeTaxCalendar from '#lib/tax-calendar/home-tax-calendar.svelte';
 	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
 	import ChevronRight from '@solar-icons/svelte/linear/alt-arrow-right';
-	import MedalRibbonStar from '@solar-icons/svelte/linear/medal-ribbon-star';
-	import Library from '@solar-icons/svelte/linear/notebook';
 	import DocumentText from '@solar-icons/svelte/linear/document-text';
 	import BillList from '@solar-icons/svelte/linear/bill-list';
 	import UsersGroupRounded from
@@ -49,7 +48,7 @@
 		<section class="shared-directory workspace-group" aria-labelledby="directory-heading">
 			<h2 id="directory-heading">Directories</h2>
 			<a class="workspace-link" href={resolve('/tin-library')} aria-label="TIN Library">
-				<span class="workspace-icon" aria-hidden="true"><Library size={21} color="currentColor" /></span>
+				<span class="workspace-icon" aria-hidden="true"><DirectoryIcon id="tin-library" size={21} /></span>
 				<div class="workspace-copy">
 					<strong>TIN Library</strong>
 					<p>Taxpayer and counterparty TINs</p>
@@ -57,7 +56,7 @@
 				<span class="workspace-arrow" aria-hidden="true"><ChevronRight size={17} color="currentColor" /></span>
 			</a>
 			<a class="workspace-link" href={resolve('/tamp')} aria-label="Top Withholding Agents">
-				<span class="workspace-icon" aria-hidden="true"><MedalRibbonStar size={21} color="currentColor" /></span>
+				<span class="workspace-icon" aria-hidden="true"><DirectoryIcon id="tamp" size={21} /></span>
 				<div class="workspace-copy">
 					<strong>Top Withholding Agents</strong>
 					<p>Search the BIR directory by taxpayer name</p>

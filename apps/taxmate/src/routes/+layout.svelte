@@ -20,8 +20,6 @@
 	import BillList from '@solar-icons/svelte/linear/bill-list';
 	import UsersGroupRounded from
 		'@solar-icons/svelte/linear/users-group-rounded';
-	import CupFirst from '@solar-icons/svelte/linear/cup-first';
-	import CupFirstFilled from '@solar-icons/svelte/bold/cup-first';
 	import Settings from '@solar-icons/svelte/linear/settings';
 	import Home2Filled from '@solar-icons/svelte/bold/home-2';
 	import DocumentTextFilled from '@solar-icons/svelte/bold/document-text';
@@ -33,6 +31,7 @@
 	import { notifyTaxpayerChange } from '#lib/tauri/profile-store.ts';
 	import { syncSummary, watchSyncSummary } from '#lib/tauri/device-sync.ts';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
+	import DirectoryIcon from '#lib/apps/directory-icon.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
 	import { isSameUrlStateUpdate, setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
 	import TitlebarActions from '#lib/titlebar-actions.svelte';
@@ -418,22 +417,8 @@
 		{:else if id === 'vat-relief'}
 			{@const Icon = selected ? BillListFilled : BillList}
 			<Icon {size} color="currentColor" />
-		{:else if id === 'tamp'}
-			{@const Icon = selected ? CupFirstFilled : CupFirst}
-			<Icon {size} color="currentColor" />
-		{:else if id === 'tin-library'}
-			{@const squircle = 'M12 2C21.4 2 22 2.6 22 12S21.4 22 12 22 2 21.4 2 12 2.6 2 12 2Z'}
-			{@const digits = `M6.4 8.7 8.6 7.3H10V15.2H11.3V16.7H6.4V15.2H8.4V9.2L6.4 10.4Z
-				M12.4 9.9A2.8 2.8 0 0 1 18 9.9C18 12 15.1 13.4 14.2 15.2H18V16.7H12.3V16
-				C12.3 13.3 16.4 11.5 16.4 9.9A1.2 1.2 0 0 0 14 9.9Z`}
-			<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-				{#if selected}
-					<path fill="currentColor" fill-rule="evenodd" d={`${squircle} ${digits}`} />
-				{:else}
-					<path fill="none" stroke="currentColor" stroke-width="1.5" d={squircle} />
-					<path fill="currentColor" d={digits} />
-				{/if}
-			</svg>
+		{:else if id === 'tamp' || id === 'tin-library'}
+			<DirectoryIcon {id} {size} {selected} />
 		{:else}
 			{@const Icon = selected ? UsersGroupRoundedFilled : UsersGroupRounded}
 			<Icon {size} color="currentColor" />
