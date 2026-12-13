@@ -2,6 +2,34 @@ import { expect, test, type Page } from '@playwright/test';
 import { formPath, seedWorkspace, taxpayerId } from './fixtures';
 const tablePath = `/ebirforms/taxpayers/${taxpayerId}/forms`;
 
+test('Form type search narrows options without changing the return list until Apply', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await seedWorkspace(page);
+	await page.goto(tablePath);
+	const trigger = page.getByRole('button', { name: 'Add filter', exact: true });
+	const menu = page.getByRole('dialog', { name: 'Add filter' });
+	const form = page.getByRole('link', { name: /^Edit BIR Form 1601EQ,/ });
+	await trigger.click();
+	await menu.getByRole('button', { name: 'Form type' }).click();
+	const search = menu.getByRole('searchbox', { name: 'Search Form type' });
+	await expect(search).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Apply' })).toBeInViewport({ ratio: 1 });
+	await search.fill('0619e');
+	await expect(menu.getByRole('checkbox')).toHaveText(['BIR Form 0619E']);
+	await menu.getByRole('checkbox').click();
+	await expect(form).toBeVisible();
+	await menu.getByRole('button', { name: 'Apply' }).click();
+	await expect(page.getByText('No matching records')).toBeVisible();
+	await trigger.click();
+	await menu.getByRole('button', { name: 'Form type' }).click();
+	await expect(search).toHaveValue('');
+	await expect(menu.getByRole('checkbox', { name: 'BIR Form 0619E' })).toBeChecked();
+	await search.fill('1601eq');
+	await menu.getByRole('checkbox', { name: 'BIR Form 1601EQ' }).click();
+	await menu.getByRole('button', { name: 'Apply' }).click();
+	await expect(form).toBeVisible();
+});
+
 test('return row actions stay reachable in a split-width desktop window', async ({ page }, info) => {
 	await page.setViewportSize({ width: 830, height: 760 });
 	await seedWorkspace(page);

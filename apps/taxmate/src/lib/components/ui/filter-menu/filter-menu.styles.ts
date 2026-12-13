@@ -4,6 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 export const filterMenu = stylex.create({
   searchInput: {
     width: "100%",
+    minHeight: "1.75rem",
+    paddingBlock: "0px",
   },
   panel: {
     padding: {

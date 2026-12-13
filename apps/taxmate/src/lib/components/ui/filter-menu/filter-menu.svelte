@@ -4,6 +4,8 @@
   import Menu from "../menu/menu.svelte";
   import Icon from "../icon/icon.svelte";
   import Checkbox from "../checkbox/checkbox.svelte";
+  import { SearchBox } from "../search-box";
+  import { filterMenu } from "./filter-menu.styles";
   import { glyphs } from "../icons";
   import {
     cloneFilterValues,
@@ -20,6 +22,7 @@
     label = "Add filter",
     iconOnly = false,
     rootLabel = "Add filter",
+    searchableRoot = false,
     align = "left",
     mobileSheet = true,
     backLabel = "Back",
@@ -32,6 +35,7 @@
     label?: string;
     iconOnly?: boolean;
     rootLabel?: string;
+    searchableRoot?: boolean;
     align?: "left" | "right";
     mobileSheet?: boolean;
     backLabel?: string;
@@ -41,15 +45,19 @@
 
   let activeFilterId = $state<string | null>(null);
   let picked = $state<Record<string, FilterValue>>({});
-  let optionSearch = $state("");
-  let backButton: HTMLButtonElement | undefined;
+  let search = $state("");
   const rootButtons = new SvelteMap<string, HTMLButtonElement>();
   const activeDescriptor = $derived(
     descriptors.find((descriptor) => descriptor.id === activeFilterId),
   );
+  const term = $derived(search.trim().toLocaleLowerCase());
+  const visibleDescriptors = $derived(
+    searchableRoot && term
+      ? descriptors.filter(({ label }) => label.toLocaleLowerCase().includes(term))
+      : descriptors,
+  );
   const visibleOptions = $derived.by(() => {
     if (!activeDescriptor) return [];
-    const term = optionSearch.trim().toLocaleLowerCase();
     if (!activeDescriptor.searchable || !term) return activeDescriptor.options;
     return activeDescriptor.options.filter((option) =>
       `${option.label} ${option.description ?? ""}`
@@ -60,22 +68,20 @@
 
   function setOpen(open: boolean) {
     activeFilterId = null;
-    optionSearch = "";
+    search = "";
     picked = open ? cloneFilterValues(descriptors, values) : {};
     onopenchange?.(open);
   }
 
-  async function openFilter(id: string) {
+  function openFilter(id: string) {
     activeFilterId = id;
-    optionSearch = "";
-    await tick();
-    backButton?.focus();
+    search = "";
   }
 
   async function back() {
     const previous = activeFilterId;
     activeFilterId = null;
-    optionSearch = "";
+    search = "";
     await tick();
     if (previous) rootButtons.get(previous)?.focus();
   }
@@ -103,11 +109,8 @@
     close();
   }
 
-  function rememberBackButton(node: HTMLButtonElement) {
-    backButton = node;
-    return () => {
-      if (backButton === node) backButton = undefined;
-    };
+  function focusOnOpen(node: HTMLElement) {
+    node.focus();
   }
 
   function rememberRootButton(id: string) {
@@ -117,6 +120,21 @@
     };
   }
 </script>
+
+{#snippet searchField(name: string, placeholder = name)}
+  <div class="search-row">
+    <SearchBox
+      value={search}
+      onsearch={(value) => search = value ?? ""}
+      label={name}
+      {placeholder}
+      autofocus={!!activeDescriptor}
+      size="compact"
+      debounceMs={0}
+      inputClass={filterMenu.searchInput}
+    />
+  </div>
+{/snippet}
 
 <Menu
   {label}
@@ -137,12 +155,15 @@
     <span class="accent-edge" aria-hidden="true"></span>
     {#if activeFilterId === null}
       <div class="root-header">{rootLabel}</div>
-      {#each descriptors as descriptor (descriptor.id)}
+      {#if searchableRoot}
+        {@render searchField("Search filters")}
+      {/if}
+      {#each visibleDescriptors as descriptor (descriptor.id)}
         <button
           {@attach rememberRootButton(descriptor.id)}
           type="button"
           class="root-item"
-          onclick={() => void openFilter(descriptor.id)}
+          onclick={() => openFilter(descriptor.id)}
         >
           {#if descriptor.icon}<span
               data-icon
@@ -155,15 +176,15 @@
           >
         </button>
       {/each}
-      {#if descriptors.length === 0 && emptyRootLabel}<div
-          class="empty-options"
-        >
-          {emptyRootLabel}
-        </div>{/if}
+      {#if descriptors.length === 0 && emptyRootLabel}
+        <div class="empty-options">{emptyRootLabel}</div>
+      {:else if term && !visibleDescriptors.length}
+        <div class="empty-options">No matches</div>
+      {/if}
     {:else if activeDescriptor}
       <div class="section-header">
         <button
-          {@attach rememberBackButton}
+          {@attach activeDescriptor.searchable ? undefined : focusOnOpen}
           type="button"
           onclick={() => void back()}
           aria-label={backLabel}
@@ -176,15 +197,7 @@
         <span>{activeDescriptor.label}</span>
       </div>
       {#if activeDescriptor.searchable}
-        <div class="search-row">
-          <input
-            type="search"
-            bind:value={optionSearch}
-            aria-label={`Search ${activeDescriptor.label}`}
-            placeholder={activeDescriptor.searchPlaceholder ??
-              `Search ${activeDescriptor.label}`}
-          />
-        </div>
+        {@render searchField(`Search ${activeDescriptor.label}`, activeDescriptor.searchPlaceholder)}
       {/if}
       {#if !activeDescriptor.options.length}
         <div class="empty-options">
@@ -235,6 +248,17 @@
     width: max-content;
     min-width: 13.75rem;
     max-width: 18rem;
+  }
+  :global(.menu-panel.taxmate-filter-panel):has(.search-row) {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 768px) {
+    /* Leave room for the trigger and viewport padding on either side. */
+    :global(.menu-panel.taxmate-filter-panel):has(.search-row) {
+      width: 18rem;
+      max-height: calc(50dvh - 2rem);
+    }
   }
   :global(.taxmate-filter-trigger) {
     height: 1.875rem;
@@ -307,8 +331,7 @@
   .root-item:focus-visible,
   .option:focus-visible,
   .back-button:focus-visible,
-  .footer-button:focus-visible,
-  input:focus-visible {
+  .footer-button:focus-visible {
     border-color: color-mix(in oklch, var(--accent) 60%, var(--border));
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent);
   }
@@ -363,6 +386,7 @@
     white-space: nowrap;
   }
   .option-description {
+    white-space: normal;
     font-size: 11.5px;
     color: var(--fg-subtle);
   }
@@ -413,16 +437,6 @@
   }
   .search-row {
     padding: 0 0.625rem 0.25rem;
-  }
-  .search-row input {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-field);
-    padding: 0.375rem 0.625rem;
-    background: var(--bg);
-    font-size: 12.5px;
-    color: var(--fg);
-    outline: none;
   }
   .empty-options {
     padding: 0.5rem 0.625rem;

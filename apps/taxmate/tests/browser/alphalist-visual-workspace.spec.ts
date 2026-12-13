@@ -54,6 +54,58 @@ test("old filing URLs open the directory or the selected taxpayer’s filings", 
   await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
 });
 
+test("filing filter searches codes and titles and keeps selections across searches", async ({ page }) => {
+  await page.addInitScript(value => {
+    const filing = value.filings[0];
+    value.filings.push(
+      { ...filing, id: "q2", month: 6 },
+      { ...filing, id: "annual", form: "1604C", month: 12 },
+      { ...filing, id: "map", form: "1600VT" },
+    );
+    localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(value));
+  }, workspace);
+  await page.goto("/alphalist/taxpayers/p1/filings");
+  const table = page.getByRole("region", { name: "Filings table" });
+  const trigger = page.getByRole("button", { name: "Add filter", exact: true });
+  const menu = page.getByRole("dialog", { name: "Add filter" });
+  await trigger.press("Enter");
+  const rootSearch = menu.getByRole("searchbox", { name: "Search filters" });
+  const frame = menu.locator(".search-box-input");
+  await expect(frame.locator("[data-icon] svg")).toBeVisible();
+  const height = await frame.evaluate(element => getComputedStyle(element).height);
+  expect(parseFloat(height)).toBeLessThan(30);
+  await rootSearch.fill("fil");
+  await expect(menu.getByRole("button", { name: /^(Filing|Group|Status)$/ })).toHaveText(["Filing"]);
+  await menu.getByRole("button", { name: "Filing" }).press("Enter");
+  const search = menu.getByRole("searchbox", { name: "Search Filing", exact: true });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(frame.locator("[data-icon] svg")).toBeVisible();
+  await expect(frame).toHaveCSS("height", height);
+  await search.fill("1601eq");
+  const choice = menu.getByRole("checkbox");
+  await expect(choice).toHaveCount(1);
+  await choice.click();
+  await search.fill("no such filing");
+  await expect(menu.getByText("No matches")).toBeVisible();
+  await menu.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(menu.getByRole("checkbox", { name: /^1601EQ/ })).toBeChecked();
+  await search.fill("compensation");
+  await expect(choice).toHaveCount(1);
+  await expect(choice).toContainText("1604C");
+  await choice.click();
+  await menu.getByRole("button", { name: "Apply" }).click();
+  await expect(table.getByRole("link", { name: /^1601EQ/ })).toHaveCount(2);
+  await expect(table.getByRole("link", { name: /^1604C/ })).toBeVisible();
+  await expect(table.getByRole("link", { name: /^1600VT/ })).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search filings" }).fill("MAP");
+  await expect(table.getByText("No matching records")).toBeVisible();
+  await page.getByRole("button", { name: "Clear Filing filter" }).click();
+  await expect(table.getByRole("link", { name: /^1600VT/ })).toBeVisible();
+  await expect(table.getByRole("link", { name: /^1601EQ/ })).toHaveCount(0);
+});
+
 test("filing lists show all categories without category tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.addInitScript(value => {
@@ -99,6 +151,8 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await addFilter.click();
   await groupFilter.click();
   await expect(filterOptions).toHaveText(["MAP", "QAP", "SAWT", "Annual"]);
+  await page.getByRole("searchbox", { name: "Search Group" }).fill("ma");
+  await expect(filterOptions).toHaveText(["MAP"]);
   await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "MAP", exact: true }).click();
   await applyFilter.click();
   await expect(mapFiling).toBeVisible();
@@ -158,6 +212,8 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(statusFilter).toBeVisible();
   await statusFilter.click();
   await expect(filterOptions).toHaveText(["Original", "Amended", "Archived"]);
+  await page.getByRole("searchbox", { name: "Search Status" }).fill("amend");
+  await expect(filterOptions).toHaveText(["Amended"]);
   await page.getByRole("dialog", { name: "Add filter", exact: true }).getByRole("checkbox", { name: "Amended", exact: true }).click();
   await applyFilter.click();
   await expect(table.getByRole("link", { name: /^1604C ·/ })).toBeVisible();

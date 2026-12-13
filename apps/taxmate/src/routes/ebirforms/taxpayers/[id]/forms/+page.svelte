@@ -106,7 +106,7 @@
 	];
 	const filters = [
 		{ key: 'status', label: 'Status', options: ['Draft', 'Final', 'Submitted', 'Simulated', 'For resubmission', 'Archived'].map(value => ({ value, label: value })) },
-		{ key: 'form', label: 'Form type', options: workspace.forms.map(form => ({ value: form.code, label: `BIR Form ${form.code}` })) }
+		{ key: 'form', label: 'Form type', searchable: true, options: workspace.forms.map(form => ({ value: form.code, label: `BIR Form ${form.code}` })) }
 	];
 	const rows = $derived(workspace.createdReturns.filter(record => record.taxpayerId === params.id).map(record => ({
 		id: record.id, form: record.formCode, period: record.returnPeriod,

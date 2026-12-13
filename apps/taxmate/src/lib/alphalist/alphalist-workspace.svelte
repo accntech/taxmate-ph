@@ -50,6 +50,7 @@
     emptyWorkspace,
     uid,
     formFor,
+    forms,
     filingLabel,
     displayName,
     currency,
@@ -193,6 +194,11 @@
     { key: 'count', label: 'Records', numeric: true }
   ];
   const filingFilters = [
+    {
+      key: 'form',
+      label: 'Filing',
+      options: forms.map(({ id, title }) => ({ value: id, label: id, description: title }))
+    },
     { key: 'group', label: 'Group', options: filingGroups.map(group => ({ value: group, label: group })) },
     {
       key: 'status',
@@ -238,7 +244,7 @@
   const filingRows = $derived(data.filings
     .filter(f => f.profileId === activeProfile && !hiddenSawtFilings.has(f.id))
     .reverse().map(f => ({
-      id: f.id, label: `${f.form} · ${formFor(f).title}`,
+      id: f.id, form: f.form, label: `${f.form} · ${formFor(f).title}`,
       agent: activeAgent?.name ?? '', tin: activeAgent ? formatTinValue(activeAgent.tin + activeAgent.branch) : '',
       period: filingLabel(f), status: f.archived ? 'Archived' : f.amended ? 'Amended' : 'Original',
       group: formFor(f).group, count: data.entries.filter(e => e.filingId === f.id).length
@@ -1178,6 +1184,7 @@
                 rows={filingRows}
                 columns={filingColumns}
                 filters={filingFilters}
+                searchableFilters
                 label="Filings"
                 stateKey={`alphalist-filings-${activeAgent.id}`}
                 identifierKeys={['tin']}

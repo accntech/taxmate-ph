@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import type { FilterOption } from "#lib/components/ui/filter-menu/index.ts";
+
   const textCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
   export type RecordRow = { id: string; [key: string]: string | number };
@@ -15,7 +17,7 @@
     key: string;
     label: string;
     searchable?: boolean;
-    options: { value: string; label: string }[];
+    options: FilterOption[];
   };
 </script>
 
@@ -45,6 +47,7 @@
     rows,
     columns,
     filters = [],
+    searchableFilters = false,
     label,
     loading = false,
     emptyMessage = "No records yet.",
@@ -67,6 +70,7 @@
     rows: RecordRow[];
     columns: RecordColumn[];
     filters?: RecordFilter[];
+    searchableFilters?: boolean;
     label: string;
     loading?: boolean;
     emptyMessage?: string;
@@ -194,7 +198,7 @@
       id: filter.key,
       label: filter.label,
       mode: "multi" as const,
-      searchable: filter.searchable,
+      searchable: filter.searchable ?? searchableFilters,
       icon: filter.key === "category" ? glyphs.layers : glyphs.tag,
       options: filter.options,
     })),
@@ -289,7 +293,7 @@
     {#snippet filters()}
       <div class="query-actions">
         {#if filterOptions.length}
-          <FilterMenu {descriptors} values={applied} onapply={applyFilter} />
+          <FilterMenu {descriptors} searchableRoot={searchableFilters} values={applied} onapply={applyFilter} />
         {/if}
         {#if mobileSummary}
           <div class="summary-switch">
