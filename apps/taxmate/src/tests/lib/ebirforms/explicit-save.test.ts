@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ebirformsWorkspace as workspace, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
+import { getReturnExportValues } from '#lib/forms/form-runtime.ts';
 import { parseLegacyXml, serializeLegacyXml } from '#lib/legacy/xml.ts';
 
 const key = 'ebirforms-created-returns-v1';
@@ -69,7 +70,7 @@ it.each([
  expect(workspace.validationErrors[errorField]).toMatch(/3,000,000/);
 });
 
-it('keeps exact-boundary 1701 eligibility stable when validating twice and rounds XML on download', async () => {
+it('keeps exact-boundary 1701 eligibility stable when validating twice and rounds XML output', async () => {
  workspace.profiles = [{
   ...initialProfile, address: '123 Example Street', zipCode: '1000',
   civilStatus: 'Single', taxpayerType: 'single-proprietor'
@@ -93,8 +94,10 @@ it('keeps exact-boundary 1701 eligibility stable when validating twice and round
  expect(workspace.validateReturn()).toBe(true);
  expect(workspace.formValues[sales]).toBe('2900000.50');
  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
- const source = workspace.workingReturnXml(id)!;
- expect(parseLegacyXml(serializeLegacyXml(source.values))[sales]).toBe('2900001');
+ const record = workspace.createdReturns.find(item => item.id === id)!;
+ expect(record.values[sales]).toBe('2900000.50');
+ const output = getReturnExportValues(record.formCode, record.values);
+ expect(parseLegacyXml(serializeLegacyXml(output))[sales]).toBe('2900001');
 });
 
 it('retains an unsaved new form for retry when Save fails', async () => {

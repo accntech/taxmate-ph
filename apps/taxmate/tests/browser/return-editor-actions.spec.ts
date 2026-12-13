@@ -166,12 +166,13 @@ test('asks before leaving a changed return and keeps edits when the user stays',
 test('protects an uploaded return in the list and through its direct link', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, [{
 		id: 'review-return', taxpayerId, formCode: '1601EQ', returnPeriod: '2026Q2',
-		status: 'Submitted', finalFlag: '1', submittedAt: 1794441600000, updatedAt: 1794441600000,
+		submissionHistoryId: 'confirmed-filing', status: 'Submitted', finalFlag: '1', submittedAt: 1794441600000, updatedAt: 1794441600000,
 		values: { 'frm1601EQ:txtYear': '2026', 'frm1601EQ:optQuarter': 'Q2' }
 	}]);
 	const formsPath = formPath.split('/1601EQ')[0];
 	await page.goto(formsPath);
 	await expect(await returnRowMenuItem(page, /View BIR Form 1601EQ/)).toBeVisible({ timeout: 2_000 });
+	await expect(page.getByRole('menuitem', { name: /XML/i })).toHaveCount(0);
 	for (const name of ['Mark as final', 'Submit to BIR', 'Prepare locally', 'Delete…']) {
 		await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
 	}
@@ -189,6 +190,13 @@ test('protects an uploaded return in the list and through its direct link', asyn
 	const menu = page.getByRole('menu', { name: 'More return actions', exact: true });
 	await expect(menu.getByRole('menuitem')).toHaveText(['Print PDF']);
 	await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
+
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'userAgent', { value: 'Android' });
+	});
+	await page.reload();
+	await expect(page.getByRole('textbox', { name: 'Year', exact: true })).toBeDisabled();
+	await expect(overflow).toHaveCount(0);
 });
 
 test('announces a successful draft save on the returns list', async ({ page }) => {

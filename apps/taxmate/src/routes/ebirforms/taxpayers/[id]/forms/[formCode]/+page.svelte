@@ -29,9 +29,6 @@
 	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
 	import { agentFileExport, type AgentFileDelivery } from '#lib/agent-files.ts';
 	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
-	import ReturnXmlExport from '#lib/ebirforms/return-xml-export.svelte';
-	import Download from '@solar-icons/svelte/linear/download';
-	import { hasReturnUpload } from '#lib/ebirforms/created-returns.ts';
 	import ReturnErrors from '#lib/forms/shared/editor/return-errors.svelte';
 	import ReturnTaxpayerInformation from '#lib/forms/shared/editor/return-taxpayer-information.svelte';
 	import June1701CpaNotice from '#lib/ebirforms/june-1701-cpa-notice.svelte';
@@ -50,8 +47,6 @@
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
 	const pdfExportAvailable = supportsPdfExport();
-	let isDownloadingXml = $state(false);
-	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let recordError = $state('');
 	let saveError = $state('');
 	let saving = $state(false);
@@ -82,7 +77,7 @@
 			if (mobilePagination === pagination) mobilePagination = undefined;
 		};
 	});
-	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
+	const busy = $derived(saving || workspace.isSubmitting || workspace.isPersisting || isPrinting);
 	const returnListHref = $derived(resolve('/ebirforms/taxpayers/[id]/forms', { id: params.id }));
 	useMobileBack(() => ({
 		href: page.state.returnListHistory?.href ?? returnListHref,
@@ -91,7 +86,6 @@
 		onBack: backToReturnList
 	}));
 	const unsavedPdfNoticeId = $derived(pdfExportAvailable && workspace.hasReturnEdits ? 'return-pdf-unsaved-notice' : undefined);
-	const savedReturn = $derived(workspace.createdReturns.find(record => record.id === recordId && record.taxpayerId === params.id));
 	const related = $derived(workspace.relatedReturns);
 	const amendmentRule = $derived(getCarryForwardRule(formCode)?.amendment);
 	const amendmentSelected = $derived(!!amendmentRule && workspace.formValues[amendmentRule.field] === amendmentRule.yes);
@@ -349,14 +343,6 @@
 			return;
 		}
 		await pdfExport.generate(definition, { ...workspace.formValues }, workspace.currentReturnStatus, workspace.profile, trigger, deliver);
-	}
-	async function downloadXml(prepared = false, deliver?: AgentFileDelivery) {
-		if (busy || !savedReturn) {
-			if (deliver) throw new Error('The saved return is unavailable to export right now.');
-			return;
-		}
-		if (prepared) await xmlExport.downloadPrepared(savedReturn.preparedXml, deliver);
-		else await xmlExport.generate(workspace.workingReturnXml(savedReturn.id), deliver);
 	}
 
 	async function save() {
@@ -656,58 +642,37 @@
 						{#if !readOnly}
 							<Button class="save-draft-action" data-taxmate-agent="Save draft" data-taxmate-agent-sdk="" disabled={busy} onclick={save}>{saving ? 'Saving…' : 'Save draft'}</Button>
 						{/if}
-						<Menu label="More return actions" align="right" disabled={busy} rootClass="mobile-return-menu"
-							triggerClass="mobile-return-menu-trigger" panelClass="mobile-return-menu-panel">
-							{#snippet trigger()}
-								<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.more} /></span>
-							{/snippet}
-							{#snippet content({ close })}
-								<div class="return-action-items">
-									{#if !readOnly}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); validate(); }}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.checkCircle} /></span>
-											Validate
-										</MenuItem>
-									{/if}
-									{#if pdfExportAvailable}
-										<MenuItem variant="ghost" size="compact" data-agent-native-dialog aria-describedby={unsavedPdfNoticeId}
-											onSelect={() => { close(); void print(); }}
-											{@attach agentFileExport(deliver => { close(); return print(undefined, deliver); })}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
-											Print PDF
-										</MenuItem>
-									{/if}
-									{#if savedReturn && !hasReturnUpload(savedReturn)}
-										<MenuItem variant="ghost" size="compact" data-agent-native-dialog onSelect={() => { close(); void downloadXml(); }}
-											{@attach agentFileExport(deliver => { close(); return downloadXml(false, deliver); })}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
-											Download saved XML
-										</MenuItem>
-									{/if}
-									{#if savedReturn?.preparedXml?.length}
-										<MenuItem variant="ghost" size="compact" data-agent-native-dialog={savedReturn.preparedXml?.length === 1 ? '' : undefined}
-											onSelect={() => { close(); void downloadXml(true); }}
-											{@attach savedReturn.preparedXml?.length === 1 ? agentFileExport(deliver => { close(); return downloadXml(true, deliver); }) : undefined}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
-											Download prepared XML
-										</MenuItem>
-									{/if}
-									{#if savedReturn?.submissionHistoryId}
-										{@const historyId = savedReturn.submissionHistoryId}
-										<MenuItem variant="ghost" size="compact" data-agent-native-dialog onSelect={() => { close(); void xmlExport.generateFiled(historyId); }}
-											{@attach agentFileExport(deliver => { close(); return xmlExport.generateFiled(historyId, deliver); })}>
-											<span class="action-icon" aria-hidden="true"><Icon icon={Download} /></span>
-											Download filed XML
-										</MenuItem>
-									{/if}
-									{#if !readOnly}
-										<MenuItem variant="ghost" size="compact" onSelect={() => { close(); backToReturnList(); }}>
-											Cancel
-										</MenuItem>
-									{/if}
-								</div>
-							{/snippet}
-						</Menu>
+						{#if !readOnly || pdfExportAvailable}
+							<Menu label="More return actions" align="right" disabled={busy} rootClass="mobile-return-menu"
+								triggerClass="mobile-return-menu-trigger" panelClass="mobile-return-menu-panel">
+								{#snippet trigger()}
+									<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.more} /></span>
+								{/snippet}
+								{#snippet content({ close })}
+									<div class="return-action-items">
+										{#if !readOnly}
+											<MenuItem variant="ghost" size="compact" onSelect={() => { close(); validate(); }}>
+												<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.checkCircle} /></span>
+												Validate
+											</MenuItem>
+										{/if}
+										{#if pdfExportAvailable}
+											<MenuItem variant="ghost" size="compact" data-agent-native-dialog aria-describedby={unsavedPdfNoticeId}
+												onSelect={() => { close(); void print(); }}
+												{@attach agentFileExport(deliver => { close(); return print(undefined, deliver); })}>
+												<span class="action-icon" aria-hidden="true"><Icon icon={glyphs.printer} /></span>
+												Print PDF
+											</MenuItem>
+										{/if}
+										{#if !readOnly}
+											<MenuItem variant="ghost" size="compact" onSelect={() => { close(); backToReturnList(); }}>
+												Cancel
+											</MenuItem>
+										{/if}
+									</div>
+								{/snippet}
+							</Menu>
+						{/if}
 						<div class={['secondary-actions', { 'editable-actions': !readOnly }]}>
 							{#if !readOnly}
 								<Button variant="secondary" disabled={busy} onclick={validate}>
@@ -784,7 +749,6 @@
 	<June1701CpaNotice onacknowledge={() => { void incomeEditor?.revealField(june1701AuditorTinId); }} />
 {/if}
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
-<ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
 
 <style>
 	.paper-status { min-height: 0; }

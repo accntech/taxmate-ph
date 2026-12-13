@@ -229,47 +229,6 @@ fn taxpayer_rows(
         .collect()
 }
 
-#[derive(Serialize)]
-pub(crate) struct FiledXml {
-    filename: String,
-    xml: String,
-}
-
-#[tauri::command]
-pub(crate) async fn read_filed_return_xml(app: tauri::AppHandle, id: String) -> Result<FiledXml, String> {
-    let root = app.path().app_data_dir().map_err(|error| error.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || filed_xml(&root, &id))
-        .await.map_err(|error| error.to_string())?
-}
-
-fn filed_xml(root: &Path, id: &str) -> Result<FiledXml, String> {
-    if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') {
-        return Err("Invalid filing identifier.".into());
-    }
-    migrate_file_history(root)?;
-    let db = crate::app_data::connect(root)?;
-    let kind = if id.starts_with("legacy-") { "legacy" } else { "native" };
-    let prefix = format!("{kind}/{id}/");
-    // ASCII '0' immediately follows '/'. This half-open range selects exactly
-    // the filing prefix and allows SQLite to seek on the source primary key.
-    let end = format!("{kind}/{id}0");
-    let mut artifacts = db.prepare(
-        "SELECT source, bytes FROM filing_artifacts WHERE source >= ?1 AND source < ?2 LIMIT 2",
-    ).map_err(|error| error.to_string())?;
-    let mut rows = artifacts.query([&prefix, &end]).map_err(|error| error.to_string())?;
-    let (source, bytes) = rows.next().map_err(|error| error.to_string())?
-        .map(|row| -> rusqlite::Result<(String, Vec<u8>)> { Ok((row.get(0)?, row.get(1)?)) })
-        .transpose().map_err(|error| error.to_string())?
-        .ok_or("The exact XML for this filing is unavailable.")?;
-    if rows.next().map_err(|error| error.to_string())?.is_some() {
-        return Err("The exact XML for this filing is ambiguous.".into());
-    }
-    Ok(FiledXml {
-        filename: source.strip_prefix(&prefix).unwrap().to_owned(),
-        xml: String::from_utf8(bytes).map_err(|_| "The original XML is not UTF-8.")?,
-    })
-}
-
 #[cfg(test)]
 #[path = "return-history-tests.rs"]
 pub(crate) mod tests;

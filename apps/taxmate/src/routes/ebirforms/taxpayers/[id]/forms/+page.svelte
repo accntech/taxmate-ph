@@ -32,7 +32,6 @@
 	import FormCommand from '#lib/ebirforms/form-command.svelte';
 	import ReturnPdfExport from '#lib/ebirforms/return-pdf-export.svelte';
 	import { supportsPdfExport } from '#lib/tauri/pdf-export.ts';
-	import ReturnXmlExport from '#lib/ebirforms/return-xml-export.svelte';
 	import RestoredFilingReview from '#lib/ebirforms/restored-filing-review.svelte';
 	import June1701CpaNotice from '#lib/ebirforms/june-1701-cpa-notice.svelte';
 	import { Badge, Button, ButtonLink, CheckboxInput, CurrencyInput, DateInput, DateTimeInput, Dialog, Input, Page, Select } from '#lib/components/ui/index.ts';
@@ -43,7 +42,6 @@
 	import RecordTable from '#lib/ebirforms/record-table.svelte';
 	import { formatTinInput } from '#lib/profiles/profile.ts';
 	import AddCircle from '@solar-icons/svelte/linear/add-circle';
-	import Download from '@solar-icons/svelte/linear/download';
 
 	let { data, params }: PageProps = $props();
 	const storageReady = $derived(data.list.storageReady);
@@ -76,8 +74,6 @@
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
 	const pdfExportAvailable = supportsPdfExport();
-	let isDownloadingXml = $state(false);
-	let xmlExport: ReturnType<typeof ReturnXmlExport>;
 	let errorRecordId = $state('');
 	let actionErrors = $state<Record<string, string>>({});
 	let submissionNotice = $state<{ message: string; error: boolean } | null>(null);
@@ -95,7 +91,7 @@
 		record.id === archivedNotice && record.taxpayerId === params.id && record.archived));
 	const profile = $derived(workspace.profiles.find(profile => profile.id === params.id));
 	const archived = $derived(workspace.archivedTaxpayerIds.includes(params.id));
-	const busy = $derived(checkingFiling || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
+	const busy = $derived(checkingFiling || workspace.isSubmitting || workspace.isPersisting || isPrinting);
 	const deletingRecord = $derived(workspace.createdReturns.find(record => record.id === deleteId));
 	const reopeningRecord = $derived(workspace.createdReturns.find(record => record.id === reopenId));
 	const drafts = $derived(workspace.createdReturns.filter(record => isTaxpayerDraft(record, params.id)));
@@ -117,8 +113,6 @@
 		status: record.archived ? 'Archived' : record.status, submittedAt: record.submittedAt ?? '', updatedAt: record.updatedAt,
 		access: getReturnAccess(record), canRecordExternal: Number(canRecordExternalSubmission(record)),
 		canRecordNativePayment: Number(canRecordNativePayment(record)),
-		preparedXmlCount: record.preparedXml?.length ?? 0, hasWorkingXml: Number(!hasReturnUpload(record)),
-		submissionHistoryId: record.submissionHistoryId ?? '',
 		submissionChannel: record.submissionChannel ? externalSubmissionChannels[record.submissionChannel] : '',
 		manualStock: Number(isManualStockReturn(record.formCode, record.values)), canDelete: Number(!hasReturnUpload(record)),
 		amount: getReturnAmount(record.formCode, record.values) === undefined ? '—' : Number(getReturnAmount(record.formCode, record.values)!.replaceAll(',', ''))
@@ -396,16 +390,6 @@
 		};
 	}
 
-	async function downloadXml(id: string, prepared = false, deliver?: AgentFileDelivery) {
-		const record = recordForAction(id);
-		if (!record) {
-			if (deliver) throw new Error('This return is no longer available.');
-			return;
-		}
-		if (prepared) await xmlExport.downloadPrepared(record.preparedXml, deliver);
-		else await xmlExport.generate(workspace.workingReturnXml(record.id), deliver);
-	}
-
 	async function print(id: string, deliver?: AgentFileDelivery) {
 		const record = recordForAction(id);
 		const definition = record && getFormDefinition(record.formCode);
@@ -625,27 +609,6 @@
 								}}>Retry loading sending preferences</MenuItem>
 							{/if}
 						{/if}
-						{#if row.hasWorkingXml}
-							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog onSelect={() => { close(); void downloadXml(row.id); }}
-								{@attach agentFileExport(deliver => { close(); return downloadXml(row.id, false, deliver); })}>
-								<span class="action-icon"><Icon icon={Download} /></span>Download XML
-							</MenuItem>
-						{/if}
-						{#if Number(row.preparedXmlCount) > 0}
-							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog={row.preparedXmlCount === 1 ? '' : undefined}
-								onSelect={() => { close(); void downloadXml(row.id, true); }}
-								{@attach row.preparedXmlCount === 1 ? agentFileExport(deliver => { close(); return downloadXml(row.id, true, deliver); }) : undefined}>
-								<span class="action-icon"><Icon icon={Download} /></span>Download prepared XML
-							</MenuItem>
-						{/if}
-						{#if row.submissionHistoryId}
-							<MenuItem variant="ghost" size="compact" class="form-action" data-agent-native-dialog onSelect={() => {
-								close();
-								void xmlExport.generateFiled(String(row.submissionHistoryId));
-							}} {@attach agentFileExport(deliver => { close(); return xmlExport.generateFiled(String(row.submissionHistoryId), deliver); })}>
-								<span class="action-icon"><Icon icon={Download} /></span>Download filed XML
-							</MenuItem>
-						{/if}
 						{#if row.canRecordExternal}
 							<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); openExternalSubmission(row.id); }}>
 								<span class="action-icon"><Icon icon={glyphs.checkCircle} /></span>
@@ -794,7 +757,6 @@
 </Dialog>
 {#if workspace.june1701CpaNoticeOpen}<June1701CpaNotice />{/if}
 <ReturnPdfExport bind:this={pdfExport} bind:busy={isPrinting} />
-<ReturnXmlExport bind:this={xmlExport} bind:busy={isDownloadingXml} />
 {#if reviewRestoreOpen && workspace.restoredFilingReview}
 	<RestoredFilingReview request={workspace.restoredFilingReview}
 		onclose={() => { reviewRestoreOpen = false; }}

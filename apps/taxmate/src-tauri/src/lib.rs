@@ -174,7 +174,6 @@ pub fn run() {
             working_returns::delete_draft_working_returns,
             return_history::list_submitted_returns,
             return_history::query_filing_history,
-            return_history::read_filed_return_xml,
             #[cfg(desktop)]
             agent_bridge::taxmate_ui_agent_status,
             #[cfg(desktop)]

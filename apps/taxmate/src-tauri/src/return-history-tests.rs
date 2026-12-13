@@ -251,7 +251,7 @@ fn history_imports_confirmed_attempts_once_without_changing_legacy_evidence() {
 }
 
 #[test]
-fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() {
+fn attributed_legacy_xml_retains_exact_bytes_after_source_is_removed() {
     let root = tempfile::tempdir().unwrap();
     let directory = root.path().join("savefile");
     fs::create_dir(&directory).unwrap();
@@ -261,9 +261,12 @@ fn attributed_legacy_xml_download_retains_exact_bytes_after_source_is_removed() 
     fs::write(&path, xml).unwrap();
     let history = load_history(root.path()).unwrap();
     fs::remove_file(path).unwrap();
-    let downloaded = filed_xml(root.path(), &history[0].id).unwrap();
-    assert_eq!(downloaded.filename, filename);
-    assert_eq!(downloaded.xml.as_bytes(), xml.as_bytes());
+    let db = crate::app_data::connect(root.path()).unwrap();
+    let source = format!("legacy/{}/{filename}", history[0].id);
+    let stored: Vec<u8> = db.query_row(
+        "SELECT bytes FROM filing_artifacts WHERE source = ?1", [source], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(stored, xml.as_bytes());
 }
 
 #[test]
@@ -374,17 +377,4 @@ fn stored_history_reads_sawt_rows_without_importing_return_xml() {
     let imported: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM filing_import)", [], |row| row.get(0)).unwrap();
     assert!(!imported);
     assert_eq!(scoped_history(root.path(), &query, false).unwrap().len(), 1);
-}
-
-#[test]
-fn filed_xml_matches_a_complete_filing_id_and_rejects_distinct_copies() {
-    let root = tempfile::tempdir().unwrap();
-    migrate_file_history(root.path()).unwrap();
-    let db = crate::app_data::connect(root.path()).unwrap();
-    store_artifact(&db, "native/filing-10/other.xml", b"other").unwrap();
-    store_artifact(&db, "native/filing-1/return.xml", b"first").unwrap();
-    assert_eq!(filed_xml(root.path(), "filing-1").unwrap().xml, "first");
-    assert!(filed_xml(root.path(), "filing-2").is_err());
-    store_artifact(&db, "native/filing-1/return.xml", b"second").unwrap();
-    assert!(filed_xml(root.path(), "filing-1").err().unwrap().contains("ambiguous"));
 }

@@ -1,8 +1,8 @@
 # BIR return submission dataflow
 
 TaxMate saves working returns and prepared revisions as structured records in
-SQLite. **Download XML** creates a file at the chosen destination. **Send to BIR**
-uses the legacy SFTP path with a revision-specific installer payload and filename.
+SQLite. **Send to BIR** uses the legacy SFTP path with a revision-specific
+installer payload and filename.
 Live BIR acceptance and Windows ANSI byte parity remain unverified.
 [Serializer coverage tests](../src/tests/lib/legacy/submission-payload.test.ts),
 [installer references](bir-source-register.md).
@@ -38,13 +38,12 @@ The January 2020 Form 2200-A, January 2018 Form 2200-AN, January 2018 Form
 7.9.6.2 installer has no production SFTP folder for those revision keys.
 [Native production route checks](../src-tauri/src/submission.rs)
 
-## Save, prepare, download, and submit
+## Save, prepare, and submit
 
 | Action or outcome | What TaxMate stores or does |
 | --- | --- |
 | **Save draft** | Save structured form values in SQLite. |
-| **Prepare locally** | Validate and save a prepared revision in SQLite. A download from that revision uses its frozen values after an edit or restart. |
-| **Download XML** | Generate XML for the requested working or prepared revision. For a filed return, retrieve exact captured bytes when the artifact can be attributed to that filing. |
+| **Prepare locally** | Validate and save a prepared revision in SQLite. Later edits leave that revision unchanged. |
 | **Send to BIR** | Validate the installer payload, run the native filing guard, and transactionally reserve an attempt and its amendment number. A recorded upload blocks another send of the same payload or another original for that filing identity. Encrypt the installer payload and send it from memory. |
 | **Uploaded** | Commit the filing snapshot, XML evidence, transport outcome, and the matching working revision status together. Keep a newer working revision if the original changed. |
 | **Delivery uncertain** | Preserve the reservation and block another send for the filing until review resolves the outcome. A failure to save the local outcome after transport also leaves the attempt unresolved. |

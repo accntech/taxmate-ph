@@ -198,12 +198,11 @@ it('uses five branch digits in local packages for other forms', async () => {
  expect(revision?.values[branch]).toBe('00007');
 });
 
-it('keeps saved and prepared XML in the editable app format', async () => {
+it('keeps prepared XML in the editable app format', async () => {
  const id = workspace.createReturn(initialProfile.id, '1601EQ')!;
  workspace.updateFormValues({ 'frm1601EQ:txtYear': '2025', 'frm1601EQ:optTaxesWithheld': 'N',
   'frm1601EQ:optQuarter': 'Q2', 'frm1601EQ:txtTaxpayerName': 'SANTOS & CO' });
  expect(await workspace.saveActiveReturn('Draft')).toBe(true);
- expect(serializeLegacyXml(workspace.workingReturnXml(id)!.values)).toContain('SANTOS &amp; CO');
  await settings.updatePrefs({ submissionMode: 'dry_run' });
  expect(await workspace.submitCurrentReturn()).toBe(true);
  const revision = workspace.createdReturns.find(record => record.id === id)?.preparedXml?.[0];

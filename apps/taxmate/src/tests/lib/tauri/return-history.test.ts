@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { createFilingHistoryClient, createReturnHistoryClient, readFiledReturnXml } from '#lib/tauri/return-history.ts';
+import { createFilingHistoryClient, createReturnHistoryClient } from '#lib/tauri/return-history.ts';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
@@ -25,17 +25,12 @@ test('preserves a supplied history transport Promise and synchronous failure', (
 	expect(() => client.loadStored()).toThrow(failure);
 });
 
-test('forwards the native stored-return and filed XML requests and raw rejection', async () => {
-	const rows = [{ id: 'stored-1' }];
-	const failure = { message: 'XML unavailable' };
-	vi.mocked(invoke).mockResolvedValueOnce(rows).mockRejectedValueOnce(failure);
+test('forwards the native stored-return request and raw rejection', async () => {
+	const failure = { message: 'History unavailable' };
+	vi.mocked(invoke).mockRejectedValueOnce(failure);
 
-	await expect(createReturnHistoryClient().loadStored()).resolves.toBe(rows);
-	await expect(readFiledReturnXml('stored-1')).rejects.toBe(failure);
-	expect(vi.mocked(invoke).mock.calls).toEqual([
-		['list_submitted_returns', { sqliteOnly: true }],
-		['read_filed_return_xml', { id: 'stored-1' }]
-	]);
+	await expect(createReturnHistoryClient().loadStored()).rejects.toBe(failure);
+	expect(invoke).toHaveBeenCalledExactlyOnceWith('list_submitted_returns', { sqliteOnly: true });
 });
 
 test('adds the SQLite restriction only when the filing query requests it', async () => {

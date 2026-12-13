@@ -12,7 +12,6 @@ import {
 	type CreatedReturn, type CreatedReturnsData, type CreatedReturnStatus, type ExternalFilingEvent,
 	type ExternalPaymentEvidence, type ExternalSubmissionChannel, type NativePaymentReceipt, type PreparedReturnXml
 } from './created-returns';
-import type { ReturnXmlSource } from './return-xml-export';
 import { registerEbirformsShellState } from './shell-state.svelte';
 import { getFormDefinition, listForms } from '#lib/forms/index.ts';
 import { createInitialFormValues, calculateReturn, validateReturnValues, getReturnPeriod, getReturnTin, getManagedTaxpayerValues, getReturnEmail, getReturnExportValues, getReturnAmount, getReturnAmended, withSubmissionBranchCodes } from '#lib/forms/form-runtime.ts';
@@ -538,22 +537,6 @@ class EbirformsWorkspace {
 			...getReturnExportValues(code, exportValues),
 			txtEmail: getReturnEmail(code, exportValues, profile),
 			txtFinalFlag: finalFlag
-		};
-	}
-
-	workingReturnXml(id: string): ReturnXmlSource | undefined {
-		const record = this.createdReturns.find(item => item.id === id);
-		if (!record || hasReturnUpload(record)) return;
-		const profile = this.profiles.find(item => item.id === record.taxpayerId);
-		if (!profile) return;
-		return {
-			version: 1,
-			filename: buildReturnFilename({
-				...getReturnTin(record.formCode, record.values, profile),
-				formCode: record.formCode,
-				returnPeriod: record.returnPeriod
-			}),
-			values: this.#returnXmlValues(record.formCode, record.values, profile, record.finalFlag)
 		};
 	}
 
