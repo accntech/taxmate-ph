@@ -95,12 +95,15 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 @media screen {
-	html[data-android-system-bars],
-	html[data-android-system-bars] .window-titlebar {
+	html[data-android-system-bars] {
 		background: var(--workspace-background), var(--bg);
 		background-attachment: fixed;
 		background-size: 100% 100dvh;
 		background-repeat: no-repeat;
+	}
+
+	html[data-android-system-bars] .window-titlebar {
+		background: var(--bg-elev);
 	}
 
 	html[data-android-system-bars] body {
@@ -204,6 +207,12 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 }
 
 @media screen and (min-width: 48rem) {
+	/* Match the Android title bar across the sidebar, its scroll fades and the frame corners. */
+	html[data-android-system-bars] .app-shell .sidebar,
+	html[data-android-system-bars] .app-shell::after {
+		--bg: var(--bg-elev);
+	}
+
 	html[data-tauri-platform] .app-shell .sidebar {
 		/* Sticky offsets are relative to the body scrollport below the titlebar. */
 		top: 0;
@@ -254,15 +263,8 @@ html[data-tauri-platform='windows'][data-windows-titlebar] {
 	html:not([data-tauri-platform]) {
 		--app-shell-top: calc(3.125rem + env(safe-area-inset-top));
 		--workspace-background: none;
-		--workspace-background-top: var(--bg);
-		--workspace-background-bottom: var(--bg);
 		--mobile-tabs-height: calc(4.625rem + env(safe-area-inset-bottom));
 		scroll-padding-top: var(--app-shell-top);
-	}
-
-	html[data-android-system-bars]:not([data-tauri-platform]) {
-		--workspace-background-top: var(--bg-elev);
-		--workspace-background-bottom: var(--bg-elev);
 	}
 
 	html:not([data-tauri-platform]):has(.app-shell[data-mobile-tabs]) {

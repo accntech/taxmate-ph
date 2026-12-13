@@ -30,23 +30,19 @@
           if (!sample) return;
 
           const syncSystemBars = () => {
-            const styles = getComputedStyle(root);
-            const top = styles.getPropertyValue('--workspace-background-top').trim();
-            const bottom = styles.getPropertyValue('--workspace-background-bottom').trim();
-            if (!top || !bottom) return;
-            const rgb = (color) => {
-              sample.fillStyle = color;
-              sample.fillRect(0, 0, 1, 1);
-              const [red, green, blue] = sample.getImageData(0, 0, 1, 1).data;
-              return (red << 16) | (green << 8) | blue;
-            };
-            window.taxMateSystemBars.postMessage(JSON.stringify([rgb(top), rgb(bottom), root.dataset.theme === 'light']));
+            // Both navigation layouts use the same surface, including the side inset after rotation.
+            const surface = getComputedStyle(root).getPropertyValue('--bg-elev').trim();
+            if (!surface) return;
+            sample.fillStyle = surface;
+            sample.fillRect(0, 0, 1, 1);
+            const [red, green, blue] = sample.getImageData(0, 0, 1, 1).data;
+            const color = (red << 16) | (green << 8) | blue;
+            window.taxMateSystemBars.postMessage(JSON.stringify([color, color, root.dataset.theme === 'light']));
           };
           new MutationObserver(syncSystemBars).observe(root, {
             attributes: true,
             attributeFilter: ['data-theme', 'data-palette']
           });
-          window.matchMedia('screen and (width < 48rem)').addEventListener('change', syncSystemBars);
           window.addEventListener('load', syncSystemBars, { once: true });
         }
       })();

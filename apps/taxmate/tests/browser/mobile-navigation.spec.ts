@@ -147,34 +147,44 @@ test('Android system bars match the mobile header and tabs across theme and layo
 	const tabs = page.getByRole('navigation', { name: 'Workspaces' });
 	await expect(tabs).toBeVisible();
 
+	const titlebar = page.getByRole('banner', { name: 'Window title bar' });
 	const expectBarColors = async (mobile: boolean, light: boolean) => {
-		const expectedColors = await page.evaluate(mobile => {
-			const rootStyles = getComputedStyle(document.documentElement);
-			const colors = mobile
-				? [getComputedStyle(document.querySelector('.mobile-header')!).backgroundColor,
-				   getComputedStyle(document.querySelector('.mobile-tabs')!).backgroundColor]
-				: ['--workspace-background-top', '--workspace-background-bottom'].map(key => rootStyles.getPropertyValue(key).trim());
+		const bar = mobile ? header : titlebar;
+		await expect(bar).toBeVisible();
+		await expect(bar).toHaveCSS('background-image', 'none');
+		const surface = await bar.evaluate(element => getComputedStyle(element).backgroundColor);
+		if (mobile) {
+			await expect(tabs).toHaveCSS('background-color', surface);
+		} else {
+			const sidebar = page.getByRole('complementary', { name: 'Primary' });
+			await expect(titlebar).toHaveCSS('border-bottom-width', '0px');
+			await expect(sidebar).toHaveCSS('background-color', surface);
+			const corners = await page.locator('.app-shell').evaluate(el => getComputedStyle(el, '::after').boxShadow);
+			expect(corners).toContain(surface);
+		}
+		const expected = await page.evaluate(surface => {
 			const canvas = document.createElement('canvas').getContext('2d')!;
-			return colors.map(color => {
-				canvas.fillStyle = color;
-				canvas.fillRect(0, 0, 1, 1);
-				const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
-				return (red << 16) | (green << 8) | blue;
-			});
-		}, mobile);
+			canvas.fillStyle = surface;
+			canvas.fillRect(0, 0, 1, 1);
+			const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
+			return (red << 16) | (green << 8) | blue;
+		}, surface);
 		await expect.poll(() => page.evaluate(() => Reflect.get(window, 'systemBarColors')))
-			.toEqual([...expectedColors, light]);
+			.toEqual([expected, expected, light]);
+		return surface;
 	};
 
-	await expectBarColors(true, true);
-	await header.getByRole('button', { name: 'Light theme', exact: true }).click();
-	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-	await expectBarColors(true, false);
-
-	await page.setViewportSize({ width: 900, height: 844 });
+	const portrait = await expectBarColors(true, true);
+	await page.setViewportSize({ width: 844, height: 390 });
 	await expect(tabs).toBeHidden();
-	await expectBarColors(false, false);
+	expect(await expectBarColors(false, true)).toBe(portrait);
+	await expect(page.locator('html')).toHaveCSS('background-image', /linear-gradient/);
+	await titlebar.getByRole('button', { name: 'Toggle sidebar' }).click();
+	await expect(page.getByRole('complementary', { name: 'Primary' })).toHaveAttribute('data-state', 'collapsed');
+	await titlebar.getByRole('button', { name: 'Light theme', exact: true }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	const landscape = await expectBarColors(false, false);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(tabs).toBeVisible();
-	await expectBarColors(true, false);
+	expect(await expectBarColors(true, false)).toBe(landscape);
 });
