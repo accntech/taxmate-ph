@@ -63,7 +63,7 @@ for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
 		expect(Math.abs(extraActionWidth)).toBeLessThanOrEqual(1);
 		await actions.click();
 		const menu = page.getByRole('menu');
-		await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'Archive', 'Delete']);
+		await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'Filing checklist', 'Archive', 'Delete']);
 		await expect(menu.getByRole('menuitem', { name: 'Open', exact: true })).toHaveAttribute('href', `/ebirforms/taxpayers/${taxpayerId}/forms`);
 		await page.screenshot({ path: testInfo.outputPath(`taxpayer-actions-${theme}-${width}.png`), animations: 'disabled' });
 		const panel = (await menu.boundingBox())!;

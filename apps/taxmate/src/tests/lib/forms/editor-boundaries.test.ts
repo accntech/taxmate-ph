@@ -4,7 +4,7 @@ import { getLegacyInterestATCOptions } from '#lib/forms/shared/editor/atc-picker
 import { reportedSawtWithholding } from '#lib/forms/sawt-withholding.ts';
 import { activateReturnLink, getReturnPage, returnPageUrl, selectReturnPage, returnHrefWithoutPage } from '#lib/forms/shared/editor/return-page-navigation.ts';
 
-const nav = vi.hoisted(() => ({ goto: vi.fn(), page: { url: new URL('https://taxmate.test/form?draft=1&page=3#amount') } }));
+const nav = vi.hoisted(() => ({ goto: vi.fn(), page: { state: {}, url: new URL('https://taxmate.test/form?draft=1&page=3#amount') } }));
 vi.mock('$app/navigation', () => ({ goto:nav.goto }));
 vi.mock('$app/state', () => ({ page:nav.page }));
 vi.mock('$app/env', () => ({ browser:true, building:false, dev:false, version:'test' }));
@@ -44,7 +44,7 @@ it('updates page selection without losing a draft query, hash, focus or scroll',
 	await selectReturnPage('3');
 	expect(nav.goto).not.toHaveBeenCalled();
 	await selectReturnPage('4');
-	expect(nav.goto).toHaveBeenCalledExactlyOnceWith(new URL('https://taxmate.test/form?draft=1&page=4#amount'), { reset: false });
+	expect(nav.goto).toHaveBeenCalledExactlyOnceWith(new URL('https://taxmate.test/form?draft=1&page=4#amount'), { reset: false, persistState: true, state: { taxpayerListProfile: undefined, returnListHistory: { href: undefined, steps: 1 } } });
 	expect(returnHrefWithoutPage(nav.page.url.href)).toBe('https://taxmate.test/form?draft=1#amount');
 });
 it('intercepts ordinary primary clicks and leaves modified clicks to the browser', () => {
