@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { submit, profileLoad } = vi.hoisted(() => ({ submit: vi.fn(), profileLoad: vi.fn() }));
-vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: String }));
+vi.mock('#lib/tauri/profile-store.ts', () => ({ createProfileStoreClient: () => ({ load: profileLoad }), formatProfileStoreError: String, notifyTaxpayerChange: vi.fn() }));
 vi.mock('#lib/tauri/submission.ts', () => ({ createSubmissionClient: () => submit, formatSubmissionError: String }));
 import { ebirformsWorkspace as workspace, createInitialFormValues, initialProfile } from '#lib/ebirforms/ebirforms-workspace.svelte.ts';
 import { settings } from '#lib/settings.svelte.ts';

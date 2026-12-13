@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>TaxMate uses your local network to discover and pair with nearby TaxMate devices.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_taxmate-pair._tcp</string>
+    </array>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>TaxMate uses Bluetooth to pair and sync with your other device.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>TaxMate uses the camera to scan your other device’s pairing QR code.</string>
+</dict>
+</plist>

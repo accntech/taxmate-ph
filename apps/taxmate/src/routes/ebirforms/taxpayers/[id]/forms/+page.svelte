@@ -3,6 +3,10 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './tax-returns.styles';
 	import { onMount, tick, untrack } from 'svelte';
+	import { isTauri } from '@tauri-apps/api/core';
+	import { syncRecords, syncSummary } from '#lib/tauri/device-sync.ts';
+	import SyncReview from '#lib/ebirforms/sync-review.svelte';
+	import { formatNativeError } from '#lib/tauri/format-native-error.ts';
 	import { toast } from '#lib/components/ui/toaster/index.ts';
 	import { resolve } from '$app/paths';
 	import { beforeNavigate, goto, invalidate } from '$app/navigation';
@@ -46,6 +50,7 @@
 	let createOpen = $state(false);
 	let createError = $state('');
 	let deleteId = $state('');
+	let deleteRevision: number | undefined;
 	let deleting = $state(false);
 	let deleteError = $state('');
 	let reopenId = $state('');
@@ -67,7 +72,7 @@
 	const filingMethods = Object.entries(externalSubmissionChannels).map(([value, label]) => ({
 		value: value as ExternalSubmissionChannel, label
 	}));
-	let draftDeletion: { taxpayerId: string; confirmationId: string; ids: string[] } | null = null;
+	let draftDeletion: { taxpayerId: string; confirmationId: string; ids: string[]; revisions: Record<string, number> } | null = null;
 	let isPrinting = $state(false);
 	let pdfExport: ReturnType<typeof ReturnPdfExport>;
 	const pdfExportAvailable = supportsPdfExport();
@@ -77,14 +82,20 @@
 	let actionErrors = $state<Record<string, string>>({});
 	let submissionNotice = $state<{ message: string; error: boolean } | null>(null);
 	let reviewRestoreOpen = $state(false);
+	let checkingFiling = $state(false);
+	let offlineFiling = $state.raw<{ record: CreatedReturn; lastSyncAt?: number | null } | null>(null);
+	const syncReviews = $derived($syncSummary?.reviews.filter(review => review.keys.some(key =>
+		key === `profile:${params.id}` || workspace.createdReturns.some(record =>
+			record.taxpayerId === params.id && key === `draft:${record.id}`))) ?? []);
 	let archivedNotice = $state<string | null>(null);
 	let recordNotice = $state<{ message: string; error?: boolean } | null>(null);
 	const archiveNoticeId = $props.id();
+	const cancelFilingId = `${archiveNoticeId}-cancel-filing`;
 	const archivedNoticeRecord = $derived(workspace.createdReturns.find(record =>
 		record.id === archivedNotice && record.taxpayerId === params.id && record.archived));
 	const profile = $derived(workspace.profiles.find(profile => profile.id === params.id));
 	const archived = $derived(workspace.archivedTaxpayerIds.includes(params.id));
-	const busy = $derived(workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
+	const busy = $derived(checkingFiling || workspace.isSubmitting || workspace.isPersisting || isPrinting || isDownloadingXml);
 	const deletingRecord = $derived(workspace.createdReturns.find(record => record.id === deleteId));
 	const reopeningRecord = $derived(workspace.createdReturns.find(record => record.id === reopenId));
 	const drafts = $derived(workspace.createdReturns.filter(record => isTaxpayerDraft(record, params.id)));
@@ -242,6 +253,10 @@
 		deleting = true;
 		deleteError = '';
 		try {
+			if (deleteRevision !== undefined && record.updatedAt !== deleteRevision) {
+				deleteError = 'This saved form changed. Close this dialog and review it before deleting.';
+				return;
+			}
 			if (!await workspace.deleteReturn(record.id)) {
 				deleteError = workspace.statusMessage;
 				return;
@@ -259,7 +274,7 @@
 			return { ok: false as const, error: 'No drafts are available for deletion right now.' };
 		}
 		const confirmationId = crypto.randomUUID();
-		draftDeletion = { taxpayerId: profile.id, confirmationId, ids: drafts.map(record => record.id) };
+		draftDeletion = { taxpayerId: profile.id, confirmationId, ids: drafts.map(record => record.id), revisions: Object.fromEntries(drafts.map(record => [record.id, record.updatedAt])) };
 		return { ok: true as const, result: {
 			taxpayerName: profile.taxpayerName,
 			draftCount: draftDeletion.ids.length,
@@ -277,7 +292,7 @@
 		}
 		draftDeletion = null;
 		if (!approved) return { ok: true as const, result: { canceled: true } };
-		const deletedIds = await workspace.deleteDrafts(pending.taxpayerId, pending.ids);
+		const deletedIds = await workspace.deleteDrafts(pending.taxpayerId, pending.ids, pending.revisions);
 		if (deletedIds === null) {
 			return { ok: false as const, error: workspace.statusMessage };
 		}
@@ -325,6 +340,45 @@
 			reopening = false;
 		}
 	}
+	async function requestSubmit(id: string) {
+		const record = recordForAction(id);
+		if (!record || busy) return;
+		if (isTauri() && workspace.submissionModeFor(record.formCode) === 'legacy_sftp') {
+			checkingFiling = true;
+			try {
+				const filing = await syncRecords('filing', record.id);
+				if (filing.error) throw new Error(filing.error);
+				if (filing.reviews.some(review => review.kind !== 'match' && review.keys.some(key =>
+					key === `draft:${record.id}` || key === `profile:${record.taxpayerId}`))) {
+					submissionNotice = { message: 'This return has a sync conflict. Review the saved versions before filing.', error: true };
+					return;
+				}
+				if (filing.warn) {
+					offlineFiling = { record, lastSyncAt: filing.lastSyncAt };
+					return;
+				}
+			} catch (cause) {
+				submissionNotice = { message: formatNativeError(cause), error: true };
+				return;
+			} finally {
+				checkingFiling = false;
+			}
+		}
+		await submit(id);
+	}
+
+	function proceedOffline(event: MouseEvent) {
+		if (!event.isTrusted || busy || !offlineFiling) return;
+		const { record } = offlineFiling;
+		offlineFiling = null;
+		const current = recordForAction(record.id);
+		if (!current || current.updatedAt !== record.updatedAt) {
+			submissionNotice = { message: 'This return changed during review. Open the latest return before filing.', error: true };
+			return;
+		}
+		void submit(current.id);
+	}
+
 	async function submit(id: string) {
 		const record = recordForAction(id);
 		if (!record || !workspace.canSubmitReturn(record.formCode)) return;
@@ -429,6 +483,7 @@
 		}
 		draftDeletion = null;
 		externalRecord = undefined;
+		offlineFiling = null;
 		reviewRestoreOpen = false;
 		workspace.restoredFilingReview = undefined;
 	});
@@ -503,6 +558,11 @@
 			{/if}
 		{/if}
 		{#if !storageReady}<ErrorState variant="inline" description={data.list.storageError} />{/if}
+		{#if syncReviews.length}
+			<ErrorState variant="inline" title="Sync changes need review">
+				<SyncReview reviews={syncReviews} />
+			</ErrorState>
+		{/if}
 		<RecordTable {rows} {columns} {filters} label="Tax returns" stateKey={`forms-${params.id}`} compactActions pinActions
 			mobileSummary={{ primary: "form", secondary: "period", status: "status" }}
 			emptyMessage="No returns created yet. Choose Create return to get started.">
@@ -551,7 +611,7 @@
 						{#if !row.manualStock && (editable || row.access === 'final') && workspace.canSubmitReturn(String(row.form))}
 							{@const live = workspace.submissionModeFor(String(row.form)) === 'legacy_sftp'}
 							{#if settings.preferencesReady}
-								<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void submit(row.id); }}>
+								<MenuItem variant="ghost" size="compact" class="form-action" onSelect={() => { close(); void requestSubmit(row.id); }}>
 									<span class="action-icon"><Icon icon={live ? glyphs.send : glyphs.folder} /></span>
 									{live ? 'Submit to BIR' : 'Prepare locally'}
 								</MenuItem>
@@ -606,7 +666,7 @@
 						{/if}
 						{#if row.canDelete}
 							<div class="action-separator" role="separator"></div>
-							<MenuItem variant="destructive-soft" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>
+							<MenuItem variant="destructive-soft" size="compact" class="form-action" onSelect={() => { close(); deleteError = ''; deleteId = row.id; deleteRevision = Number(row.updatedAt); }}><span class="action-icon"><Icon icon={glyphs.trash} /></span>Delete…</MenuItem>
 						{/if}
 						</div>
 					{/snippet}
@@ -615,6 +675,24 @@
 		</RecordTable>
 	{/if}
 </Page>
+<Dialog
+	open={Boolean(offlineFiling)}
+	onOpenChange={(next) => { if (!next) offlineFiling = null; }}
+	onOpenChangeComplete={(next) => { if (next) document.getElementById(cancelFilingId)?.focus(); }}
+	title="Send this return to BIR?"
+	description="TaxMate can’t verify whether the other device has already submitted this return. Sending it again could create a duplicate filing."
+>
+	{#if offlineFiling}
+		<p>{profile?.taxpayerName} · {returnDescription(offlineFiling.record)}</p>
+		{#if offlineFiling.lastSyncAt}
+			<p>Last successful sync · {date(offlineFiling.lastSyncAt)}</p>
+		{/if}
+	{/if}
+	{#snippet footer()}
+		<Button id={cancelFilingId} variant="secondary" onclick={() => { offlineFiling = null; }}>Cancel</Button>
+		<Button onclick={proceedOffline}>Send anyway</Button>
+	{/snippet}
+</Dialog>
 <Dialog bind:open={createOpen} layout="command" size="2xl" hideCloseButton title="Create a tax return" description={`Choose the form type for a new return for ${profile?.taxpayerName || 'this taxpayer'}.`}>
 	{#if createOpen}
 		<FormCommand forms={workspace.forms} taxpayerName={profile?.taxpayerName} status={createError} disabled={busy || !profile || archived || !storageReady} onselect={create} oncancel={() => createOpen = false} />

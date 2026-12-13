@@ -11,6 +11,7 @@ export type SavedTaxpayerProfile = TaxpayerProfile;
 export type TaxpayerProfileSaveReceipt = {
 	profile: SavedTaxpayerProfile;
 	path: string;
+	needsReview?: boolean;
 };
 
 export type ProfileStoreError = {
@@ -18,9 +19,9 @@ export type ProfileStoreError = {
 };
 
 export type ProfileStoreClient = {
-	save: (profile: SavedTaxpayerProfile) => Promise<TaxpayerProfileSaveReceipt>;
+	save: (profile: SavedTaxpayerProfile, previous?: SavedTaxpayerProfile | null) => Promise<TaxpayerProfileSaveReceipt>;
 	load: () => Promise<SavedTaxpayerProfile[]>;
-	delete: (id: string) => Promise<void>;
+	delete: (id: string, previous?: SavedTaxpayerProfile | null) => Promise<void>;
 };
 
 type ProfilePersistenceFailure = {
@@ -91,10 +92,10 @@ export function createProfileStoreClient(
 
 	const send = createEffectTransport(call);
 	return {
-		save: profile => send<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile }),
+		save: (profile, previous) => send<TaxpayerProfileSaveReceipt>('save_taxpayer_profile', { profile, ...(previous === undefined ? {} : { baseline: { previous } }) }),
 		load: () => send<SavedTaxpayerProfile[]>('list_taxpayer_profiles'),
-		delete: id => {
-			const result = send<void>('delete_taxpayer_profile', { id });
+		delete: (id, previous) => {
+			const result = send<void>('delete_taxpayer_profile', { id, ...(previous === undefined ? {} : { baseline: { previous } }) });
 			return call === invoke ? result.then(notifyTaxpayerChange) : result;
 		}
 	};

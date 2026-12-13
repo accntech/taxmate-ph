@@ -1,14 +1,17 @@
 package ph.taxmate.desktop
 
+import android.Manifest
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
+import android.content.pm.PackageManager
 import android.view.Gravity
 import android.view.View
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.Keep
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -16,11 +19,48 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONArray
+import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
+  companion object {
+    private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+    private const val LOCAL_NETWORK_REQUEST_CODE = 7719
+
+    @Volatile
+    private var currentActivity = WeakReference<MainActivity>(null)
+
+    @Keep
+    @JvmStatic
+    fun requestLocalNetworkPermission() = requestPairingPermissions(arrayOf(LOCAL_NETWORK_PERMISSION))
+
+    @JvmStatic
+    fun requestBluetoothPairingPermissions() = requestPairingPermissions(
+      arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+    )
+
+    private fun requestPairingPermissions(permissions: Array<String>) {
+      val activity = currentActivity.get() ?: return
+      activity.runOnUiThread {
+        if (activity.isFinishing || activity.isDestroyed || activity.requestingPairingPermission) return@runOnUiThread
+        val missing = permissions.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) return@runOnUiThread
+        activity.requestingPairingPermission = true
+        activity.requestPermissions(missing.toTypedArray(), LOCAL_NETWORK_REQUEST_CODE)
+      }
+    }
+  }
+
+  private var requestingPairingPermission = false
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == LOCAL_NETWORK_REQUEST_CODE) requestingPairingPermission = false
+  }
+
   private var barColors: Pair<Int, Int>? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    currentActivity = WeakReference(this)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 

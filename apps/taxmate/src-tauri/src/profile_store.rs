@@ -1,5 +1,5 @@
 use crate::alphalist::store;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -87,6 +87,7 @@ pub struct TaxpayerProfile {
 pub struct TaxpayerProfileSaveReceipt {
     pub profile: TaxpayerProfile,
     pub path: String,
+    pub needs_review: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -95,17 +96,31 @@ pub struct ProfileStoreError {
     pub message: String,
 }
 
+#[derive(Deserialize)]
+pub struct ProfileBaseline {
+    previous: Option<TaxpayerProfile>,
+}
+
+fn baseline_matches(db: &rusqlite::Connection, id: &str, baseline: Option<&ProfileBaseline>) -> Result<bool, String> {
+    let Some(baseline) = baseline else { return Ok(true); };
+    let current: Option<String> = db.query_row("SELECT document FROM taxpayer_profile WHERE id=?1", [id], |row| row.get(0))
+        .optional().map_err(store::sql_error)?;
+    let current: Option<TaxpayerProfile> = current.as_deref().map(serde_json::from_str).transpose().map_err(|e| e.to_string())?;
+    Ok(current == baseline.previous)
+}
+
 #[tauri::command]
 pub async fn save_taxpayer_profile(
     app: tauri::AppHandle,
     profile: TaxpayerProfile,
+    baseline: Option<ProfileBaseline>,
 ) -> Result<TaxpayerProfileSaveReceipt, ProfileStoreError> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| ProfileStoreError::new(format!("Could not resolve app data: {error}")))?;
 
-    tauri::async_runtime::spawn_blocking(move || save_taxpayer_profile_to_root(&root, profile))
+    tauri::async_runtime::spawn_blocking(move || save_profile_checked(&root, profile, baseline.as_ref()))
         .await
         .map_err(|error| ProfileStoreError::new(format!("Profile save task failed: {error}")))?
 }
@@ -128,13 +143,14 @@ pub async fn list_taxpayer_profiles(
 pub async fn delete_taxpayer_profile(
     app: tauri::AppHandle,
     id: String,
+    baseline: Option<ProfileBaseline>,
 ) -> Result<(), ProfileStoreError> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| ProfileStoreError::new(format!("Could not resolve app data: {error}")))?;
 
-    tauri::async_runtime::spawn_blocking(move || delete_taxpayer_profile_from_root(&root, &id))
+    tauri::async_runtime::spawn_blocking(move || delete_profile_checked(&root, &id, baseline.as_ref()))
         .await
         .map_err(|error| ProfileStoreError::new(format!("Profile delete task failed: {error}")))?
 }
@@ -238,6 +254,10 @@ fn save_checklist(
 
 /// Delete the taxpayer profile and checklist. Saved returns and submission history are retained.
 pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), ProfileStoreError> {
+    delete_profile_checked(root, id, None)
+}
+
+fn delete_profile_checked(root: &Path, id: &str, baseline: Option<&ProfileBaseline>) -> Result<(), ProfileStoreError> {
     // Imported profiles can have legacy identifiers. The ID is a bound SQLite
     // key and must never be interpreted as a filesystem path.
     if id.is_empty() {
@@ -245,6 +265,9 @@ pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), Pr
     }
 
     store::transact(root, |tx| {
+        if !baseline_matches(tx, id, baseline)? {
+            return Err("The taxpayer profile changed. Review its current details before deleting.".into());
+        }
         let removed = tx
             .execute("DELETE FROM taxpayer_profile WHERE id=?1", [id])
             .map_err(store::sql_error)?;
@@ -253,18 +276,34 @@ pub fn delete_taxpayer_profile_from_root(root: &Path, id: &str) -> Result<(), Pr
         }
         tx.execute("DELETE FROM suite_snapshot WHERE source=?1", [checklist_key(id)])
             .map_err(store::sql_error)?;
-        Ok(())
+        crate::device_sync::sync::capture_if_enabled(tx)
     })
     .map_err(ProfileStoreError::new)
 }
 
 pub fn save_taxpayer_profile_to_root(
     root: &Path,
-    mut profile: TaxpayerProfile,
+    profile: TaxpayerProfile,
 ) -> Result<TaxpayerProfileSaveReceipt, ProfileStoreError> {
+    save_profile_checked(root, profile, None)
+}
+
+fn save_profile_checked(root: &Path, mut profile: TaxpayerProfile, baseline: Option<&ProfileBaseline>) -> Result<TaxpayerProfileSaveReceipt, ProfileStoreError> {
     normalize_income_details(&mut profile);
     validate_profile(&profile)?;
-    store::transact(root, |tx| {
+    let needs_review = store::transact(root, |tx| {
+        if !baseline_matches(tx, &profile.id, baseline)? {
+            let key = format!("profile:{}", profile.id);
+            let base = baseline.and_then(|b| b.previous.as_ref()).map(serde_json::to_value)
+                .transpose().map_err(|e| e.to_string())?;
+            let input = serde_json::to_value(&profile).map_err(|e| e.to_string())?;
+            let (key,input) = crate::device_sync::records::canonical_payload(tx,&key,&input)?;
+            let base=base.as_ref().map(|row|crate::device_sync::records::canonical_payload(tx,&key,row).map(|(_,v)|v)).transpose()?;
+            if !crate::device_sync::records::protected(tx,&key)? && crate::device_sync::sync::save_stale(tx,&key,base.as_ref(),&input)? {
+                return Ok(true);
+            }
+            return Err("The taxpayer profile changed. Your edits are still open. Review the newest profile before saving.".into());
+        }
         tx.execute(
             "INSERT OR IGNORE INTO record_store_edits (source) VALUES ('profile/')",
             [],
@@ -277,11 +316,13 @@ pub fn save_taxpayer_profile_to_root(
             params![profile.id, document],
         )
         .map_err(store::sql_error)?;
-        Ok(())
+        crate::device_sync::sync::capture_if_enabled(tx)?;
+        Ok(false)
     })
     .map_err(ProfileStoreError::new)?;
     Ok(TaxpayerProfileSaveReceipt {
         profile,
+        needs_review,
         path: "the TaxMate database".into(),
     })
 }
@@ -345,10 +386,11 @@ pub(crate) fn import_webview_profiles(
         )
         .map_err(store::sql_error)?;
     }
+    crate::device_sync::sync::capture_if_enabled(db)?;
     Ok(None)
 }
 
-fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> {
+pub(crate) fn validate_profile(profile: &TaxpayerProfile) -> Result<(), ProfileStoreError> {
     if profile.id.trim().is_empty() {
         return Err(ProfileStoreError::new("Taxpayer profile id is required."));
     }
@@ -511,6 +553,45 @@ impl ProfileStoreError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stale_profile_save_preserves_both_revisions_under_its_canonical_key() {
+        let root = tempfile::tempdir().unwrap();
+        let profile: TaxpayerProfile = serde_json::from_value(serde_json::json!({
+            "id":"0000000010000", "tin1":"000", "tin2":"000", "tin3":"001", "branchCode":"0000", "rdoCode":"040",
+            "taxpayerName":"First", "address":"", "address2":"", "zipCode":"", "contactNumber":"", "category":"", "email":""
+        })).unwrap();
+        let original = save_taxpayer_profile_to_root(root.path(),profile).unwrap().profile;
+        let mut db=crate::app_data::open_database(root.path()).unwrap();
+        let tx=db.transaction().unwrap();
+        crate::device_sync::records::initialize_test_sync(&tx).unwrap();
+        tx.commit().unwrap();
+        let mut changed=original.clone();
+        changed.taxpayer_name="Current".into();
+        save_profile_checked(root.path(),changed.clone(),Some(&ProfileBaseline { previous:Some(original.clone()) })).unwrap();
+        let mut local=original.clone();
+        local.taxpayer_name="Offline editor".into();
+        let stale=ProfileBaseline { previous:Some(original.clone()) };
+        assert!(save_profile_checked(root.path(),local,Some(&stale)).unwrap().needs_review);
+        assert!(delete_profile_checked(root.path(),&original.id,Some(&stale)).is_err());
+        assert_eq!(list_taxpayer_profiles_from_root(root.path()).unwrap(),vec![changed]);
+        let rows:i64=db.query_row("SELECT count(*) FROM sync_log WHERE key='profile:00000000100000'",[],|r|r.get(0)).unwrap();
+        assert_eq!(rows,3);
+        let reviews:i64=db.query_row("SELECT count(*) FROM sync_inbox",[],|r|r.get(0)).unwrap();
+        assert_eq!(reviews,1);
+
+        // Even when the local database contains two historical primary keys,
+        // deleting one must not send a deletion of the surviving taxpayer.
+        let mut duplicate=original.clone();
+        duplicate.id="00000000100000".into();
+        duplicate.branch_code="00000".into();
+        save_taxpayer_profile_to_root(root.path(),duplicate.clone()).unwrap();
+        delete_taxpayer_profile_from_root(root.path(),&original.id).unwrap();
+        assert_eq!(list_taxpayer_profiles_from_root(root.path()).unwrap(),vec![duplicate]);
+        let tombstones:i64=db.query_row("SELECT count(*) FROM sync_log WHERE key='profile:00000000100000' AND json_type(body,'$.value')='null'",[],|r|r.get(0)).unwrap();
+        assert_eq!(tombstones,0);
+    }
+
 
     #[test]
     fn reminders_only_read_active_profiles_with_saved_checklists() {

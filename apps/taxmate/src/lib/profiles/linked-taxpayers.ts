@@ -79,7 +79,7 @@ function saveAlphaTaxpayerEffect(p: Profile) {
 				rdoCode: p.rdo, address: addressUnchanged ? existing.address : p.address, address2: addressUnchanged ? existing.address2 : '',
 				contactNumber: p.phone, taxpayerClassification: p.classification };
 		});
-		yield* Effect.tryPromise(() => client.save(next));
+		yield* Effect.tryPromise(() => client.save(next, profiles.find(item => item.id === next.id) ?? null));
 		return next.id;
 	});
 }

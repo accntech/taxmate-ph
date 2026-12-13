@@ -75,6 +75,7 @@
 	let pendingExit = $state.raw<(() => void) | null>(null);
 	let discardDestination: string | undefined;
 	let savedProfileSnapshot: string | undefined;
+	let openedProfile: TaxpayerProfile | null = null;
 	let savedAdditionalValue: string | undefined;
 	let tinInput = $state(formatTinInput(workspace.profile));
 	let isIndividual = $derived(workspace.profile.taxpayerClassification === 'I');
@@ -134,6 +135,7 @@
 			} else {
 				workspace.startNewTaxpayerProfile();
 			}
+			openedProfile = profileId && savedProfile ? $state.snapshot(savedProfile) : null;
 			const profile = workspace.profile;
 			profile.address ??= '';
 			profile.address2 ??= '';
@@ -217,8 +219,9 @@
 		isSavingProfile = true;
 		let saved = false;
 		try {
-			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave, registeredTin);
+			saved = await workspace.saveTaxpayerProfile(tinInput, profileToSave, registeredTin, openedProfile);
 			if (saved) {
+				openedProfile = $state.snapshot(workspace.profile);
 				savedProfileSnapshot = profileSnapshot();
 				await onSaved?.(workspace.profile.id);
 				savedAdditionalValue = getAdditionalValue?.();

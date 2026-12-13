@@ -1,3 +1,4 @@
+mod device_sync;
 mod alphalist;
 #[cfg(target_os = "android")]
 #[path = "android-key.rs"]
@@ -85,6 +86,7 @@ pub fn run() {
     window_chrome::initialize();
     let context = tauri::generate_context!();
     let builder = tauri::Builder::default()
+        .manage(device_sync::DeviceSync::default())
         .manage(pdf_export::PendingGeneratedPdf::default())
         .manage(alphalist::StorageLock(std::sync::Mutex::new(())))
         .manage(alphalist::accounts::Session::default());
@@ -120,6 +122,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            device_sync::device_sync,
+            device_sync::sync::device_sync_records,
             alphalist::alphalist_load_workspace,
             alphalist::alphalist_save_workspace,
             #[cfg(target_os = "windows")]

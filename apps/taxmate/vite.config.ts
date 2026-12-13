@@ -35,8 +35,8 @@ export default defineConfig(({ mode }) => ({
 	optimizeDeps: {
 		// New source imports can leave the lockfile unchanged. Rebuild before serving them.
 		force: mode === 'development' || mode === 'browser-test',
-		// Prebundle export dependencies so the first PDF/workbook does not reload an open editor.
-		include: ['fflate', 'minkexcel', 'pdf-lib'],
+		// Opening Settings or exporting a document must not reload either running app.
+		include: ['fflate', 'jsqr', 'minkexcel', 'pdf-lib'],
 		entries: [
 			'src/routes/**/*.{svelte,ts}',
 			'src/lib/components/ui/**/*.{svelte,ts}',

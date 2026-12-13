@@ -55,7 +55,7 @@ describe('shared taxpayer persistence boundaries', () => {
 		expect(converted).toMatchObject({ taxpayerName: 'LAST, FIRST, MIDDLE', branchCode: '00008', taxpayerClassification: 'I' });
 		io.load.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([shared]);
 		const result = await linkAlphalist({ ...emptyWorkspace(), profiles: [input] }, true);
-		expect(io.save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ taxpayerName: 'OLDER NAME', branchCode: '00008' }));
+		expect(io.save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ taxpayerName: 'OLDER NAME', branchCode: '00008' }), null);
 		expect(io.load).toHaveBeenCalledTimes(3);
 		expect(result.profiles[0].id).toBe('legacy-owner');
 	});

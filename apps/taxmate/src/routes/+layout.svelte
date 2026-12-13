@@ -2,7 +2,7 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './layout.styles';
 	import { browser } from '$app/env';
-	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		listSuiteNavItems,
@@ -12,7 +12,7 @@
 	import { setRegisterTaxpayerBreadcrumb, type ReadTaxpayerBreadcrumb } from '#lib/apps/taxpayer-breadcrumb.ts';
 	import { getEbirformsShellState } from '#lib/ebirforms/shell-state.svelte.ts';
 	import { alphaFilingHref, alphaFilingsHref } from '#lib/alphalist/routes.ts';
-	import { vatListingHref, vatListingKind, vatListingsHref } from '#lib/vat-relief/routes.ts';
+	import { vatDirectoryData, vatListingHref, vatListingKind, vatListingsHref } from '#lib/vat-relief/routes.ts';
 	import { displayMonth, isMonth, lists as vatLists } from '#lib/vat-relief/relief.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import Home2 from '@solar-icons/svelte/linear/home-2';
@@ -28,6 +28,7 @@
 	import SettingsFilled from '@solar-icons/svelte/bold/settings';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
+	import { syncRecords, syncSummary } from '#lib/tauri/device-sync.ts';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
 	import { isSameUrlStateUpdate, setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
@@ -293,6 +294,53 @@
 
 	onDestroy(() => stopStyleXRefresh?.());
 	onMount(() => settings.init());
+	onMount(() => {
+		if (!isTauri()) return;
+		let stopped = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let refreshedRevision = 0;
+		const listRoutes = new Set([
+			'/ebirforms/taxpayers', '/ebirforms/taxpayers/[id]/forms', '/ebirforms/taxpayers/[id]/checklist',
+			'/tin-library', '/vat-relief'
+		]);
+
+		async function updateSync() {
+			try {
+				const summary = await syncRecords('summary');
+				if (stopped || !summary) return;
+				syncSummary.set(summary);
+				if (summary.jobs.length) {
+					const { projectSyncJobs } = await import('#lib/tauri/sync-projection.ts');
+					if (!stopped) await projectSyncJobs(summary.jobs);
+				}
+				if (summary.revision === refreshedRevision || !listRoutes.has(page.route.id ?? '')) return;
+				const [{ ebirformsWorkspace }, { ebirformsListData }] = await Promise.all([
+					import('#lib/ebirforms/ebirforms-workspace.svelte.ts'), import('#lib/ebirforms/list-data.ts')
+				]);
+				// Keep the saved revision and unsaved input of an open editor together.
+				if (stopped || ebirformsWorkspace.isPersisting || ebirformsWorkspace.isSubmitting ||
+					!listRoutes.has(page.route.id ?? '')) return;
+				if (!await ebirformsWorkspace.loadCreatedReturns()) return;
+				if (stopped || !listRoutes.has(page.route.id ?? '')) return;
+				const route = page.route.id;
+				const dependency = route === '/tin-library' ? 'taxmate:tin-library'
+					: route === '/vat-relief' ? vatDirectoryData : ebirformsListData;
+				await invalidate(dependency);
+				refreshedRevision = summary.revision;
+			} catch {
+				// Keep the most recent status and retry after transient native failures.
+			} finally {
+				if (!stopped) timer = setTimeout(() => void updateSync(), 2_000);
+			}
+		}
+
+		void updateSync();
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
+	});
+
 	onMount(() => {
 		if (!isTauri()) return;
 		const { body } = document;

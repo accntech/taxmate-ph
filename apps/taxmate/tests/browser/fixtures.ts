@@ -193,6 +193,10 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 					const { deleteStoredDrafts } = await import(/* @vite-ignore */ modulePath);
 					return deleteStoredDrafts(args.taxpayerId, args.confirmedIds);
 				}
+				if (command === 'device_sync_records') return {
+					connected: false, synced: false, profiles: 0, drafts: 0, skipped: 0, sent: 0, received: 0,
+					pending: 0, reviews: [], jobs: [], warn: false, revision: 0
+				};
 				if (command === 'submit_return') return { status: 'drafted', finalFlag: '2', savePath: 'test.xml', sendPath: '', message: 'Package prepared locally.' };
 				if (command === 'list_taxpayer_profiles') {
 					profileLoadAttempts += 1;

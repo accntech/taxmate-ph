@@ -315,6 +315,9 @@ pub(crate) fn save_versioned(
         return Err("This workspace changed elsewhere. Reload it before trying again.".into());
     }
     save(tx, source, value)?;
+    if matches!(source, TIN | RELIEF) {
+        crate::device_sync::sync::capture_suite_if_enabled(tx)?;
+    }
     Ok(load_versioned(tx, source)?.revision)
 }
 
@@ -526,6 +529,9 @@ pub(super) fn import_webview_workspace(
         return Ok(Some("Legacy fallback retained for recovery".into()));
     }
     save(db, source, value)?;
+    if matches!(source, TIN | RELIEF) {
+        crate::device_sync::sync::capture_suite_if_enabled(db)?;
+    }
     Ok(None)
 }
 

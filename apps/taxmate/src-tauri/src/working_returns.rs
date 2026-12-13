@@ -156,6 +156,7 @@ pub(crate) fn import_webview_snapshot(root: &Path, raw: Option<&str>) -> Result<
             }
             (Err(error), _) => Some(error),
         };
+        crate::device_sync::sync::capture_if_enabled(tx)?;
         store::record_source(
             tx,
             WEBVIEW_SNAPSHOT_SOURCE,
@@ -348,7 +349,7 @@ fn normalized_amount(value: &str) -> Option<String> {
     };
     Some(format!("{sign}{whole}.{fraction}"))
 }
-fn load_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
+pub(crate) fn load_snapshot(connection: &Connection) -> Result<Option<Value>, String> {
     let text: Option<String> = connection
         .query_row(
             "SELECT data FROM working_return_snapshot WHERE id = 1",
@@ -387,7 +388,7 @@ fn has_record_table(db: &Connection) -> Result<bool, String> {
 
 // Called under the caller's write transaction. Legacy full-snapshot APIs still
 // accept and return v1 documents; only the on-disk representation changes.
-fn write_snapshot(db: &Connection, data: &Value) -> Result<(), String> {
+pub(crate) fn write_snapshot(db: &Connection, data: &Value) -> Result<(), String> {
     let document = if has_record_table(db)? {
         let mut metadata = serde_json::Map::new();
         for (key, value) in data.as_object().ok_or("Invalid saved form data.")? {
@@ -421,7 +422,7 @@ fn write_snapshot(db: &Connection, data: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn migrate_working_records(db: &Connection) -> Result<(), String> {
+pub(crate) fn migrate_working_records(db: &Connection) -> Result<(), String> {
     if has_record_table(db)? {
         return Ok(());
     }
@@ -478,6 +479,7 @@ pub(crate) fn commit_submission(
                 rusqlite::params![id, revision, form, Value::Object(changes).to_string()],
             )
             .map_err(store::sql_error)?;
+        if updated == 1 { crate::device_sync::sync::capture_if_enabled(db)?; }
         return Ok(updated == 1);
     }
 
@@ -509,10 +511,17 @@ pub(crate) fn commit_submission(
         [document.to_string()],
     )
     .map_err(store::sql_error)?;
+    crate::device_sync::sync::capture_if_enabled(db)?;
     Ok(true)
 }
 
 pub fn save_one_to_root(root: &Path, record: Value, previous: Option<Value>) -> Result<(), String> {
+    save_one_checked(root,record,previous).map(|_| ())
+}
+
+// A stale edit may be retained as a competing revision without overwriting a
+// draft that changed on the other device. Tell the editor to open the review.
+fn save_one_checked(root: &Path, record: Value, previous: Option<Value>) -> Result<bool, String> {
     let row =
         WorkingReturn::deserialize(&record).map_err(|e| format!("Invalid saved form data: {e}"))?;
     validate_working_return(&row)?;
@@ -543,6 +552,23 @@ pub fn save_one_to_root(root: &Path, record: Value, previous: Option<Value>) -> 
         .map_err(|e| format!("Saved form database is invalid: {e}"))?;
     if current.as_ref() != Some(&record) {
         if current != previous {
+            let key = format!("draft:{}",row.id);
+            let previous_is_compatible = previous.as_ref().is_none_or(|before|
+                before["id"] == record["id"] && before["taxpayerId"] == record["taxpayerId"] && before["formCode"] == record["formCode"]);
+            let current_is_compatible = current.as_ref().is_none_or(|saved|
+                saved["taxpayerId"] == record["taxpayerId"] && saved["formCode"] == record["formCode"]);
+            if previous_is_compatible && current_is_compatible && !crate::device_sync::records::protected(&tx,&key)? {
+                if let Some(input) = crate::device_sync::records::draft_document(&record,&Value::Null) {
+                    let input = crate::device_sync::records::canonical_payload(&tx,&key,&input)?.1;
+                    let base = previous.as_ref().and_then(|before| crate::device_sync::records::draft_document(before,&Value::Null))
+                        .map(|v| crate::device_sync::records::canonical_payload(&tx,&key,&v).map(|(_,b)|b)).transpose()?;
+                    if (previous.is_none() || base.is_some()) &&
+                        crate::device_sync::sync::save_stale(&tx,&key,base.as_ref(),&input)? {
+                        tx.commit().map_err(store::sql_error)?;
+                        return Ok(true);
+                    }
+                }
+            }
             return Err(
                 "The working copy changed. Reload saved forms before saving changes.".into(),
             );
@@ -577,7 +603,9 @@ pub fn save_one_to_root(root: &Path, record: Value, previous: Option<Value>) -> 
             .map_err(store::sql_error)?;
         }
     }
-    tx.commit().map_err(store::sql_error)
+    crate::device_sync::sync::capture_if_enabled(&tx)?;
+    tx.commit().map_err(store::sql_error)?;
+    Ok(false)
 }
 
 fn merge_external_filings(current: &Value, incoming: &mut Value) -> Result<(), String> {
@@ -743,6 +771,7 @@ fn save_with_baseline(
         return Err("The filed return could not be found.".into());
     }
     write_snapshot(&transaction, &data)?;
+    crate::device_sync::sync::capture_if_enabled(&transaction)?;
     transaction.commit().map_err(|e| e.to_string())
 }
 
@@ -758,6 +787,15 @@ pub fn delete_drafts_from_root(
     taxpayer_id: &str,
     confirmed_ids: &[String],
 ) -> Result<DraftDeletion, String> {
+    delete_confirmed_drafts(root, taxpayer_id, confirmed_ids, None)
+}
+
+fn delete_confirmed_drafts(
+    root: &Path,
+    taxpayer_id: &str,
+    confirmed_ids: &[String],
+    revisions: Option<&HashMap<String,u64>>,
+) -> Result<DraftDeletion, String> {
     let mut connection = connect(root)?;
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -767,6 +805,15 @@ pub fn delete_drafts_from_root(
         .as_array_mut()
         .ok_or("Saved form data is invalid.")?;
     let confirmed_ids: HashSet<&str> = confirmed_ids.iter().map(String::as_str).collect();
+    if let Some(versions) = revisions {
+        if versions.len() != confirmed_ids.len() || returns.iter()
+            .filter(|row| row["id"].as_str().is_some_and(|id| confirmed_ids.contains(id)))
+            .filter(|row| row["taxpayerId"] == taxpayer_id && row["status"] == "Draft" && row["archived"] != true &&
+                row["id"].as_str().and_then(|id| versions.get(id)).copied() == row["updatedAt"].as_u64())
+            .count() != confirmed_ids.len() {
+            return Err("A selected draft changed. Review the current drafts before deleting.".into());
+        }
+    }
     let mut deleted_ids = Vec::new();
     returns.retain(|record| {
         if let Some(id) = record["id"].as_str() {
@@ -784,6 +831,7 @@ pub fn delete_drafts_from_root(
     });
     if !deleted_ids.is_empty() {
         write_snapshot(&transaction, &data)?;
+        crate::device_sync::sync::capture_if_enabled(&transaction)?;
     }
     transaction.commit().map_err(|e| e.to_string())?;
     Ok(DraftDeletion { data, deleted_ids })
@@ -794,10 +842,11 @@ pub async fn delete_draft_working_returns(
     app: tauri::AppHandle,
     taxpayer_id: String,
     confirmed_ids: Vec<String>,
+    revisions: Option<HashMap<String,u64>>,
 ) -> Result<DraftDeletion, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        delete_drafts_from_root(&root, &taxpayer_id, &confirmed_ids)
+        delete_confirmed_drafts(&root, &taxpayer_id, &confirmed_ids, revisions.as_ref())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -819,9 +868,9 @@ pub async fn save_working_returns(app: tauri::AppHandle, data: Value, baseline: 
 }
 
 #[tauri::command]
-pub async fn save_working_return(app: tauri::AppHandle, record: Value, previous: Option<Value>) -> Result<(), String> {
+pub async fn save_working_return(app: tauri::AppHandle, record: Value, previous: Option<Value>) -> Result<bool, String> {
     let root = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || save_one_to_root(&root, record, previous))
+    tauri::async_runtime::spawn_blocking(move || save_one_checked(&root, record, previous))
         .await.map_err(|e| e.to_string())?
 }
 
@@ -829,6 +878,22 @@ pub async fn save_working_return(app: tauri::AppHandle, record: Value, previous:
 mod webview_migration_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn bulk_delete_requires_every_selected_revision_to_match_the_preview() {
+        let root=tempfile::tempdir().unwrap();
+        let mut data=fixture();
+        let id=data["returns"][0]["id"].as_str().unwrap().to_owned();
+        data["returns"][0]["updatedAt"]=101.into();
+        save_to_root(root.path(),data.clone()).unwrap();
+        let owner=data["returns"][0]["taxpayerId"].as_str().unwrap();
+        let stale = HashMap::from([(id.clone(),100)]);
+        assert!(delete_confirmed_drafts(root.path(),owner,std::slice::from_ref(&id),Some(&stale)).is_err());
+        assert_eq!(load_from_root(root.path()).unwrap().unwrap(),data);
+        let current=HashMap::from([(id.clone(),101)]);
+        let result=delete_confirmed_drafts(root.path(),owner,std::slice::from_ref(&id),Some(&current)).unwrap();
+        assert_eq!(result.deleted_ids,vec![id]);
+    }
 
     fn fixture() -> Value {
         json!({

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SavedTaxpayerProfile } from "#lib/tauri/profile-store.ts";
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
@@ -16,7 +17,7 @@
   import AddCircle from "@solar-icons/svelte/linear/add-circle";
 
   let { data }: PageProps = $props();
-  let taxpayerToDelete = $state<{ id: string; name: string }>();
+  let taxpayerToDelete = $state<{ id: string; name: string; previous?: SavedTaxpayerProfile }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
   const archiveNoticeId = $props.id();
   const rows = $derived(workspace.profiles.map(profile =>
@@ -104,7 +105,7 @@
         archived={row.status === "Archived"}
         onArchive={() => void archiveProfile(row.id, String(row.name))}
         onRestore={() => void restoreProfile(row.id, String(row.name))}
-        onDelete={() => { taxpayerToDelete = { id: row.id, name: String(row.name) }; }}
+        onDelete={() => { taxpayerToDelete = { id: row.id, name: String(row.name), previous: $state.snapshot(workspace.profiles.find(profile => profile.id === row.id)) }; }}
       />
     {/snippet}
     {#snippet afterTable()}

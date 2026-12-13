@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SavedTaxpayerProfile } from "#lib/tauri/profile-store.ts";
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { untrack } from 'svelte';
@@ -27,7 +28,7 @@
 	let editing = $state(false);
 	let draft = $state<TinEntry>(blankTinEntry());
 	let draftBaseline: TinLibraryBaseline | null = null;
-	let taxpayerToDelete = $state<{ id: string; name: string }>();
+	let taxpayerToDelete = $state<{ id: string; name: string; previous?: SavedTaxpayerProfile }>();
 	let archivedTaxpayer = $state<{ id: string; name: string }>();
 	const archiveNoticeId = $props.id();
 	let changingArchive = $state(false);
@@ -217,7 +218,7 @@
 							archived={row.status === 'Archived'}
 							onArchive={() => void changeArchive(profileId, name, true)}
 							onRestore={() => void changeArchive(profileId, name, false)}
-							onDelete={() => { taxpayerToDelete = { id: profileId, name }; }}
+							onDelete={() => { taxpayerToDelete = { id: profileId, name, previous: $state.snapshot(workspace.profiles.find(profile => profile.id === profileId)) }; }}
 						/>
 					{:else}
 						<TaxpayerRowMenu name={String(row.name)}>

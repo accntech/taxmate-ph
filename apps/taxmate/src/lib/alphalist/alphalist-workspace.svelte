@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SavedTaxpayerProfile } from "#lib/tauri/profile-store.ts";
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import * as stylex from '@stylexjs/stylex';
   import AddCircle from '@solar-icons/svelte/linear/add-circle';
@@ -181,7 +182,7 @@
     }
   });
   let sharedProfiles = $state.raw<TaxpayerProfile[]>(initial.profiles);
-  let taxpayerToDelete = $state<{ id: string; name: string }>();
+  let taxpayerToDelete = $state<{ id: string; name: string; previous?: SavedTaxpayerProfile }>();
   let taxpayerNotice = $state<{ id: string; name: string; archived: boolean }>();
   let taxpayerActionError = $state('');
   let changingTaxpayerArchive = $state(false);
@@ -1149,7 +1150,7 @@
                 archived={row.status === 'Archived'}
                 onArchive={() => void changeTaxpayerArchive(row.id, name, true)}
                 onRestore={() => void changeTaxpayerArchive(row.id, name, false)}
-                onDelete={() => { taxpayerToDelete = { id: row.id, name }; }}
+                onDelete={() => { taxpayerToDelete = { id: row.id, name, previous: $state.snapshot(sharedProfilesById.get(row.id)) }; }}
               />
             {/if}
           {/snippet}

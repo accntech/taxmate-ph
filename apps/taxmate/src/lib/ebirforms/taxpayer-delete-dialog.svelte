@@ -3,12 +3,12 @@
 	import * as stylex from '@stylexjs/stylex';
 	import { beforeNavigate } from '$app/navigation';
 	import { Button, Dialog } from '#lib/components/ui/index.ts';
-	import { createProfileStoreClient, formatProfileStoreError } from '#lib/tauri/profile-store.ts';
+	import { createProfileStoreClient, formatProfileStoreError, type SavedTaxpayerProfile } from '#lib/tauri/profile-store.ts';
 	import { ebirformsWorkspace as workspace } from './ebirforms-workspace.svelte';
 	import { styles } from './taxpayer-directory.styles';
 
 	let { taxpayer = $bindable(), keepFilings = false, onDeleted }: {
-		taxpayer: { id: string; name: string } | undefined;
+		taxpayer: { id: string; name: string; previous?: SavedTaxpayerProfile } | undefined;
 		keepFilings?: boolean;
 		onDeleted?: (id: string) => void;
 	} = $props();
@@ -31,7 +31,7 @@
 		deleting = true;
 		error = '';
 		try {
-			await createProfileStoreClient().delete(id);
+			await createProfileStoreClient().delete(id, taxpayer.previous);
 			workspace.profiles = workspace.profiles.filter(profile => profile.id !== id);
 			workspace.statusMessage = 'Taxpayer profile deleted. Saved returns have been kept.';
 			taxpayer = undefined;

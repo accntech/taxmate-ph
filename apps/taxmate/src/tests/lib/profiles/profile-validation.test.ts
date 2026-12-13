@@ -7,6 +7,7 @@ import {
 const { save, load } = vi.hoisted(() => ({ save: vi.fn(), load: vi.fn() }));
 vi.mock('#lib/tauri/profile-store.ts', () => ({
 	createProfileStoreClient: () => ({ save, load }),
+	notifyTaxpayerChange: vi.fn(),
 	formatProfileStoreError: (error: Error) => error.message
 }));
 
@@ -87,7 +88,7 @@ describe('taxpayer profile save validation', () => {
 	it('saves distinct four-character taxpayer and spouse RDO codes', async () => {
 		Object.assign(workspace.profile, { rdoCode: '113a', spouse: { rdoCode: '113b' } });
 		expect(await workspace.saveTaxpayerProfile()).toBe(true);
-		expect(save).toHaveBeenCalledWith(expect.objectContaining({ rdoCode: '113A', spouse: { rdoCode: '113B' } }));
+		expect(save).toHaveBeenCalledWith(expect.objectContaining({ rdoCode: '113A', spouse: { rdoCode: '113B' } }), initialProfile);
 	});
 
 	it.each(['123456788000001', '12345678800', '123abc4567890000'])(
@@ -139,7 +140,7 @@ describe('taxpayer profile save validation', () => {
 
 	it('saves a valid profile with optional fields left blank', async () => {
 		await workspace.saveTaxpayerProfile();
-		expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: initialProfile.id }));
+		expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: initialProfile.id }), initialProfile);
 	});
 });
 
@@ -148,7 +149,7 @@ describe('taxpayer information for withholding forms', () => {
   'saves %s size separately from individual classification and business', async (taxpayerSize) => {
    Object.assign(workspace.profile, { psicCode: '0123', taxpayerSize, lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' });
    expect(await workspace.saveTaxpayerProfile()).toBe(true);
-   expect(save).toHaveBeenCalledWith(expect.objectContaining({ psicCode: '0123', taxpayerSize, lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' }));
+   expect(save).toHaveBeenCalledWith(expect.objectContaining({ psicCode: '0123', taxpayerSize, lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' }), initialProfile);
   }
  );
  it('rejects an unsupported tax classification before saving', async () => {
@@ -159,7 +160,7 @@ describe('taxpayer information for withholding forms', () => {
  it('saves the business and tax classification with the taxpayer', async () => {
   Object.assign(workspace.profile, { lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' });
   expect(await workspace.saveTaxpayerProfile()).toBe(true);
-  expect(save).toHaveBeenCalledWith(expect.objectContaining({ lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' }));
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ lineOfBusiness: 'Accounting services', taxpayerClassification: 'N' }), initialProfile);
  });
 });
 
@@ -170,7 +171,7 @@ it('saves the selected legacy file when equivalent branch identities coexist', a
  workspace.selectTaxpayerProfile(second.id);
  workspace.profile.taxpayerName = 'Updated second';
  expect(await workspace.saveTaxpayerProfile('123-456-788-0007')).toBe(true);
- expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: second.id, taxpayerName: 'Updated second', branchCode: '0007' }));
+ expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: second.id, taxpayerName: 'Updated second', branchCode: '0007' }), second);
  expect(workspace.profiles[0]).toEqual(first);
  expect(workspace.selectedProfileId).toBe(second.id);
 });

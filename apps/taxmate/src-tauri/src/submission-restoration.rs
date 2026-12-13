@@ -22,7 +22,7 @@ enum EvidenceOutcome {
     Filed,
 }
 
-fn identity(filename: &str) -> Option<String> {
+pub(crate) fn identity(filename: &str) -> Option<String> {
     let filename = filename.rsplit(['/', '\\']).next()?;
     let (taxpayer, rest) = filename.split_once('-')?;
     let (form, period) = rest.strip_suffix(".xml")?.split_once('-')?;
@@ -258,6 +258,7 @@ pub(super) fn reserve(
         .map_err(|error| SubmissionError::new(error.to_string()))?;
     let filing = request_identity(request)
         .ok_or_else(|| SubmissionError::new("Could not identify this filing."))?;
+    crate::device_sync::filing::guard(&tx, request, &filing, is_amended(request)).map_err(SubmissionError::new)?;
     let review = review_state(&tx, request, &filing).map_err(SubmissionError::new)?;
     let known: u32 = tx
         .query_row(

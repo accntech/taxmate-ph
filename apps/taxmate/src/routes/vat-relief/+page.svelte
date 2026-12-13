@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SavedTaxpayerProfile } from "#lib/tauri/profile-store.ts";
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import * as stylex from '@stylexjs/stylex';
   import { beforeNavigate, invalidate } from '$app/navigation';
@@ -18,7 +19,7 @@
   let { data }: PageProps = $props();
   const directory = $derived(data.directory);
   const ready = $derived(directory.error === null);
-  let taxpayerToDelete = $state<{ id: string; name: string }>();
+  let taxpayerToDelete = $state<{ id: string; name: string; previous?: SavedTaxpayerProfile }>();
   let deleting = $state(false);
   let deleteError = $state('');
   let taxpayerNotice = $state<{ id: string; name: string; action: 'archived' | 'restored' }>();
@@ -74,7 +75,7 @@
     deleteError = '';
     const id = taxpayerToDelete.id;
     try {
-      await createProfileStoreClient().delete(id);
+      await createProfileStoreClient().delete(id, taxpayerToDelete.previous);
       ebirformsWorkspace.profiles = ebirformsWorkspace.profiles.filter(profile => profile.id !== id);
       if (taxpayerNotice?.id === id) taxpayerNotice = undefined;
       await invalidate(vatDirectoryData);
@@ -126,7 +127,7 @@
           archived={row.status === 'Archived'}
           onArchive={() => void changeArchive(row.id, name, true)}
           onRestore={() => void changeArchive(row.id, name, false)}
-          onDelete={() => { taxpayerToDelete = { id: row.id, name }; deleteError = ''; }}
+          onDelete={() => { taxpayerToDelete = { id: row.id, name, previous: $state.snapshot(sharedProfiles.get(row.id)) }; deleteError = ''; }}
         />
       {/if}
     {/snippet}

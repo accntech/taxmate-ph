@@ -974,7 +974,7 @@ fn run_native_sftp(
     }
 }
 
-fn legacy_remote_folder(form_code: &str) -> Option<&str> {
+pub(crate) fn legacy_remote_folder(form_code: &str) -> Option<&str> {
     Some(match form_code {
         "1700" => "1700v2013",
         "1701" => "1701v2013",

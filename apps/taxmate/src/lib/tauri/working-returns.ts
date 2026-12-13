@@ -26,8 +26,8 @@ export function createWorkingReturnsClient(call: typeof invoke = invoke) {
 		save: (data: CreatedReturnsData, baseline?: WorkingReturnsBaseline) =>
 			send<void>('save_working_returns', baseline ? { data, baseline } : { data }),
 		saveOne: (record: CreatedReturn, previous: CreatedReturn | null) =>
-			send<void>('save_working_return', { record, previous }),
-		deleteDrafts: (taxpayerId: string, confirmedIds: string[]) =>
-			send<DraftDeletion>('delete_draft_working_returns', { taxpayerId, confirmedIds })
+			send<boolean | null>('save_working_return', { record, previous }),
+		deleteDrafts: (taxpayerId: string, confirmedIds: string[], revisions?: Record<string, number>) =>
+			send<DraftDeletion>('delete_draft_working_returns', { taxpayerId, confirmedIds, ...(revisions ? { revisions } : {}) })
 	};
 }

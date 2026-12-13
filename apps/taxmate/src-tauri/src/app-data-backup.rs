@@ -57,6 +57,7 @@ fn export_staged(root: &Path, destination: &Path, passphrase: &str) -> Result<()
         .map_err(|error| error.to_string())?;
     let snapshot_db = Connection::open(&snapshot).map_err(|error| error.to_string())?;
     crate::working_returns::materialize_backup_snapshot(&snapshot_db)?;
+    crate::device_sync::sync::prepare_backup(&snapshot_db)?;
     let data_key = secrets::backup_key(&snapshot_db)?;
     snapshot_db
         .pragma_update(None, "user_version", 1)
@@ -211,6 +212,7 @@ fn restore_path(root: &Path, source: &Path, passphrase: &str) -> Result<Option<S
             [crate::return_history::unique_id()],
         )
         .map_err(|error| error.to_string())?;
+    crate::device_sync::sync::restore(&candidate, current.as_ref())?;
     let mut staged_key = secrets::stage_key(root, &candidate, current.as_ref(), &data_key)?;
     let Some(mut current) = current else {
         // A single-file rename must install all committed pages, including

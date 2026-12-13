@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import AppDataBackup from './app-data-backup.svelte';
+	import DeviceSync from './device-sync.svelte';
 	import ClaudeIcon from './claude-icon.svelte';
 	import * as stylex from '@stylexjs/stylex';
 	import { MenuSeparator, type MenuActionDetails } from '@ui-sdk/svelte/menu';
@@ -620,6 +621,10 @@
 	</Switch>
 {/snippet}
 
+{#snippet deviceSyncControl()}
+	<DeviceSync />
+{/snippet}
+
 {#snippet resetControl()}
 	<Button variant="danger" onclick={() => { resetError = ''; resetOpen = true; }}>
 		<TrashBin size={16} color="currentColor" />
@@ -926,15 +931,28 @@
 			'Preferences and working copies are stored on this device. Returns are sent to BIR when you submit them.',
 			storageControl
 		)}
+		{#if dispatcherTestAvailable}
+			{@render row(
+				'Device sync',
+				'Pair and sync taxpayer profiles, saved drafts, and filing history with another device on your local network or Bluetooth.',
+				deviceSyncControl
+			)}
+			<div class="storage-backup-row">
+				<div class={stylex.attrs(styles.copy).class}>
+					<p class={stylex.attrs(styles.settingLabel).class}>Encrypted backup</p>
+					<p class={stylex.attrs(styles.settingDescription).class}>
+						Export an encrypted copy of your workspace or restore from a previous backup file.
+					</p>
+				</div>
+				<AppDataBackup />
+			</div>
+		{/if}
 		{@render row(
 			'Reset preferences',
 			'Restore theme, sidebar, sending mode, and defaults to their original values.',
 			resetControl,
 			true
 		)}
-		{#if dispatcherTestAvailable}
-			<AppDataBackup />
-		{/if}
 	</Card>
 
 	{#if agentBridge}
@@ -1245,6 +1263,13 @@
 		display: grid;
 		gap: .75rem;
 		padding-block: 1.125rem;
+		border-bottom: 1px solid var(--border-soft);
+	}
+
+	.storage-backup-row {
+		display: grid;
+		gap: .75rem;
+		padding-block: 1rem;
 		border-bottom: 1px solid var(--border-soft);
 	}
 

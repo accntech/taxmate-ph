@@ -1,13 +1,10 @@
+import { calculateWorkingReturn, projectDraftValues } from './draft-projection';
 import * as Effect from 'effect/Effect';
-import { getCorporateIncomeForm } from '#lib/forms/corporate-income/index.ts';
 import { isManualStockReturn } from '#lib/forms/business-tax/percentage/percentage-stock.ts';
 import { withRevisedVatPeriod } from '#lib/forms/business-tax/vat/vat-revised.ts';
 import { getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
-import { importRevisedActivityFields, isRevisedActivityFieldId, usesRevisedActivityAttachments } from '#lib/forms/individual-income/form-1701/annual-2018-activities.ts';
-import { isRevisedActivityRollupField } from '#lib/forms/individual-income/form-1701/annual-activity-calculations.ts';
+import { importRevisedActivityFields, isRevisedActivityFieldId } from '#lib/forms/individual-income/form-1701/annual-2018-activities.ts';
 import { shouldShowJune1701CpaNotice } from '#lib/forms/individual-income/form-1701/annual-june-auditor.ts';
-import { isShortAnnualEligibilityInput } from '#lib/forms/individual-income/short-returns/annual-short.ts';
-import { incomeIncludesSpouse } from '#lib/forms/individual-income/profile-fields.ts';
 import { normalizeCurrencyInput } from '#lib/components/ui/currency-input/currency.ts';
 import {
 	canRecordExternalSubmission, canRecordNativePayment, deleteStoredDrafts, getReturnAccess, hasReturnUpload,
@@ -128,6 +125,7 @@ function filingSnapshot(code: string, period: string, values: Record<string, str
 class EbirformsWorkspace {
 	#pendingReturn = $state<CreatedReturn | null>(null);
 	#openedValues = '';
+	#openedRecord: CreatedReturn | null = null;
 	#profileCorrection: ProfileCorrection | null = null;
 	#profileLoad: Promise<void> | null = null;
 	#workingCopiesLoaded = false;
@@ -495,7 +493,7 @@ class EbirformsWorkspace {
 	}
 
 	suspendReturnForProfile(taxpayerId: string, formCode: string, returnId: string | null, returnTo: string): boolean {
-		const record = returnId ? this.createdReturns.find(item => item.id === returnId) : this.#pendingReturn;
+		const record = returnId ? this.#openedRecord : this.#pendingReturn;
 		if (!record || record.id !== this.activeReturnId || record.taxpayerId !== taxpayerId || record.formCode !== formCode) return false;
 		this.#profileCorrection = {
 			returnTo, record: { ...record, values: { ...record.values } }, values: { ...this.formValues }, finalFlag: this.finalFlag, status: this.currentReturnStatus,
@@ -515,6 +513,7 @@ class EbirformsWorkspace {
 		this.#profileCorrection = null;
 		this.#pendingReturn = correction.isNew ? correction.record : null;
 		if (!this.openReturn(correction.record.id)) return false;
+		this.#openedRecord = correction.isNew ? null : correction.record;
 		this.formValues = {
 			...correction.values,
 			...getManagedTaxpayerValues(formCode, this.profile, correction.status, correction.values)
@@ -654,11 +653,15 @@ class EbirformsWorkspace {
 			return this.#persistWorkingCopies(returns);
 		}
 		if (!this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) return false;
-		return this.#writeWorkingCopies(async () => {
-			await createWorkingReturnsClient().saveOne(record, previous);
+		let needsReview = false;
+		const saved = await this.#writeWorkingCopies(async () => {
+			needsReview = !!await createWorkingReturnsClient().saveOne(record, previous);
+			if (needsReview) return;
 			if (index < 0) this.createdReturns.push(record);
 			else this.createdReturns[index] = record;
 		});
+		if (needsReview) this.statusMessage = 'Your changes were retained. Open Sync devices to review the current draft.';
+		return saved && !needsReview;
 	}
 
 	createReturn(taxpayerId: string, formCode: string): string | null {
@@ -697,6 +700,7 @@ class EbirformsWorkspace {
 			this.#june1701CpaNoticeAcknowledged = false;
 		}
 		this.activeReturnId = id;
+		this.#openedRecord = this.#pendingReturn?.id === id ? null : $state.snapshot(record);
 		this.#resetRelatedReturns();
 		this.#savedFilingReview = record.filingReview ? $state.snapshot(record.filingReview) : undefined;
 		this.carryForward = structuredClone($state.snapshot(record.carryForward ?? {}));
@@ -715,35 +719,11 @@ class EbirformsWorkspace {
 		return true;
 	}
 
-	#calculateWorkingReturn(formCode: string): Record<string, string> {
-		const calculated = calculateReturn(formCode, this.formValues);
-		if (formCode === '1701A' || formCode === '1701MS') {
-			for (const [id, value] of Object.entries(this.formValues)) {
-				if (isShortAnnualEligibilityInput(formCode, id)) calculated[id] = value;
-			}
-		}
-		if (formCode === '1701v2018') {
-			// Keep eligibility inputs that can carry centavos in an imported draft.
-			for (const item of ['26A', '27A', '26B', '27B']) {
-				const id = `frm1701:txtPg3IShed3_${item}`;
-				if (id in this.formValues) calculated[id] = this.formValues[id];
-			}
-			if (usesRevisedActivityAttachments(this.formValues, incomeIncludesSpouse(formCode, this.formValues))) {
-				// Preserve separately entered Part X values when Part XI supplies the displayed rollups.
-				for (const id of Object.keys(calculated)) {
-					if (!isRevisedActivityRollupField(id)) continue;
-					if (id in this.formValues) calculated[id] = this.formValues[id];
-					else delete calculated[id];
-				}
-			}
-		}
-		return calculated;
-	}
-
 	async saveActiveReturn(status?: CreatedReturnStatus): Promise<boolean> {
 		if (this.isPersisting || this.#workingCopiesLoad) return false;
 		const index = this.createdReturns.findIndex(item => item.id === this.activeReturnId);
-		const previous = this.createdReturns[index] ?? null;
+		const previous = this.#pendingReturn?.id === this.activeReturnId ? null
+			: this.#openedRecord?.id === this.activeReturnId ? this.#openedRecord : this.createdReturns[index] ?? null;
 		const active = previous ?? (this.#pendingReturn?.id === this.activeReturnId ? this.#pendingReturn : undefined);
 		if (!active || active.taxpayerId !== this.selectedProfileId) {
 			this.statusMessage = 'Open or create a saved form before saving changes.';
@@ -754,16 +734,7 @@ class EbirformsWorkspace {
 			return false;
 		}
 		const nextStatus = status ?? (this.hasUnsavedChanges ? 'Draft' : active.status);
-		const calculated = this.#calculateWorkingReturn(active.formCode);
-		const values = getCorporateIncomeForm(active.formCode) ? calculated : { ...this.formValues };
-		if (active.formCode === '1601EQ') {
-			if ('txtEmail' in calculated) values.txtEmail = calculated.txtEmail;
-			for (const name of ['txtTotalTaxesWithheld', 'txtTotalRemittances', 'txtTaxStillDue', 'txtTotalPenalties', 'txtTotalAmountDue',
-				...[13, 14, 15, 16, 17, 18].flatMap(row => [`txtTaxRate${row}`, `txtTaxWithheld${row}`])]) {
-				const id = `frm1601EQ:${name}`;
-				if (id in calculated) values[id] = calculated[id];
-			}
-		} else Object.assign(values, calculated);
+		const values = projectDraftValues(active.formCode, this.formValues);
 		const record: CreatedReturn = { ...active, values, returnPeriod: this.returnPeriod,
 			status: nextStatus, finalFlag: nextStatus === 'Draft' ? '0' : this.finalFlag, updatedAt: Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1) };
 		if (Object.keys(this.carryForward).length) record.carryForward = $state.snapshot(this.carryForward);
@@ -779,6 +750,7 @@ class EbirformsWorkspace {
 		} else delete record.filingReview;
 		if (record.returnPeriod !== active.returnPeriod) delete record.submittedAt;
 		if (!await this.#persistEditorReturn(record, previous, index)) return false;
+		this.#openedRecord = $state.snapshot(record);
 		this.#pendingReturn = null;
 		this.formValues = { ...values };
 		this.#openedValues = JSON.stringify(values);
@@ -977,7 +949,7 @@ class EbirformsWorkspace {
 		return true;
 	}
 
-	async deleteDrafts(taxpayerId: string, confirmedIds: string[]): Promise<string[] | null> {
+	async deleteDrafts(taxpayerId: string, confirmedIds: string[], revisions?: Record<string, number>): Promise<string[] | null> {
 		if (this.isSubmitting || this.isPersisting ||
 			this.#workingCopiesLoad || !this.#workingCopiesLoaded || this.#workingCopiesLoadFailed) {
 			this.statusMessage = 'Saved forms are unavailable or another operation is still running.';
@@ -986,7 +958,7 @@ class EbirformsWorkspace {
 		this.isPersisting = true;
 		try {
 			const { data, deletedIds } = isTauri()
-				? await createWorkingReturnsClient().deleteDrafts(taxpayerId, confirmedIds)
+				? await createWorkingReturnsClient().deleteDrafts(taxpayerId, confirmedIds, revisions ?? Object.fromEntries(this.createdReturns.filter(row => confirmedIds.includes(row.id)).map(row => [row.id, row.updatedAt])))
 				: deleteStoredDrafts(taxpayerId, confirmedIds);
 			this.createdReturns = data.returns;
 			this.archivedTaxpayerIds = data.archivedTaxpayerIds;
@@ -1109,7 +1081,7 @@ class EbirformsWorkspace {
 		this.statusMessage = 'Ready for a new taxpayer profile.';
 	}
 
-	async saveTaxpayerProfile(rawTin?: string, profileToSave = this.profile, registeredTin?: string) {
+	async saveTaxpayerProfile(rawTin?: string, profileToSave = this.profile, registeredTin?: string, previous?: TaxpayerProfile | null) {
 		if (Object.keys(validateTaxpayerProfile(profileToSave, rawTin, this.profiles, registeredTin)).length > 0) {
 			this.statusMessage = 'Profile not saved. Correct the highlighted details and try again.';
 			return false;
@@ -1119,11 +1091,16 @@ class EbirformsWorkspace {
 		const id = profile.id;
 		try {
 			const store = createProfileStoreClient();
-			const receipt = await store.save(profile);
+			const receipt = await store.save(profile, previous === undefined ? this.profiles.find(item => item.id === id) ?? null : previous);
 			notifyTaxpayerChange();
-			this.profiles = profiles;
+			if (receipt.needsReview) {
+				this.statusMessage = 'Your changes were retained. Open Sync devices to review the current taxpayer profile.';
+				return false;
+			}
+			const stored = receipt.profile ?? profile;
+			this.profiles = profiles.map(item => item.id === id ? stored : item);
 			this.selectedProfileId = id;
-			this.profile = profile;
+			this.profile = stored;
 			this.statusMessage = `Taxpayer profile saved to ${receipt.path}.`;
 			return true;
 		} catch (error) {
@@ -1204,7 +1181,7 @@ class EbirformsWorkspace {
 				'Correct the highlighted return details before finalizing or submitting.';
 			return false;
 		}
-		if (applyCalculations) this.formValues = this.#calculateWorkingReturn(code);
+		if (applyCalculations) this.formValues = calculateWorkingReturn(code, this.formValues);
 		return true;
 	}
 
