@@ -474,7 +474,7 @@
                                           "grid":[
                                             {
                                               "rows":[
-                                                {"cells":[{"classes":"smallBold","width":"11","text":"  4    "},{"classes":"xsmall","content":[" Source of Income ",{"role":"inline","style":9,"text":" "}," "]}]},
+                                                {"cells":[{"classes":"smallBold","width":"11","text":"  4    "},{"classes":"xsmall","text":" Source of Income "}]},
                                                 {
                                                   "cells":[
                                                     {"text":"   "},

@@ -2419,7 +2419,6 @@
                                       "classes":"tblFormTdPart",
                                       "content":[
                                         " ",
-                                        {"role":"block","id":"DummyTxt","style":18,"text":" "},
                                         {
                                           "width":"735","border":"0","padding":"0","spacing":"0",
                                           "grid":[
@@ -2427,7 +2426,7 @@
                                               "rows":[
                                                 {
                                                   "vertical":"middle",
-                                                  "cells":[{"width":"40"},{"width":"616","content":[" ",{"role":"block","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"block","id":"msg","classes":"printButtonClass","style":18}," "]}," "]}," "]}]
+                                                  "cells":[{"width":"40"},{"width":"616","text":" "}]
                                                 }
                                               ]
                                             }

@@ -3030,7 +3030,6 @@
                           "classes":"tblFormTdPart",
                           "content":[
                             " ",
-                            {"role":"block","id":"DummyTxt","style":36},
                             {"role":"inline","style":37,"text":"Note: The BIR Data Privacy Policy is in the BIR Website(www.bir.gov.ph)"},
                             {
                               "width":"850","border":"0","padding":"0","spacing":"0",
@@ -3040,7 +3039,7 @@
                                     {"classes":"center","cells":[{"width":"75"},{"width":"616","content":[" ",{"role":"inline","classes":"large","text":"/ "}," "]}]},
                                     {
                                       "classes":"center",
-                                      "cells":[{"width":"0","text":" "},{"width":"640","content":[" ",{"role":"block","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"block","id":"msg","classes":"printButtonClass","style":36}," "]}," "]}," "]}]
+                                      "cells":[{"width":"0","text":" "},{"width":"640","text":" "}]
                                     }
                                   ]
                                 }

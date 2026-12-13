@@ -1985,7 +1985,6 @@ export const printBindings: readonly PrintBinding[] = [
                     </tr>
                   </tbody>
                 </table>
-                <div class="wh-inline-73d40ed9cb75" id="DummyTxt"></div>
               </div>
             </td>
             <td class="wh-inline-3709648fafb2"
