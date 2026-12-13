@@ -78,6 +78,12 @@ test('the directory opens a per-taxpayer year with editable filing dates and iso
 	const cell = page.getByRole('button', { name: /^1601EQ, February 2026/ });
 	await cell.press('Enter');
 	const editor = page.getByRole('dialog', { name: 'February 2026' });
+	await expect(editor).toHaveAccessibleDescription('1601EQ');
+	await expect(editor).toHaveCSS('opacity', '1');
+	const bounds = (await editor.boundingBox())!;
+	const viewport = page.viewportSize()!;
+	expect(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(2);
+	expect(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2)).toBeLessThanOrEqual(2);
 	await expect(editor).toHaveCSS('box-shadow', 'none');
 	const deadline = editor.getByRole('textbox', { name: 'Deadline day' });
 	const save = editor.getByRole('button', { name: 'Save dates' });

@@ -5,7 +5,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Button, Combobox, DateInput, Dialog, Label, NumberInput, Sheet, Skeleton, Tooltip } from '#lib/components/ui/index.ts';
+	import { Button, Combobox, DateInput, Dialog, Label, NumberInput, Skeleton, Tooltip } from '#lib/components/ui/index.ts';
 	import type { ComboboxOption } from '#lib/components/ui/combobox/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { daysInMonth, formatIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
@@ -422,7 +422,7 @@
 	{/snippet}
 </Dialog>
 
-<Sheet open={!!editing} title={editing ? `${months[editing.month - 1]} ${year}` : ''} context={editing?.code} size="sm"
+<Dialog open={!!editing} title={editing ? `${months[editing.month - 1]} ${year}` : ''} description={editing?.code} size="sm"
 	onOpenChange={open => { if (!open) close(); }} closedByBackdrop={!saving} closedByEscape={!saving}>
 	{#if editing}
 		<div class="fields dates">
@@ -437,7 +437,7 @@
 		<Button variant="secondary" disabled={saving} onclick={close}>Cancel</Button>
 		<Button disabled={saving || !!invalidDay || !!dateError} onclick={saveDates}>{saving ? 'Saving…' : 'Save dates'}</Button>
 	{/snippet}
-</Sheet>
+</Dialog>
 
 <Dialog open={!!removing} title={`Remove ${removing}?`}
 	description={`This removes the row and all its dates for ${year}. Other years and saved returns will be kept.`}
@@ -552,7 +552,7 @@
 	.option { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
 	.option strong { margin-inline-end: .25rem; }
 	.fields { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
-	.dates { gap: 1.25rem; padding: 1.25rem; }
+	.dates { gap: 1.25rem; }
 	@container (width < 38rem) {
 		.toolbar { gap: .875rem; padding: .875rem; }
 		.legend { order: 1; width: 100%; }
