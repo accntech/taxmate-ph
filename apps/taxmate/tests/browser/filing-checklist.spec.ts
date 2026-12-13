@@ -46,6 +46,7 @@ test('the directory opens a per-taxpayer year with editable filing dates and iso
 	const cell = page.getByRole('button', { name: /^1601EQ, February 2026/ });
 	await cell.press('Enter');
 	const editor = page.getByRole('dialog', { name: 'February 2026' });
+	await expect(editor).toHaveCSS('box-shadow', 'none');
 	const deadline = editor.getByRole('textbox', { name: 'Deadline day' });
 	const save = editor.getByRole('button', { name: 'Save dates' });
 	await deadline.fill('29');

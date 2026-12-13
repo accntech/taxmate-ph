@@ -201,6 +201,12 @@
       display 220ms allow-discrete;
   }
 
+  :global(dialog.taxmate-sheet:focus),
+  :global(dialog.taxmate-sheet:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
   :global(dialog.taxmate-sheet[data-side="right"]) {
     inset-inline: auto 0;
   }
