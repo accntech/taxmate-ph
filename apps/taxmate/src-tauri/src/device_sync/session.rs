@@ -28,6 +28,7 @@ pub(super) struct Session {
     pub socket: Option<TcpStream>,
     pub bluetooth: Option<Cancellation>,
     pub progress: super::transfer::Progress,
+    pub wake: Option<std::sync::Arc<super::wake::Wake>>,
     pub deadline: Instant,
 }
 
@@ -43,6 +44,7 @@ impl Session {
             socket: None,
             bluetooth: None,
             progress: super::transfer::Progress::default(),
+            wake: None,
             deadline: Instant::now() + TIMEOUT,
         }
     }
@@ -51,7 +53,15 @@ impl Session {
         self.close_channel();
     }
 
+    pub fn wake_worker(&self) {
+        if let Some(wake) = &self.wake {
+            wake.signal();
+        }
+    }
+
     fn close_channel(&mut self) {
+        self.wake_worker();
+        self.wake = None;
         if let Some(socket) = self.socket.take() {
             let _ = socket.shutdown(std::net::Shutdown::Both);
         }

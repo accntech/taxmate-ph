@@ -18,7 +18,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 curve25519-dalek = { version = "4.1", default-features = false }
 socket2 = "0.6"
+polling = "3.12"
 mdns-sd = "0.21"
+flume = { version = "0.12", default-features = false, features = ["select"] }
 if-addrs = "0.15"
 snow = { version = "0.10", default-features = false, features = ["std", "use-curve25519", "use-chacha20poly1305", "use-sha2", "use-getrandom"] }
 aes = "0.9"
@@ -36,7 +38,7 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ring = "0.17"
-rusqlite = { version = "0.44", features = ["bundled", "backup", "blob", "fallible_uint", "limits"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "blob", "hooks", "fallible_uint", "limits"] }
 ureq = { version = "3", features = ["json"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"

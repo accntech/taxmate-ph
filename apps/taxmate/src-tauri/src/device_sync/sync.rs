@@ -495,7 +495,7 @@ fn summary(
     choices: &Value,
     value: &Value,
 ) -> Result<Value, String> {
-    let (connected, progress, error, show_counts) = {
+    let (connected, progress, error, show_counts, ui) = {
         let s = service.lock()?;
         let session = s.active.as_ref().filter(|s| s.phase == Phase::Connected);
         (
@@ -503,10 +503,19 @@ fn summary(
             session.map(|s| s.progress.clone()).unwrap_or_default(),
             s.error.clone(),
             s.discovery.is_some() || (s.active.is_some() && session.is_none()),
+            s.ui.clone(),
         )
     };
     let _lease = app_data::lease(root, false)?;
     let mut db = app_data::open_database(root)?;
+    // Commit notifications can precede SQLite releasing the write lock. Wait
+    // for that writer before reading, even for offline and first-sync saves.
+    if action == "summary" && ui.is_some_and(|updates| updates.take_write()) {
+        db.transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(sql)?
+            .commit()
+            .map_err(sql)?;
+    }
     let active = enabled(&db)?;
     let mut jobs = vec![];
     let mut reviews = vec![];
@@ -613,6 +622,7 @@ pub(crate) async fn device_sync_records(
     let root = window.path().app_data_dir().map_err(|e| e.to_string())?;
     let service = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
+        service.watch_ui(&root, window.app_handle())?;
         summary(
             &root,
             &service,

@@ -5,12 +5,17 @@ use super::{
     protocol::{Link, MESSAGE_LIMIT},
     reconcile::{Node, INVALID},
     sync::{self, sql},
-    DeviceSync, Phase, STALE,
+    wake::Wake,
+    DeviceSync, Phase, NETWORK, STALE,
 };
 use crate::app_data;
 use rusqlite::{params, Connection, TransactionBehavior};
 use serde_json::{json, Value};
-use std::{thread, time::Duration};
+use std::{
+    net::TcpStream,
+    thread,
+    time::{Duration, Instant},
+};
 
 const PAGE: usize = 48;
 const MAX_BATCH: usize = 6 * 1024 * 1024;
@@ -20,6 +25,9 @@ pub(super) struct Progress {
     pub sent: usize,
     pub received: usize,
     pub ready: bool,
+    event_driven: bool,
+    #[cfg(test)]
+    pub rounds: usize,
 }
 
 struct Channel<'a> {
@@ -60,14 +68,16 @@ impl Channel<'_> {
         Ok(result)
     }
 
+    fn validate(&self) -> Result<(), String> {
+        let mut state = self.service.lock()?;
+        let session = state.session(self.token)?;
+        session.validate_channel()?;
+        session.refresh_deadline();
+        state.identity.as_ref().ok_or(STALE)?.verify_epoch()
+    }
+
     fn frame(&mut self, data: &[u8]) -> Result<Vec<u8>, String> {
-        {
-            let mut state = self.service.lock()?;
-            let session = state.session(self.token)?;
-            session.validate_channel()?;
-            session.refresh_deadline();
-            state.identity.as_ref().ok_or(STALE)?.verify_epoch()?;
-        }
+        self.validate()?;
         self.link.exchange(data)
     }
 
@@ -97,10 +107,44 @@ impl Channel<'_> {
         Ok(out)
     }
 
+    fn idle(&mut self, wake: &Wake, tcp: Option<&TcpStream>, ack: i64) -> Result<(), String> {
+        // Heartbeats detect a lost peer without advertising or scanning records.
+        // Bluetooth has a pull-only GATT stream and an eight-second read timeout.
+        let heartbeat = Duration::from_secs(if tcp.is_some() { 15 } else { 4 });
+        let mut deadline = Instant::now() + heartbeat;
+        loop {
+            let readable = wake.wait(tcp, deadline)?;
+            // SQLite invokes commit hooks before releasing the write lock. An
+            // IMMEDIATE transaction waits for visibility, flushes trigger-only
+            // changes, and suppresses wakes for already acknowledged revisions.
+            let changed = wake.take_pending()
+                && self.local(|db| {
+                    sync::flush(db)?;
+                    Ok(sync::watermark(db)? > ack)
+                })?;
+            if !changed && !readable && Instant::now() < deadline {
+                continue;
+            }
+            self.validate()?;
+            let send_first = if tcp.is_some() {
+                !readable
+            } else {
+                self.link.initiator
+            };
+            if self.link.idle(changed, send_first)? {
+                return Ok(());
+            }
+            deadline = Instant::now() + heartbeat;
+        }
+    }
+
     fn round(&mut self, progress: &mut Progress) -> Result<bool, String> {
-        // Most rounds have no local writes. Inspect a consistent read snapshot
-        // without competing for the writer slot, and restart under a write lock
-        // only if a pending edit has to be added to the journal.
+        #[cfg(test)]
+        {
+            progress.rounds += 1;
+        }
+        // Read a consistent snapshot without competing for the writer slot.
+        // Restart under a write lock only if an edit needs journaling.
         let page_at_ack = |db: &Connection| -> Result<_, String> {
             Ok((inventory(db, progress.ack)?, sync::watermark(db)?))
         };
@@ -125,10 +169,11 @@ impl Channel<'_> {
         };
         let ids: Vec<_> = page.iter().map(|(_, id, _)| id.clone()).collect();
         let last = page.last().map_or(progress.ack, |row| row.0);
-        let manifest = self.control(json!({"v":2,"ids":ids,"more":last<end}))?;
+        let manifest = self.control(json!({"v":2,"ids":ids,"more":last<end,"wake":true}))?;
         if manifest["v"] != 2 {
             return Err(INVALID.into());
         }
+        progress.event_driven = manifest["wake"] == true;
         let advertised: Vec<String> =
             serde_json::from_value(manifest["ids"].clone()).map_err(|_| INVALID)?;
         if advertised.len() > PAGE
@@ -168,7 +213,11 @@ impl Channel<'_> {
         if self.control(json!(advertised))? != json!(ids) {
             return Err(INVALID.into());
         }
-        let complete = last == end && manifest["more"] == false;
+        // Received rows and any resulting merges enter the other journal.
+        // Drain those IDs in the same burst, before either side waits for a wake.
+        let complete = last == end
+            && manifest["more"] == false
+            && (!progress.event_driven || (requested.is_empty() && need.is_empty()));
         self.local(|db|{
             db.execute("INSERT OR IGNORE INTO sync_shared SELECT DISTINCT key FROM sync_log WHERE seq>?1 AND seq<=?2",params![progress.ack,last]).map_err(sql)?;
             db.execute("INSERT INTO sync_delivery VALUES(1,?1,CASE WHEN ?2 THEN unixepoch()*1000 END)
@@ -234,13 +283,31 @@ pub(super) fn run(
         .root()
         .to_owned();
     crate::alphalist::migrate(&root)?;
+    // Subscribe before the first snapshot so saves racing catch-up stay pending.
+    let wake = Wake::subscribe(&root)?;
+    let tcp = {
+        let mut state = service.lock()?;
+        let session = state.session(token)?;
+        session.wake = Some(wake.clone());
+        session
+            .socket
+            .as_ref()
+            .map(TcpStream::try_clone)
+            .transpose()
+            .map_err(|_| NETWORK)?
+    };
     channel.local(sync::init)?;
     let mut progress = Progress::default();
     loop {
         let caught_up = channel.round(&mut progress)?;
         service.lock()?.session(token)?.progress = progress.clone();
         if caught_up {
-            thread::sleep(Duration::from_millis(900));
+            if progress.event_driven {
+                channel.idle(&wake, tcp.as_ref(), progress.ack)?;
+            } else {
+                // Older v2 peers expect another manifest after every round.
+                thread::sleep(Duration::from_millis(900));
+            }
         }
     }
 }

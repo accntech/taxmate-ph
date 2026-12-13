@@ -566,3 +566,57 @@ fn checklist_rejects_unsupported_fields_duplicate_codes_and_invalid_dates() {
         .push(json!({"code":"1601eq","months":{}}));
     assert!(records::validate(key, &duplicate).is_err());
 }
+
+#[test]
+fn older_manifest_without_wake_capability_keeps_rounds_compatible() {
+    let a = Device::new();
+    a.init();
+    let (mut link, mut legacy) = links();
+    let worker = thread::spawn(move || {
+        let frame = legacy
+            .exchange(br#"{"v":2,"ids":[],"more":false}"#)
+            .unwrap();
+        let manifest: Value = serde_json::from_slice(&frame).unwrap();
+        assert_eq!(manifest["wake"], true);
+        assert_eq!(manifest["v"], 2);
+    });
+    let mut channel = Channel {
+        service: &a.service,
+        token: &a.token,
+        link: &mut link,
+    };
+    let mut progress = Progress {
+        ready: true,
+        ..Default::default()
+    };
+    assert!(channel.round(&mut progress).unwrap());
+    assert!(!progress.event_driven);
+    worker.join().unwrap();
+}
+
+#[test]
+fn encrypted_idle_frames_handle_heartbeats_and_simultaneous_saves() {
+    let (mut a, mut b) = links();
+    let worker = thread::spawn(move || {
+        assert!(!a.idle(false, true).unwrap());
+        assert!(a.idle(true, true).unwrap());
+        assert!(a.idle(false, false).unwrap());
+        a.ready().unwrap();
+    });
+    assert!(!b.idle(false, true).unwrap());
+    assert!(b.idle(true, true).unwrap());
+    assert!(b.idle(true, true).unwrap());
+    b.ready().unwrap();
+    worker.join().unwrap();
+}
+
+#[test]
+fn idle_goodbye_ends_the_session_without_a_reply() {
+    let (mut sender, mut receiver) = links();
+    sender.goodbye();
+    drop(sender);
+    assert_eq!(
+        receiver.idle(false, false).unwrap_err(),
+        crate::device_sync::protocol::ENDED
+    );
+}

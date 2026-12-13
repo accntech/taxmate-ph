@@ -92,6 +92,8 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 		}
 		let profileLoadAttempts = 0;
 		let agentListener: ((event: unknown) => unknown) | undefined;
+		let pairingListener: ((event: unknown) => unknown) | undefined;
+		let syncListener: ((event: unknown) => unknown) | undefined;
 		let closeListener: ((event: unknown) => unknown) | undefined;
 		const callbacks: Array<(event: unknown) => unknown> = [];
 		let agentReply: ((response: unknown) => void) | undefined;
@@ -104,8 +106,12 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 				})
 			});
 			Object.assign(window, {
+				emitPairingChange: () => pairingListener?.({ id: 4, event: 'taxmate-pairing-changed', payload: null }),
+				emitSyncChange: () => syncListener?.({ id: 3, event: 'taxmate-sync-changed', payload: null }),
 				requestTestWindowClose: () => closeListener?.({ id: 2, event: 'tauri://close-requested' }),
 				__TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (event: string) => {
+					if (event === 'taxmate-pairing-changed') pairingListener = undefined;
+					if (event === 'taxmate-sync-changed') syncListener = undefined;
 					if (event === 'tauri://close-requested') closeListener = undefined;
 				} }
 			});
@@ -156,6 +162,14 @@ export async function seedWorkspace(page: Page, theme = 'light', profileState: '
 					Reflect.set(window, 'agentTokenCopyCount', (Reflect.get(window, 'agentTokenCopyCount') ?? 0) + 1);
 					if (Reflect.get(window, 'failAgentTokenCopy')) throw 'Clipboard unavailable';
 					return;
+				}
+				if (uiAgent && command === 'plugin:event|listen' && args?.event === 'taxmate-pairing-changed' && args.handler !== undefined) {
+					pairingListener = callbacks[args.handler];
+					return 4;
+				}
+				if (uiAgent && command === 'plugin:event|listen' && args?.event === 'taxmate-sync-changed' && args.handler !== undefined) {
+					syncListener = callbacks[args.handler];
+					return 3;
 				}
 				if (uiAgent && command === 'plugin:event|listen' && args?.event === 'taxmate-ui-agent-request' && args.handler !== undefined) {
 					agentListener = callbacks[args.handler];

@@ -17,6 +17,9 @@ pub(crate) mod sync;
 #[cfg(test)]
 mod tests;
 mod transfer;
+mod ui;
+mod wake;
+pub(crate) use wake::observe;
 
 use crate::app_data_secrets::random;
 use discovery::Discovery;
@@ -28,7 +31,7 @@ use std::{
     collections::VecDeque,
     net::{SocketAddr, TcpListener},
     path::Path,
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -93,6 +96,8 @@ struct QrAdvertisement {
 
 #[derive(Default)]
 struct State {
+    ui: Option<Arc<ui::Updates>>,
+    pairing: Option<tauri::async_runtime::Sender<()>>,
     discovery: Option<Discovery>,
     visible: Option<Advertisement>,
     qr: Option<QrAdvertisement>,
@@ -319,13 +324,14 @@ impl State {
 pub(crate) struct DeviceSync(Arc<Mutex<State>>);
 
 impl DeviceSync {
-    fn lock(&self) -> Result<MutexGuard<'_, State>, String> {
+    fn lock(&self) -> Result<ui::Guard<'_>, String> {
         self.0
             .lock()
+            .map(ui::Guard::new)
             .map_err(|_| "Device pairing is unavailable.".into())
     }
 
-    // Enforce deadlines even when the webview suspends its status timer.
+    // Enforce deadlines even when the webview is suspended.
     fn monitor(&self) {
         loop {
             thread::sleep(Duration::from_millis(250));
@@ -482,7 +488,7 @@ impl DeviceSync {
                     s.identity = Some(Identity::load(root)?);
                 }
                 if s.discovery.is_none() {
-                    match Discovery::start() {
+                    match Discovery::start(s.pairing.clone().ok_or(STALE)?) {
                         Ok(discovery) => s.discovery = Some(discovery),
                         Err(error) => s.error = Some(error),
                     }
@@ -491,6 +497,7 @@ impl DeviceSync {
             "close" => {
                 s.stop_advertising();
                 s.discovery = None;
+                s.pairing = None;
                 if !s
                     .active
                     .as_ref()
@@ -506,8 +513,11 @@ impl DeviceSync {
                     // Revoke local access immediately. Let the worker send a final
                     // encrypted close notice, with a hard stop for an unresponsive peer.
                     if let Some(session) = s.active.take() {
+                        session.wake_worker();
                         thread::spawn(move || {
-                            thread::sleep(Duration::from_secs(2));
+                            // The Bluetooth central may be between control exchanges.
+                            let grace = if session.bluetooth.is_some() { 6 } else { 2 };
+                            thread::sleep(Duration::from_secs(grace));
                             session.cancel();
                         });
                     }
@@ -549,6 +559,8 @@ impl DeviceSync {
             let service = self.clone();
             thread::spawn(move || service.monitor());
         }
+        // This command returns the current pairing state directly to the dialog.
+        s.pairing_read();
         Ok(s.status())
     }
 }
@@ -567,6 +579,9 @@ pub(crate) async fn device_sync(
     let root = window.path().app_data_dir().map_err(|e| e.to_string())?;
     let service = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
+        if action == "open" {
+            service.watch_pairing(window.app_handle())?;
+        }
         service.action(
             &root,
             &action,

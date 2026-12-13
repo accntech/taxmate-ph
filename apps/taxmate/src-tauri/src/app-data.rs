@@ -93,9 +93,10 @@ pub(crate) fn connect(root: &Path) -> Result<AppConnection, String> {
 }
 
 pub(crate) fn open_database(root: &Path) -> Result<Connection, String> {
-    let db = Connection::open(root.join(DATABASE)).map_err(|error| error.to_string())?;
+    let mut db = Connection::open(root.join(DATABASE)).map_err(|error| error.to_string())?;
     db.busy_timeout(Duration::from_secs(5))
         .map_err(|error| error.to_string())?;
+    crate::device_sync::observe(&mut db, root).map_err(|error| error.to_string())?;
     Ok(db)
 }
 

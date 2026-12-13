@@ -1,14 +1,12 @@
 use if_addrs::{IfAddr, Interface};
 use mdns_sd::{
-    IfKind, Receiver, ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo,
+    DaemonEvent, IfKind, Receiver, ResolvedService, ScopedIp, ServiceDaemon, ServiceEvent,
+    ServiceInfo,
 };
 use std::{
     collections::BTreeMap,
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -17,7 +15,9 @@ const SERVICE: &str = "_taxmate-pair._tcp.local.";
 const VERSION: &str = "4";
 const MAX_PEERS: usize = 64;
 
-#[derive(Clone)]
+const PEER_LIFETIME: Duration = Duration::from_secs(135);
+
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Peer {
     pub id: String,
     pub label: String,
@@ -186,19 +186,17 @@ pub(super) fn is_local_connection(local: IpAddr, remote: IpAddr) -> bool {
 }
 
 pub(super) struct Discovery {
-    #[cfg(all(debug_assertions, target_os = "android"))]
-    emulator: Option<Mutex<super::emulator::guest::Probe>>,
     daemon: ServiceDaemon,
     interfaces: Vec<LanAddress>,
-    peers: Arc<Mutex<BTreeMap<String, (Peer, Instant)>>>,
-    browsing: Arc<AtomicBool>,
+    peers: Arc<Mutex<PeerList>>,
+    stop: flume::Sender<()>,
     advertised: Option<String>,
     #[cfg(target_os = "android")]
     _multicast: android::MulticastLock,
 }
 
 impl Discovery {
-    pub fn start() -> Result<Self, String> {
+    pub fn start(changed: tauri::async_runtime::Sender<()>) -> Result<Self, String> {
         #[cfg(target_os = "android")]
         let multicast = android::MulticastLock::acquire()?;
         let interfaces = lan_addresses()?;
@@ -217,23 +215,31 @@ impl Discovery {
                     .enable_interface(IfKind::Addr(IpAddr::V4(interface.ip)))
                     .map_err(discovery_error)?;
             }
-            daemon.browse(SERVICE).map_err(discovery_error)
+            let network = daemon.monitor().map_err(discovery_error)?;
+            let events = daemon.browse(SERVICE).map_err(discovery_error)?;
+            Ok((events, network))
         })();
-        let events = match result {
-            Ok(events) => events,
+        let (events, network) = match result {
+            Ok(receivers) => receivers,
             Err(error) => {
                 let _ = daemon.shutdown();
                 return Err(error);
             }
         };
-        let peers = Arc::new(Mutex::new(BTreeMap::new()));
-        let browsing = Arc::new(AtomicBool::new(true));
-        let (worker_peers, worker_browsing, worker_interfaces) =
-            (peers.clone(), browsing.clone(), interfaces.clone());
+        let peers = Arc::new(Mutex::new(PeerList::default()));
+        let (stop, stopped) = flume::bounded(1);
+        let (worker_peers, worker_interfaces) = (peers.clone(), interfaces.clone());
         if thread::Builder::new()
             .name("taxmate-discovery".into())
             .spawn(move || {
-                collect_peers(events, &worker_peers, &worker_browsing, &worker_interfaces);
+                collect_peers(
+                    events,
+                    network,
+                    stopped,
+                    &worker_peers,
+                    &worker_interfaces,
+                    changed,
+                );
             })
             .is_err()
         {
@@ -241,12 +247,10 @@ impl Discovery {
             return Err("Could not start nearby device discovery.".into());
         }
         Ok(Self {
-            #[cfg(all(debug_assertions, target_os = "android"))]
-            emulator: super::emulator::guest::Probe::start().map(Mutex::new),
             daemon,
             interfaces,
             peers,
-            browsing,
+            stop,
             advertised: None,
             #[cfg(target_os = "android")]
             _multicast: multicast,
@@ -260,16 +264,14 @@ impl Discovery {
         let Ok(peers) = self.peers.lock() else {
             return Vec::new();
         };
+        let now = Instant::now();
         let nearby = peers
+            .entries
             .values()
-            .filter(|(_, seen)| seen.elapsed() < Duration::from_secs(135))
+            .filter(|(_, expires)| *expires > now)
             .map(|(peer, _)| peer.clone());
         #[cfg(all(debug_assertions, target_os = "android"))]
-        let nearby = nearby.chain(
-            self.emulator
-                .as_ref()
-                .and_then(|probe| probe.lock().ok()?.peer()),
-        );
+        let nearby = nearby.chain(peers.emulator.clone());
         nearby.collect()
     }
 
@@ -325,42 +327,107 @@ impl Discovery {
 
 impl Drop for Discovery {
     fn drop(&mut self) {
-        self.browsing.store(false, Ordering::Release);
+        let _ = self.stop.try_send(());
         self.stop_advertising();
         let _ = self.daemon.stop_browse(SERVICE);
         let _ = self.daemon.shutdown();
     }
 }
 
+#[derive(Default)]
+struct PeerList {
+    entries: BTreeMap<String, (Peer, Instant)>,
+    #[cfg(all(debug_assertions, target_os = "android"))]
+    emulator: Option<Peer>,
+}
+
+impl PeerList {
+    fn expire(&mut self, now: Instant) -> bool {
+        let before = self.entries.len();
+        self.entries.retain(|_, (_, expires)| *expires > now);
+        self.entries.len() != before
+    }
+
+    fn update(&mut self, id: String, peer: Option<Peer>, now: Instant) -> bool {
+        let previous = self.entries.remove(&id);
+        let Some(peer) = peer else {
+            return previous.is_some();
+        };
+        if self.entries.len() >= MAX_PEERS {
+            return false;
+        }
+        // A repeated announcement renews the deadline without waking the dialog.
+        let changed = previous.as_ref().map(|(old, _)| old) != Some(&peer);
+        self.entries.insert(id, (peer, now + PEER_LIFETIME));
+        changed
+    }
+}
+
+enum DiscoveryEvent {
+    Service(ServiceEvent),
+    Network(DaemonEvent),
+    Deadline,
+}
+
 fn collect_peers(
     events: Receiver<ServiceEvent>,
-    peers: &Mutex<BTreeMap<String, (Peer, Instant)>>,
-    browsing: &AtomicBool,
+    network: Receiver<DaemonEvent>,
+    stopped: Receiver<()>,
+    peers: &Mutex<PeerList>,
     interfaces: &[LanAddress],
+    changed: tauri::async_runtime::Sender<()>,
 ) {
-    // Drain the daemon's bounded event queue even when the webview is suspended.
-    while browsing.load(Ordering::Acquire) {
-        let event = match events.recv_timeout(Duration::from_millis(150)) {
-            Ok(event) => event,
-            Err(mdns_sd::RecvTimeoutError::Timeout) => continue,
-            Err(_) => return,
+    use DiscoveryEvent::*;
+    let mut deadline = None;
+    #[cfg(all(debug_assertions, target_os = "android"))]
+    let mut emulator = super::emulator::guest::Probe::start().map(|probe| (probe, Instant::now()));
+    loop {
+        // With no peers, block until mDNS reports a change or the dialog closes.
+        // Only the debug Android emulator needs periodic UDP queries to its host.
+        #[cfg(all(debug_assertions, target_os = "android"))]
+        let next = deadline
+            .into_iter()
+            .chain(emulator.as_ref().map(|(_, at)| *at))
+            .min();
+        #[cfg(not(all(debug_assertions, target_os = "android")))]
+        let next = deadline;
+        let wait = flume::Selector::new()
+            .recv(&stopped, |_| None)
+            .recv(&network, |result| result.ok().map(Network))
+            .recv(&events, |result| result.ok().map(Service));
+        let event = match next {
+            Some(at) => wait.wait_deadline(at).unwrap_or(Some(Deadline)),
+            None => wait.wait(),
         };
+        let Some(event) = event else { return };
+        let now = Instant::now();
         let Ok(mut peers) = peers.lock() else { return };
-        match event {
-            ServiceEvent::ServiceResolved(info) => {
-                let id = info.get_fullname().to_ascii_lowercase();
-                peers.remove(&id);
-                peers.retain(|_, (_, seen)| seen.elapsed() < Duration::from_secs(135));
-                if peers.len() < MAX_PEERS {
-                    if let Some(peer) = resolve_peer(&info, interfaces) {
-                        peers.insert(id, (peer, Instant::now()));
-                    }
-                }
+        let mut notify = peers.expire(now);
+        notify |= match event {
+            Service(ServiceEvent::ServiceResolved(info)) => peers.update(
+                info.get_fullname().to_ascii_lowercase(),
+                resolve_peer(&info, interfaces),
+                now,
+            ),
+            Service(ServiceEvent::ServiceRemoved(_, name)) => {
+                peers.update(name.to_ascii_lowercase(), None, now)
             }
-            ServiceEvent::ServiceRemoved(_, name) => {
-                peers.remove(&name.to_ascii_lowercase());
+            Network(DaemonEvent::IpAdd(_) | DaemonEvent::IpDel(_)) => !peers.entries.is_empty(),
+            _ => false,
+        };
+        #[cfg(all(debug_assertions, target_os = "android"))]
+        if let Some((probe, at)) = &mut emulator {
+            if now >= *at {
+                let peer = probe.peer();
+                notify |= peers.emulator != peer;
+                peers.emulator = peer;
+                *at = now + Duration::from_millis(600);
             }
-            _ => {}
+        }
+        deadline = peers.entries.values().map(|(_, expires)| *expires).min();
+        drop(peers);
+        if notify {
+            let _ = changed.try_send(());
         }
     }
 }
@@ -573,8 +640,9 @@ mod android {
 
 #[cfg(test)]
 mod tests {
-    use super::{source_for, LanAddress};
+    use super::{source_for, LanAddress, Peer, PeerList, PEER_LIFETIME};
     use std::net::Ipv4Addr;
+    use std::time::{Duration, Instant};
 
     fn network(index: u32, address: [u8; 4]) -> LanAddress {
         LanAddress {
@@ -582,6 +650,79 @@ mod tests {
             ip: address.into(),
             mask: [255, 255, 255, 0].into(),
         }
+    }
+
+    #[test]
+    fn discovery_worker_emits_once_for_arrival_and_once_for_removal() {
+        use super::{collect_peers, SERVICE, VERSION};
+        use mdns_sd::{InterfaceId, ScopedIp, ScopedIpV4, ServiceEvent, ServiceInfo};
+        use std::sync::Mutex;
+
+        let properties = [("version", VERSION), ("label", "TaxMate ABCDEF")];
+        let mut info = ServiceInfo::new(
+            SERVICE,
+            "TaxMate-abcdef0123456789abcdef0123456789",
+            "device.local.",
+            "192.168.50.8",
+            12345,
+            &properties[..],
+        )
+        .unwrap()
+        .as_resolved_service();
+        info.addresses = [ScopedIp::V4(ScopedIpV4::new(
+            Ipv4Addr::new(192, 168, 50, 8),
+            InterfaceId {
+                name: "en0".into(),
+                index: 1,
+            },
+        ))]
+        .into();
+        let removed = ServiceEvent::ServiceRemoved(SERVICE.into(), info.fullname.clone());
+        let resolved = ServiceEvent::ServiceResolved(Box::new(info));
+        let (send, events) = flume::unbounded();
+        for event in [resolved.clone(), resolved, removed.clone(), removed] {
+            send.send(event).unwrap();
+        }
+        drop(send);
+        let (_monitor, monitor) = flume::bounded(1);
+        let (_stop, stopped) = flume::bounded(1);
+        let (changed, mut receiver) = tauri::async_runtime::channel(8);
+        let peers = Mutex::new(PeerList::default());
+        collect_peers(
+            events,
+            monitor,
+            stopped,
+            &peers,
+            &[network(1, [192, 168, 50, 4])],
+            changed,
+        );
+        assert!(peers.lock().unwrap().entries.is_empty());
+        receiver.try_recv().unwrap();
+        receiver.try_recv().unwrap();
+        assert!(receiver.try_recv().is_err());
+    }
+
+    #[test]
+    fn nearby_changes_notify_but_duplicate_announcements_only_renew_expiry() {
+        let mut peers = PeerList::default();
+        let now = Instant::now();
+        let mut peer = Peer {
+            id: "peer".into(),
+            label: "TaxMate ABCDEF".into(),
+            addr: ([192, 168, 50, 8], 12345).into(),
+        };
+        let id = peer.id.clone();
+        assert!(peers.update(id.clone(), Some(peer.clone()), now));
+        let later = now + Duration::from_secs(5);
+        assert!(!peers.update(id.clone(), Some(peer.clone()), later));
+        assert!(!peers.expire(now + PEER_LIFETIME));
+        assert!(peers.expire(later + PEER_LIFETIME));
+        assert!(!peers.expire(later + PEER_LIFETIME));
+        assert!(peers.update(id.clone(), Some(peer.clone()), later));
+        peer.addr.set_port(54321);
+        assert!(peers.update(id.clone(), Some(peer), later));
+        assert!(peers.update(id.clone(), None, later));
+        assert!(!peers.update(id, None, later));
     }
 
     #[test]

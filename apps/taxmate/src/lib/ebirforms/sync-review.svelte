@@ -2,7 +2,7 @@
 	import { Button, Dialog } from '#lib/components/ui/index.ts';
 	import { RadioGroup } from '#lib/components/ui/radio-group/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
-	import { syncRecords, syncSummary, type SyncReview } from '#lib/tauri/device-sync.ts';
+	import { syncRecords, type SyncReview } from '#lib/tauri/device-sync.ts';
 	import { formatNativeError } from '#lib/tauri/format-native-error.ts';
 	import { getFormDefinition } from '#lib/forms/index.ts';
 	import { projectDraftValues } from '#lib/ebirforms/draft-projection.ts';
@@ -88,10 +88,8 @@
 			if (result.error) throw new Error(result.error);
 			selected = null;
 			confirmingDeletion = false;
-			syncSummary.set(await syncRecords('summary'));
 		} catch (cause) {
-			if (selected) error = formatNativeError(cause);
-			else listError = formatNativeError(cause);
+			error = formatNativeError(cause);
 		} finally {
 			busy = false;
 		}

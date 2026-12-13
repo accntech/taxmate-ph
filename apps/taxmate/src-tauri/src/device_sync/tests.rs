@@ -200,7 +200,9 @@ fn restore_invalidates_trust_and_prevents_saving_a_stale_request() {
 fn expired_advertisement_stops_listening() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let mut s = State {
+    let (sender, mut receiver) = tauri::async_runtime::channel(1);
+    let state = State {
+        pairing: Some(sender),
         visible: Some(super::Advertisement {
             pin: None,
             #[cfg(all(debug_assertions, desktop))]
@@ -211,8 +213,11 @@ fn expired_advertisement_stops_listening() {
         }),
         ..Default::default()
     };
-    s.expire();
-    assert!(s.status().label.is_none());
+    let service = super::DeviceSync(std::sync::Arc::new(std::sync::Mutex::new(state)));
+    service.lock().unwrap().expire();
+    receiver.try_recv().unwrap();
+    assert!(service.lock().unwrap().status().label.is_none());
+    assert!(receiver.try_recv().is_err());
     assert!(TcpStream::connect(addr).is_err());
 }
 
@@ -310,8 +315,17 @@ fn wait_synced(service: &DeviceSync) {
     }
 }
 
-#[test]
-fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
+fn sample_profile() -> serde_json::Value {
+    serde_json::json!({"id":"12345678900000","tin1":"123","tin2":"456","tin3":"789","branchCode":"00000","rdoCode":"040","taxpayerName":"Sample","address":"","address2":"","zipCode":"","contactNumber":"","category":"P","email":"","taxpayerClassification":"","psicCode":"","taxpayerSize":"","lineOfBusiness":""})
+}
+
+fn trusted_pair() -> (
+    DeviceSync,
+    DeviceSync,
+    tempfile::TempDir,
+    tempfile::TempDir,
+    std::net::SocketAddr,
+) {
     use super::{discovery::Peer, Endpoint, Identity};
     let a_root = tempfile::tempdir().unwrap();
     let b_root = tempfile::tempdir().unwrap();
@@ -348,6 +362,78 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     .unwrap();
     wait_synced(&a);
     wait_synced(&b);
+    (a, b, a_root, b_root, addr)
+}
+
+#[test]
+fn idle_connection_skips_inventories_and_wakes_from_either_side() {
+    let (a, b, a_root, b_root, _) = trusted_pair();
+    let left = crate::app_data::open_database(a_root.path()).unwrap();
+    let right = crate::app_data::open_database(b_root.path()).unwrap();
+    let rounds = |service: &DeviceSync| {
+        service
+            .lock()
+            .unwrap()
+            .active
+            .as_ref()
+            .unwrap()
+            .progress
+            .rounds
+    };
+    // A no-op save can mark the store dirty without producing a revision.
+    super::sync::capture_if_enabled(&left).unwrap();
+    thread::sleep(Duration::from_millis(1200));
+    assert_eq!((rounds(&a), rounds(&b)), (1, 1));
+
+    let key = "profile:12345678900000";
+    let mut profile = sample_profile();
+    let save = |root: &std::path::Path, value: &serde_json::Value| {
+        let profile = serde_json::from_value(value.clone()).unwrap();
+        crate::profile_store::save_taxpayer_profile_to_root(root, profile).unwrap();
+    };
+    let delivered = |db: &rusqlite::Connection, expected: &serde_json::Value| {
+        let start = Instant::now();
+        while super::records::snapshot(db).unwrap().get(key) != Some(expected) {
+            assert!(
+                start.elapsed() < Duration::from_secs(3),
+                "missed an idle wake"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+    };
+    // The responder must be able to initiate a transfer without a client poll.
+    save(b_root.path(), &profile);
+    delivered(&left, &profile);
+    profile["taxpayerName"] = "Changed during delivery".into();
+    save(a_root.path(), &profile);
+    delivered(&right, &profile);
+    let start = Instant::now();
+    for service in [&a, &b] {
+        while !service
+            .lock()
+            .unwrap()
+            .active
+            .as_ref()
+            .is_some_and(|s| s.progress.ready && s.progress.sent == 1 && s.progress.received == 1)
+        {
+            assert!(
+                start.elapsed() < Duration::from_secs(3),
+                "sync did not settle"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+    let settled = (rounds(&a), rounds(&b));
+    thread::sleep(Duration::from_millis(1200));
+    assert_eq!((rounds(&a), rounds(&b)), settled);
+    let token = b.lock().unwrap().status().session.unwrap();
+    b.action(b_root.path(), "disconnect", &token, "").unwrap();
+    wait_for(&a, Phase::Idle);
+}
+
+#[test]
+fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
+    let (a, b, a_root, b_root, addr) = trusted_pair();
     // Delay a receiving transaction beyond both the original SQLite and TCP
     // timeouts. The same connection must finish delivery and acknowledge it.
     let source = crate::app_data::open_database(a_root.path()).unwrap();
@@ -366,7 +452,7 @@ fn trusted_peers_resume_after_repeated_socket_loss_and_honor_disconnect() {
     };
     let before = client_addr();
     dest.execute_batch("BEGIN IMMEDIATE").unwrap();
-    let profile = serde_json::json!({"id":"12345678900000","tin1":"123","tin2":"456","tin3":"789","branchCode":"00000","rdoCode":"040","taxpayerName":"Sample","address":"","address2":"","zipCode":"","contactNumber":"","category":"P","email":"","taxpayerClassification":"","psicCode":"","taxpayerSize":"","lineOfBusiness":""});
+    let profile = sample_profile();
     super::records::apply(&source, "profile:12345678900000", Some(&profile)).unwrap();
     super::sync::capture_if_enabled(&source).unwrap();
     thread::sleep(Duration::from_millis(6400));

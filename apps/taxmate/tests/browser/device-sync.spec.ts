@@ -1,6 +1,90 @@
 import makeQr from 'qrcode-generator';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
+
+async function pairingChanged(page: Page, key: string, value: boolean) {
+	await page.evaluate(({ key, value }) => {
+		Reflect.set(window, key, value);
+		Reflect.get(window, 'emitPairingChange')();
+	}, { key, value });
+}
+
+test('nearby discovery stays idle, coalesces changes and stops listening on close', async ({ page }) => {
+	await page.clock.install();
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let calls = 0;
+		let visible = false;
+		native.invoke = async (command: string, args: { action?: string }) => {
+			if (command !== 'device_sync') return invoke(command, args);
+			if (args.action === 'advertise') visible = true;
+			const peers = Reflect.get(window, 'nearby') ? [{ id: 'peer', label: 'Office Laptop' }] : [];
+			if (args.action === 'status') {
+				Reflect.set(window, 'statusCalls', ++calls);
+				if (calls === 2) await new Promise<void>(resolve => Reflect.set(window, 'finishStatus', resolve));
+			}
+			return {
+				phase: 'idle', peers, trusted: [], label: visible ? 'TaxMate 123ABC' : null,
+				visibilityRemaining: visible ? 90 : null
+			};
+		};
+	});
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Find nearby devices' }).click();
+	await expect(page.getByText(/No devices found/)).toBeVisible();
+	const calls = () => page.evaluate(() => Reflect.get(window, 'statusCalls') ?? 0);
+	await page.clock.runFor(3_000);
+	expect(await calls()).toBe(0);
+	await page.getByRole('button', { name: 'Make discoverable' }).click();
+	await expect(page.getByText('Visibility ends in 90 s.')).toBeVisible();
+	await page.clock.runFor(2_000);
+	await expect(page.getByText('Visibility ends in 88 s.')).toBeVisible();
+	expect(await calls()).toBe(0);
+	const select = page.getByRole('button', { name: 'Select Office Laptop' });
+	await pairingChanged(page, 'nearby', true);
+	await expect(select).toBeVisible();
+	await pairingChanged(page, 'nearby', true);
+	await expect.poll(calls).toBe(2);
+	await page.evaluate(() => {
+		Reflect.set(window, 'nearby', false);
+		for (let i = 0; i < 10; i++) Reflect.get(window, 'emitPairingChange')();
+		Reflect.get(window, 'finishStatus')();
+	});
+	await expect(select).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await pairingChanged(page, 'nearby', true);
+	await page.clock.runFor(2_000);
+	expect(await calls()).toBe(3);
+});
+
+test('a change during opening survives a transient status failure and resume catches missed changes', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let reads = 0;
+		native.invoke = async (command: string, args: { action?: string }) => {
+			if (command !== 'device_sync') return invoke(command, args);
+			if (args.action === 'open') Reflect.get(window, 'emitPairingChange')();
+			if (args.action === 'status' && ++reads === 1) throw 'Temporary read failure';
+			return {
+				phase: 'idle', trusted: [],
+				peers: reads === 2 ? [{ id: 'peer', label: 'Office Laptop' }] : []
+			};
+		};
+	});
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Find nearby devices' }).click();
+	await expect(page.getByRole('button', { name: 'Select Office Laptop' })).toBeVisible();
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(page.getByText(/No devices found/)).toBeVisible();
+	await expect(page.getByText('Temporary read failure')).toBeHidden();
+});
 
 test('requests nearby sync after comparing codes and finishes when the other device accepts', async ({ page }) => {
 	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
@@ -39,7 +123,7 @@ test('requests nearby sync after comparing codes and finishes when the other dev
 	await expect(dialog.getByText('042 719')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Accept and sync' })).toBeHidden();
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeHidden();
-	await page.evaluate(() => Reflect.set(window, 'syncPeerConfirmed', true));
+	await pairingChanged(page, 'syncPeerConfirmed', true);
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Disconnect' }).click();
 	await expect(dialog.getByText('Connected to Office Laptop.')).toBeHidden();
@@ -70,7 +154,7 @@ test('accepts a nearby request on the receiving device after the requester sends
 	await expect(page.getByText('042 719')).toBeVisible();
 	const accept = page.getByRole('button', { name: 'Accept and sync' });
 	await expect(accept).toBeHidden();
-	await page.evaluate(() => Reflect.set(window, 'syncRequested', true));
+	await pairingChanged(page, 'syncRequested', true);
 	await accept.click();
 	await expect(page.getByText('Connected to Android Phone.')).toBeVisible();
 });
@@ -103,11 +187,11 @@ test('shows automatic reconnect and can stop retries or close the dialog', async
 	await connect.click();
 	await expect(connected).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Accept and sync' })).toBeHidden();
-	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', true));
+	await pairingChanged(page, 'syncInterrupted', true);
 	await expect(dialog.getByText('Reconnecting to Android Phone…')).toBeVisible();
-	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', false));
+	await pairingChanged(page, 'syncInterrupted', false);
 	await expect(connected).toBeVisible();
-	await page.evaluate(() => Reflect.set(window, 'syncInterrupted', true));
+	await pairingChanged(page, 'syncInterrupted', true);
 	await stop.click();
 	await expect(connect).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -306,6 +390,7 @@ test('reviews saved conflicts while disconnected and sends the explicit field ch
 			if (args?.action === 'resolve') {
 				Reflect.set(window, 'resolutionRequest', args);
 				unresolved = false;
+				Reflect.get(window, 'emitSyncChange')();
 			}
 			return Promise.resolve({
 				connected: false, synced: false, profiles: 0, drafts: 1, skipped: 0, sent: 0, received: 0,
@@ -320,6 +405,7 @@ test('reviews saved conflicts while disconnected and sends the explicit field ch
 				}] : []
 			});
 		};
+		Reflect.get(window, 'emitSyncChange')();
 	});
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
 	await page.getByText('Sync activity', { exact: true }).click();
@@ -330,6 +416,8 @@ test('reviews saved conflicts while disconnected and sends the explicit field ch
 	await expect(review.getByRole('group', { name: 'Recalculated totals' })).toContainText(/Total penalties.*₱250.00/);
 	await review.getByRole('button', { name: 'Apply resolution' }).click();
 	await expect(review).toBeHidden();
+	await expect(page.getByText('1 pending', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Review BIR Form 1601-EQ · First Quarter 2026' })).toBeHidden();
 	expect(await page.evaluate(() => Reflect.get(window, 'resolutionRequest'))).toEqual({
 		action: 'resolve', id: 'review-1', choices: { $action: 'merge', Surcharge: 'right' }
 	});
@@ -374,13 +462,21 @@ test('refreshes saved returns when a peer update arrives outside Settings', asyn
 		const data = JSON.parse(localStorage.getItem(key) ?? '{}');
 		data.returns[0].returnPeriod = '2026Q3';
 		localStorage.setItem(key, JSON.stringify(data));
+		let failLoad = true;
 		native.invoke = async (command: string, args: unknown) => {
+			if (command === 'load_working_returns' && failLoad) {
+				failLoad = false;
+				Reflect.set(window, 'failedSyncLoad', true);
+				throw new Error('Database temporarily busy');
+			}
 			const result = await invoke(command, args);
 			return command === 'device_sync_records' ? { ...result, revision: 1 } : result;
 		};
+		Reflect.get(window, 'emitSyncChange')();
 	});
 	await expect(page.getByRole('cell', { name: '2026Q3', exact: true })).toBeVisible();
 	await expect(page.getByRole('cell', { name: '2026Q2', exact: true })).toBeHidden();
+	expect(await page.evaluate(() => Reflect.get(window, 'failedSyncLoad'))).toBe(true);
 });
 
 for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 768]] as const) {
@@ -438,14 +534,14 @@ for (const [method, width, height] of [['LAN', 375, 667], ['Bluetooth', 1366, 76
 		await expect(add.getByRole('button', { name: 'Scan QR code' })).toBeVisible();
 		await show.click();
 		await expect(code).toBeVisible();
-		await page.evaluate(() => Reflect.set(window, 'qrExpired', true));
+		await pairingChanged(page, 'qrExpired', true);
 		await expect(method === 'LAN' ? show : otherOptions).toBeFocused();
 		await expect(code).toBeHidden();
 
-		await page.evaluate(() => Reflect.set(window, 'qrExpired', false));
+		await pairingChanged(page, 'qrExpired', false);
 		await show.click();
 		await expect(code).toBeVisible();
-		await page.evaluate(() => Reflect.set(window, 'qrScanned', true));
+		await pairingChanged(page, 'qrScanned', true);
 		await expect(dialog.getByText('048 921')).toBeVisible();
 		await expect(code).toBeHidden();
 		await dialog.getByRole('button', { name: 'Accept and sync' }).click();
@@ -564,7 +660,10 @@ test('defers an offline deletion and requires confirmation before discarding the
 		native.invoke = (command: string, args: { action?: string; choices?: Record<string, string> }) => {
 			if (command === 'device_sync') return Promise.resolve({ phase: 'idle', peers: [], trusted: [] });
 			if (command !== 'device_sync_records') return invoke(command, args);
-			if (args.action === 'resolve') Reflect.set(window, 'deletionAction', args.choices?.$action);
+			if (args.action === 'resolve') {
+				Reflect.set(window, 'deletionAction', args.choices?.$action);
+				Reflect.get(window, 'emitSyncChange')();
+			}
 			return Promise.resolve({
 				connected: false, synced: false, profiles: 1, drafts: 1, skipped: 0, sent: 0, received: 0,
 				pending: 0, jobs: [], warn: false, revision: 1,
@@ -575,6 +674,7 @@ test('defers an offline deletion and requires confirmation before discarding the
 				}]
 			});
 		};
+		Reflect.get(window, 'emitSyncChange')();
 	});
 	await page.getByRole('button', { name: 'Sync devices', exact: true }).click({ timeout: 15_000 });
 	await page.getByText('Sync activity', { exact: true }).click();
@@ -605,6 +705,7 @@ test('incoming checklist revisions refresh deadlines and reminders without repla
 				{ code: '1601EQ', months: { 12: { deadline: '2026-12-' + day, submitted } } }
 			] } }));
 			revision++;
+			Reflect.get(window, 'emitSyncChange')();
 		});
 		native.invoke = async (command: string, args: unknown) => {
 			if (command === 'list_active_filing_checklists') {
@@ -639,4 +740,63 @@ test('incoming checklist revisions refresh deadlines and reminders without repla
 	await expect(day).toHaveValue('17');
 	await editor.getByRole('button', { name: 'Cancel' }).click();
 	await expect(cell).toHaveAccessibleName(/Deadline 2026-12-15. Submission date 2026-12-12/);
+});
+
+test('the sync summary stays idle and coalesces events during a refresh', async ({ page }) => {
+	await page.clock.install();
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let calls = 0;
+		native.invoke = async (command: string, args: { action?: string }) => {
+			if (command === 'device_sync_records' && args?.action === 'summary') {
+				Reflect.set(window, 'summaryCalls', ++calls);
+				if (calls === 2) await new Promise<void>(resolve => Reflect.set(window, 'finishRefresh', resolve));
+			}
+			return invoke(command, args);
+		};
+	});
+	await page.goto('/settings');
+	const calls = () => page.evaluate(() => Reflect.get(window, 'summaryCalls'));
+	await expect.poll(calls).toBe(1);
+	await page.clock.fastForward(6_000);
+	expect(await calls()).toBe(1);
+	await page.evaluate(() => Reflect.get(window, 'emitSyncChange')());
+	await expect.poll(calls).toBe(2);
+	await page.evaluate(() => {
+		for (let n = 0; n < 5; n++) Reflect.get(window, 'emitSyncChange')();
+	});
+	expect(await calls()).toBe(2);
+	await page.evaluate(() => Reflect.get(window, 'finishRefresh')());
+	await expect.poll(calls).toBe(3);
+	await page.clock.fastForward(6_000);
+	expect(await calls()).toBe(3);
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect.poll(calls).toBe(4);
+});
+
+test('a pending merge retries after transient failures and stops once saved', async ({ page }) => {
+	await seedWorkspace(page, 'light', 'loaded', {}, undefined, { uiAgent: true });
+	await page.addInitScript(() => {
+		const native = Reflect.get(window, '__TAURI_INTERNALS__');
+		const invoke = native.invoke;
+		let attempts = 0;
+		native.invoke = async (command: string, args: { action?: string }) => {
+			const result = await invoke(command, args);
+			if (command !== 'device_sync_records') return result;
+			if (args.action === 'project') {
+				Reflect.set(window, 'mergeAttempts', ++attempts);
+				if (attempts < 3) throw new Error('Temporarily busy');
+				Reflect.get(window, 'emitSyncChange')();
+			}
+			if (args.action === 'summary' && attempts === 3) Reflect.set(window, 'mergeComplete', true);
+			return { ...result, jobs: attempts === 3 ? [] : [
+				{ id: 'merge', value: { formCode: '1601EQ', values: { 'frm1601EQ:txtSurcharge': '10.00' } } }
+			] };
+		};
+	});
+	await page.goto('/settings');
+	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'mergeComplete'))).toBe(true);
+	expect(await page.evaluate(() => Reflect.get(window, 'mergeAttempts'))).toBe(3);
 });

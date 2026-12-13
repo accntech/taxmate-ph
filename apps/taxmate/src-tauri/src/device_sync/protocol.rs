@@ -226,6 +226,23 @@ impl Link {
     }
 
     pub(super) fn exchange(&mut self, message: &[u8]) -> Result<Vec<u8>, String> {
+        self.exchange_ordered(message, self.initiator)
+    }
+
+    // During idle either peer may write first. Only these tiny, fixed-size
+    // frames can cross in flight. Bulk frames retain their usual ordering.
+    pub(super) fn idle(&mut self, changed: bool, send_first: bool) -> Result<bool, String> {
+        match self
+            .exchange_ordered(if changed { b"wake" } else { b"ping" }, send_first)?
+            .as_slice()
+        {
+            b"wake" => Ok(true),
+            b"ping" => Ok(changed),
+            _ => Err(BAD_PEER.into()),
+        }
+    }
+
+    fn write_frame(&mut self, message: &[u8]) -> Result<(), String> {
         if message.len() > MESSAGE_LIMIT {
             return Err(BAD_PEER.into());
         }
@@ -234,24 +251,28 @@ impl Link {
             .cipher
             .write_message(message, &mut buf)
             .map_err(|_| BAD_PEER)?;
-        // Each side reads before the other writes a full-size frame.
-        let data = if self.initiator {
-            send(self.socket.as_mut(), &buf[..len])?;
-            receive(self.socket.as_mut(), FRAME_LIMIT)?
-        } else {
-            let data = receive(self.socket.as_mut(), FRAME_LIMIT)?;
-            send(self.socket.as_mut(), &buf[..len])?;
-            data
-        };
-        buf.resize(data.len(), 0);
+        send(self.socket.as_mut(), &buf[..len])
+    }
+
+    fn exchange_ordered(&mut self, message: &[u8], send_first: bool) -> Result<Vec<u8>, String> {
+        if send_first {
+            self.write_frame(message)?;
+        }
+        let data = receive(self.socket.as_mut(), FRAME_LIMIT)?;
+        let mut buf = vec![0; data.len()];
         let len = self
             .cipher
             .read_message(&data, &mut buf)
             .map_err(|_| BAD_PEER)?;
-        if &buf[..len] == GOODBYE {
+        buf.truncate(len);
+        // An idle peer can disconnect and close before we write a response.
+        if buf == GOODBYE {
             return Err(ENDED.into());
         }
-        Ok(buf[..len].to_vec())
+        if !send_first {
+            self.write_frame(message)?;
+        }
+        Ok(buf)
     }
 
     pub fn goodbye(&mut self) {

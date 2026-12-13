@@ -31,7 +31,7 @@
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { isTauri } from '@tauri-apps/api/core';
 	import { notifyTaxpayerChange } from '#lib/tauri/profile-store.ts';
-	import { syncRecords, syncSummary } from '#lib/tauri/device-sync.ts';
+	import { syncSummary, watchSyncSummary } from '#lib/tauri/device-sync.ts';
 	import WindowTitlebar from '#lib/window-titlebar.svelte';
 	import MobileNavigation from '#lib/apps/mobile-navigation.svelte';
 	import { isSameUrlStateUpdate, setRegisterMobileBack, type ReadMobileBack } from '#lib/apps/mobile-back.ts';
@@ -298,55 +298,46 @@
 	onDestroy(() => stopStyleXRefresh?.());
 	onMount(() => settings.init());
 	onMount(() => {
-		if (!isTauri()) return;
-		let stopped = false;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let refreshedRevision = 0;
-		let notifiedRevision = 0;
-		const listRoutes = new Set([
-			'/ebirforms/taxpayers', '/ebirforms/taxpayers/[id]/forms', '/ebirforms/taxpayers/[id]/checklist',
-			'/tin-library', '/vat-relief'
-		]);
+		if (native) return watchSyncSummary(notifyTaxpayerChange);
+	});
 
-		async function updateSync() {
-			try {
-				const summary = await syncRecords('summary');
-				if (stopped || !summary) return;
-				syncSummary.set(summary);
-				// Reminders and checklist cards also live outside the list routes.
-				if (summary.revision !== notifiedRevision) {
-					notifiedRevision = summary.revision;
-					notifyTaxpayerChange();
-				}
-				if (summary.jobs.length) {
-					const { projectSyncJobs } = await import('#lib/tauri/sync-projection.ts');
-					if (!stopped) await projectSyncJobs(summary.jobs);
-				}
-				if (summary.revision === refreshedRevision || !listRoutes.has(page.route.id ?? '')) return;
-				const [{ ebirformsWorkspace }, { ebirformsListData }] = await Promise.all([
-					import('#lib/ebirforms/ebirforms-workspace.svelte.ts'), import('#lib/ebirforms/list-data.ts')
-				]);
-				// Keep the saved revision and unsaved input of an open editor together.
-				if (stopped || ebirformsWorkspace.isPersisting || ebirformsWorkspace.isSubmitting ||
-					!listRoutes.has(page.route.id ?? '')) return;
-				if (!await ebirformsWorkspace.loadCreatedReturns()) return;
-				if (stopped || !listRoutes.has(page.route.id ?? '')) return;
-				const route = page.route.id;
-				const dependency = route === '/tin-library' ? 'taxmate:tin-library'
-					: route === '/vat-relief' ? vatDirectoryData : ebirformsListData;
-				await invalidate(dependency);
-				refreshedRevision = summary.revision;
-			} catch {
-				// Keep the most recent status and retry after transient native failures.
-			} finally {
-				if (!stopped) timer = setTimeout(() => void updateSync(), 2_000);
-			}
+	const listRoutes = new Set([
+		'/ebirforms/taxpayers', '/ebirforms/taxpayers/[id]/forms', '/ebirforms/taxpayers/[id]/checklist',
+		'/tin-library', '/vat-relief'
+	]);
+	let refreshedRevision = 0;
+	let listRefresh = Promise.resolve();
+
+	// A revision received in an editor or during a write stays pending until
+	// a list is visible and the workspace is safe to reload.
+	$effect(() => {
+		const revision = $syncSummary?.revision ?? 0;
+		const route = page.route.id;
+		if (!native || !route || !listRoutes.has(route) || restartBlocked || revision === refreshedRevision) return;
+		let cancelled = false;
+		let retry: ReturnType<typeof setTimeout> | undefined;
+		async function refreshList() {
+			if (cancelled || revision === refreshedRevision) return;
+			const [{ ebirformsWorkspace }, { ebirformsListData }] = await Promise.all([
+				import('#lib/ebirforms/ebirforms-workspace.svelte.ts'), import('#lib/ebirforms/list-data.ts')
+			]);
+			if (cancelled || ebirformsWorkspace.isPersisting || ebirformsWorkspace.isSubmitting) return;
+			if (!await ebirformsWorkspace.loadCreatedReturns()) throw new Error('Saved returns unavailable');
+			if (cancelled) return;
+			const dependency = route === '/tin-library' ? 'taxmate:tin-library'
+				: route === '/vat-relief' ? vatDirectoryData : ebirformsListData;
+			await invalidate(dependency);
+			if (!cancelled) refreshedRevision = revision;
 		}
-
-		void updateSync();
+		listRefresh = listRefresh.then(refreshList).catch(() => {
+			if (cancelled) return;
+			retry = setTimeout(() => {
+				listRefresh = listRefresh.then(refreshList).catch(error => console.warn('Could not refresh synced records', error));
+			}, 500);
+		});
 		return () => {
-			stopped = true;
-			clearTimeout(timer);
+			cancelled = true;
+			clearTimeout(retry);
 		};
 	});
 

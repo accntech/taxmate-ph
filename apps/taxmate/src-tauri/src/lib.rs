@@ -204,6 +204,7 @@ pub fn run() {
             }
         }
         tauri::RunEvent::Exit => {
+            app.state::<device_sync::DeviceSync>().stop_ui();
             #[cfg(desktop)]
             agent_bridge::stop(app);
             window_chrome::shutdown();

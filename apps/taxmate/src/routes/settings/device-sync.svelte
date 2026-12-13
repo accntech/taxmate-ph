@@ -6,7 +6,7 @@
 	import DeviceSyncInvitation from './device-sync-invitation.svelte';
 	import { Button, Dialog, Menu, MenuItem } from '#lib/components/ui/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
-	import { deviceSync, syncSummary, type Device, type DeviceSyncAction, type DeviceSyncStatus } from '#lib/tauri/device-sync.ts';
+	import { deviceSync, syncSummary, watchPairing, type Device, type DeviceSyncAction, type DeviceSyncStatus } from '#lib/tauri/device-sync.ts';
 	import { formatNativeError } from '#lib/tauri/format-native-error.ts';
 	import AddCircle from '@solar-icons/svelte/linear/add-circle';
 	import ChevronDown from '@solar-icons/svelte/linear/alt-arrow-down';
@@ -26,8 +26,9 @@
 	let forgetPeer = $state.raw<Device | null>(null);
 	let busy = $state(false);
 	let error = $state('');
-	let updateTimer: ReturnType<typeof setTimeout> | undefined;
-	let queue = Promise.resolve();
+	let stopWatching: (() => void) | undefined;
+	let secondsLeft = $state(0);
+	let countdown: ReturnType<typeof setInterval> | undefined;
 	let generation = 0;
 	let qrTrigger: string | undefined;
 	let scanQr = $state<((data: string) => void) | null>(null);
@@ -67,17 +68,18 @@
 		return undefined;
 	});
 
-	function request(action: DeviceSyncAction, id?: string, target?: string) {
-		const result = queue.then(() => deviceSync(action, id, target));
-		queue = result.then(() => {}, () => {});
-		return result;
-	}
-
 	async function update(action: DeviceSyncAction, id?: string, target?: string) {
 		const current = generation;
 		try {
-			const next = await request(action, id, target);
-			if (current !== generation || !open) return;
+			if (action === 'open' && !stopWatching) {
+				const stop = await watchPairing(async () => {
+					if (stopWatching && open && current === generation) await update('status');
+				});
+				if (!open || current !== generation) return stop();
+				stopWatching = stop;
+			}
+			const next = await deviceSync(action, id, target);
+			if (current !== generation || !open || (action === 'status' && !status)) return;
 			if (next.phase !== 'idle') {
 				scanQr = null;
 				reconnectPeer = null;
@@ -89,17 +91,27 @@
 				screen = 'overview';
 			}
 			status = next;
+			showCountdown(next.visibilityRemaining);
 		} catch (cause) {
-			if (current === generation && open) error = formatNativeError(cause);
+			if (current !== generation || !open) return;
+			if (action === 'open' && !status) {
+				stopWatching?.();
+				stopWatching = undefined;
+			}
+			error = formatNativeError(cause);
 		}
 	}
 
-	function poll(current: number) {
-		updateTimer = setTimeout(async () => {
-			if (!open || current !== generation) return;
-			if (!busy) await update('status');
-			if (open && current === generation) poll(current);
-		}, 600);
+	// Display only. Native expiry ends the invitation and sends a pairing event.
+	function showCountdown(seconds?: number | null) {
+		clearInterval(countdown);
+		secondsLeft = seconds ?? 0;
+		if (!seconds) return;
+		const expires = Date.now() + seconds * 1000;
+		countdown = setInterval(() => {
+			secondsLeft = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+			if (!secondsLeft) clearInterval(countdown);
+		}, 1000);
 	}
 
 	function show(event: MouseEvent) {
@@ -121,8 +133,10 @@
 		forgetPeer = null;
 		screen = 'overview';
 		showQrAlternatives = false;
-		clearTimeout(updateTimer);
-		void request('close').catch(() => {});
+		stopWatching?.();
+		stopWatching = undefined;
+		clearInterval(countdown);
+		void deviceSync('close').catch(() => {});
 	}
 
 	async function act(event: Event, action: DeviceSyncAction, id?: string, target?: string) {
@@ -138,10 +152,6 @@
 		if (action === 'forget' && !forgetPeer) {
 			await tick();
 			document.getElementById(status?.trusted.length ? 'sync-add-device' : 'sync-show-qr')?.focus();
-		}
-		if (action === 'open' && status) {
-			clearTimeout(updateTimer);
-			poll(current);
 		}
 	}
 
@@ -259,7 +269,7 @@
 				{:else}
 					<img class="qr" src={qr} alt="TaxMate pairing invitation QR code" data-agent-hidden />
 					{#if status.visibilityRemaining != null}
-						<p class="muted">Invitation expires in {status.visibilityRemaining} seconds.</p>
+						<p class="muted">Invitation expires in {secondsLeft} seconds.</p>
 					{/if}
 				{/if}
 				<Button id="sync-qr-back" variant="secondary" disabled={busy} onclick={(event) => scanQr ? stopScan() : act(event, 'hideQr')}>
@@ -363,7 +373,7 @@
 						{#if status.label}
 							<p class="state-title" role="status">Visible as {status.label}</p>
 							{#if status.visibilityRemaining != null}
-								<p class="muted">Visibility ends in {status.visibilityRemaining} s.</p>
+								<p class="muted">Visibility ends in {secondsLeft} s.</p>
 							{/if}
 						{:else}
 							<p class="muted">Hidden from nearby devices</p>
