@@ -47,8 +47,8 @@ pub(crate) fn app_update_channel(app: tauri::AppHandle) -> Option<&'static str> 
     None
 }
 
-#[cfg(target_os = "android")]
-#[derive(serde::Serialize)]
+#[cfg(any(target_os = "android", test))]
+#[derive(Debug, PartialEq, serde::Serialize)]
 pub(crate) struct AndroidUpdate {
     version: String,
     url: String,
@@ -64,14 +64,22 @@ pub(crate) async fn check_android_update(
     }
 
     let current = app.package_info().version.clone();
-    tauri::async_runtime::spawn_blocking(move || android_release(&current))
+    tauri::async_runtime::spawn_blocking(move || android::check(&current))
         .await
         .map_err(|error| error.to_string())?
 }
 
-#[cfg(target_os = "android")]
-fn android_release(current: &semver::Version) -> Result<Option<AndroidUpdate>, String> {
+#[cfg(any(target_os = "android", test))]
+mod android {
+    use super::AndroidUpdate;
+    use semver::Version;
+    use std::time::Duration;
+
     const APK_ASSET: &str = "TaxMate-PH-android.apk";
+    const API: &str = "https://api.github.com/repos/accntech/taxmate-ph/releases/latest";
+    const MANIFEST: &str =
+        "https://github.com/accntech/taxmate-ph/releases/latest/download/latest.json";
+
     #[derive(serde::Deserialize)]
     struct Release {
         tag_name: String,
@@ -83,12 +91,27 @@ fn android_release(current: &semver::Version) -> Result<Option<AndroidUpdate>, S
         name: String,
     }
 
-    let release: Release =
-        match ureq::get("https://api.github.com/repos/accntech/taxmate-ph/releases/latest")
+    #[derive(serde::Deserialize)]
+    struct Manifest {
+        version: String,
+    }
+
+    pub(super) fn check(current: &Version) -> Result<Option<AndroidUpdate>, String> {
+        // Mobile networks can share GitHub's anonymous API quota. The desktop
+        // manifest is also public, but it doesn't attest to an Android asset.
+        from_api(current).or_else(|api_error| {
+            from_manifest(current).map_err(|error| {
+                format!("Release check failed ({api_error}). Manifest check failed ({error}).")
+            })
+        })
+    }
+
+    fn from_api(current: &Version) -> Result<Option<AndroidUpdate>, String> {
+        let release: Release = match ureq::get(API)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "TaxMate-PH-Updater")
             .config()
-            .timeout_global(Some(std::time::Duration::from_secs(15)))
+            .timeout_global(Some(Duration::from_secs(7)))
             .build()
             .call()
         {
@@ -99,21 +122,77 @@ fn android_release(current: &semver::Version) -> Result<Option<AndroidUpdate>, S
             Err(ureq::Error::StatusCode(404)) => return Ok(None),
             Err(error) => return Err(error.to_string()),
         };
-    let Some(tag_version) = release.tag_name.strip_prefix("taxmate-ph-v") else {
-        return Ok(None);
-    };
-    let version = semver::Version::parse(tag_version).map_err(|error| error.to_string())?;
-    if version.pre.is_empty()
-        && version.cmp_precedence(current).is_gt()
-        && release.assets.iter().any(|asset| asset.name == APK_ASSET)
-    {
-        let tag = release.tag_name;
-        return Ok(Some(AndroidUpdate {
-            version: version.to_string(),
-            url: format!(
-                "https://github.com/accntech/taxmate-ph/releases/download/{tag}/{APK_ASSET}"
-            ),
-        }));
+        let Some(tag_version) = release.tag_name.strip_prefix("taxmate-ph-v") else {
+            return Ok(None);
+        };
+        if !release.assets.iter().any(|asset| asset.name == APK_ASSET) {
+            return Ok(None);
+        }
+        candidate(current, tag_version)
     }
-    Ok(None)
+
+    fn from_manifest(current: &Version) -> Result<Option<AndroidUpdate>, String> {
+        let manifest: Manifest = ureq::get(MANIFEST)
+            .header("User-Agent", "TaxMate-PH-Updater")
+            .config()
+            .timeout_global(Some(Duration::from_secs(5)))
+            .build()
+            .call()
+            .and_then(|response| response.into_body().read_json())
+            .map_err(|error| error.to_string())?;
+        let Some(update) = candidate(current, &manifest.version)? else {
+            return Ok(None);
+        };
+        // Confirm the version-specific APK exists without downloading it.
+        match ureq::head(&update.url)
+            .header("User-Agent", "TaxMate-PH-Updater")
+            .config()
+            .timeout_global(Some(Duration::from_secs(3)))
+            .build()
+            .call()
+        {
+            Ok(response) if response.status().is_success() => Ok(Some(update)),
+            Ok(response) => Err(format!("Unexpected APK status {}", response.status())),
+            Err(ureq::Error::StatusCode(404)) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    fn candidate(current: &Version, version: &str) -> Result<Option<AndroidUpdate>, String> {
+        let version = Version::parse(version).map_err(|error| error.to_string())?;
+        if !version.pre.is_empty() || !version.cmp_precedence(current).is_gt() {
+            return Ok(None);
+        }
+        Ok(Some(AndroidUpdate {
+            version: version.to_string(),
+            url: format!("https://github.com/accntech/taxmate-ph/releases/download/taxmate-ph-v{version}/{APK_ASSET}"),
+        }))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn only_newer_stable_versions_can_offer_the_official_apk() {
+            let current = Version::new(0, 2, 1);
+            for version in ["0.2.0", "0.2.1", "0.2.1+build", "0.2.2-beta.1"] {
+                assert!(candidate(&current, version).unwrap().is_none());
+            }
+            assert!(candidate(&current, "0.2.2/other.apk").is_err());
+            let update = candidate(&current, "0.2.2").unwrap().unwrap();
+            assert_eq!(update.version, "0.2.2");
+            assert_eq!(update.url, "https://github.com/accntech/taxmate-ph/releases/download/taxmate-ph-v0.2.2/TaxMate-PH-android.apk");
+        }
+
+        #[test]
+        #[ignore = "requires the live GitHub release and its APK"]
+        fn published_manifest_and_release_agree() {
+            let old = Version::new(0, 0, 0);
+            let release = from_api(&old).unwrap().unwrap();
+            assert_eq!(from_manifest(&old).unwrap().as_ref(), Some(&release));
+            let current = Version::parse(&release.version).unwrap();
+            assert!(check(&current).unwrap().is_none());
+        }
+    }
 }

@@ -107,6 +107,12 @@
 		};
 	});
 
+	function retryAndroidCheck() {
+		if (channel === 'android' && phase === 'check-error' && !document.hidden) {
+			void checkForUpdates();
+		}
+	}
+
 	async function checkForUpdates() {
 		phase = 'checking';
 		version = '';
@@ -205,7 +211,8 @@
 	}
 </script>
 
-<svelte:window onstorage={refreshDeadlines} onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} />
+<svelte:window ononline={retryAndroidCheck} onstorage={refreshDeadlines} onpointerdown={dismissOutside} onfocusin={dismissOutside} onkeydown={dismissOnEscape} />
+<svelte:document onvisibilitychange={retryAndroidCheck} />
 
 <Tooltip label="Notifications" disabled={open}>
 	<button

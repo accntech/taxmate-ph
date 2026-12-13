@@ -16,6 +16,8 @@ function prepareAndroid(nativeRoot: string) {
     const manifest = join(main, 'AndroidManifest.xml');
     const source = readFileSync(manifest, 'utf8');
     const permissions = [
+      // Let the WebView report connectivity changes for failed update checks.
+      ['ACCESS_NETWORK_STATE', ''],
       ['ACCESS_LOCAL_NETWORK', ''],
       ['CHANGE_WIFI_MULTICAST_STATE', ''],
       ['CAMERA', ''],

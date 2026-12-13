@@ -110,3 +110,4 @@ windows-sys = { version = "0.61.2", features = ["Win32_System_Ole"] }
 
 [dev-dependencies]
 hmac = "0.13"
+semver = "1"

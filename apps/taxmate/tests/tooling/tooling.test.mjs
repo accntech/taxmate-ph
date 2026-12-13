@@ -58,7 +58,7 @@ it('desktop release forwards configuration, arguments and child exit status', ()
 	expect(args.join(' ')).not.toContain('private-fixture');
 });
 
-it('Android preparation checks initialization then copies public icons and both Kotlin templates', () => {
+it('Android preparation adds network state once and copies public icons and Kotlin templates', () => {
 	const missing = cli('prepare-android');
 	expect(missing.status).toBe(1);
 	expect(missing.stderr).toContain('Initialize the Android project');
@@ -67,11 +67,15 @@ it('Android preparation checks initialization then copies public icons and both 
 	mkdirSync(join(root, main, 'java/ph/taxmate/desktop'), { recursive: true });
 	fixture('src-tauri/icons/android/drawable/icon.png', 'icon');
 	fixture('src-tauri/icons/android/.hidden', 'ignored');
-	for (const name of ['MainActivity.kt', 'TaxMateDataKey.kt']) fixture('src-tauri/android/' + name, name);
+	const manifest = fixture(main + '/AndroidManifest.xml', '<manifest xmlns:android="http://schemas.android.com/apk/res/android"></manifest>');
+	const templates = ['MainActivity.kt', 'TaxMateDataKey.kt', 'TaxMateBluetooth.kt'];
+	for (const name of templates) fixture('src-tauri/android/' + name, name);
 	expect(cli('prepare-android').status).toBe(0);
+	expect(cli('prepare-android').status).toBe(0);
+	expect(readFileSync(manifest, 'utf8').match(/"android\.permission\.ACCESS_NETWORK_STATE"/g)).toHaveLength(1);
 	expect(readFileSync(join(root, main, 'res/drawable/icon.png'), 'utf8')).toBe('icon');
 	expect(existsSync(join(root, main, 'res/.hidden'))).toBe(false);
-	for (const name of ['MainActivity.kt', 'TaxMateDataKey.kt']) {
+	for (const name of templates) {
 		expect(readFileSync(join(root, main, 'java/ph/taxmate/desktop', name), 'utf8')).toBe(name);
 	}
 });

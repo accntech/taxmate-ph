@@ -23,6 +23,8 @@ async function stubUpdates(page: Page, channel: 'desktop' | 'android' | 'current
 							if (desktopPlatform === 'windows') return { extended: true, height: 35, leftInset: 0, rightInset: 138 };
 							break;
 						case 'check_android_update':
+							checkAttempts += 1;
+							if (failFirstCheck && checkAttempts === 1) throw new Error('offline');
 							return {
 								version: '0.2.0',
 								url: 'https://github.com/accntech/taxmate-ph/releases/download/taxmate-ph-v0.2.0/TaxMate-PH-android.apk'
@@ -177,6 +179,20 @@ test('keeps the bug report and notifications clear of the Windows caption contro
 	}).toBeLessThanOrEqual(0);
 	await report.click();
 	await expect(page.getByRole('dialog', { name: 'Report a bug', exact: true })).toBeVisible();
+});
+
+test('Android retries a failed check once on reconnect and keeps an available update', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 720 });
+	await stubUpdates(page, 'android', true);
+	await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+	await expect(page.getByText('Could not check for updates.')).toBeVisible();
+	await page.evaluate(() => {
+		window.dispatchEvent(new Event('online'));
+		document.dispatchEvent(new Event('visibilitychange'));
+	});
+	await expect(page.getByRole('button', { name: 'Download APK' })).toBeVisible();
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+	expect((await updateCalls(page)).filter(call => call === 'check_android_update')).toHaveLength(2);
 });
 
 test('offers the Android APK download in the narrow notification panel', async ({ page }, testInfo) => {
