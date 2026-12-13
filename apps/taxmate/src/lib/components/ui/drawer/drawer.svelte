@@ -64,6 +64,7 @@
 >
 	<div
 		class={[
+			"taxmate-drawer-panel",
 			stylex.attrs(wrapperStyles.panel, wrapperStyles.panelShadow).class,
 			className
 		]}
@@ -90,18 +91,18 @@
 			<DialogClose
 				type="button"
 				aria-label="Close"
-				class={stylex.attrs(wrapperStyles.closeButton).class}
+				class={['taxmate-drawer-close', stylex.attrs(wrapperStyles.closeButton).class]}
 			>
 				<CloseCircle size={17} color="currentColor" aria-hidden="true" />
 			</DialogClose>
 		{/if}
 		{#if children}
-			<div class={stylex.attrs(wrapperStyles.body).class}>
+			<div class={['taxmate-drawer-body', stylex.attrs(wrapperStyles.body).class]}>
 				{@render children()}
 			</div>
 		{/if}
 		{#if footer}
-			<div class={stylex.attrs(wrapperStyles.footer).class}>
+			<div class={['taxmate-drawer-footer', stylex.attrs(wrapperStyles.footer).class]}>
 				{@render footer()}
 			</div>
 		{/if}

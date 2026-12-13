@@ -62,7 +62,8 @@ test('dialog can reopen during its exit', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate((el: HTMLButtonElement) => el.click());
 	await trigger.evaluate((el: HTMLButtonElement) => el.click());
 	await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
-	await expect(dialog).toHaveJSProperty('open', true);
+	await expect(dialog).toHaveAttribute('data-open', '');
+	await expect(dialog.and(page.locator(':popover-open'))).toBeVisible();
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();

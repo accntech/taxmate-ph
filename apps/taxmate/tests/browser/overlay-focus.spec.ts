@@ -8,7 +8,7 @@ for (const overlay of ['dialog', 'drawer']) {
 		const trigger = page.getByRole('button', { name: `Open ${overlay}`, exact: true });
 		await trigger.focus();
 		await page.keyboard.press('Enter');
-		const panel = page.locator('dialog[open]');
+		const panel = page.locator('dialog[data-open]');
 		await expect(panel).toBeFocused();
 		await expect(panel).toHaveCSS('outline-style', 'none');
 		await expect(panel).toHaveCSS('box-shadow', 'none');

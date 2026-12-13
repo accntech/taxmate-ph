@@ -90,7 +90,7 @@
   <div
     {...styleAttributes(
       [sheetLayout.panel, sx],
-      ["sheet-panel", className].flat(Infinity).filter(Boolean).join(" "),
+      ["sheet-panel", "taxmate-drawer-panel", className].flat(Infinity).filter(Boolean).join(" "),
     )}
   >
     {#if header}
@@ -150,7 +150,7 @@
       <DialogClose
         type="button"
         aria-label="Close"
-        class={[stylex.attrs(sheetLayout.closeButton).class, ""]}
+        class={["taxmate-drawer-close", stylex.attrs(sheetLayout.closeButton).class]}
       >
         <span
           data-icon
@@ -160,12 +160,12 @@
       </DialogClose>
     {/if}
     {#if children}
-      <div class={[stylex.attrs(sheetLayout.body).class]}>
+      <div class={["taxmate-drawer-body", stylex.attrs(sheetLayout.body).class]}>
         {@render children()}
       </div>
     {/if}
     {#if footer}
-      <div class={[stylex.attrs(sheetLayout.footer).class]}>
+      <div class={["taxmate-drawer-footer", stylex.attrs(sheetLayout.footer).class]}>
         {@render footer()}
       </div>
     {/if}

@@ -62,7 +62,7 @@ export function createToastLayer(): Attachment<HTMLElement> {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["open"],
+      attributeFilter: ["open", "data-open"],
       attributeOldValue: true,
     });
     syncLayer();

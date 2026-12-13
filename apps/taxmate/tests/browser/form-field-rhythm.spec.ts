@@ -12,7 +12,7 @@ for (const [width, theme] of [[1440, 'light'], [390, 'dark']] as const) {
 		const schedule = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Schedule 1' }) }).first();
 		await schedule.locator('summary').click();
 		await schedule.getByRole('button', { name: /Add line item/ }).click();
-		const editor = page.getByRole('dialog', { name: 'New line item', exact: true }).and(page.locator('[open]'));
+		const editor = page.getByRole('dialog', { name: 'New line item', exact: true }).and(page.locator('dialog[data-open]'));
 		await expect(editor).toBeVisible();
 		const metrics = await editor.evaluate(element => {
 			const fields = element.querySelector('.editor-fields')!;
@@ -97,7 +97,7 @@ for (const definition of withholdingDefinitions) {
 			const disclosure = page.locator('summary').filter({ hasText: schedule.title }).first();
 			if (await disclosure.locator('..').getAttribute('open') === null) await disclosure.click();
 			await page.getByRole('button', { name: `Add line item to ${schedule.title}`, exact: true }).click();
-			const editor = page.getByRole('dialog', { name: 'New line item', exact: true }).and(page.locator('[open]'));
+			const editor = page.getByRole('dialog', { name: 'New line item', exact: true }).and(page.locator('dialog[data-open]'));
 			await expect(editor).toBeVisible();
 			await expect(editor).toHaveAccessibleDescription(schedule.title);
 			await assertLabels(editor.locator(`${fieldLabels}, .value-label`));

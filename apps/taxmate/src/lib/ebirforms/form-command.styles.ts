@@ -4,6 +4,10 @@ export const formCommand = stylex.create({
   root: {
     display: "flex",
     minHeight: 0,
+    overflowY: {
+      default: null,
+      "@media (height < 22rem)": "auto"
+    },
     flexDirection: "column"
   },
   formPicker: {
@@ -14,7 +18,11 @@ export const formCommand = stylex.create({
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
     borderColor: "var(--border-soft)",
-    padding: "0.75rem"
+    paddingInline: "0.75rem",
+    paddingBlock: {
+      default: "0.75rem",
+      "@media (height < 22rem)": "0.375rem"
+    }
   },
   searchField: {
     position: "relative"
@@ -64,7 +72,10 @@ export const formCommand = stylex.create({
     gap: "1rem",
     paddingInline: "1.25rem",
     paddingBottom: "0.5rem",
-    paddingTop: "1rem",
+    paddingTop: {
+      default: "1rem",
+      "@media (height < 22rem)": "0.375rem"
+    },
     fontSize: "0.75rem",
     lineHeight: "calc(1 / 0.75)",
     color: "var(--fg-muted)"
@@ -84,7 +95,10 @@ export const formCommand = stylex.create({
       default: "10rem",
       "@media (width >= 40rem)": "14rem"
     },
-    minHeight: 0,
+    minHeight: {
+      default: 0,
+      "@media (height < 22rem)": "6rem"
+    },
     maxHeight: "45dvh",
     overflowY: "auto",
     paddingInline: "0.5rem",
@@ -136,7 +150,10 @@ export const formCommand = stylex.create({
     flex: 1,
     height: "auto",
     maxHeight: "none",
-    overscrollBehaviorY: "contain",
+    overscrollBehaviorY: {
+      default: "contain",
+      "@media (height < 22rem)": "auto"
+    },
     scrollbarGutter: "stable"
   },
   formResult: {

@@ -261,10 +261,7 @@
 		}
 
 		:global(dialog.taxmate-dialog:has(.mobile-more)) {
-			top: auto;
-			bottom: 0;
-			/* Android WebView can paint the popover below the fixed tabs. */
-			z-index: 60;
+			inset: auto 0 0;
 			margin: 0 auto;
 			width: 100%;
 			max-width: none;
@@ -274,13 +271,6 @@
 			padding-block-end: env(safe-area-inset-bottom);
 			border-end-start-radius: 0;
 			border-end-end-radius: 0;
-		}
-
-		:global(.mobile-more .taxmate-modal-close) {
-			width: 44px;
-			height: 44px;
-			inset-block-start: 0.375rem;
-			inset-inline-end: 0.375rem;
 		}
 
 		.more-destinations a {

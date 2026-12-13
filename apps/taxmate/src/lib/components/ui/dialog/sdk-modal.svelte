@@ -47,8 +47,8 @@
 >
   <DialogContent {...attrs} {initialFocus} keepMounted>
     {#snippet render({ props })}
-      <!-- Preserve the dialog element for nested overlays and existing focus targets. -->
-      <dialog {...props} open={props.hidden == null || props.hidden === false} data-overlay-surface>
+      <!-- The SDK owns visibility. Native open demotes a popover from the top layer in Android WebView. -->
+      <dialog {...props} data-overlay-surface>
         {@render children?.()}
       </dialog>
     {/snippet}

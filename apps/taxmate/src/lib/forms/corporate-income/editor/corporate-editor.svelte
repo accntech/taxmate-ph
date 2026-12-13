@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import AccreditationNumberInput from './accreditation-number-input.svelte';
 	import { corporateBackgroundCell, corporateBackgroundRows, isRegisteredInformationRow } from './background-layout';
 	import { legacyExemptIdentificationFields, legacyExemptIdentificationPatch } from '../exempt';
@@ -175,7 +176,7 @@
 		const dialog = control?.closest('dialog');
 		if (!dialog) return;
 		await Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {})));
-		if (dialog.open) control?.focus();
+		if (dialog.matches(ACTIVE_MODAL_SELECTOR)) control?.focus();
 	}
 
 	function addEntry(sectionIndex: number, counter: CorporateField, button: HTMLElement) {

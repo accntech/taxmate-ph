@@ -1,3 +1,4 @@
+import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 import { isTauri } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
@@ -53,7 +54,7 @@ function downloadInBrowser(name: string, blob: Blob) {
   anchor.href = url;
   anchor.download = name;
   anchor.hidden = true;
-  (document.querySelector('dialog[open]') ?? document.body).append(anchor);
+  (document.querySelector(ACTIVE_MODAL_SELECTOR) ?? document.body).append(anchor);
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

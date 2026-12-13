@@ -343,7 +343,7 @@
   .alpha-related-review > button { justify-self: start; }
 
   .alpha-remittance-dialog > form {
-    max-block-size: min(38rem, calc(100dvh - 2rem - 2px));
+    max-block-size: min(38rem, var(--modal-available-height) - 2px);
   }
 
   .alpha-remittance-count {

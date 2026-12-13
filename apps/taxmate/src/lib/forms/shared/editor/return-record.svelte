@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ACTIVE_MODAL_SELECTOR } from '#lib/components/ui/dialog/active-modal.ts';
 	import { tick, type Snippet } from 'svelte';
 	import { Button } from '#lib/components/ui/index.ts';
 	import { Sheet } from '#lib/components/ui/sheet/index.ts';
@@ -32,7 +33,7 @@
 		await Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {})));
 		const field = fieldId ? document.getElementById(fieldId) :
 			body?.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), [role="combobox"]:not([aria-disabled="true"])');
-		if (open && dialog.open) field?.focus({ preventScroll: true });
+		if (open && dialog.matches(ACTIVE_MODAL_SELECTOR)) field?.focus({ preventScroll: true });
 	}
 
 	function close() {

@@ -73,7 +73,7 @@
 		const dialog = control?.closest('dialog');
 		if (dialog) {
 			await Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {})));
-			if (!open || !dialog.open) return;
+			if (!open || !dialog.matches(ACTIVE_MODAL_SELECTOR)) return;
 		}
 		control?.focus();
 	}

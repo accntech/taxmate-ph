@@ -49,6 +49,7 @@
   import SearchHighlight from "../search-highlight.svelte";
 
   import { tick } from "svelte";
+  import { ACTIVE_MODAL_SELECTOR } from "../dialog/active-modal";
   import { getPopoverPortalParent } from "../date-input/date-popover";
   import { watchTriggerVisibility } from "../utils/trigger-visibility";
 
@@ -276,7 +277,7 @@
         details.cancel();
         const request = ++pendingOpen;
         void Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
-          if (request === pendingOpen && dialog.open && triggerEl?.isConnected) controller.setOpen(true);
+          if (request === pendingOpen && dialog.matches(ACTIVE_MODAL_SELECTOR) && triggerEl?.isConnected) controller.setOpen(true);
         });
         return;
       }

@@ -30,15 +30,17 @@ class MainActivity : TauriActivity() {
       window.isNavigationBarContrastEnforced = false
     }
 
-    val safeArea = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+    // Resize the WebView itself so fixed dialogs and drawers stay above the keyboard.
+    val contentInsets = WindowInsetsCompat.Type.systemBars() or
+      WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-      val bars = insets.getInsets(safeArea)
-      view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+      val padding = insets.getInsets(contentInsets)
+      view.setPadding(padding.left, padding.top, padding.right, padding.bottom)
       paintBarBackgrounds(view)
 
-      // The content view handles the safe area. Keep forwarding keyboard insets.
+      // Do not apply the same insets again inside the WebView.
       WindowInsetsCompat.Builder(insets)
-        .setInsets(safeArea, Insets.NONE)
+        .setInsets(contentInsets, Insets.NONE)
         .build()
     }
     ViewCompat.requestApplyInsets(content)

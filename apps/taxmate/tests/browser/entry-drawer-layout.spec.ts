@@ -160,7 +160,7 @@ test('January 1701 reconciliation drawer wraps long labels at 320px', async ({ p
 	for (const title of ['Non-deductible expense or other taxable income', 'Non-taxable income or income subject to final tax']) {
 		const section = page.locator('[data-income-records]').filter({ has: page.getByRole('heading', { name: new RegExp(`^${title}`) }) });
 		await section.getByRole('button', { name: 'Add item', exact: true }).click();
-		const drawer = page.getByRole('dialog', { name: 'Add item', exact: true }).and(page.locator('dialog[open]'));
+		const drawer = page.getByRole('dialog', { name: 'Add item', exact: true }).and(page.locator('dialog[data-open]'));
 		await expect(drawer).toHaveAccessibleDescription(title);
 		await page.setViewportSize({ width: 320, height: 640 });
 		const overflow = await drawer.locator('.sheet-panel').evaluate((panel) => panel.scrollWidth - panel.clientWidth);

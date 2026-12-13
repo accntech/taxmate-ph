@@ -5,7 +5,7 @@ export const dialog = stylex.create({
     position: "fixed",
     insetInline: "0px",
     top: "auto",
-    bottom: "env(safe-area-inset-bottom)",
+    bottom: "0px",
     margin: {
       default: "0px",
       "@media (width >= 40rem)": "auto",
