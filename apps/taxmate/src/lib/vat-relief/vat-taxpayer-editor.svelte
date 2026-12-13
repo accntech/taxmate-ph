@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
@@ -81,7 +82,7 @@
   <Page>
     {#if loading}<ButtonLink class="mobile-inline-back" href={resolve('/vat-relief')} variant="ghost" size="sm">Back to taxpayers</ButtonLink>{/if}
     {#if loading}
-      <Card><p role="status">Loading VAT Relief settings…</p></Card>
+      <Card><ContentSkeleton label="Loading VAT Relief settings…" variant="fields" /></Card>
     {:else}
       <ErrorState variant="page" title="Could not load VAT Relief settings" description={error}
         onRetry={load} backHref={resolve('/vat-relief')} backLabel="Back to taxpayers" />

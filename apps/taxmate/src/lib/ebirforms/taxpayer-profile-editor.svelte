@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import * as stylex from '@stylexjs/stylex';
 	import { profileEditor } from './taxpayer-profile-editor.styles';
@@ -257,7 +258,7 @@
 	{/if}
 	{#if !ready}
 		<Card>
-			<p role="status">Loading taxpayer profile…</p>
+			<ContentSkeleton label="Loading taxpayer profile…" variant="fields" />
 		</Card>
 	{:else if workspace.profileLoadState === 'error'}
 		<ErrorState variant="page" title="Could not load taxpayer" description={workspace.profileLoadError} onRetry={loadProfile}>

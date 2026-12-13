@@ -216,9 +216,13 @@ test('handles leap dates and ignores late responses after changing the year', as
 	await expect(page.getByRole('button', { name: /February 29, 2028, 1 deadline/ })).toHaveAttribute('aria-pressed', 'true');
 	await selectYear(page, 2027);
 	await delayed;
+	const loading = page.getByRole('region', { name: 'BIR Tax Calendar' }).locator('[data-slot="content-skeleton"]');
+	await expect(loading).toBeVisible();
+	await expect(loading).toHaveText('Loading the 2027 calendar…');
 	await expect(page).toHaveURL(/date=2027-02-28/);
 	await selectYear(page, 2026);
 	await expect(page.getByRole('heading', { name: 'February 2026' })).toBeVisible();
+	await expect(loading).toHaveCount(0);
 	const late = page.waitForResponse('**/calendar-2027.json');
 	resume();
 	await late;

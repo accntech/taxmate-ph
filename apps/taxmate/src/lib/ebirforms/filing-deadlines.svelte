@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
@@ -73,7 +74,7 @@
 					{#if failed}
 						<ErrorState variant="inline" description="Could not load deadlines." onRetry={refresh} />
 					{:else if !summary}
-						Loading deadlines…
+						<ContentSkeleton label="Loading deadlines…" rows={1} />
 					{:else if summary.scheduled}
 						All scheduled filings have a submission date.
 					{:else}

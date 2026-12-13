@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { onDestroy, tick } from 'svelte';
 	import makeQr from 'qrcode-generator';
 	import SyncReview from '#lib/ebirforms/sync-review.svelte';
@@ -254,7 +255,7 @@
 
 		{#if !status}
 			{#if busy}
-				<p class="muted" role="status">Loading sync devices…</p>
+				<ContentSkeleton label="Loading sync devices…" />
 			{:else}
 				<Button variant="secondary" size="sm" onclick={(event) => act(event, 'open')}>Retry discovery</Button>
 			{/if}

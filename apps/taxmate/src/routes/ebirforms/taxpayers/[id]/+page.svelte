@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { buildTaxpayerRoute } from '#lib/apps/app-shell.ts';
@@ -45,7 +46,7 @@
 					Back to taxpayers
 				</ButtonLink>
 			</div>
-			<Card><p role="status">Loading taxpayer…</p></Card>
+			<Card><ContentSkeleton label="Loading taxpayer…" variant="fields" /></Card>
 		{:else}
 			<ErrorState variant="page" title="Taxpayer not found" description="Select a saved taxpayer profile to continue."
 				{backHref} backLabel="Back to taxpayers" announce={false} />

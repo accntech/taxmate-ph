@@ -5,7 +5,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Button, Combobox, DateInput, Dialog, Label, NumberInput, Sheet, Tooltip } from '#lib/components/ui/index.ts';
+	import { Button, Combobox, DateInput, Dialog, Label, NumberInput, Sheet, Skeleton, Tooltip } from '#lib/components/ui/index.ts';
 	import type { ComboboxOption } from '#lib/components/ui/combobox/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { daysInMonth, formatIso } from '#lib/components/ui/date-input/date-arithmetic.ts';
@@ -268,20 +268,21 @@
 
 {#if loadError}
 	<ErrorState title="Could not load filing checklist" description={loadError} onRetry={() => { requested++; }} />
-{:else if !snapshot}
-	<p role="status">Loading filing checklist…</p>
 {:else}
 	{#if archived}
 		<p>This taxpayer is archived. Restore the profile to edit the checklist.</p>
 	{/if}
 	<div class="calendar">
+		{#if !snapshot}
+			<span class="loading-label" role="status">Loading filing checklist…</span>
+		{/if}
 		<div class="toolbar">
 			<div class="year">
-				<Button variant="ghost" size="icon" aria-label="Previous year" disabled={saving || year <= 1000} onclick={() => changeYear(-1)}>
+				<Button variant="ghost" size="icon" aria-label="Previous year" disabled={!snapshot || saving || year <= 1000} onclick={() => changeYear(-1)}>
 					<glyphs.chevronLeft size={17} aria-hidden="true" />
 				</Button>
 				<h2 aria-live="polite">{year}</h2>
-				<Button variant="ghost" size="icon" aria-label="Next year" disabled={saving || year >= 9999} onclick={() => changeYear(1)}>
+				<Button variant="ghost" size="icon" aria-label="Next year" disabled={!snapshot || saving || year >= 9999} onclick={() => changeYear(1)}>
 					<glyphs.chevronRight size={17} aria-hidden="true" />
 				</Button>
 			</div>
@@ -290,13 +291,13 @@
 				<div><div>Deadline</div><div class="submitted">Submission date</div></div>
 			</div>
 			{#if !archived}
-				<Button id="add-filings" disabled={saving} onclick={() => adding = true}>
+				<Button id="add-filings" disabled={!snapshot || saving} onclick={() => adding = true}>
 					<glyphs.addCircle size={18} aria-hidden="true" />Add filings
 				</Button>
 			{/if}
 		</div>
 		<div class="scroll" bind:this={scrollElement} onscroll={reorder.syncScroll}>
-			<table aria-label={`Filing checklist for ${year}`}>
+			<table aria-label={`Filing checklist for ${year}`} aria-busy={!snapshot}>
 				<thead>
 					<tr>
 						<th scope="col">Filing type</th>
@@ -314,6 +315,16 @@
 					onpointercancel={reorder.cancel}
 					onlostpointercapture={reorder.cancel}
 				>
+					{#if !snapshot}
+						{#each { length: 4 } as _, i (i)}
+							<tr aria-hidden="true">
+								<th><Skeleton style="width: 60%; height: 1rem" /></th>
+								{#each months as month (month)}
+									<td><Skeleton style="width: 45%; height: .875rem; margin-inline: auto" /></td>
+								{/each}
+							</tr>
+						{/each}
+					{/if}
 					{#each displayRows as row, rowIndex (row.code)}
 						<tr
 							animate:flip={{ duration: prefersReducedMotion.current ? 0 : 180, easing: cubicOut }}
@@ -366,7 +377,7 @@
 				</tbody>
 			</table>
 		</div>
-		{#if !rows.length}
+		{#if snapshot && !rows.length}
 			<div class="no-rows">
 				<strong>No filings for {year}</strong>
 				{#if !archived}<p>Add a tax return or BIR submission to start tracking dates.</p>{/if}
@@ -441,6 +452,7 @@
 </Dialog>
 
 <style>
+	.loading-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.calendar {
 		background: var(--bg-elev);
 		border: 1px solid var(--border);

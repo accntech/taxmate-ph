@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import AppDataBackup from './app-data-backup.svelte';
 	import DeviceSync from './device-sync.svelte';
@@ -888,7 +889,7 @@
 						</div>
 					</div>
 					{#if logLoading}
-						<p role="status" class={stylex.attrs(styles.logStatus).class}>Loading submission log…</p>
+						<ContentSkeleton label="Loading submission log…" rows={5} />
 					{:else if logError}
 						<ErrorState variant="inline" description={logError} />
 					{:else if submissionLog}

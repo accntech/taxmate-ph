@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton, Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -223,18 +224,28 @@
 		{/if}
 	</div>
 
-	{#if !calendar}
+	{#if !calendar && (!release || release.year !== year)}
+		<div class="calendar-body">
+			<div class="month-panel" aria-hidden="true">
+				<Skeleton style="height: 1.5rem; width: 45%; margin-block: .5rem 1.5rem" />
+				<div class="calendar-grid">
+					{#each { length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 } as _, i (i)}
+						<div class="loading-day"><Skeleton style="width: 60%; height: 1rem" /></div>
+					{/each}
+				</div>
+			</div>
+			<div class="date-panel">
+				<ContentSkeleton label={`Loading the ${year} calendar…`} rows={5} />
+			</div>
+		</div>
+	{:else if !calendar}
 		<div class="calendar-status">
-			{#if !release || release.year !== year}
-				<p role="status">Loading the {year} calendar…</p>
-			{:else}
-				<ErrorState variant="inline" onRetry={retryDownload}
-					description={release.status === 'unpublished'
-						? `The ${year} calendar has not been published yet. Choose another year or try again later.`
-						: `Could not load the ${year} calendar. Check your connection and try again.`} />
-				{#if year !== Number(today.slice(0, 4)) && todayAvailable}
-					<Button variant="secondary" size="sm" onclick={goToToday}>Today</Button>
-				{/if}
+			<ErrorState variant="inline" onRetry={retryDownload}
+				description={release?.status === 'unpublished'
+					? `The ${year} calendar has not been published yet. Choose another year or try again later.`
+					: `Could not load the ${year} calendar. Check your connection and try again.`} />
+			{#if year !== Number(today.slice(0, 4)) && todayAvailable}
+				<Button variant="secondary" size="sm" onclick={goToToday}>Today</Button>
 			{/if}
 		</div>
 	{:else}
@@ -471,6 +482,7 @@
 		border-radius: var(--radius-panel);
 		overflow: hidden;
 	}
+	.loading-day { background: var(--bg-elev); display: grid; place-items: center; min-height: 3.45rem; }
 	.blank-day { background: var(--bg-elev-2); }
 	.day {
 		display: flex;
@@ -577,7 +589,7 @@
 		.calendar-header h2 { font-size: 1.35rem; }
 		.source-link { margin-inline-start: 0; }
 		.filters { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0.85rem; }
-		.day { padding-inline: 0.24rem; min-height: 3rem; }
+		.day, .loading-day { padding-inline: 0.24rem; min-height: 3rem; }
 	}
 	@media (prefers-reduced-motion: reduce) { .day { transition: none; } }
 </style>

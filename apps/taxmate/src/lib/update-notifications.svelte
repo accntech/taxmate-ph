@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from "#lib/components/ui/error-state/index.ts";
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -295,7 +296,7 @@
 			<section class="deadline-reminders" aria-labelledby={`${panelId}-deadlines`}>
 				<h3 id={`${panelId}-deadlines`}><glyphs.calendarDate size={16} color="currentColor" aria-hidden="true" /> Filing deadlines</h3>
 				{#if !reminders}
-					<p class="deadline-message">Loading deadlines…</p>
+					<ContentSkeleton label="Loading deadlines…" rows={2} />
 				{:else if reminders.items.length}
 					<ul>
 						{#each reminders.items as { id, taxpayerName, code, deadline, daysUntil } (JSON.stringify([id, code, deadline]))}

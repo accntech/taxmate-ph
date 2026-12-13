@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import { resolve } from '$app/paths';
   import Download from '@solar-icons/svelte/linear/download';
@@ -101,7 +102,7 @@
   {/if}
 
   {#if view.screen === 'loading'}
-    <p role="status" class="muted">Loading VAT listings…</p>
+    <ContentSkeleton label="Loading VAT listings…" variant="records" />
   {:else if view.screen === 'error'}
     <ErrorState variant="page" title={view.heading} description={view.detail ?? ''}
       announce={!!view.retry} onRetry={view.retry ? () => onaction('retry') : undefined}

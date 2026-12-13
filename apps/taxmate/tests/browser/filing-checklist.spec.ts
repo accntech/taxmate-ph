@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedWorkspace, taxpayerId } from './fixtures';
 
 const directory = '/ebirforms/taxpayers';
 const path = `${directory}/legacy-id/checklist`;
@@ -33,6 +34,37 @@ async function addReturn(page: Page) {
 	await page.keyboard.press('Escape');
 	await dialog.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(dialog).toBeHidden();
+}
+
+for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
+	test(`checklist keeps its grid while loading at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 850 });
+		await seedWorkspace(page, theme, 'loaded', {}, [], { uiAgent: true });
+		await page.addInitScript(() => {
+			const bridge = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = bridge.invoke;
+			bridge.invoke = async (command: string, args: unknown) => {
+				if (command === 'load_filing_checklist') {
+					await new Promise<void>(resolve => window.addEventListener('release-checklist', () => resolve(), { once: true }));
+				}
+				return invoke(command, args);
+			};
+		});
+		await page.goto(`${directory}/${taxpayerId}/checklist`);
+		const grid = page.getByRole('table', { name: 'Filing checklist for 2026' });
+		await expect(grid).toHaveAttribute('aria-busy', 'true');
+		const placeholders = grid.locator('tbody tr[aria-hidden="true"]');
+		await expect(placeholders.first().locator('td > div:visible')).toHaveCount(12);
+		await expect(page.getByText('Loading filing checklist…')).toHaveCSS('clip-path', 'inset(50%)');
+		await expect(page.getByRole('button', { name: 'Add filings' })).toBeDisabled();
+		await expect(page.getByText('No filings for 2026')).toHaveCount(0);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await page.evaluate(() => window.dispatchEvent(new Event('release-checklist')));
+		await expect(page.getByText('No filings for 2026')).toBeVisible();
+		await expect(grid).toHaveAttribute('aria-busy', 'false');
+		await expect(placeholders).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Add filings' })).toBeEnabled();
+	});
 }
 
 test('the directory opens a per-taxpayer year with editable filing dates and isolated drafts', async ({ page }) => {

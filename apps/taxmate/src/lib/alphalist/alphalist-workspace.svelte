@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
   import type { SavedTaxpayerProfile } from "#lib/tauri/profile-store.ts";
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
   import * as stylex from '@stylexjs/stylex';
@@ -1014,7 +1015,7 @@
         </ErrorState>
       {/if}
       {#if !ready}
-        <p class="alpha-feedback" role="status">Opening your workspace…</p>
+        <ContentSkeleton label="Opening your workspace…" variant="records" />
       {:else if loadFailed}
         <ErrorState variant="page" title="Your saved workspace needs attention"
           description="Alphalist couldn’t read the saved workspace. Try loading it again before making changes."
@@ -1550,7 +1551,7 @@
         {/if}
       {:else if modal === 'annual-remittances'}
         {#if remittanceReview === undefined}
-          <p role="status">Checking filing history…</p>
+          <ContentSkeleton label="Checking filing history…" />
         {:else if remittanceReview}
           <p class="alpha-remittance-count" role="status" data-taxmate-agent-read="Remittance review summary">
             {reconciledRemittanceCount} of {remittanceReview.rows.length}

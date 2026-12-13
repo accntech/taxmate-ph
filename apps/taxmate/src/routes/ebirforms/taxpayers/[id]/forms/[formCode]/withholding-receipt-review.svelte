@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ContentSkeleton } from '#lib/components/ui/skeleton/index.ts';
   import { ErrorState } from "#lib/components/ui/error-state/index.ts";
   import { Badge, Button, Dialog } from '#lib/components/ui/index.ts';
   import DisclosureChevron from '#lib/components/ui/disclosure-chevron/disclosure-chevron.svelte';
@@ -83,7 +84,7 @@
   title={'Review receipts for Q' + (quarter ?? '')}
   description={year ? 'Schedule 1 · Filing year ' + year : 'Schedule 1'} hideCloseButton size="xl">
   {#if status === 'loading'}
-    <p role="status">Loading recorded receipts…</p>
+    <ContentSkeleton label="Loading recorded receipts…" />
   {:else if status === 'failed'}
     <ErrorState variant="inline" description="TaxMate couldn’t load the receipt history for this quarter." />
     {#if quarter !== undefined}
