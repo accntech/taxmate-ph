@@ -8,6 +8,8 @@ import type { RecoveredImport, RestoreReceipt } from './app-data-backup';
 
 type Commands = {
 	download_tax_calendar: { args: [{ year: number }]; result: string | null };
+	tamp_release_version: { args: []; result: string };
+	download_tamp_taxpayers: { args: []; result: ArrayBuffer };
 	export_app_backup: { args: [{ passphrase: string }]; result: boolean };
 	restore_app_backup: { args: [{ passphrase: string }]; result: RestoreReceipt | null };
 	list_recovered_imports: { args: []; result: RecoveredImport[] };

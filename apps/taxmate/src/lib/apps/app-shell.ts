@@ -11,19 +11,13 @@ export type SuiteApp = {
 };
 
 export type SuiteNavItem = {
-	id: 'home' | 'tin-library' | SuiteApp['id'];
+	id: 'home' | 'tin-library' | 'tamp' | SuiteApp['id'];
 	name: string;
 	shortName: string;
 	stepLabel: string;
 	description: string;
 	href: string;
 	status: SuiteAppStatus | 'home';
-};
-
-export type FieldKitStep = {
-	id: 'profile' | 'prepare' | 'review' | 'submit' | 'export';
-	label: string;
-	description: string;
 };
 
 const workspaces: (SuiteApp & SuiteNavItem)[] = [
@@ -68,15 +62,8 @@ const suiteNavItems: SuiteNavItem[] = [
 		status: 'home'
 	},
 	...workspaces,
-	{ id: 'tin-library', name: 'TIN Library', shortName: 'TINs', stepLabel: 'Directory', description: 'Shared taxpayer and counterparty TINs.', href: '/tin-library', status: 'active' }
-];
-
-const fieldKitSteps: FieldKitStep[] = [
-	{ id: 'profile', label: 'Profile', description: 'Select or create the taxpayer record.' },
-	{ id: 'prepare', label: 'Prepare', description: 'Complete the active BIR form sections.' },
-	{ id: 'review', label: 'Review', description: 'Check validation and final-copy status.' },
-	{ id: 'submit', label: 'Submit', description: 'Send the return to BIR and capture the reference number.' },
-	{ id: 'export', label: 'Export', description: 'Generate savefiles, printouts, and receipts.' }
+	{ id: 'tin-library', name: 'TIN Library', shortName: 'TINs', stepLabel: 'Directory', description: 'Shared taxpayer and counterparty TINs.', href: '/tin-library', status: 'active' },
+	{ id: 'tamp', name: 'Top Withholding Agents', shortName: 'TWA', stepLabel: 'Directory', description: 'Search the BIR directory by taxpayer name.', href: '/tamp', status: 'active' }
 ];
 
 export function listSuiteApps(): SuiteApp[] {
@@ -85,10 +72,6 @@ export function listSuiteApps(): SuiteApp[] {
 
 export function listSuiteNavItems(): SuiteNavItem[] {
 	return suiteNavItems;
-}
-
-export function getFieldKitSteps(): FieldKitStep[] {
-	return fieldKitSteps;
 }
 
 export function getSuiteApp(id: string): SuiteApp | undefined {

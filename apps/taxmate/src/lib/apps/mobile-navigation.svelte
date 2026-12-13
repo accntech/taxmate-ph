@@ -31,11 +31,11 @@
 		actions: Snippet;
 	} = $props();
 
-	const tabs = $derived(items.filter(item => item.id !== 'tin-library'));
+	const directories = $derived(items.filter(item => item.id === 'tin-library' || item.id === 'tamp'));
+	const tabs = $derived(items.filter(item => !directories.includes(item)));
 	const parentHref = $derived(mobileBack?.href ?? parent?.href);
 	const parentLabel = $derived(mobileBack?.label ?? parent?.label);
-	const directory = $derived(items.find(item => item.id === 'tin-library'));
-	const moreCurrent = $derived(onSettings || current?.id === 'tin-library');
+	const moreCurrent = $derived(onSettings || directories.some(item => item.id === current?.id));
 	let moreOpen = $state(false);
 	const activeTab = $derived(
 		moreOpen || moreCurrent ? tabs.length : tabs.findIndex(tab => tab.id === current?.id)
@@ -106,7 +106,7 @@
 {#if compact && showTabs}
 	<Dialog bind:open={moreOpen} title="More" class="mobile-more">
 		<nav aria-label="More destinations" class="more-destinations">
-			{#if directory}
+			{#each directories as directory (directory.id)}
 				<a
 					href={directory.href}
 					aria-current={current?.id === directory.id ? 'page' : undefined}
@@ -118,7 +118,7 @@
 					</span>
 					<glyphs.chevronRight size={16} color="currentColor" aria-hidden="true" />
 				</a>
-			{/if}
+			{/each}
 			<a href={resolve('/settings')} aria-current={onSettings ? 'page' : undefined}>
 				<span class="more-icon"><Settings size={20} color="currentColor" aria-hidden="true" /></span>
 				<span class="more-label">

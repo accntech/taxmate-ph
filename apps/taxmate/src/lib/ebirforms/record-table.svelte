@@ -52,9 +52,11 @@
     compactActions = false,
     pinActions = false,
     toolbarActions,
+    searchRows,
     searchKeys,
     searchValue,
     onsearch,
+    onpagechange,
     identifierKeys = [],
     searchPlaceholder = "Search",
     mobileSummary,
@@ -71,9 +73,11 @@
     compactActions?: boolean;
     pinActions?: boolean;
     toolbarActions?: Snippet;
+    searchRows?: (rows: RecordRow[], query: string) => RecordRow[];
     searchKeys?: string[];
     searchValue?: string;
     onsearch?: (value: string) => void;
+    onpagechange?: () => void;
     identifierKeys?: string[];
     searchPlaceholder?: string;
     mobileSummary?: RecordSummary;
@@ -99,20 +103,16 @@
   const visibleColumns = $derived(
     columns.filter((column) => !hidden.includes(column.key)),
   );
+  const searched = $derived(
+    searchRows
+      ? searchRows(rows, activeQuery)
+      : rows.filter((row) => matchesRecord(row, searchableKeys, activeQuery, identifierKeys)),
+  );
   const filtered = $derived.by(() => {
-    const result = rows.filter(
-      (row) =>
-        matchesRecord(
-          row,
-          searchableKeys,
-          activeQuery,
-          identifierKeys,
-        ) &&
-        Object.entries(applied).every(
-          ([key, values]) =>
-            !values.length || values.includes(String(row[key])),
-        ),
-    );
+    const activeFilters = Object.entries(applied).filter(([, values]) => values.length);
+    const result = activeFilters.length
+      ? searched.filter((row) => activeFilters.every(([key, values]) => values.includes(String(row[key]))))
+      : searched;
     if (!sortKey) return result;
     const column = columns.find((column) => column.key === sortKey);
     return result.toSorted((a, b) => {
@@ -365,7 +365,7 @@
     total={filtered.length}
     label={`${label} pagination`}
     class={mobileSummary && !showFullTable ? "mobile-list-pagination" : undefined}
-    onchange={(next) => (page = next)}
+    onchange={(next) => { page = next; onpagechange?.(); }}
   >
     <ListPageSizePicker
       size={pageSize}
@@ -373,6 +373,7 @@
       onpick={(size) => {
         pageSize = size;
         page = 1;
+        onpagechange?.();
       }}
     />
   </Pagination>

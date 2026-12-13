@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
-test('home shows full-row workspace links and a TIN Library shortcut on phones', async ({ page }) => {
+test('home groups full-row workspace and directory links on phones', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
 	const workspaces = page.getByRole('region', { name: 'Available workspaces' });
@@ -10,7 +10,16 @@ test('home shows full-row workspace links and a TIN Library shortcut on phones',
 	const linkBounds = await forms.boundingBox();
 	const sectionBounds = await workspaces.boundingBox();
 	expect(linkBounds!.width).toBeGreaterThanOrEqual(sectionBounds!.width - 2);
-	await expect(page.getByRole('main').getByRole('link', { name: 'TIN Library', exact: true })).toBeVisible();
+	const directories = page.getByRole('region', { name: 'Directories' });
+	const tin = directories.getByRole('link', { name: 'TIN Library', exact: true });
+	const agents = directories.getByRole('link', { name: 'Top Withholding Agents', exact: true });
+	await expect(tin).toBeVisible();
+	await expect(agents).toBeVisible();
+	await expect(tin).toHaveCSS('border-bottom-left-radius', '0px');
+	await expect(agents).toHaveCSS('border-top-left-radius', '0px');
+	const first = await tin.boundingBox();
+	const second = await agents.boundingBox();
+	expect(second!.y).toBeCloseTo(first!.y + first!.height - 1, 0);
 	await page.setViewportSize({ width: 1280, height: 844 });
 	await expect(page.getByRole('main').getByRole('link', { name: 'TIN Library', exact: true })).toBeHidden();
 	await expect(forms).toHaveAccessibleName('Open eBIRForms');

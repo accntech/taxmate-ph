@@ -2,11 +2,12 @@
 	import { resolve } from '$app/paths';
 	import * as stylex from '@stylexjs/stylex';
 	import { styles } from './home.styles';
-	import { getFieldKitSteps, listSuiteApps } from '#lib/apps/app-shell.ts';
+	import { listSuiteApps } from '#lib/apps/app-shell.ts';
 	import { Page } from '#lib/components/ui/index.ts';
 	import HomeTaxCalendar from '#lib/tax-calendar/home-tax-calendar.svelte';
 	import ArrowRight from '@solar-icons/svelte/linear/arrow-right';
 	import ChevronRight from '@solar-icons/svelte/linear/alt-arrow-right';
+	import MedalRibbonStar from '@solar-icons/svelte/linear/medal-ribbon-star';
 	import Library from '@solar-icons/svelte/linear/notebook';
 	import DocumentText from '@solar-icons/svelte/linear/document-text';
 	import BillList from '@solar-icons/svelte/linear/bill-list';
@@ -16,7 +17,6 @@
 	const apps = listSuiteApps();
 	const activeApps = apps.filter((app) => app.status === 'active');
 	const plannedApps = apps.filter((app) => app.status !== 'active');
-	const kitSteps = getFieldKitSteps();
 	const icons = { ebirforms: DocumentText, 'vat-relief': BillList, alphalist: UsersGroupRounded };
 </script>
 
@@ -32,7 +32,7 @@
 			<p>Prepare tax files and check BIR deadlines from Home.</p>
 		</header>
 
-		<section aria-label="Available workspaces" class="available-workspaces">
+		<section aria-label="Available workspaces" class="available-workspaces workspace-group">
 			{#each activeApps as app (app.id)}
 				{@const Icon = icons[app.id]}
 				<a class="workspace-link" href={resolve(app.href)} aria-label={`Open ${app.name}`}>
@@ -46,13 +46,21 @@
 			{/each}
 		</section>
 
-		<section class="shared-directory" aria-labelledby="directory-heading">
-			<h2 id="directory-heading">Shared directory</h2>
+		<section class="shared-directory workspace-group" aria-labelledby="directory-heading">
+			<h2 id="directory-heading">Directories</h2>
 			<a class="workspace-link" href={resolve('/tin-library')} aria-label="TIN Library">
 				<span class="workspace-icon" aria-hidden="true"><Library size={21} color="currentColor" /></span>
 				<div class="workspace-copy">
 					<strong>TIN Library</strong>
 					<p>Taxpayer and counterparty TINs</p>
+				</div>
+				<span class="workspace-arrow" aria-hidden="true"><ChevronRight size={17} color="currentColor" /></span>
+			</a>
+			<a class="workspace-link" href={resolve('/tamp')} aria-label="Top Withholding Agents">
+				<span class="workspace-icon" aria-hidden="true"><MedalRibbonStar size={21} color="currentColor" /></span>
+				<div class="workspace-copy">
+					<strong>Top Withholding Agents</strong>
+					<p>Search the BIR directory by taxpayer name</p>
 				</div>
 				<span class="workspace-arrow" aria-hidden="true"><ChevronRight size={17} color="currentColor" /></span>
 			</a>
@@ -76,18 +84,6 @@
 				{/each}
 			</section>
 		{/if}
-
-		<section aria-labelledby="workflow-heading" class="workflow">
-			<h2 id="workflow-heading">Your filing workflow</h2>
-			<ol>
-				{#each kitSteps as step (step.id)}
-					<li>
-						<h3>{step.label}</h3>
-						<p>{step.description}</p>
-					</li>
-				{/each}
-			</ol>
-		</section>
 	</div>
 </Page>
 
@@ -129,12 +125,6 @@
 	.shared-directory { display: none; }
 	.shared-directory h2, .planned-workspaces h2 { margin-bottom: 0.5rem; font-size: 1rem; font-weight: 650; }
 	.planned-workspaces .workspace-link + .workspace-link { margin-top: 0.55rem; }
-	.workflow { padding: 1rem 1.4rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-panel); }
-	.workflow h2 { font-size: 1rem; font-weight: 650; }
-	.workflow ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 0.65rem 0 0; padding: 0; list-style: none; }
-	.workflow li { padding-top: 0.55rem; border-top: 1px solid var(--border-soft); }
-	.workflow h3 { font-size: 0.84rem; font-weight: 650; }
-	.workflow li p { margin-top: 0.2rem; font-size: 0.78rem; line-height: 1.5; color: var(--fg-muted); }
 
 	@container (max-width: 56rem) {
 		.workspace-link { grid-template-columns: auto minmax(0, 1fr); }
@@ -148,15 +138,14 @@
 			padding: 0.7rem 0.85rem;
 		}
 		.workspace-arrow { display: flex; }
-		.available-workspaces .workspace-link + .workspace-link { margin-block-start: -1px; }
-		.available-workspaces .workspace-link:hover { z-index: 1; }
-		.available-workspaces .workspace-link:focus-visible { z-index: 2; outline-offset: -2px; }
-		.available-workspaces .workspace-link:not(:first-child) { border-start-start-radius: 0; border-start-end-radius: 0; }
-		.available-workspaces .workspace-link:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
-		.workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.workspace-group .workspace-link + .workspace-link { margin-block-start: -1px; }
+		.workspace-group .workspace-link:hover { z-index: 1; }
+		.workspace-group .workspace-link:focus-visible { z-index: 2; outline-offset: -2px; }
+		.workspace-group .workspace-link:not(:first-of-type) { border-start-start-radius: 0; border-start-end-radius: 0; }
+		.workspace-group .workspace-link:not(:last-of-type) { border-end-start-radius: 0; border-end-end-radius: 0; }
 	}
 	@media (width < 48rem) {
-		:global(html:not([data-tauri-platform])) .shared-directory { display: block; }
+		:global(html:not([data-tauri-platform])) .shared-directory { display: grid; }
 	}
 	@media (prefers-reduced-motion: reduce) { .workspace-link { transition: none; } }
 </style>

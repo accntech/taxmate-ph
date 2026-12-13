@@ -20,6 +20,8 @@
 	import BillList from '@solar-icons/svelte/linear/bill-list';
 	import UsersGroupRounded from
 		'@solar-icons/svelte/linear/users-group-rounded';
+	import CupFirst from '@solar-icons/svelte/linear/cup-first';
+	import CupFirstFilled from '@solar-icons/svelte/bold/cup-first';
 	import Settings from '@solar-icons/svelte/linear/settings';
 	import Home2Filled from '@solar-icons/svelte/bold/home-2';
 	import DocumentTextFilled from '@solar-icons/svelte/bold/document-text';
@@ -160,7 +162,7 @@
 		page.route.id === '/alphalist/taxpayers/[id]'
 	);
 	const taxpayerDetailsCrumb = { label: 'Taxpayer details' };
-	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library)(?:\/|$)/.test(pathname));
+	let recordWorkspace = $derived(/^\/(?:ebirforms|vat-relief|alphalist|tin-library|tamp)(?:\/|$)/.test(pathname));
 	let onSettings = $derived(pathname === '/settings' || pathname.startsWith('/settings/'));
 	const taxpayerCrumbs: Crumb[] = $derived.by(() => {
 		const taxpayer = readTaxpayerBreadcrumb?.();
@@ -424,6 +426,9 @@
 			<Icon {size} color="currentColor" />
 		{:else if id === 'vat-relief'}
 			{@const Icon = selected ? BillListFilled : BillList}
+			<Icon {size} color="currentColor" />
+		{:else if id === 'tamp'}
+			{@const Icon = selected ? CupFirstFilled : CupFirst}
 			<Icon {size} color="currentColor" />
 		{:else if id === 'tin-library'}
 			{@const squircle = 'M12 2C21.4 2 22 2.6 22 12S21.4 22 12 22 2 21.4 2 12 2.6 2 12 2Z'}

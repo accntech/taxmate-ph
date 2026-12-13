@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	buildTaxpayerFormsRoute,
 	buildTaxpayerRoute,
-	getFieldKitSteps,
 	getSuiteApp,
 	listSuiteApps,
 	listSuiteNavItems
@@ -53,22 +52,13 @@ describe('suite app shell metadata', () => {
 			'ebirforms',
 			'vat-relief',
 			'alphalist',
-			'tin-library'
+			'tin-library',
+			'tamp'
 		]);
 		expect(listSuiteNavItems()[1]).toMatchObject({
 			id: 'ebirforms',
 			stepLabel: 'Prepare',
 			shortName: 'Forms'
 		});
-	});
-
-	it('defines field kit preparation steps for the app shell', () => {
-		expect(getFieldKitSteps()).toEqual([
-			{ id: 'profile', label: 'Profile', description: 'Select or create the taxpayer record.' },
-			{ id: 'prepare', label: 'Prepare', description: 'Complete the active BIR form sections.' },
-			{ id: 'review', label: 'Review', description: 'Check validation and final-copy status.' },
-			{ id: 'submit', label: 'Submit', description: 'Send the return to BIR and capture the reference number.' },
-			{ id: 'export', label: 'Export', description: 'Generate savefiles, printouts, and receipts.' }
-		]);
 	});
 });
