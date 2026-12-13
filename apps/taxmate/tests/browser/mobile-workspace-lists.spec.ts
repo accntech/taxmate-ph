@@ -141,6 +141,7 @@ test('mobile Alphalist filings return to the profile they were opened from', asy
 for (const { path, heading, action } of [
 	{ path: `/ebirforms/taxpayers/${taxpayerId}/forms`, heading: 'Tax Returns', action: 'Create return' },
 	{ path: '/ebirforms/taxpayers', heading: 'eBIRForms', action: 'New taxpayer' },
+	{ path: '/alphalist', heading: 'Alphalist', action: 'New taxpayer' },
 	{ path: '/tin-library', heading: 'TIN Library', action: 'Add Taxpayer' },
 	{ path: '/vat-relief', heading: 'VAT Relief', action: 'New taxpayer' }
 ]) {
@@ -157,8 +158,10 @@ for (const { path, heading, action } of [
 		expect(mobileAction.x).toBeCloseTo(mobileHeader.x, 0);
 		expect(mobileAction.width).toBeCloseTo(mobileHeader.width, 0);
 
-		await page.setViewportSize({ width: 320, height: 800 });
-		expect((await primary.boundingBox())!.width).toBeCloseTo((await header.boundingBox())!.width, 0);
+		for (const width of [320, 411, 480]) {
+			await page.setViewportSize({ width, height: 800 });
+			expect((await primary.boundingBox())!.width, `${width}px viewport`).toBeCloseTo((await header.boundingBox())!.width, 0);
+		}
 
 		await page.setViewportSize({ width: 1440, height: 960 });
 		expect((await primary.boundingBox())!.width).toBeLessThan((await header.boundingBox())!.width / 2);

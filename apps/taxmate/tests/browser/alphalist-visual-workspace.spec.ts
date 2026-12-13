@@ -29,12 +29,17 @@ test.beforeEach(async ({ page }) => {
   }, workspace);
 });
 
-test("old manual filing URLs open the automatic filing lists", async ({ page }, info) => {
+test("old filing URLs open the directory or the selected taxpayer’s filings", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/alphalist/filings/new");
-  await expect(page).toHaveURL("/alphalist/filings", { timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "All filings", exact: true })).toBeVisible();
+  for (const url of ["/alphalist/filings", "/alphalist/filings/new"]) {
+    await page.goto(url);
+    await expect(page).toHaveURL("/alphalist");
+    await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible();
+    await expect(page.getByText("All filings", { exact: true })).toHaveCount(0);
+  }
+  await page.screenshot({ path: info.outputPath("alphalist-desktop-directory.png"), animations: "disabled" });
+  await page.locator('a[href="/alphalist/taxpayers/p1/filings"]').first().press("Enter");
   await expect(page.getByRole("link", { name: /^1601EQ/ }).first()).toHaveCSS("font-family", /monospace/);
   await page.screenshot({ path: info.outputPath("alphalist-desktop-mono.png"), animations: "disabled" });
   await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
@@ -65,7 +70,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
         ...value.filings,
         { id: "map1", profileId: "p1", form: "1600VT", year: 2026, month: 3, amended: true },
         { id: "sawt1", profileId: "p1", form: "SAWT", year: 2026, month: 3, amended: false },
-        { id: "annual2", profileId: "p2", form: "1604C", year: 2026, month: 12, amended: true },
+        { id: "annual1", profileId: "p1", form: "1604C", year: 2026, month: 12, amended: true },
       ],
     }));
   }, workspace);
@@ -82,7 +87,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(mapRow.getByRole("cell", { name: "MAP", exact: true })).toBeVisible();
   await expect(table.getByRole("link", { name: /^1601EQ/ })).toBeVisible();
   await expect(table.getByRole("link", { name: /^SAWT/ })).toBeVisible();
-  await expect(table.getByRole("link", { name: /^1604C/ })).toHaveCount(0);
+  await expect(table.getByRole("link", { name: /^1604C/ })).toBeVisible();
 
   const search = page.getByRole("searchbox", { name: "Search filings" });
   const addFilter = page.getByRole("button", { name: "Add filter", exact: true });
@@ -129,12 +134,12 @@ test("filing lists show all categories without category tabs", async ({ page }) 
     .toBeLessThanOrEqual(390);
 
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto("/alphalist/filings?group=SAWT");
+  await page.goto("/alphalist/taxpayers/p1/filings?group=SAWT");
   await expect(table).toBeVisible({ timeout: 15000 });
   await expect(groupHeading).toBeVisible();
   for (const [form, group] of [["1600VT", "MAP"], ["1601EQ", "QAP"], ["SAWT", "SAWT"], ["1604C", "Annual"]]) {
     const rows = table.getByRole("row").filter({ has: page.getByRole("link", { name: new RegExp(`^${form} ·`) }) });
-    await expect(rows.getByRole("cell", { name: group, exact: true })).toHaveCount(form === "1601EQ" ? 2 : 1);
+    await expect(rows.getByRole("cell", { name: group, exact: true })).toHaveCount(1);
   }
   await groupHeading.getByRole("button").click();
   await expect(groupHeading).toHaveAttribute("aria-sort", "ascending");
@@ -162,7 +167,7 @@ test("filing lists show all categories without category tabs", async ({ page }) 
   await expect(mapFiling).toBeVisible();
   await expect(table.getByRole("link", { name: /^1601EQ ·/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Clear Status filter", exact: true }).click();
-  await expect(table.getByRole("link", { name: /^1601EQ ·/ })).toHaveCount(2);
+  await expect(table.getByRole("link", { name: /^1601EQ ·/ })).toHaveCount(1);
   await expect(groups).toHaveCount(0);
 });
 
@@ -238,6 +243,8 @@ test("narrow agent list fits the registration identity and a horizontal pager", 
 test("long ledger names leave row actions visible at desktop size", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto("/alphalist/filings/f1");
+  await expect(page.getByRole("heading", { name: /1601EQ/ })).toBeVisible();
+  await expect(page.getByText("All filings", { exact: true })).toHaveCount(0);
   const table = page.getByRole("region", { name: "Recipient records table" });
   await table.getByRole("button", { name: "More actions for MESA LOGISTICS AND DISTRIBUTION CORPORATION", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Edit MESA LOGISTICS AND DISTRIBUTION CORPORATION", exact: true })).toBeInViewport();
@@ -277,8 +284,8 @@ test("1601EQ file actions open by keyboard and list deletion identifies the affe
   await page.keyboard.press("Escape");
   await expect(files).toBeFocused();
 
-  await page.goto("/alphalist/filings");
-  const actions = page.getByRole("row").filter({ has: page.locator('a[href="/alphalist/filings/f1"]') })
+  await page.goto("/alphalist/taxpayers/p1/filings");
+  const actions = page.getByRole("row").filter({ has: page.locator('a[href="/alphalist/taxpayers/p1/filings/f1"]') })
     .getByRole("button", { name: /^More actions for 1601EQ/ });
   await actions.press("ArrowDown");
   await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
@@ -294,6 +301,8 @@ test("1601EQ file actions open by keyboard and list deletion identifies the affe
 test("narrow empty ledger recovery fits the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/alphalist/filings/f2");
+  const back = page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Filings", exact: true });
+  await expect(back).toHaveAttribute("href", "/alphalist/taxpayers/p2/filings");
   const message = page.getByText("Add a recipient record or use Import.");
   await expect(message).toBeVisible();
   expect((await message.boundingBox())!.x + (await message.boundingBox())!.width).toBeLessThanOrEqual(390);
@@ -312,26 +321,25 @@ test("an empty phone directory offers New taxpayer without view links", async ({
   await expect(page.getByRole("link", { name: /^(Taxpayers|All filings)$/ })).toHaveCount(0);
 });
 
-test("phones open all filings and return via the mobile header without view tabs", async ({ page }, info) => {
+test("phones open only the selected taxpayer’s filings and return via the mobile header", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.goto("/alphalist");
-  await expect(page.getByRole("heading", { name: "Alphalist", exact: true })).toBeVisible({ timeout: 15_000 });
-  const navigation = page.getByRole("navigation", { name: "Alphalist views" });
-  await expect(navigation).toHaveCount(0);
-  const allFilings = page.getByRole("link", { name: "All filings", exact: true });
-  await allFilings.click();
-  await expect(page).toHaveURL("/alphalist/filings");
-  await expect(page.getByRole("heading", { name: "All filings", exact: true })).toBeVisible();
-  await expect(navigation).toHaveCount(0);
-  await page.getByRole("banner", { name: "Mobile navigation" }).getByRole("link", { name: "Alphalist", exact: true }).click();
-  await expect(page).toHaveURL("/alphalist");
-  await allFilings.click();
+  const branch = page.locator('a[href="/alphalist/taxpayers/p2/filings"]').filter({ visible: true });
+  await expect(branch).toBeVisible();
+  await expect(page.getByText("All filings", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New taxpayer", exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("alphalist-mobile-directory.png"), animations: "disabled" });
+  await branch.click();
+  await expect(page).toHaveURL("/alphalist/taxpayers/p2/filings");
   const filingList = page.getByRole("region", { name: "Filings table" });
-  await expect(filingList.getByText("Q1 · Mar 2026", { exact: true }).filter({ visible: true })).toHaveCount(2, { timeout: 3000 });
-  await expect(page.getByRole("link", { name: "New filing", exact: true })).toHaveCount(0);
+  const branchFiling = filingList.getByRole("link", { name: /^1601EQ.* for Q1 · Mar 2026/ });
+  await expect(branchFiling).toHaveAttribute("href", "/alphalist/taxpayers/p2/filings/f2");
+  await expect(page.getByRole("navigation", { name: "Alphalist views" })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("alphalist-mobile-filings.png"), animations: "disabled" });
-  const branchFiling = filingList.getByRole("link", { name: /^1601EQ.* for Q1 · Mar 2026.*999[-–]001[-–]111[-–]0012$/ });
-  await expect(branchFiling).toHaveAttribute("href", "/alphalist/filings/f2");
   await branchFiling.click();
-  await expect(page).toHaveURL("/alphalist/filings/f2");
+  await expect(page).toHaveURL("/alphalist/taxpayers/p2/filings/f2");
+  const header = page.getByRole("banner", { name: "Mobile navigation" });
+  await header.getByRole("link", { name: "Filings", exact: true }).click();
+  await header.getByRole("link", { name: "Alphalist", exact: true }).click();
+  await expect(page).toHaveURL("/alphalist");
 });

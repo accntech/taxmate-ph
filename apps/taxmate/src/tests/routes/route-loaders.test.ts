@@ -26,15 +26,19 @@ it('uses the client-side app shell', () => expect(ssr).toBe(false));
 it.each([
 	['+page', 'directory'], ['taxpayers/new/+page', 'profile-new'], ['taxpayers/[id]/+page', 'profile-details'],
 	['taxpayers/[id]/edit/+page', 'profile-edit'],
+	['taxpayers/[id]/filings/+page', 'filings'],
 	...['filings', 'taxpayers/[id]/filings'].flatMap(base => [
-		[base + '/+page', 'filings'], [base + '/[filingId]/+page', 'detail'],
+		[base + '/[filingId]/+page', 'detail'],
 		[base + '/[filingId]/records/new/+page', 'record-new'], [base + '/[filingId]/records/[recordId]/edit/+page', 'record-edit']
 	])
 ])('selects %s as %s', async (path, screen) => {
 	expect(await load('alphalist/' + path)).toEqual({ value: { alphaScreen: screen }, dependencies: [] });
 });
-it.each([['filings', '/alphalist/filings'], ['taxpayers/[id]/filings', '/alphalist/taxpayers/owner/filings']])('redirects new filings under %s', async (base, location) => {
-	await expect(load('alphalist/' + base + '/new/+page')).rejects.toMatchObject({ status: 308, location });
+it.each([
+	['filings', '/alphalist'], ['filings/new', '/alphalist'],
+	['taxpayers/[id]/filings/new', '/alphalist/taxpayers/owner/filings']
+])('redirects legacy filing route %s', async (base, location) => {
+	await expect(load('alphalist/' + base + '/+page')).rejects.toMatchObject({ status: 308, location });
 });
 it('provides the Alphalist workspace through its owning layout', async () => {
 	api.loadAlphalistWorkspace.mockResolvedValue('workspace');

@@ -478,8 +478,8 @@ for (const { module, records, back, mobile, group } of [
 		await expect(card).toContainText('Add deadlines');
 		await expect(card).not.toContainText('Summary List of Sales');
 		if (module === 'alphalist') {
-			await page.goto('/alphalist/filings');
-			await expect(page.getByRole('heading', { name: 'All filings' })).toBeVisible();
+			await page.goto('/alphalist');
+			await expect(page.getByRole('heading', { name: 'Alphalist', exact: true })).toBeVisible();
 			await expect(card).toHaveCount(0);
 		}
 	});

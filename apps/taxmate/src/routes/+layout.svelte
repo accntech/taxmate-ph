@@ -179,16 +179,16 @@
 			if (taxpayerDetails) return [directory, taxpayerDetailsCrumb];
 			const trail = [directory, ...taxpayerCrumbs];
 			if (screen === 'profile-edit') return [...trail, { label: 'Edit taxpayer' }];
-			const filings = { label: id ? 'Filings' : 'All filings', href: alphaFilingsHref(id) };
-			if (screen === 'qap-2307') return [...trail, filings, { label: 'Create Form 2307' }];
+			const filingTrail = id ? [...trail, { label: 'Filings', href: alphaFilingsHref(id) }] : trail;
+			if (screen === 'qap-2307') return [...filingTrail, { label: 'Create Form 2307' }];
 			if (filingId) {
 				if (screen === 'record-new' || screen === 'record-edit') {
-					return [...trail, filings, { label: 'Filing', href: alphaFilingHref(filingId, id) },
+					return [...filingTrail, { label: 'Filing', href: alphaFilingHref(filingId, id) },
 						{ label: recordId ? 'Edit record' : 'Add record' }];
 				}
-				return [...trail, filings, { label: 'Filing' }];
+				return [...filingTrail, { label: 'Filing' }];
 			}
-			return [...trail, { label: filings.label }];
+			return [...trail, { label: 'Filings' }];
 		}
 
 		if (pathname.startsWith('/vat-relief/taxpayers/')) {

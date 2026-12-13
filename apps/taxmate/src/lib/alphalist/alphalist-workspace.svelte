@@ -92,10 +92,6 @@
   const editor = $derived(creating2307 || screen === 'record-new' || screen === 'record-edit' ? 'entry' : '');
   const filingGroups = ["MAP", "QAP", "SAWT", "Annual"] as const;
   const filingGroup = $derived(filingGroups.find(group => group === route.url.searchParams.get('group')) ?? null);
-  const filingsHref = $derived(alphaFilingsHref(activeProfile));
-  const editorBack = $derived(creating2307 ? withFilingGroup(route.url.searchParams.get('from') === 'all' ? alphaFilingsHref() : filingsHref)
-    : editor === 'entry' && currentId ? withFilingContext(alphaFilingHref(currentId, activeProfile))
-    : resolve('/alphalist'));
   let initializedEditor = $state('');
   let editorError = $state<HTMLDivElement>();
   let compensationEditor = $state.raw<ReturnType<typeof CompensationRecordFields>>();
@@ -188,14 +184,13 @@
   let changingTaxpayerArchive = $state(false);
   const sharedProfilesById = $derived(new Map(sharedProfiles.map(profile => [profile.id, profile])));
   const archivedIds = $derived(new Set(ebirformsWorkspace.archivedTaxpayerIds));
-  const filingColumns = $derived<RecordColumn[]>([
+  const filingColumns: RecordColumn[] = [
     { key: 'label', label: 'Filing', locked: true, minWidth: '200px' },
     { key: 'group', label: 'Group' },
-    ...(!activeProfile ? [{ key: 'agent', label: 'Withholding agent', minWidth: '9rem' }] : []),
     { key: 'period', label: 'Period' },
     { key: 'status', label: 'Status' },
     { key: 'count', label: 'Records', numeric: true }
-  ]);
+  ];
   const filingFilters = [
     { key: 'group', label: 'Group', options: filingGroups.map(group => ({ value: group, label: group })) },
     {
@@ -229,29 +224,28 @@
       status: 'Historical'
     };
   }).sort((a, b) => a.name.localeCompare(b.name) || a.tin.localeCompare(b.tin)));
-  const qapAgents = $derived(directoryRows.filter(row => row.status === 'Active' && (!activeProfile || row.id === activeProfile)));
+  const activeAgent = $derived(
+    data.profiles.find((p) => p.id === activeProfile),
+  );
+  const qapAgent = $derived(directoryRows.find(row => row.status === 'Active' && row.id === activeProfile));
   function open2307(id: string, period: string) {
     const path = resolve('/alphalist/taxpayers/[id]/filings/2307/new', { id });
     const params = new URLSearchParams({ period });
-    if (!activeProfile) params.set('from', 'all');
     return goto(withFilingGroup(path + '?' + params));
   }
   const hiddenSawtFilings = $derived(new Set(hiddenSawtFilingIds));
   const filingRows = $derived(data.filings
-    .filter(f => !hiddenSawtFilings.has(f.id) && (!activeProfile || f.profileId === activeProfile))
-    .reverse().map(f => {
-    const owner = agent(f);
-    return {
-      id: f.id, label: `${f.form} · ${formFor(f).title}`, agent: owner?.name ?? '—',
-      tin: owner ? formatTinValue(owner.tin + owner.branch) : '',
+    .filter(f => f.profileId === activeProfile && !hiddenSawtFilings.has(f.id))
+    .reverse().map(f => ({
+      id: f.id, label: `${f.form} · ${formFor(f).title}`,
+      agent: activeAgent?.name ?? '', tin: activeAgent ? formatTinValue(activeAgent.tin + activeAgent.branch) : '',
       period: filingLabel(f), status: f.archived ? 'Archived' : f.amended ? 'Amended' : 'Original',
       group: formFor(f).group, count: data.entries.filter(e => e.filingId === f.id).length
-    };
-  }));
+    })));
   const filing = $derived.by(() => {
     if (creating2307) {
-      if (!activeProfile || !qapAgents.length) return;
-      return qapFor2307(data.filings, activeProfile, route.url.searchParams.get('period') ?? '');
+      if (!qapAgent) return;
+      return qapFor2307(data.filings, qapAgent.id, route.url.searchParams.get('period') ?? '');
     }
     return data.filings.find(f => f.id === currentId && (!activeProfile || f.profileId === activeProfile));
   });
@@ -313,9 +307,11 @@
     { key: "middle_name", label: "Middle name", maxLength: 120 },
   ];
   const atcCodes = Object.entries(birLookups.atcs).sort(([a], [b]) => a.localeCompare(b));
-  const activeAgent = $derived(
-    data.profiles.find((p) => p.id === activeProfile),
-  );
+  const listAgent = $derived(activeAgent ?? filingAgent);
+  const filingsHref = $derived(listAgent ? alphaFilingsHref(listAgent.id) : resolve('/alphalist'));
+  const editorBack = $derived(creating2307 ? withFilingGroup(filingsHref)
+    : editor === 'entry' && currentId ? withFilingContext(alphaFilingHref(currentId, activeProfile))
+    : resolve('/alphalist'));
   useTaxpayerBreadcrumb(() => {
     if (!ready || loadFailed || accountLocked || screen === 'profile-details') return;
     const taxpayer = currentId ? filingAgent : activeAgent;
@@ -342,16 +338,16 @@
       : currentId && !filing ? 'Filing not found'
         : recordId && !currentEntry ? 'Record not found' : ''
   );
-  const missingBack = $derived(activeProfile && !activeAgent
+  const missingBack = $derived(!listAgent
     ? { href: resolve('/alphalist'), label: 'Taxpayers' }
     : filing ? { href: withFilingContext(alphaFilingHref(filing.id, activeProfile)), label: 'Filing' }
-      : { href: withFilingGroup(filingsHref), label: activeProfile ? 'Filings' : 'All filings' });
+      : { href: withFilingGroup(filingsHref), label: 'Filings' });
   const editorKey = $derived(editor ? route.url.pathname + route.url.search : '');
   const editorTitle = $derived(creating2307 ? 'Create Form 2307' : recordId ? 'Edit record' : 'Add record');
   const pageTitle = $derived(
     missing || (editor ? editorTitle
       : screen === 'profile-details' ? 'Taxpayer'
-        : screen === 'filings' ? activeAgent ? 'Filings' : 'All filings'
+        : screen === 'filings' ? 'Filings'
         : filing ? `${filing.form} · ${filingLabel(filing)}` : '')
   );
   const entrySubmit = $derived(creating2307 ? 'Save and download 2307' : editor === 'entry' && !recordId ? 'Add record' : 'Save');
@@ -418,7 +414,7 @@
     if (editor) return { href: editorBack, disabled: busy, onBack: requestEditorExit };
     if (screen === 'detail' && filing) return returnHref
       ? { href: returnHref, label: 'Back to return' }
-      : { href: withFilingGroup(filingsHref) };
+      : { href: withFilingGroup(filingsHref), label: listAgent ? 'Filings' : 'Alphalist' };
   });
   const filteredSchedules = $derived(recipientTable?.getFilterValues('schedule') ?? []);
   const addRecordHref = $derived(currentId ? withFilingContext(alphaRecordHref(currentId, {
@@ -1031,7 +1027,7 @@
             : screen === 'profile-edit' ? 'This taxpayer is no longer available.'
             : 'This withholding agent is no longer available.'}
           backHref={missingBack.href}
-          backLabel={missingBack.label === 'All filings' ? 'Back to filings' : `Back to ${missingBack.label.toLowerCase()}`} />
+          backLabel={`Back to ${missingBack.label.toLowerCase()}`} />
       {:else if editor === 'entry' && filing?.archived}
         <section class="alpha-missing">
           <h1>This filing is archived</h1>
@@ -1103,14 +1099,9 @@
           stateKey="alphalist-taxpayers"
         >
           {#snippet newTaxpayer()}
-            <div class="alpha-directory-actions">
-              <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
-                <AddCircle size={18} color="currentColor" />New taxpayer
-              </ButtonLink>
-              {#if directoryRows.length || data.filings.length}
-                <ButtonLink class="alpha-all-filings" href={alphaFilingsHref()} variant="ghost">All filings</ButtonLink>
-              {/if}
-            </div>
+            <ButtonLink href={resolve('/alphalist/taxpayers/new')}>
+              <AddCircle size={18} color="currentColor" />New taxpayer
+            </ButtonLink>
           {/snippet}
           {#snippet taxpayerName(row)}
             <a href={alphaFilingsHref(row.id)} class={stylex.attrs(directoryStyles.taxpayerLink).class}>{row.name}</a>
@@ -1154,27 +1145,23 @@
         {#if access.enabled}
           <LocalAccounts {access} onstatus={accountStatusChanged} />
         {/if}
-      {:else if screen === 'filings'}
-        {#if activeAgent}
-          <ButtonLink class="mobile-inline-back" href={resolve('/alphalist')} variant="ghost" size="sm"><ArrowLeft size={16} />Back to withholding agents</ButtonLink>
-        {/if}
+      {:else if screen === 'filings' && activeAgent}
+        <ButtonLink class="mobile-inline-back" href={resolve('/alphalist')} variant="ghost" size="sm"><ArrowLeft size={16} />Back to withholding agents</ButtonLink>
         <header class="page-heading alpha-heading">
           <div>
-            <h1 id="alpha-filings-heading" tabindex="-1">{activeAgent ? 'Filings' : 'All filings'}</h1>
-            {#if activeAgent}
-              <p class="alpha-context">
-                <strong data-record-text>{activeAgent.name}</strong>
-                <span class="alpha-tin font-mono">{formatTinValue(activeAgent.tin + activeAgent.branch)}</span>
-              </p>
-            {/if}
+            <h1 id="alpha-filings-heading" tabindex="-1">Filings</h1>
+            <p class="alpha-context">
+              <strong data-record-text>{activeAgent.name}</strong>
+              <span class="alpha-tin font-mono">{formatTinValue(activeAgent.tin + activeAgent.branch)}</span>
+            </p>
           </div>
-          {#if qapAgents.length}
+          {#if qapAgent}
             <div class="alpha-actions">
-              <Qap2307Dialog agents={qapAgents} filings={data.filings} disabled={busy} oncontinue={open2307} />
+              <Qap2307Dialog agent={qapAgent} filings={data.filings} disabled={busy} oncontinue={open2307} />
             </div>
           {/if}
         </header>
-        {#if activeAgent && sharedProfilesById.has(activeAgent.id)}
+        {#if sharedProfilesById.has(activeAgent.id)}
           {#key activeAgent.id}
             <FilingDeadlines taxpayerId={activeAgent.id}
               checklistHref={withFilingGroup(resolve('/ebirforms/taxpayers/[id]/checklist?from=alphalist', { id: activeAgent.id }))} />
@@ -1191,32 +1178,23 @@
                 columns={filingColumns}
                 filters={filingFilters}
                 label="Filings"
-                stateKey={activeProfile ? `alphalist-filings-${activeProfile}` : 'alphalist-filings'}
+                stateKey={`alphalist-filings-${activeAgent.id}`}
                 identifierKeys={['tin']}
                 searchKeys={['label', 'agent', 'tin', 'period', 'group']}
-                searchPlaceholder={activeProfile ? 'Search form or period' : 'Search filings'}
+                searchPlaceholder="Search form or period"
                 emptyMessage="No saved filings"
-                mobileSummary={{ primary: 'label', secondary: activeProfile ? 'period' : 'agent', status: 'status' }}
+                mobileSummary={{ primary: 'label', secondary: 'period', status: 'status' }}
                 compactActions
               >
                 {#snippet cell(row, key)}
                   {#if key === 'label'}
-                    {@const ownerDetails = activeProfile ? '' : ` · ${row.agent}${row.tin ? ` · ${row.tin}` : ''}`}
                     <a
                       class="alpha-filing-link"
                       href={alphaFilingHref(row.id, activeProfile)}
-                      aria-label={`${row.label} for ${row.period} · ${row.status}${ownerDetails}`}
+                      aria-label={`${row.label} for ${row.period} · ${row.status}`}
                     >
                       {row.label}
                     </a>
-                  {:else if key === 'agent'}
-                    <span class="alpha-agent-cell">
-                      <span data-record-text>{row.agent}</span>
-                      {#if row.tin}
-                        <span class={['alpha-tin', stylex.attrs(directoryStyles.tin).class]}>{row.tin}</span>
-                      {/if}
-                      <span class="alpha-summary-period">{row.period}</span>
-                    </span>
                   {:else if key === 'status'}
                     <Badge size="sm">{row.status}</Badge>
                   {:else}
@@ -1225,7 +1203,7 @@
                 {/snippet}
                 {#snippet actions(row)}
                   {@const archived = row.status === 'Archived'}
-                  {@const label = `${row.label} for ${row.period}${activeProfile ? '' : ` · ${row.agent}`}`}
+                  {@const label = `${row.label} for ${row.period}`}
                   <div data-filing-actions={row.id}>
                     <Menu label={`More actions for ${label}`} tooltip="More actions" align="right" disabled={busy}
                       triggerClass="alpha-row-menu-trigger" panelClass="alpha-menu-panel alpha-row-menu-panel">
@@ -1258,13 +1236,13 @@
         {:else}
           <section class="alpha-feedback" aria-labelledby="alpha-no-filings">
             <h2 id="alpha-no-filings">No saved filings</h2>
-            <p>{#if qapAgents.length}Create Form 2307 to start a QAP, or submit an eligible return in eBIRForms.
+            <p>{#if qapAgent}Create Form 2307 to start a QAP, or submit an eligible return in eBIRForms.
               {:else}Submit an eligible return in eBIRForms to create its Alphalist filing automatically.{/if}</p>
           </section>
         {/if}
       {:else if screen === "detail" && filing && form}
         <ButtonLink class="mobile-inline-back" href={returnHref ?? filingsHref} variant="ghost" size="sm">
-          <ArrowLeft size={16} />{returnHref ? 'Back to return' : 'Back to filings'}
+          <ArrowLeft size={16} />{returnHref ? 'Back to return' : listAgent ? 'Back to filings' : 'Back to Alphalist'}
         </ButtonLink>
         <header class="page-heading alpha-heading">
           <div>

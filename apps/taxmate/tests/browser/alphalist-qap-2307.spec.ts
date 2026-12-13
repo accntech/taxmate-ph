@@ -84,18 +84,18 @@ test('saves a QAP payee and exports 2307 before 1601-EQ exists, then reuses the 
   expect(await saved()).toMatchObject({ filings: original.filings, entries: original.entries, syncedReturnIds: ['external:fixture-1601eq'] });
 });
 
-test('chooses the correct branch from All filings and leaves no empty QAP on cancel', async ({ page }, info) => {
+test('uses the selected taxpayer’s branch and leaves no empty QAP on cancel', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(agent => {
     localStorage.setItem('taxmate.taxpayer-profiles.v1', JSON.stringify([agent, { ...agent, id: 'other', branchCode: '00013' }]));
   }, profile);
-  await page.goto('/alphalist/filings');
+  await page.goto('/alphalist/taxpayers/other/filings');
   const create = page.getByRole('button', { name: 'Create Form 2307' });
   await create.click();
   const dialog = page.getByRole('dialog', { name: 'Create Form 2307' });
-  await dialog.getByRole('combobox', { name: 'Withholding agent' }).click();
-  await page.getByRole('option', { name: /0013/ }).click();
+  await expect(dialog).toContainText('0013');
+  await expect(dialog.getByRole('combobox', { name: 'Withholding agent' })).toHaveCount(0);
   const month = dialog.getByRole('spinbutton', { name: 'Month', exact: true });
   await month.fill('13');
   const proceed = dialog.getByRole('button', { name: 'Continue' });
@@ -117,7 +117,7 @@ test('chooses the correct branch from All filings and leaves no empty QAP on can
   await editor.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await expect(page.getByRole('heading', { name: 'No saved filings' })).toBeVisible();
-  await expect(page).toHaveURL('/alphalist/filings');
+  await expect(page).toHaveURL('/alphalist/taxpayers/other/filings');
   expect(await page.evaluate(() => localStorage.getItem('taxmate.alphalist.v1'))).toBeNull();
 });
 

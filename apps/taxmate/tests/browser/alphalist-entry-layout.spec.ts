@@ -1225,7 +1225,7 @@ test("Alphalist filing menu archives, restores and deletes only the selected fil
   await page.addInitScript(data => {
     if (!localStorage.getItem("taxmate.alphalist.v1")) localStorage.setItem("taxmate.alphalist.v1", JSON.stringify(data));
   }, workspace);
-  await page.goto("/alphalist/filings");
+  await page.goto("/alphalist/taxpayers/agent/filings");
   const selected = page.getByRole("button", { name: /^More actions for 1604C.*2026/ });
   const other = page.getByRole("button", { name: /^More actions for 1604C.*2025/ });
   await expect(selected).toBeVisible({ timeout: 15_000 });
@@ -1243,16 +1243,16 @@ test("Alphalist filing menu archives, restores and deletes only the selected fil
   await page.screenshot({ path: info.outputPath("alphalist-archived-filing-menu.png"), animations: "disabled" });
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: /^1604C.* for 2026 · Archived/ }).click();
-  await expect(page).toHaveURL("/alphalist/filings/filing");
+  await expect(page).toHaveURL("/alphalist/taxpayers/agent/filings/filing");
   await expect(page.getByText("This archived filing is read-only.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
   const pendingZip = page.waitForEvent("download");
   await page.getByRole("button", { name: "Generate", exact: true }).click();
   expect((await pendingZip).suggestedFilename()).toBe("alphalist-1604C-1234567890000-2026.zip");
   await expect(page.getByRole("link", { name: "Add record", exact: true })).toHaveCount(0);
-  await page.goto("/alphalist/filings/filing/records/D1/edit");
+  await page.goto("/alphalist/taxpayers/agent/filings/filing/records/D1/edit");
   await expect(page.getByRole("heading", { name: "This filing is archived" })).toBeVisible();
-  await page.goto("/alphalist/filings");
+  await page.goto("/alphalist/taxpayers/agent/filings");
   await selected.click();
   await page.getByRole("menuitem", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("row").filter({ has: selected })).toContainText("Original");

@@ -98,9 +98,6 @@ test('automatically saves Alphalist filings from eBIRForms history', async ({ pa
   await page.reload();
   await expect(amended).toHaveAttribute('href', filingUrl!);
   await expect(amended).toHaveCount(1);
-  await page.goto('/alphalist/filings');
-  await expect(amended).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'New filing', exact: true })).toHaveCount(0);
 });
 
 test('backfills returns recorded as submitted through Legacy eBIRForms and eFPS', async ({ page }) => {

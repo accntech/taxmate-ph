@@ -1,7 +1,7 @@
 import { resolve } from '$app/paths';
 
-export function alphaFilingsHref(id?: string) {
-  return id ? resolve('/alphalist/taxpayers/[id]/filings', { id }) : resolve('/alphalist/filings');
+export function alphaFilingsHref(id: string) {
+  return resolve('/alphalist/taxpayers/[id]/filings', { id });
 }
 
 export function alphaFilingHref(filingId: string, id?: string) {
