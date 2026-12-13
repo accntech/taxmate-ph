@@ -17,6 +17,7 @@ mod app_settings;
 mod app_updates;
 #[path = "vat-relief.rs"]
 mod vat_relief;
+mod tax_calendar;
 mod tin_library;
 #[cfg(desktop)]
 mod agent_bridge;
@@ -131,6 +132,7 @@ pub fn run() {
             vat_relief::relief_load_workspace,
             vat_relief::relief_save_workspace,
             vat_relief::relief_print_report,
+            tax_calendar::download_tax_calendar,
             tin_library::load_tin_library,
             tin_library::save_tin_library,
             desktop_platform,

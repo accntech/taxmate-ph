@@ -11,6 +11,8 @@ export type FilterDescriptor = {
   label: string;
   icon?: Component<any>;
   mode: "single" | "multi";
+  /** A required single choice cannot be toggled off. */
+  required?: boolean;
   options: FilterOption[];
   emptyLabel?: string;
   searchable?: boolean;
@@ -38,7 +40,7 @@ export function toggleFilterValue(
   current: FilterValue | undefined,
   value: string,
 ): FilterValue {
-  if (descriptor.mode === "single") return current === value ? null : value;
+  if (descriptor.mode === "single") return !descriptor.required && current === value ? null : value;
   const selected = Array.isArray(current) ? current : [];
   return selected.includes(value)
     ? selected.filter((item) => item !== value)

@@ -277,6 +277,10 @@ test('calendar coverage never creates notifications, even across New Year', asyn
 	const time = new Date('2026-12-31T15:59:00Z');
 	await page.clock.install({ time });
 	await page.clock.pauseAt(time);
+	await page.route('**/tax-calendar-data/calendar-*.json', route => route.request().url().endsWith('2026.json')
+		? route.fulfill({ json: { year: 2026, holidays: [], days: [{ date: '2026-12-31', deadlines: [
+			{ action: 'SUBMISSION', formNumbers: [], description: 'Test deadline' }
+		] }] } }) : route.fulfill({ status: 404 }));
 	await page.goto('/');
 	const calendar = page.getByRole('region', { name: 'BIR Tax Calendar' });
 	const header = page.getByRole('banner', { name: 'Mobile navigation' });
@@ -289,7 +293,7 @@ test('calendar coverage never creates notifications, even across New Year', asyn
 	await page.clock.runFor(60_000);
 	await expect(panel.getByText(/No taxpayer filings/)).toBeVisible();
 	await expect(panel.getByRole('link')).toHaveCount(0);
-	await expect(calendar.getByText('2027 deadlines are unavailable in this version of TaxMate PH.')).toBeVisible();
+	await expect(calendar.getByText(/2027 calendar has not been published/)).toBeVisible();
 	await expect(calendar.locator('[aria-current="date"]')).toHaveCount(0);
 	await panel.getByRole('button', { name: 'Close notifications' }).click();
 	await expect(bell).toBeFocused();

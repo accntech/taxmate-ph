@@ -22,7 +22,7 @@
 
 <svelte:head>
 	<title>TaxMate PH</title>
-	<meta name="description" content="Open TaxMate workspaces and browse 2026 BIR tax deadlines." />
+	<meta name="description" content="Open TaxMate workspaces and browse BIR tax deadlines by year." />
 </svelte:head>
 
 <Page class={stylex.attrs(styles.container).class}>

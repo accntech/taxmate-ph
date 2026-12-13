@@ -1,16 +1,7 @@
 import { createHash } from 'node:crypto';
-
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import {
-	BIR_TAX_REMINDER_URL,
-	CALENDAR_DATA,
-	CALENDAR_MAP,
-	HOLIDAYS,
-	HOLIDAY_MAP,
-	TAX_CALENDAR_YEAR,
-	taxCalendarCovers
-} from '#lib/tax-calendar/index.ts';
+import { BIR_TAX_REMINDER_URL, parseCalendar, validCalendarDate } from '#lib/tax-calendar/index.ts';
 import {
 	manilaDate,
 	watchManilaDate
@@ -21,31 +12,44 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('bundled tax calendar', () => {
-	it('preserves the official link, supported year and complete catalog order', () => {
-		expect(BIR_TAX_REMINDER_URL).toBe('https://www.bir.gov.ph/Tax-Reminder');
-		expect(TAX_CALENDAR_YEAR).toBe(2026);
-		expect(taxCalendarCovers('2026-')).toBe(true);
-		expect(taxCalendarCovers('2027-01-01')).toBe(false);
-		expect(taxCalendarCovers('20260-01-01')).toBe(false);
+describe('yearly calendar releases', () => {
+	const entry = { action: 'SUBMISSION', formNumbers: ['123'], description: 'Test deadline' };
+	const day = { date: '2028-02-29', deadlines: [entry] };
+	const holiday = { date: day.date, name: 'Test holiday', isSpecialWorkingDay: false };
+	const data = { year: 2028, days: [day], holidays: [holiday] };
 
-		const snapshot = JSON.stringify({
-			days: CALENDAR_DATA,
-			calendar: [...CALENDAR_MAP],
-			holidays: HOLIDAYS,
-			holidayMap: [...HOLIDAY_MAP]
-		});
-		expect(createHash('sha256').update(snapshot).digest('hex')).toBe(
-			'7150b636caa88dd9bd5ee18fbf6181cb9e86dd54a2c7e0fc023d719efaa63a25'
-		);
+	it('accepts valid future dates and preserves the official link', () => {
+		expect(BIR_TAX_REMINDER_URL).toBe('https://www.bir.gov.ph/Tax-Reminder');
+		expect(validCalendarDate('2028-02-29')).toBe(true);
+		for (const date of ['2026-', '2025-12-01', '2027-02-29', '20260-01-01']) expect(validCalendarDate(date)).toBe(false);
 	});
 
-	it('combines July 30 entries and preserves single-record references', () => {
-		const duplicateDay = CALENDAR_DATA.filter(day => day.date === '2026-07-30');
-		expect(duplicateDay.map(day => day.deadlines.length)).toEqual([3, 2]);
-		expect(CALENDAR_MAP.get('2026-07-30')?.deadlines).toEqual(duplicateDay.flatMap(day => day.deadlines));
-		expect(CALENDAR_MAP.get(CALENDAR_DATA[0].date)?.deadlines).toBe(CALENDAR_DATA[0].deadlines);
-		expect(HOLIDAY_MAP.get(HOLIDAYS[0].date)).toBe(HOLIDAYS[0]);
+	it('merges repeated dates in order and recognizes both filing and payment labels', () => {
+		const second = { ...entry, action: 'e-FILING & e-PAYMENT', description: 'Second deadline' };
+		const calendar = parseCalendar(JSON.stringify({ ...data, days: [day, { ...day, deadlines: [second] }] }), 2028);
+		expect(calendar.deadlines.get(day.date)).toEqual([entry, { ...second, action: 'e-FILING & PAYMENT' }]);
+		expect(calendar.holidays.get(day.date)).toEqual(holiday);
+	});
+
+	it('rejects malformed, empty, and cross-year records', () => {
+		for (const change of [
+			{ year: 2029 }, { days: [] }, { days: [{ ...day, date: '2028-02-30' }] },
+			{ days: [{ ...day, date: '2027-02-28' }] }, { holidays: [{ ...holiday, date: '2027-12-25' }] },
+			{ days: [{ ...day, deadlines: [{ ...entry, action: 'unknown' }] }] },
+			{ days: [{ ...day, deadlines: [{ ...entry, formNumbers: ['123', '123'] }] }] }
+		]) expect(() => parseCalendar(JSON.stringify({ ...data, ...change }), 2028)).toThrow();
+	});
+
+	// Optional parity check against the original GitHub asset, without a network dependency in CI.
+	const original = process.env.TAXMATE_CALENDAR_2026;
+	if (original) it('preserves the entire 2026 export and both July 30 groups', () => {
+		const json = readFileSync(original, 'utf8');
+		expect(createHash('sha256').update(json).digest('hex')).toBe('87b917588282f70083d7201132fd8e01f3a1365e30093aa1e938410a484eee31');
+		const calendar = parseCalendar(json, 2026);
+		expect(calendar.deadlines.size).toBe(167);
+		expect([...calendar.deadlines.values()].flat()).toHaveLength(519);
+		expect(calendar.deadlines.get('2026-07-30')).toHaveLength(5);
+		expect(calendar.holidays.size).toBe(19);
 	});
 });
 

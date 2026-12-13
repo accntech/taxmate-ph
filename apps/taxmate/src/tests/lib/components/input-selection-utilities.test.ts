@@ -116,6 +116,7 @@ describe('selection metadata helpers', () => {
 		expect(toggleFilterValue(multi, ['ready', 'draft', 'ready'], 'ready')).toEqual(['draft']);
 		expect(toggleFilterValue(single, '2025', '2026')).toBe('2026');
 		expect(toggleFilterValue(single, '2026', '2026')).toBeNull();
+		expect(toggleFilterValue({ ...single, required: true }, '2026', '2026')).toBe('2026');
 	});
 
 	it('handles segment selection, scroll affordances and absent pagination pages', () => {

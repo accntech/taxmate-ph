@@ -1,50 +1,55 @@
-import { groupBy } from 'effect/Array';
-
-import type { CalendarDay } from "./types";
-
-import { JANUARY } from "./months/january";
-import { FEBRUARY } from "./months/february";
-import { MARCH } from "./months/march";
-import { APRIL } from "./months/april";
-import { MAY } from "./months/may";
-import { JUNE } from "./months/june";
-import { JULY } from "./months/july";
-import { AUGUST } from "./months/august";
-import { SEPTEMBER } from "./months/september";
-import { OCTOBER } from "./months/october";
-import { NOVEMBER } from "./months/november";
-import { DECEMBER } from "./months/december";
-
-export { HOLIDAYS, HOLIDAY_MAP } from "./holidays";
+import { z } from 'zod';
 
 export const BIR_TAX_REMINDER_URL = 'https://www.bir.gov.ph/Tax-Reminder';
-export const TAX_CALENDAR_YEAR = 2026;
+export const DEADLINE_NOTE = 'Deadlines which fall on weekends, holidays, and non-working holidays shall be moved to the next working day.';
+export const DEADLINE_RULE_URL = 'https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%2065-2016.pdf';
+export const FIRST_CALENDAR_YEAR = 2026;
 
-export function taxCalendarCovers(date: string) {
-	return date.startsWith(`${TAX_CALENDAR_YEAR}-`);
+export const actions = {
+	SUBMISSION: 'Submission',
+	'e-FILING': 'e-Filing',
+	'e-FILING & PAYMENT': 'Filing & payment',
+	'e-PAYMENT': 'e-Payment',
+	'e-SUBMISSION': 'e-Submission',
+	REGISTRATION: 'Registration',
+	DISTRIBUTION: 'Distribution',
+	'ONLINE REGISTRATION': 'Online registration'
+};
+
+const nonblank = z.string().regex(/\S/);
+const deadline = z.object({
+	// September 2026 uses both spellings for the same action.
+	action: z.preprocess(value => value === 'e-FILING & e-PAYMENT' ? 'e-FILING & PAYMENT' : value,
+		z.enum(Object.keys(actions) as (keyof typeof actions)[])),
+	formNumbers: z.array(nonblank).refine(forms => new Set(forms).size === forms.length),
+	description: nonblank
+});
+export type TaxDeadline = z.infer<typeof deadline>;
+
+export function validCalendarDate(date: string) {
+	return z.iso.date().safeParse(date).success && Number(date.slice(0, 4)) >= FIRST_CALENDAR_YEAR;
 }
 
-// Static 2026 schedule imported from Accountech’s tax calendar.
-export const CALENDAR_DATA: CalendarDay[] = [
-  ...JANUARY,
-  ...FEBRUARY,
-  ...MARCH,
-  ...APRIL,
-  ...MAY,
-  ...JUNE,
-  ...JULY,
-  ...AUGUST,
-  ...SEPTEMBER,
-  ...OCTOBER,
-  ...NOVEMBER,
-  ...DECEMBER,
-];
+export function parseCalendar(json: string, year: number) {
+	const date = z.iso.date().refine(value => value.startsWith(year + '-'));
+	const { days, holidays, sourceNote } = z.object({
+		year: z.literal(year),
+		sourceNote: nonblank.optional(),
+		days: z.array(z.object({ date, deadlines: z.array(deadline).nonempty() })).nonempty(),
+		holidays: z.array(z.object({
+			date, name: nonblank, isSpecialWorkingDay: z.boolean(),
+			category: z.enum(['Regular holiday', 'Special working day', 'Special non-working day']).optional()
+		}))
+	}).parse(JSON.parse(json));
 
-// Accountech stores July 30 in two records. Keep both sets of deadlines.
-const daysByDate = groupBy(CALENDAR_DATA, ({ date }) => date);
-export const CALENDAR_MAP = new Map<string, CalendarDay>(
-	Object.entries(daysByDate).map(([date, days]) => [
-		date,
-		{ date, deadlines: days.length === 1 ? days[0].deadlines : days.flatMap(day => day.deadlines) }
-	])
-);
+	const deadlines = new Map<string, TaxDeadline[]>();
+	for (const day of days) {
+		// July 30, 2026 has two groups. Keep both in publication order.
+		const previous = deadlines.get(day.date);
+		if (previous) previous.push(...day.deadlines);
+		else deadlines.set(day.date, day.deadlines);
+	}
+	return { year, sourceNote, deadlines, holidays: new Map(holidays.map(holiday => [holiday.date, holiday])) };
+}
+
+export type Calendar = ReturnType<typeof parseCalendar>;
