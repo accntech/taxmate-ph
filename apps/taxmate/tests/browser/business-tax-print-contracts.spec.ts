@@ -98,7 +98,7 @@ test('business-tax print helpers keep overflow rows, wrapped amounts and legacy 
 		const scheduleValues = { kind: 'Sample row', basis: 'Market value', total: '100.00' };
 		appendPackagedSchedule(renderedSchedule, () => renderedSchedule, { title: 'Sample schedule', fields: [] },
 			{ source: '#sample', columns: [{ label: 'Type', fields: ['Type'] }] },
-			[schedule], [{ number: 1, fields: [printField, extra] }], [totals], scheduleValues, 1000, field => {
+			[schedule.content], [{ number: 1, fields: [printField, extra] }], [totals], scheduleValues, 1000, field => {
 				const value = document.createElement('span');
 				value.textContent = scheduleValues[field.id as keyof typeof scheduleValues] ?? '';
 				return value;

@@ -1,0 +1,117 @@
+{
+  "styles":["font-weight: bold;","text-align: center;","text-align: left;","text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Removals and excise tax due","index":0,
+      "content":[
+        {
+          "classes":"tblForm rightInput","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"cells":[{"across":7,"content":[" ",{"role":"type","style":0,"text":" Schedule 1 - Summary of Removals and Excise Tax Due on Alcohol Products Chargeable Against Payment"}," "]}]},
+                {
+                  "cells":[
+                    {"width":"8%","heading":true,"down":2,"text":"ATC"},
+                    {"width":"34%","heading":true,"down":2,"text":"Description"},
+                    {"width":"14%","heading":true,"down":2,"content":["Tax Bracket/",{"role":"break"},"Unit of Measure"]},
+                    {"width":"5%","heading":true,"down":2,"text":"Applicable Tax Rate"},
+                    {"heading":true,"across":2,"text":"Tax Base (Value/Volume of Removal)"},
+                    {"width":"13%","heading":true,"down":2,"text":"Basic Excise Tax Due"}
+                  ]
+                },
+                {"cells":[{"width":"13%","heading":true,"text":"Export/Exempt"},{"width":"13%","heading":true,"text":"Taxable"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id":"frm2200Av2020additionalSched1","classes":"tblForm rightInput","width":"920","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"10%","bind":{"packageColumn":"0"},"content":[" XA ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Atc","classes":"defaultTb","style":1,"size":"2","name":true}," "]},
+                    {"width":"32%","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Desc","style":2,"name":true}," "]},
+                    {"width":"14%","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Bracket","style":2,"name":true}," "]},
+                    {"width":"5%","bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Rate","style":1,"name":true}," "]},
+                    {"width":"13%","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Export","name":true,"value":"0.00"}," "]},
+                    {"width":"13%","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Taxable","name":true,"value":"0.00"}," "]},
+                    {"width":"13%","bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Due","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1 — Additional fermented liquor","index":0,
+      "content":[
+        {
+          "classes":"tblForm rightInput","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"cells":[{"across":7,"content":[" ",{"role":"type","style":0,"text":" Schedule 1 - continuation"}," "]}]},
+                {
+                  "cells":[
+                    {"width":"8%","heading":true,"down":2,"text":"ATC"},
+                    {"width":"34%","heading":true,"down":2,"text":"Description"},
+                    {"width":"14%","heading":true,"down":2,"content":["Tax Bracket/",{"role":"break"},"Unit of Measure"]},
+                    {"width":"5%","heading":true,"down":2,"text":"Applicable Tax Rate"},
+                    {"width":"26%","heading":true,"across":2,"text":"Tax Base (Value/Volume of Removal)"},
+                    {"width":"13%","heading":true,"down":2,"text":"Basic Excise Tax Due"}
+                  ]
+                },
+                {"cells":[{"width":"13%","heading":true,"text":"Export/Exempt"},{"width":"13%","heading":true,"text":"Taxable"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id":"frm2200Av2020additionalSched1","classes":"tblForm rightInput","width":"920","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"10%","bind":{"packageColumn":"0"},"content":[" XA ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Atc","classes":"defaultTb","style":1,"size":"2","name":true}," "]},
+                    {"width":"32%","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Desc","style":2,"name":true}," "]},
+                    {"width":"14%","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Bracket","style":2,"name":true}," "]},
+                    {"width":"5%","bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Rate","style":1,"name":true}," "]},
+                    {"width":"13%","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Export","name":true,"value":"0.00"}," "]},
+                    {"width":"13%","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Taxable","name":true,"value":"0.00"}," "]},
+                    {"width":"13%","bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_xa_others1_Due","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"tblForm rightInput","width":"920","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":0,"text":" TOTAL TAX DUE"}," ",{"role":"italic","content":[{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}]}," "]},
+                    {"width":"16%","align":"center","bind":{"packageTotal":"6","packageTotalField":"frm2200Av2020:txtSched1_TotalDue"},"content":[" ",{"field":"text","id":"frm2200Av2020:txtSched1_TotalDue","style":3,"name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "styles":["text-align: right;","text-align: right; background-color: rgb(220, 220, 220);"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Automobile and non-essential goods removals","index":0,
+      "content":[
+        " ",
+        {
+          "id":"tempATCListx1","classes":"tblSched1_2200AN","border":"1","bind":{"packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"classes":"modalColumnHeader","cells":[{"across":4},{"heading":true,"across":2,"text":"Number of Units"},{"heading":true,"across":2,"text":"Total Selling Price/Market Value"},{}]},
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"heading":true,"text":"ATC"},
+                    {"heading":true,"text":"TYPES OF AUTOMOBILES"},
+                    {"heading":true,"text":"NET MANUFACTURER'S / IMPORTER'S PRICE BRACKET"},
+                    {"heading":true,"content":["Tax Rate",{"role":"break"},"(A)"]},
+                    {"heading":true,"content":["Exempt/",{"role":"break"},"Underbond",{"role":"break"},"(B)"]},
+                    {"heading":true,"content":["Taxable",{"role":"break"},"(C)*"]},
+                    {"heading":true,"content":["Exempt/",{"role":"break"},"Underbond",{"role":"break"},"(D)"]},
+                    {"heading":true,"content":["Taxable",{"role":"break"},"(E)*"]},
+                    {"heading":true,"text":"Basic Excise Tax Due"}
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"id":"frm2200AN:listSched1xAtcCode","width":"9.5%","align":"center","bind":{"packageColumn":"0"}},
+                    {"id":"frm2200AN:listSched1xDesc","width":"12%","align":"center","bind":{"packageColumn":"1"}},
+                    {"id":"frm2200AN:listSched1x1PriceBracket","width":"14.5%","align":"center","bind":{"packageColumn":"2"}},
+                    {"id":"frm2200AN:listSched1x1TaxRate","width":"9%","align":"center","size":"18","bind":{"packageColumn":"3"}},
+                    {"width":"8%","align":"center","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200AN:listSched1x1B","style":0,"size":"18","name":true,"value":"0"}]},
+                    {"width":"8%","align":"center","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200AN:listSched1x1C","style":0,"size":"18","name":true,"value":"0"}]},
+                    {"width":"12.5%","align":"center","bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200AN:listSched1x1D","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"12.5%","align":"center","bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200AN:listSched1x1E","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"14%","align":"center","bind":{"packageColumn":"8"},"content":[" ",{"field":"text","id":"frm2200AN:listSched1x1Due","style":1,"size":"18","name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"across":8,"content":[{"role":"bold","text":"TOTAL TAX DUE"}]},
+                    {"align":"right","bind":{"packageTotal":"8","packageTotalField":"frm2200AN:totalTaxDue"},"content":[" ",{"field":"text","id":"frm2200AN:totalTaxDue","style":1,"size":"16","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " "
+      ]
+    }
+  ]
+}

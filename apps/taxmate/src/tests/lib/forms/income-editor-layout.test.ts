@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
 import { incomeEditorFields, incomeEditorRows } from '#lib/forms/individual-income/editor/editor-layout.ts';
-import paper1700 from '#lib/forms/individual-income/printing/templates/form-1700.html?raw';
+import paper1700 from '#lib/forms/individual-income/printing/layouts/form-1700.json?raw';
 
 const fields = (code: string) => incomeEditorFields(getIndividualIncomeForm(code)!);
 const field = (code: string, id: string) => fields(code).find(field => field.id === id)!;
@@ -107,8 +107,13 @@ describe('income editor item rows', () => {
 	});
 
 	it('allows the legacy Form 1700 PDF to print an empty share type', () => {
+		const choices = new Map<string, number>();
+		const paper = JSON.parse(paper1700, (_, entry) => {
+			if (entry?.field === 'choice') choices.set(entry.id, entry.choices);
+			return entry;
+		});
 		for (const id of ['frm1700:drpPg3Pt5I12A1', 'frm1700:drpPg3Pt5I12B2']) {
-			expect(paper1700).toMatch(new RegExp(`<select [^>]*id="${id}">\\s*<option value=""></option>`));
+			expect(paper.choices[choices.get(id)!][0]).toEqual({ value: '', text: '' });
 		}
 	});
 

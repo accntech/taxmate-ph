@@ -1,0 +1,71 @@
+{
+  "styles":["text-align: right;","text-align: left;","font-style: italic; font-size: 10px;","background-color: rgb(220, 220, 220); text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Removals of sweetened beverages","index":0,
+      "content":[
+        {
+          "classes":"tblSched1_2200S","width":"100%","border":"1","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "classes":"modalColumnHeader columnHeader",
+                  "cells":[
+                    {"width":"5%","align":"center","text":"ATC"},
+                    {"width":"11%","align":"center","text":"Description"},
+                    {"width":"7%","align":"center","text":"Tax Bracket/ Unit of Measure"},
+                    {"width":"6%","align":"center","text":"Applicable Tax Rate"},
+                    {"width":"22%","align":"center","text":"Sales Value (in Peso)"},
+                    {"width":"22%","align":"center","text":"Volume of Removals"},
+                    {"width":"27%","align":"center","text":"Basic Excise Tax Due"}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"frm2200SadditionalSched1","classes":"tblSched1_2200S","width":"100%","border":"1","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","align":"center"},
+                    {"width":"6%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2200S:txtsched1Atc0","size":"5","name":true,"value":"XB"}]},
+                    {"width":"14%","align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2200S:txtsched1Desc0","size":"18","name":true,"value":""}]},
+                    {"width":"10%","align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2200S:txtsched1TaxBracket0","size":"11","name":true,"value":""}]},
+                    {"width":"6%","align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2200S:txtsched1AppTaxRate0","style":0,"size":"5","name":true,"value":"0.00"}]},
+                    {"width":"22%","align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2200S:txtsched1SalesValue0","style":0,"size":"25","name":true,"value":"0.00"}]},
+                    {"width":"22%","align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2200S:txtsched1VolumeRemovals0","style":0,"size":"25","name":true,"value":"0.00"}]},
+                    {"width":"19%","align":"center","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm2200S:txtsched1BasicTaxDue0","style":0,"size":"25","name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"100%","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "classes":"columnHeader",
+                  "cells":[
+                    {"classes":"modalColumnHeader","style":1,"width":"84%","content":[" ",{"role":"bold","content":["TOTAL TAX DUE ",{"role":"type","style":2,"text":"(To Item 18 of Part III)"}]}," "]},
+                    {"width":"16%","align":"center","bind":{"packageTotal":"6","packageTotalField":"frm2200S:totalTaxDue"},"content":[" ",{"field":"text","id":"frm2200S:totalTaxDue","style":3,"size":"25","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+import type { PaperLayout } from '../../shared/paper-layout';
+import { realPropertyPaper } from './real-property-print';
+import propertyStyles from './real-property-print.css?raw';
+import type { PrintPaperSize } from '#lib/printing/profiles.ts';
 import { loadPrintTemplate } from './print-template';
 import { businessTaxDisplayValue, businessTaxSectionFields } from '..';
 import { loadScheduleTemplates } from './packaged-schedule-print';
@@ -15,7 +19,7 @@ import transferFields from '../packaged-data/packaged-transfer-fields.json';
 import packagedStyles from './packaged-tax-print.css?raw';
 import imageStyles from './packaged-image-print.css?raw';
 
-const templates = import.meta.glob<string>('./packaged-print-templates/*.html', { query: '?raw', import: 'default' });
+const templates = import.meta.glob<PaperLayout>('./packaged-print-layouts/*.json', { import: 'default' });
 const aliasesByForm: Record<string, Record<string, string | string[]>> = {
 	...capitalFields, ...exciseFields, ...transferFields
 };
@@ -31,7 +35,7 @@ const stockPaymentFirstItems = new Map([
 ]);
 const alwaysPrintPayments = new Set(['1706', '1707', '1707v2021', ...stockPaymentFirstItems.keys()]);
 
-export const packagedTaxPrintStyles = `${returnWorkpaperStyles}\n${packagedStyles}\n${imageStyles}`;
+export const packagedTaxPrintStyles = `${returnWorkpaperStyles}\n${packagedStyles}\n${imageStyles}\n${propertyStyles}`;
 
 function printableValue(field: BusinessTaxField, values: Values, override?: string): string {
 	if (field.visible?.(values) === false) return '';
@@ -235,12 +239,17 @@ export async function renderPackagedTaxPaper(
 	form: BusinessTaxDefinition,
 	values: Values,
 	width: number,
-	height: number
+	height: number,
+	paperSize: PrintPaperSize = 'legal'
 ): Promise<void> {
-	const load = templates[`./packaged-print-templates/${form.code.toLowerCase()}.html`];
-	if (!load) throw new Error(`No packaged eBIRForms layout is available for ${form.code}.`);
-	const template = await loadPrintTemplate(load, 'packaged-paper', form.code);
-	surface.append(template.content);
+	if (form.code === '1706') {
+		surface.append(realPropertyPaper(paperSize, values));
+	} else {
+		const load = templates[`./packaged-print-layouts/${form.code.toLowerCase()}.json`];
+		if (!load) throw new Error(`No packaged eBIRForms layout is available for ${form.code}.`);
+		const template = await loadPrintTemplate(load, 'packaged-paper', form.code);
+		surface.append(template);
+	}
 	prepareStockDeclaration(surface, form.code, values);
 
 	const allFields = new Map(form.sections

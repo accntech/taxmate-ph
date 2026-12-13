@@ -1,0 +1,1248 @@
+{
+  "styles":[
+    "padding: 0px;",
+    "font-weight: bold;",
+    "font-family: Verdana, Arial, Helvetica; font-size: 8pt;",
+    "padding: 5px 0px;",
+    "font-size: 12px;",
+    "text-align: right;",
+    "font-weight: bold; letter-spacing: 3px;",
+    "background-color: white; color: black;",
+    "font-family: Arial, Helvetica, sans-serif; font-size: 10px;",
+    "background-color: white; font-family: Arial, Helvetica, sans-serif;",
+    "background-color: white; font: 10pt Arial, Helvetica, sans-serif;",
+    "background-color: rgb(220, 220, 220); color: black; text-align: right;",
+    "color: black; text-align: right;",
+    "background-color: rgb(220, 220, 220); text-align: right;",
+    "border-top: 3px solid black; border-collapse: collapse; font-family: arial; font-size: 11px; text-align: center; table-layout: fixed; background-color: white;",
+    "border-bottom: 3px solid black; text-align: left;",
+    "display: none;",
+    "width: 5.71429%;",
+    "width: 10.4762%;",
+    "width: 6.66667%;",
+    "width: 11.4286%;",
+    "width: 8.57143%;",
+    "width: 4.7619%;"
+  ],
+  "choices":[
+    [
+      {"text":"01 - January","value":"01"},
+      {"text":"02 - February","value":"02"},
+      {"text":"03 - March","value":"03"},
+      {"text":"04 - April","value":"04"},
+      {"text":"05 - May","value":"05"},
+      {"text":"06 - June","value":"06"},
+      {"text":"07 - July","value":"07"},
+      {"text":"08 - August","value":"08"},
+      {"text":"09 - September","value":"09"},
+      {"text":"10 - October","value":"10"},
+      {"text":"11 - November","value":"11"},
+      {"text":"12 - December","value":"12"}
+    ],
+    [{"text":"","value":"0"},{"text":"Special Rate","value":"1"},{"text":"International Tax Treaty","value":"2"}]
+  ],
+  "sheets":[
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"1"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "classes":"petroleum-legacy-return","border":"0","padding":"0","spacing":"0",
+              "grid":[
+                {
+                  "rows":[
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"petroleum-legacy-heading","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {"style":0,"width":"82","align":"center","vertical":"middle","content":[" ",{"role":"paragraph","content":[{"width":"51","height":"49","vertical":"3","art":"/forms/shared/ebirforms-7.9.6.2-birflog.gif","alt":"birlogo"}]}," "]},
+                                        {"width":"150","vertical":"middle","content":[" ",{"role":"type","face":"Arial","size":"1px","content":["Republika ng Pilipinas ",{"role":"break"},"Kagawaran ng Pananalapi ",{"role":"break"},"Kawanihan ng Rentas Internas"]}," "]},
+                                        {"width":"374","align":"center","content":[" ",{"role":"type","style":1,"size":"5px","content":["EXCISE TAX ",{"role":"break"},"RETURN ",{"role":"break"},"for PETROLEUM PRODUCTS"]}," "]},
+                                        {
+                                          "width":"200","vertical":"center",
+                                          "content":[
+                                            " ",
+                                            {"role":"type","face":"Arial","size":"1px","content":["BIR Form No.",{"role":"break"}]},
+                                            " ",
+                                            {"role":"type","face":"Arial","size":"6px","content":["2200-P",{"role":"break"}]},
+                                            " ",
+                                            {"role":"type","face":"Arial","size":"1px","text":"September 2005 (ENCS)"},
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","width":"320","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"254","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"width":"23","content":[{"role":"type","style":1,"size":"2","text":" 1   "}]},{"across":2,"content":[{"role":"type","size":"1","text":"Date (MM/DD/YYYY)"}]}]},
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {
+                                                          "width":"100%",
+                                                          "content":[
+                                                            " ",
+                                                            {"role":"type","face":"Arial","color":"black","size":"2","content":[" ",{"field":"choice","id":"frm2200P:txtMonth1","classes":"iceSelOneMnu input","size":"1","name":true,"choices":0}," "]},
+                                                            " ",
+                                                            {"field":"text","id":"frm2200P:txtDate","classes":"iceInpTxt input","size":"1","limit":"2","name":true,"value":""},
+                                                            " ",
+                                                            {"field":"text","id":"frm2200P:txtForYr","classes":"iceInpTxt input","size":"3","limit":"4","name":true,"value":""},
+                                                            " "
+                                                          ]
+                                                        },
+                                                        {"width":"25","text":" "}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"199","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"146","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 2   "}]},{"content":[{"role":"type","size":"1","text":"Amended Return?"}]}]},
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "role":"group","id":"frm2200P:j_id217","style":2,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "role":"block","style":3,"align":"center",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {
+                                                                      "border":"0","padding":"0","spacing":"0",
+                                                                      "grid":[
+                                                                        {
+                                                                          "rows":[
+                                                                            {
+                                                                              "cells":[
+                                                                                {"content":[{"field":"radio","id":"frm2200P:amendedRtn_1","name":"frm2200P:amendedRtn","value":"Y"},{"role":"label","style":4,"target":"frm2200P:j_id217:_1","text":"Yes"},"   "]},
+                                                                                {"content":[{"field":"radio","id":"frm2200P:amendedRtn_2","name":"frm2200P:amendedRtn","value":"N","checked":true},{"role":"label","style":4,"target":"frm2200P:j_id217:_2","text":"No"}]}
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"221","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"152","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 3   "}]},{"content":[{"role":"type","size":"1","text":"No. of Sheets Attached?"}]}]},
+                                                    {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm2200P:txtSheets","classes":"iceInpTxt-dis","style":5,"size":"4","limit":"2","name":true,"value":"0"}]}]}
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTdPart",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"739","height":"17","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"86","content":["   ",{"role":"type","style":1,"size":"2","text":"Part I"}]},
+                                                        {"width":"649","content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"2","text":"B a c k g r o u n d   I n f o r m a t i o n"}]}," "]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","width":"250","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 4 "}]},
+                                                        {
+                                                          "content":[
+                                                            " ",
+                                                            {"role":"type","size":"1","text":"TIN "},
+                                                            " ",
+                                                            {
+                                                              "role":"type","face":"Arial","size":"2",
+                                                              "content":[
+                                                                " ",
+                                                                {"field":"text","id":"frm2200P:txtTIN1","size":"2","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200P:txtTIN2","size":"2","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200P:txtTIN3","size":"2","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200P:txtBranchCode","size":"2","limit":"5","name":true,"value":""},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"132","vertical":"top",
+                                          "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 5 "},{"role":"type","size":"1","text":"RDO Code "}]},{"id":"rdoSelect","text":" "}]}]}]}," "]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"354","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 6 "}]},
+                                                        {"content":[" ",{"role":"type","size":"1","text":"Line of Business "}," ",{"role":"type","face":"Arial","size":"2","content":[" ",{"field":"text","id":"frm2200P:txtLineBus","size":"20","limit":"30","name":true,"value":""}," "]}," "]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","width":"583","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "border":"0","padding":"0","spacing":"0",
+                                                              "grid":[
+                                                                {
+                                                                  "rows":[
+                                                                    {
+                                                                      "cells":[{"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 7 "}]},{"content":[{"role":"type","size":"1","text":"Taxpayer's Name (Last Name, First Name, Middle Name for Individuals) /(Registered Name for Non-Individuals)"}]}]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"25","text":" "},{"content":[{"field":"text","id":"frm2200P:taxpayerName","size":"70","limit":"70","name":true,"value":""}]}]}]}]}," "]}]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"157","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"149","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"width":"149","content":[{"role":"type","style":1,"size":"2","text":" 8 "},{"role":"type","size":"1","text":"Telephone Number"}]}]},
+                                                    {"cells":[{"content":[" ",{"role":"block","align":"center","content":[" ",{"field":"text","id":"frm2200P:txtTelNum","size":"15","limit":"20","name":true,"value":""}," "]}," "]}]}
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","width":"583","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {
+                                                          "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"11","content":[{"role":"type","style":1,"size":"2","text":" 9 "}]},{"content":[{"role":"type","size":"1","text":"Registered Address"}]}]}]}]}," "]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"25","text":" "},{"content":[{"field":"text","id":"frm2200P:txtAddress","size":"70","limit":"70","name":true,"value":""}]}]}]}]}," "]}]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        {
+                                          "classes":"tblFormTd","width":"157","vertical":"top",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"148","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"width":"148","content":[{"role":"type","style":1,"size":"2","text":" 10 "},{"role":"type","size":"1","text":"Zip Code"}]}]},
+                                                    {"cells":[{"content":[" ",{"role":"block","align":"center","content":[" ",{"field":"text","id":"frm2200P:txtZipCode","size":"15","limit":"12","name":true,"value":""}," "]}," "]}]}
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","vertical":"top","across":2,
+                                          "content":[
+                                            " ",
+                                            {
+                                              "classes":"petroleum-legacy-locations","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"3%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":[{"role":"type","size":"2","text":"11   "}]}]}]},
+                                                        {"width":"28%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Region",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptRegion","name":true}," "]},
+                                                        {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Province",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptProvince","name":true}," "]},
+                                                        {"width":"24%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["City",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptCity","name":true}," "]},
+                                                        {
+                                                          "width":"20%",
+                                                          "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Place of Production",{"role":"break"}]}," ",{"field":"text","id":"frm2200P:txtPlaceofProd","style":7,"size":"15","limit":"60","name":true,"value":""}," "]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","vertical":"top","across":2,
+                                          "content":[
+                                            " ",
+                                            {
+                                              "classes":"petroleum-legacy-locations","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"3%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":[{"role":"type","size":"2","text":"12   "}]}]}]},
+                                                        {"width":"28%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Region",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptRegion1","name":true}]},
+                                                        {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Province",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptProvince1","name":true}," "]},
+                                                        {"width":"24%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["City",{"role":"break"}]}," ",{"field":"text","id":"frm2200PoptCity1","name":true}," "]},
+                                                        {
+                                                          "width":"20%",
+                                                          "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Place of Removal",{"role":"break"}]}," ",{"field":"text","id":"frm2200P:txtPlaceofRem","style":7,"size":"15","limit":"60","name":true,"value":""}," "]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","vertical":"top","across":2,
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"800","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"20","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":[{"role":"type","size":"2","text":"13"}]}]}]},
+                                                        {"width":"217","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Are you availing of tax relief under                "}]},
+                                                        {"width":"131"},
+                                                        {"width":"19","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":[{"role":"type","size":"2","text":"14"}]}]}]},
+                                                        {"width":"87","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"If yes, please  "}]},
+                                                        {"width":"218"}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"width":"20","text":" "},
+                                                        {"width":"217","vertical":"top","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Special Law or International Tax Treaty?"}]},
+                                                        {
+                                                          "width":"131","vertical":"top",
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "role":"group","id":"frm2200P:optTreaty","style":8,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"iceSelOneRb","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200P:optTreaty_1","name":"frm2200P:optTreaty","value":"Y"}," ",{"role":"label","classes":"iceSelOneRb","target":"frm2200P:optTreaty:_1","text":"Yes"}," "]},
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200P:optTreaty_2","name":"frm2200P:optTreaty","value":"N","checked":true}," ",{"role":"label","classes":"iceSelOneRb","target":"frm2200P:optTreaty:_2","text":"No"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        },
+                                                        {"width":"19","text":" "},
+                                                        {"width":"87","vertical":"top","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"specify"}]},
+                                                        {"width":"218","vertical":"top","content":[" ",{"field":"choice","id":"frm2200P:lstTaxTreaty","style":9,"size":"1","name":true,"choices":1}," "]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","vertical":"top","across":2,
+                                          "content":[
+                                            {
+                                              "width":"800","border":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"66","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","color":"black","size":"2","content":[{"role":"bold","text":"Part II"}]}]},
+                                                        {
+                                                          "align":"center",
+                                                          "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"2","content":[{"role":"bold","text":"MANNER OF PAYMENT"}]},{"role":"type","face":"Arial, Helvetica, sans-serif","color":"black","size":"2","text":" "}]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd","vertical":"top","across":2,
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"800","height":"51","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"3%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":[{"role":"type","size":"2","text":"15"}]}]}]},
+                                                        {
+                                                          "width":"54%","across":2,
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "role":"group","id":"frm2200P:chkPymntManner","style":8,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"iceSelOneRb","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200P:chkPymntManner_1","name":"frm2200P:chkPymntManner","value":"Y"}," ",{"role":"label","classes":"iceSelOneRb","target":"frm2200P:chkPymntManner:_1","text":"Payment on Actual Removal "}," "]},
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200P:chkPymntManner_2","name":"frm2200P:chkPymntManner","value":"N"}," ",{"role":"label","classes":"iceSelOneRb","target":"frm2200P:chkPymntManner:_2","text":"Prepayment/Advance deposit/"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        },
+                                                        {"width":"43%","text":" "}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"width":"3%","text":" "},
+                                                        {"width":"26%","text":" "},
+                                                        {"width":"28%","content":[{"role":"block","align":"left","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Other similar schemes (please specify)"}]}]},
+                                                        {"width":"43%","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" ",{"field":"text","id":"frm2200P:txtOthMannerofPymnt","style":10,"size":"25","limit":"50","name":true,"value":""}," "]}," "]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTdPart",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "width":"800","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {
+                                                      "cells":[
+                                                        {"width":"100","content":["   ",{"role":"type","style":1,"size":"2","text":"Part III"}]},
+                                                        {"width":"618","content":[" ",{"role":"block","align":"center","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"2","content":[{"role":"bold","text":"PAYMENTS AND APPLICATION"}]}]}," "]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                              "grid":[
+                                {
+                                  "rows":[
+                                    {
+                                      "cells":[
+                                        {
+                                          "classes":"tblFormTd",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "classes":"petroleum-legacy-computation","border":"0","padding":"0","spacing":"0",
+                                              "grid":[
+                                                {
+                                                  "rows":[
+                                                    {"cells":[{"text":" "},{"text":" "},{"text":" "},{"content":[{"role":"block","align":"center","content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Amount"}]}]}]},
+                                                    {
+                                                      "cells":[
+                                                        {"width":"26","content":[{"role":"type","style":1,"size":"2","text":" 16  "}]},
+                                                        {
+                                                          "width":"355",
+                                                          "content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Excise Tax Due "}," ",{"role":"type","face":"Arial","color":"black","size":"1","content":[" ",{"role":"inline","id":"frm2200P:btnSchedule1","text":"Schedule 1"}," "]}," "]
+                                                        },
+                                                        {"width":"163","content":[" ",{"role":"block","classes":"spacePadder"}," "]},
+                                                        {
+                                                          "width":"194",
+                                                          "content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"16"},"      ",{"field":"text","id":"frm2200P:txtTax16","style":11,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 17 "}]},
+                                                        {
+                                                          "content":[{"role":"type","size":"1","text":" "},{"role":"type","face":"Arial","color":"black","size":"1","text":"Less: Balance Carried Over from Previous Return"},{"role":"type","face":"Arial, Helvetica, sans-serif","size":"2","text":" "}]
+                                                        },
+                                                        {
+                                                          "content":[" ",{"role":"block","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"    17A"},"   ",{"field":"text","id":"frm2200P:txtTax17A","style":12,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}," "]
+                                                        },
+                                                        {"text":" "}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"         Creditable Excise Tax, if applicable"}]},
+                                                        {"content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"    17B"},"   ",{"field":"text","id":"frm2200P:txtTax17B","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]},
+                                                        {"content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"17C"},"   ",{"field":"text","id":"frm2200P:txtTax17C","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 18 "}]},
+                                                        {"across":2,"content":[{"role":"type","size":"1","text":" "},{"role":"type","face":"Arial","color":"black","size":"1","text":"Net Tax Due / (Overpayment)"},{"role":"type","face":"Arial, Helvetica, sans-serif","size":"2","text":" "}," "]},
+                                                        {"content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"18"},"      ",{"field":"text","id":"frm2200P:txtTax18","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 19 "}]},
+                                                        {"across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Less: Payment on Returns Previously Filed for the Same Period, if amended return"}]},
+                                                        {"content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"19"},"      ",{"field":"text","id":"frm2200P:txtTax19","style":5,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 20 "}]},
+                                                        {"across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Tax Still Due / (Overpayment)"}]},
+                                                        {"content":[{"role":"inline","classes":"spacePadder","content":[{"role":"type","style":1,"size":"2","text":"20"},"      ",{"field":"text","id":"frm2200P:txtTax20","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]}
+                                                      ]
+                                                    },
+                                                    {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":" 21 "}]},{"across":2,"content":[{"role":"type","size":"1","text":" Add: Penalties"}]},{"text":" "}]},
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {
+                                                          "across":2,
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "width":"511",
+                                                              "grid":[
+                                                                {
+                                                                  "rows":[
+                                                                    {
+                                                                      "cells":[
+                                                                        {"width":"161","align":"center","content":[{"role":"type","face":"Arial","size":"1","text":"Surcharge"}]},
+                                                                        {"width":"160","align":"center","content":[{"role":"type","face":"Arial","size":"1","text":"Interest"}]},
+                                                                        {"width":"174","align":"center","content":[{"role":"type","face":"Arial","size":"1","text":"Compromise"}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        },
+                                                        {"text":" "}
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {
+                                                          "across":2,
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "width":"555","border":"0","padding":"0","spacing":"0",
+                                                              "grid":[
+                                                                {
+                                                                  "rows":[
+                                                                    {
+                                                                      "cells":[
+                                                                        {
+                                                                          "width":"161","align":"center",
+                                                                          "content":[" ",{"role":"type","face":"Arial","size":"2","content":[{"role":"bold","text":"21A"}," ",{"field":"text","id":"frm2200P:txtTax21A","style":12,"size":"15","limit":"25","name":true,"value":"0.00"}," "]}," "]
+                                                                        },
+                                                                        {
+                                                                          "width":"155","align":"center",
+                                                                          "content":[" ",{"role":"type","face":"Arial","size":"2","content":[{"role":"bold","text":"21B"}," ",{"field":"text","id":"frm2200P:txtTax21B","style":12,"size":"15","limit":"25","name":true,"value":"0.00"}," "]}," "]
+                                                                        },
+                                                                        {
+                                                                          "width":"180","align":"left",
+                                                                          "content":[" ",{"role":"type","face":"Arial","size":"2","content":[{"role":"bold","text":"21C"}," ",{"field":"text","id":"frm2200P:txtTax21C","style":12,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}," "]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        },
+                                                        {
+                                                          "content":[" ",{"role":"block","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"2","text":"21D"},"   ",{"field":"text","id":"frm2200P:txtTax21D","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}," "]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 22 "}]},
+                                                        {"across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Amount Payable "}]},
+                                                        {
+                                                          "content":[
+                                                            " ",
+                                                            {
+                                                              "role":"block","classes":"spacePadder",
+                                                              "content":[" ",{"role":"type","style":1,"size":"2","text":"22"},"      ",{"field":"text","id":"frm2200P:txtTax22","classes":"iceInpTxt-dis","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]
+                                                            },
+                                                            " "
+                                                          ]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":" 23 "}]},{"across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Less:     Payment Made Today"}]},{"text":" "}]},
+                                                    {
+                                                      "cells":[
+                                                        {"text":" "},
+                                                        {
+                                                          "across":2,
+                                                          "content":[
+                                                            {"role":"type","face":"Arial","color":"black","size":"1","text":"           "},
+                                                            " ",
+                                                            {
+                                                              "width":"571","border":"0",
+                                                              "grid":[
+                                                                {
+                                                                  "rows":[
+                                                                    {
+                                                                      "cells":[
+                                                                        {"width":"161","content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"            Tax Payment / Deposit"}]},
+                                                                        {"width":"155","align":"center","text":" "},
+                                                                        {"width":"180","align":"right","content":[{"role":"type","style":1,"size":"2","text":"23A"}," ",{"field":"text","id":"frm2200P:txtTax23A","style":12,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "cells":[
+                                                                        {"width":"161","content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"            Penalties (from 21D)"}]},
+                                                                        {"width":"155","align":"center","content":[{"field":"checkbox","id":"frm2200P:PayPenalties","classes":"iceSelBoolChkbx-dis","name":true},{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Pay Penalties?"}]},
+                                                                        {
+                                                                          "width":"180","align":"right",
+                                                                          "content":[{"role":"type","face":"Arial","size":"2","content":[{"role":"bold","text":"23B"}," ",{"field":"text","id":"frm2200P:txtTax23B","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "vertical":"bottom",
+                                                          "content":[
+                                                            {
+                                                              "role":"inline","classes":"spacePadder",
+                                                              "content":[{"role":"type","style":1,"size":"2","text":"23C"},"   ",{"field":"text","id":"frm2200P:txtTax23C","classes":"iceInpTxt-dis","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "cells":[
+                                                        {"content":[{"role":"type","style":1,"size":"2","text":" 24 "}]},
+                                                        {"across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Balance to be Carried Over to Next Return"}]},
+                                                        {
+                                                          "content":[
+                                                            {
+                                                              "role":"inline","classes":"spacePadder",
+                                                              "content":[{"role":"type","style":1,"size":"2","text":"24"},"      ",{"field":"text","id":"frm2200P:txtTax24","classes":"iceInpTxt-dis","style":13,"size":"20","limit":"25","name":true,"value":"0.00"}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "cells":[
+                        {
+                          "content":[
+                            " ",
+                            {
+                              "role":"block","classes":"imgClass","align":"center",
+                              "content":[
+                                " ",
+                                {
+                                  "style":14,"width":"100%",
+                                  "grid":[
+                                    {"tracks":[{"width":"33%"},{"width":"19%"},{"width":"19%"},{"width":"29%"}]},
+                                    {
+                                      "rows":[
+                                        {"cells":[{"style":15,"across":4,"content":[{"role":"bold","text":"PART IV"}]}]},
+                                        {
+                                          "cells":[
+                                            {
+                                              "across":4,
+                                              "content":[
+                                                "    I declare, under the penalties of perjury, that this return has been made in good faith, verified by me, and to the best of my knowledge and ",
+                                                {"role":"break"},
+                                                "belief, is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "across":3,
+                                              "content":[
+                                                {"role":"bold","text":"25"},
+                                                "______________________________________________________________________________      ",
+                                                {"role":"break"},
+                                                "President/Vice President/Principal Officer/Accredited Tax Agent/ ",
+                                                {"role":"break"},
+                                                "Authorized Representative/Taxpayer ",
+                                                {"role":"break"},
+                                                "(Signature Over Printed Name)"
+                                              ]
+                                            },
+                                            {"content":[{"role":"bold","text":"26"},"_____________________________ ",{"role":"break"},"Treasurer/Assistant Treasurer ",{"role":"break"},"(Signature Over Printed Name) ",{"role":"break"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":["_______________________________________ ",{"role":"break"},"Title/Position of Signatory"]},
+                                            {"across":2,"content":["______________________________________ ",{"role":"break"},"TIN of Signatory"]},
+                                            {"content":["______________________________ ",{"role":"break"},"Title/Position of Signatory"]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":["_______________________________________ ",{"role":"break"},"Tax Agent Acc. No./Atty's Roll No.(if applicable)"]},
+                                            {"content":["_______________ ",{"role":"break"},"Date of Issuance"]},
+                                            {"content":["_______________ ",{"role":"break"},"Date of Expiry"]},
+                                            {"content":["______________________________ ",{"role":"break"},"TIN of Signatory"]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            },
+                            " ",
+                            {"role":"block","classes":"packaged-stock-payment-artwork","content":[" ",{"width":"900","height":"185","art":"/forms/excise/2200p/jurat-2200p-new.jpg","alt":"Part V - Details of Payment, items 27–30"}," "]},
+                            " ",
+                            {
+                              "role":"block","classes":"imgClass","align":"center",
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"petroleum-machine-validation","bind":{"packagePaymentReceipt":""},
+                                  "grid":[{"rows":[{"cells":[{"content":[" Machine Validation/Revenue Official Receipt Details (If not filed with an Authorized Agent Bank)",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]}]}]}]
+                                },
+                                " "
+                              ]
+                            },
+                            " "
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            " ",
+            {"role":"block","id":"DummyTxt","style":16,"text":" "},
+            " "
+          ]
+        }
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"schedule","sourcePage":"2"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"modalSched1"},
+              "content":[
+                " ",
+                {
+                  "classes":"petroleum-legacy-schedule",
+                  "grid":[
+                    {"caption":[{"role":"strong","text":"Schedule 1"}," — SUMMARY OF REMOVALS AND EXCISE TAX DUE ON PETROLEUM PRODUCTS CHARGEABLE AGAINST PAYMENTS"]},
+                    {"tracks":[{"style":17},{"style":18},{"style":17},{"style":19},{"style":20},{"style":21},{"style":17},{"style":19},{"style":19},{"style":22},{"style":17},{"style":21},{"style":19},{"style":19}]},
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "cells":[
+                            {"scope":"col","heading":true,"down":3,"text":"ATC"},
+                            {"scope":"col","heading":true,"down":3,"text":"Description"},
+                            {"scope":"col","heading":true,"down":3,"content":["Tax Bracket",{"role":"break"},"Unit of Measure"]},
+                            {"scope":"col","heading":true,"down":3,"content":["Applicable",{"role":"break"},"Rate"]},
+                            {"scope":"col","heading":true,"down":3,"text":"Place of Removal"},
+                            {"scope":"colgroup","heading":true,"across":8,"text":"Tax Base (Volume of Removals)"},
+                            {"scope":"col","heading":true,"down":3,"content":["Basic Excise",{"role":"break"},"Tax Due"]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"scope":"colgroup","heading":true,"across":2,"text":"Taxable"},
+                            {"scope":"col","heading":true,"down":2,"content":["Total Taxable",{"role":"break"},"Removals"]},
+                            {"scope":"colgroup","heading":true,"across":4,"text":"Tax-Paid / Exempt / Conditional Tax-Free"},
+                            {"scope":"col","heading":true,"down":2,"content":["Total Tax-Paid,",{"role":"break"},"Exempt and",{"role":"break"},"Tax-Free",{"role":"break"},"Removals"]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"scope":"col","heading":true,"content":["Locally",{"role":"break"},"Manufactured",{"role":"break"},"or Produced"]},
+                            {"scope":"col","heading":true,"text":"Imported"},
+                            {"scope":"col","heading":true,"content":["Tax-Paid",{"role":"break"},"Imported",{"role":"break"},"Stocks"]},
+                            {"scope":"col","heading":true,"text":"Under Bond"},
+                            {"scope":"col","heading":true,"text":"Exports"},
+                            {"scope":"col","heading":true,"content":["Others",{"role":"break"},"(Special Law or",{"role":"break"},"International",{"role":"break"},"Agreement)"]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"id":"frm2200PtbodySched1","rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "classes":"petroleum-legacy-schedule",
+                  "grid":[
+                    {"caption":["Others (Please Specify)"]},
+                    {"tracks":[{"style":17},{"style":18},{"style":17},{"style":19},{"style":20},{"style":21},{"style":17},{"style":19},{"style":19},{"style":22},{"style":17},{"style":21},{"style":19},{"style":19}]},
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "cells":[
+                            {"scope":"col","heading":true,"down":3,"text":"ATC"},
+                            {"scope":"col","heading":true,"down":3,"text":"Description"},
+                            {"scope":"col","heading":true,"down":3,"content":["Tax Bracket",{"role":"break"},"Unit of Measure"]},
+                            {"scope":"col","heading":true,"down":3,"content":["Applicable",{"role":"break"},"Rate"]},
+                            {"scope":"col","heading":true,"down":3,"text":"Place of Removal"},
+                            {"scope":"colgroup","heading":true,"across":8,"text":"Tax Base (Volume of Removals)"},
+                            {"scope":"col","heading":true,"down":3,"content":["Basic Excise",{"role":"break"},"Tax Due"]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"scope":"colgroup","heading":true,"across":2,"text":"Taxable"},
+                            {"scope":"col","heading":true,"down":2,"content":["Total Taxable",{"role":"break"},"Removals"]},
+                            {"scope":"colgroup","heading":true,"across":4,"text":"Tax-Paid / Exempt / Conditional Tax-Free"},
+                            {"scope":"col","heading":true,"down":2,"content":["Total Tax-Paid,",{"role":"break"},"Exempt and",{"role":"break"},"Tax-Free",{"role":"break"},"Removals"]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"scope":"col","heading":true,"content":["Locally",{"role":"break"},"Manufactured",{"role":"break"},"or Produced"]},
+                            {"scope":"col","heading":true,"text":"Imported"},
+                            {"scope":"col","heading":true,"content":["Tax-Paid",{"role":"break"},"Imported",{"role":"break"},"Stocks"]},
+                            {"scope":"col","heading":true,"text":"Under Bond"},
+                            {"scope":"col","heading":true,"text":"Exports"},
+                            {"scope":"col","heading":true,"content":["Others",{"role":"break"},"(Special Law or",{"role":"break"},"International",{"role":"break"},"Agreement)"]}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id":"frm2200PadditionalSched1",
+                      "rows":[
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Atc0","size":"2","limit":"5","name":true,"value":""}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Desc0","size":"10","name":true,"value":""}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1UnitOfMeasure0","size":"5","name":true,"value":""}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1AppRate0","style":5,"size":"5","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1PlaceOfRemoval0","size":"15","name":true,"value":""}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Locally0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Imported0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1TaxRem0","style":13,"size":"15","name":true,"value":""}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1TaxPaid0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Underbond0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Exports0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Others0","style":5,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1Conditional0","style":13,"size":"15","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200P:txtsched1BasicTaxDue0","style":13,"size":"15","name":true,"value":"0.00"}]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"part":"foot","rows":[{"cells":[{"scope":"row","heading":true,"across":13,"text":"TOTAL TAX DUE"},{"content":[{"field":"text","id":"frm2200P:totalTaxDue","style":13,"size":"16","limit":"25","name":true,"value":"0.00"}]}]}]}
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

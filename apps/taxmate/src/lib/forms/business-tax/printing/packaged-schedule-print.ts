@@ -1,4 +1,4 @@
-import { loadPrintTemplate } from './print-template';
+import { paperRenderer, type SchedulePaper } from '../../shared/paper-layout';
 import type { BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { moneyValue } from '../types';
 import { alignPackagedSchedule } from './packaged-schedule-grid';
@@ -6,20 +6,21 @@ import { matchesScheduleColumn, scheduleLabel, type ScheduleColumn, type Schedul
 
 type PrintValue = (field: BusinessTaxField) => HTMLElement;
 
-export type ScheduleTemplates = Map<string, HTMLTemplateElement[]>;
+export type ScheduleTemplates = Map<string, DocumentFragment[]>;
 
-const sourceHtml = import.meta.glob<string>('./packaged-schedule-templates/*.html', { query: '?raw', import: 'default' });
+const schedules = import.meta.glob<SchedulePaper>('./packaged-schedule-layouts/*.json', { import: 'default' });
 
 export async function loadScheduleTemplates(code: string): Promise<ScheduleTemplates> {
-	const load = sourceHtml[`./packaged-schedule-templates/${code.toLowerCase()}.html`];
+	const load = schedules[`./packaged-schedule-layouts/${code.toLowerCase()}.json`];
 	if (!load) return new Map();
-	const documentFragment = await loadPrintTemplate(load, 'schedule', code);
+	const layout = await load();
+	const render = paperRenderer(layout);
 	const templates: ScheduleTemplates = new Map();
-	for (const fragment of documentFragment.content.querySelectorAll<HTMLTemplateElement>('template[data-section][data-band]')) {
-		if (!fragment.content.querySelector('table')) throw new Error(`Missing eBIRForms schedule table for Form ${code}.`);
-		const section = fragment.dataset.section!;
+	for (const { section, index, content } of layout.bands) {
+		const fragment = render(content);
+		if (!fragment.querySelector('table')) throw new Error(`Missing schedule table for Form ${code}.`);
 		const entries = templates.get(section) ?? [];
-		entries[Number(fragment.dataset.band)] = fragment;
+		entries[index] = fragment;
 		templates.set(section, entries);
 	}
 	return templates;
@@ -91,7 +92,7 @@ function appendTotals(
 function makeScheduleTables(
 	section: BusinessTaxSection,
 	layout: ScheduleLayout,
-	templates: HTMLTemplateElement[],
+	templates: DocumentFragment[],
 	records: ScheduleRecord[],
 	totals: BusinessTaxField[],
 	values: Values,
@@ -105,20 +106,19 @@ function makeScheduleTables(
 		const finalBand = band === bands.length - 1;
 		const columns = indexes.map(index => layout.columns[index]);
 		const source = templates[band];
-		if (!source) throw new Error(`Missing original continuation table for ${section.title}.`);
+		if (!source) throw new Error(`Missing continuation table for ${section.title}.`);
 		const panel = document.createElement('div');
 		panel.className = 'packaged-schedule-band';
 		panel.lang = 'en';
-		panel.append(source.content.cloneNode(true));
+		panel.append(source.cloneNode(true));
 		const table = panel.querySelector<HTMLTableElement>('table[data-package-table], table:has(tbody tr[data-package-row])');
 		const prototype = table?.querySelector<HTMLTableRowElement>('tbody tr[data-package-row]');
-		if (!table || !prototype) throw new Error(`Missing original continuation row for ${section.title}.`);
+		if (!table || !prototype) throw new Error(`Missing continuation row for ${section.title}.`);
 		for (const nativeTable of panel.children) {
 			if (nativeTable instanceof HTMLTableElement) nativeTable.classList.add('packaged-schedule-table');
 		}
 		table.dataset.packagedScheduleSource = layout.bandSources?.[band] ?? layout.source;
 		table.dataset.packagedScheduleBand = String(band);
-		table.dataset.packagedScheduleRowSource = source.dataset.sourceRow;
 		const footerTable = panel.querySelector<HTMLTableElement>('table[data-package-footer]') ?? table;
 		let footer = footerTable.tFoot ?? (footerTable !== table ? footerTable.tBodies[0] : undefined);
 		const body = prototype.closest<HTMLTableSectionElement>('tbody')!;
@@ -138,7 +138,7 @@ function makeScheduleTables(
 			const shown = record.fields.filter(field => field.visible?.(values) !== false);
 			for (const [columnIndex, column] of columns.entries()) {
 				const cell = row.querySelector<HTMLElement>(`[data-package-column="${columnIndex}"]`);
-				if (!cell) throw new Error(`Missing original continuation column ${columnIndex + 1} for ${section.title}.`);
+				if (!cell) throw new Error(`Missing continuation column ${columnIndex + 1} for ${section.title}.`);
 				if (/^(?:ATC|Alphanumeric tax code)$/i.test(column.label)) {
 					cell.classList.add('packaged-schedule-identifier');
 				}
@@ -212,7 +212,7 @@ export function appendPackagedSchedule(
 	addPage: () => HTMLElement,
 	section: BusinessTaxSection,
 	layout: ScheduleLayout,
-	templates: HTMLTemplateElement[],
+	templates: DocumentFragment[],
 	records: ScheduleRecord[],
 	totals: BusinessTaxField[],
 	values: Values,

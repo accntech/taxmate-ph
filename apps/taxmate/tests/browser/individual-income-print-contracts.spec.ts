@@ -55,7 +55,7 @@ test('individual income paper loaders retain legacy base pages and active activi
 test('individual income paper loaders keep missing-template and resource errors', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	await page.route(url => url.pathname.endsWith('/templates/form-1701q.html') && url.searchParams.has('raw'), route => route.abort());
+	await page.route(url => url.pathname.endsWith('/layouts/form-1701q.json'), route => route.abort());
 	const result = await page.evaluate(async () => {
 		const paper = '/src/lib/forms/individual-income/printing/paper.ts';
 		const { loadIndividualIncomePaper } = await import(paper) as typeof import('../../src/lib/forms/individual-income/printing/paper');
@@ -71,5 +71,5 @@ test('individual income paper loaders keep missing-template and resource errors'
 		return failures;
 	});
 	expect(result[0]).toEqual({ name: 'Error', message: 'No printable layout is available for unavailable.' });
-	expect(result[1]).toEqual({ name: 'TypeError', message: expect.stringContaining('form-1701q.html') });
+	expect(result[1]).toEqual({ name: 'TypeError', message: expect.stringContaining('form-1701q.json') });
 });

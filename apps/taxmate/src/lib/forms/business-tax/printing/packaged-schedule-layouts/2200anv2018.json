@@ -1,0 +1,168 @@
+{
+  "styles":[
+    "width: 5%; text-align: center;",
+    "width: 6%; text-align: center;",
+    "width: 15.75%; text-align: center;",
+    "width: 8%; text-align: center;",
+    "text-align: center;",
+    "width: 8.75%; text-align: center;",
+    "text-align: left;",
+    "text-align: right;",
+    "width: 10%; text-align: left;",
+    "width: 30.75%; text-align: center;"
+  ],
+  "choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1A — Automobile removals","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":0,"down":2,"content":[" ",{"role":"type","size":"1","text":" ATC "}," "]},
+                    {"classes":"tblFormTd","style":1,"down":2,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","content":["Types of ",{"role":"break"}," Automobiles"]}," "]}," "]},
+                    {"classes":"tblFormTd","style":2,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Net Manufacturer's/ ",{"role":"break"},"Importer's Price Bracket "]}," "]},
+                    {"classes":"tblFormTd","style":3,"down":2,"content":[" ",{"role":"type","size":"1","text":" Tax Rate "}," "]},
+                    {"classes":"tblFormTd","style":4,"across":2,"content":[" ",{"role":"bold","text":"Number of Units"}," "]},
+                    {"classes":"tblFormTd","style":4,"across":2,"content":[" ",{"role":"bold","content":["Total Selling Price/ ",{"role":"break"},"Market Value"]}," "]},
+                    {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Basic Excise ",{"role":"break"},"Tax Due "]}," "]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":0,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]}
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"classes":"tblFormTd","style":4,"bind":{"packageColumn":"0"},"content":[" ",{"role":"type","size":"1","text":" XG021 "}," "]},
+                    {"classes":"tblFormTd","style":1,"bind":{"packageColumn":"1"},"down":4,"content":[" ",{"role":"type","size":"1","content":[" Passenger ",{"role":"break"},"Car "]}," "]},
+                    {"classes":"tblFormTd","style":6,"bind":{"packageColumn":"2"},"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                    {"classes":"tblFormTd","style":4,"bind":{"packageColumn":"3"},"content":[" ",{"role":"type","size":"1","text":" 4% "}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Exempt1","size":"9","name":true,"value":""}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Taxable1","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Exempt2","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Taxable2","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"8"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021TaxDue","style":7,"size":"9","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":8,"across":8,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  BASIC EXCISE TAX DUE – AUTOMOBILES "},{"role":"italic","text":"(To Schedule 1C)"}," "]}," "]},
+                    {"classes":"tblFormTd","bind":{"packageTotal":"8","packageTotalField":"frm2200ANv2018:txtBasicExciseTaxDue"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtBasicExciseTaxDue","style":7,"size":"9","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1B — Non-essential goods removals","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":0,"down":2,"content":[" ",{"role":"type","size":"1","text":" ATC "}," "]},
+                    {"classes":"tblFormTd","style":9,"down":2,"content":[" ",{"role":"type","size":"1","text":" Name of Item/Product "}," "]},
+                    {"classes":"tblFormTd","style":3,"down":2,"content":[" ",{"role":"type","size":"1","text":" Tax Rate "}," "]},
+                    {"classes":"tblFormTd","style":4,"across":2,"content":[" ",{"role":"bold","text":"Number of Units"}," "]},
+                    {"classes":"tblFormTd","style":4,"across":2,"content":[" ",{"role":"bold","content":["Total Selling Price/ ",{"role":"break"},"Market Value"]}," "]},
+                    {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Basic Excise ",{"role":"break"},"Tax Due "]}," "]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":0,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                    {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]}
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"classes":"tblFormTd","style":4,"bind":{"packageColumn":"0"},"content":[" ",{"role":"type","size":"1","text":" XG100 "}," "]},
+                    {"classes":"tblFormTd","style":6,"bind":{"packageColumn":"1"},"content":[" ",{"role":"type","size":"1","text":"  Jewelries, Pearls, Precious and Semi-precious Stones,  whether Real or Imitation "}," "]},
+                    {"classes":"tblFormTd","style":4,"bind":{"packageColumn":"2"},"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Exempt1","size":"9","name":true,"value":""}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Taxable1","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Exempt2","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Taxable2","style":7,"size":"9","name":true}," "]},
+                    {"classes":"tblFormTd","bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100TaxDue","style":7,"size":"9","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","style":8,"across":7,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  BASIC EXCISE TAX DUE – NON-ESSENTIAL GOODS "},{"role":"italic","text":"(To Schedule 1C) "}," "]}," "]},
+                    {
+                      "classes":"tblFormTd","bind":{"packageTotal":"7","packageTotalField":"frm2200ANv2018:txtBasicExciseTaxDueNonEssentialGoods"},
+                      "content":[" ",{"field":"text","id":"frm2200ANv2018:txtBasicExciseTaxDueNonEssentialGoods","style":7,"size":"9","name":true,"value":"0.00"}," "]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1C — Consolidated excise tax due","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","style":8,"across":7,
+                      "content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  Schedule 1C - TOTAL EXCISE TAX DUE – Automobiles and Non-Essential Goods "},{"role":"italic","text":"(Sum of Schedule 1A and 1B) (To Part III, Item 16) "}," "]}," "]
+                    },
+                    {"classes":"tblFormTd","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"frm2200ANv2018:txtSchedule1C","style":7,"size":"9","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

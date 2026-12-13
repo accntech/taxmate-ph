@@ -1,0 +1,1767 @@
+{
+  "styles":[
+    "width: 15%;",
+    "width: 57%;",
+    "width: 28%;",
+    "vertical-align: top;",
+    "text-align: center;",
+    "border-bottom: 2px solid rgb(0, 0, 0); border-top: 2px solid rgb(0, 0, 0);",
+    "font-weight: bold;",
+    "display: none;",
+    "display: inline;",
+    "width: 808px;",
+    "font-size: 8px;",
+    "width: 78%;",
+    "text-transform: none;",
+    "text-align: right;",
+    "width: 43%;",
+    "width: 99%;",
+    "width: 43%; text-align: center;",
+    "width: 18%; text-align: center;",
+    "width: 14%; text-align: center;",
+    "width: 25%; text-align: center;",
+    "width: 18%;",
+    "width: 14%;",
+    "width: 100%;",
+    "width: 95%; text-align: right;",
+    "width: 25%;",
+    "width: 98%; text-align: right;",
+    "width: 23%;"
+  ],
+  "choices":[
+    [
+      {"text":"","value":"00","initial":true},
+      {"text":"01","value":"01"},
+      {"text":"02","value":"02"},
+      {"text":"03","value":"03"},
+      {"text":"04","value":"04"},
+      {"text":"05","value":"05"},
+      {"text":"06","value":"06"},
+      {"text":"07","value":"07"},
+      {"text":"08","value":"08"},
+      {"text":"09","value":"09"},
+      {"text":"10","value":"10"},
+      {"text":"11","value":"11"},
+      {"text":"12","value":"12"}
+    ]
+  ],
+  "sheets":[
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"1"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page1Content"},
+              "content":[
+                " ",
+                {
+                  "classes":"excise-cosmetic-front","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "role":"block","classes":"transfer-revised-masthead",
+                                  "content":[
+                                    " ",
+                                    {"width":"80","art":"/forms/shared/ebirforms-7.9.6.2-bcs-new.png","alt":""},
+                                    " ",
+                                    {"width":"210","art":"/forms/shared/ebirforms-7.9.6.2-header-logo.png","alt":"Republic of the Philippines, Department of Finance, Bureau of Internal Revenue"},
+                                    " "
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-C"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2018"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 1"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"EXCISE TAX RETURN"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","text":"for Cosmetic Procedures"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader3","text":"Enter all required information in CAPITAL LETTERS using BLACK ink. Mark applicable boxes with an \"X\". Two copies must be filled with the BIR and one held by the Filer."},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"width":"200","art":"/forms/excise/2200cv2018/2200cv2018-barcode-2200cv2018-p1.png","alt":"Form 2200-C page 1 barcode"}," ",{"role":"block","classes":"excise-cosmetic-barcode-caption","text":"2200-C 01/18 P1"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable","vertical":"top","across":4,
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","vertical":"top",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable","width":"100%",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"content":[" ",{"role":"inline","classes":"ContentBold","text":"1"}," ",{"role":"inline","classes":"small","text":"Date"}," ",{"role":"inline","classes":"smallItalic","text":"(MM/DD/YYYY)"}," "]}]},
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "across":3,
+                                                                              "content":[
+                                                                                "    ",
+                                                                                {"field":"choice","id":"frm2200C:txtPg1I1Month","size":"1","name":true,"choices":0},
+                                                                                " ",
+                                                                                {"role":"inline","classes":"small","style":3,"text":"/"},
+                                                                                " ",
+                                                                                {"field":"text","id":"frm2200C:txtPg1I1Day","style":4,"size":"1","limit":"2","name":true,"value":""},
+                                                                                " ",
+                                                                                {"role":"inline","classes":"small","style":3,"text":"/"},
+                                                                                " ",
+                                                                                {"field":"text","id":"frm2200C:txtPg1I1Year","style":4,"size":"2","limit":"4","name":true,"value":""},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","vertical":"top",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"classes":"Content","across":2,"content":[" ",{"role":"inline","classes":"ContentBold","text":"2"}," ",{"role":"inline","classes":"small","text":"Amended Return?"}," "]}]},
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":[
+                                                                                "  ",
+                                                                                {"field":"radio","id":"frm2200C:rdoPg1I2AmendedYes","classes":"styled","name":"frm2200C:rdoPg1I2Amended","value":"Y"},
+                                                                                " Yes ",
+                                                                                {"field":"radio","id":"frm2200C:rdoPg1I2AmendedNo","classes":"styled","name":"frm2200C:rdoPg1I2Amended","value":"N","checked":true},
+                                                                                " No "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","vertical":"top",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"classes":"Content","across":2,"content":[" ",{"role":"inline","classes":"ContentBold","text":"3"}," ",{"role":"inline","classes":"small","text":"ATC"}," "]}]},
+                                                                        {"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1I3ATC","style":4,"size":"4","limit":"2","name":true,"value":"XC010"}," "]}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","vertical":"top",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"classes":"Content","content":[" ",{"role":"inline","classes":"ContentBold","text":"4"}," ",{"role":"inline","classes":"small","text":"No. of Sheet/s Attached"}," "]}]},
+                                                                        {"cells":[{"content":["                 ",{"field":"text","id":"frm2200C:txtPg1I4NoSheets","style":4,"size":"1","limit":"2","name":true,"value":"0"}," "]}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart","style":5,
+                                              "content":[" ",{"classes":"ContentHeader","grid":[{"rows":[{"cells":[{"width":"100%","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":6,"size":"2","text":"Part I - Background Information "}," "]}," "]}]}]}]}," "]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable","across":5,
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"ContentBold","text":"5"},
+                                                " ",
+                                                {"role":"inline","classes":"small","text":"Taxpayer Identification Number (TIN)"},
+                                                " ",
+                                                {"field":"text","id":"frm2200C:txtPg1TIN1","size":"4","name":"frm2200C:TIN1"},
+                                                " ",
+                                                {"role":"inline","classes":"xlarge","text":"-"},
+                                                " ",
+                                                {"field":"text","id":"frm2200C:txtPg1TIN2","size":"4","name":"frm2200C:TIN2"},
+                                                " ",
+                                                {"role":"inline","classes":"xlarge","text":"-"},
+                                                " ",
+                                                {"field":"text","id":"frm2200C:txtPg1TIN3","size":"4","name":"frm2200C:TIN3"},
+                                                " ",
+                                                {"role":"inline","classes":"xlarge","text":"-"},
+                                                " ",
+                                                {"field":"text","id":"frm2200C:txtPg1TIN4","size":"4","name":"frm2200C:TIN4"},
+                                                " ",
+                                                {"role":"inline","classes":"ContentBold","text":"6"},
+                                                " ",
+                                                {"role":"inline","classes":"small","text":"RDO Code"},
+                                                " ",
+                                                {"field":"text","id":"frm2200C:txtPg1I6RDO","style":7,"name":true},
+                                                " ",
+                                                {"role":"block","id":"rdoContainer","style":8,"text":" "},
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable","across":5,
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"inline","classes":"ContentBold","text":"7"},
+                                                                " ",
+                                                                {"role":"inline","classes":"small","text":"Taxpayer's Name"},
+                                                                " ",
+                                                                {"role":"inline","classes":"xsmallItalic","text":"(Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)"},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I7RegisteredName","style":9,"limit":"60","name":true}," "]}]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"inline","classes":"ContentBold","text":"8"},
+                                                                " ",
+                                                                {"role":"inline","classes":"small","text":"Registered Address"},
+                                                                " ",
+                                                                {
+                                                                  "role":"inline","classes":"xxsmallItalic","style":10,
+                                                                  "text":"(Indicate complete address. If branch, indicate the branch address. If the registered address is different from the current address, go to the RDO to updated registered address by using BIR Form No. 1905)"
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I8RegisteredAddress","style":9,"limit":"80","name":true}," "]}]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"style":11,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I8RegisteredAddress2","classes":"excise-cosmetic-address","limit":"80","name":true}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"inline","classes":"ContentBold","text":"8A"},
+                                                                " ",
+                                                                {"role":"label","classes":"small","target":"frm2200C:txPg1I8ZipCode","text":"Zip code"},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200C:txPg1I8ZipCode","style":4,"size":"4 ","name":true},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","width":"200",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"content":[" ",{"role":"inline","classes":"ContentBold","text":"9"}," ",{"role":"inline","classes":"small","text":"Contact Number"}," ",{"role":"inline","classes":"smallItalic","text":"(landline/cellphone no.)"}," "]}]},
+                                                                        {"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I9ContactNumber","size":"50","limit":"45","name":true}," "]}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","width":"600",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"content":["  ",{"role":"inline","classes":"ContentBold","text":"10"}," ",{"role":"inline","classes":"small","text":"Email Address"}," "]}]},
+                                                                        {"cells":[{"content":["   ",{"field":"text","id":"frm2200C:txtPg1Pt1I10Email","style":12,"size":"72","limit":"50","name":true}," "]}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":3,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"inline","classes":"ContentBold","text":"11"},
+                                                                " ",
+                                                                {"role":"inline","classes":"small","text":"Place where the invasive cosmetic procedures took place "},
+                                                                " ",
+                                                                {"role":"inline","classes":"smallItalic","text":"(i.e. address of clinic, hospital, etc.) "},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","width":"200",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[{"rows":[{"cells":[{"content":[" ",{"role":"inline","classes":"small","text":"Region"}," "]}]},{"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I11Region","classes":"excise-cosmetic-place","name":true}," "]}]}]}]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","width":"200",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[{"rows":[{"cells":[{"content":[" ",{"role":"inline","classes":"small","text":"Province"}," "]}]},{"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I11Province","classes":"excise-cosmetic-place","name":true}," "]}]}]}]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable","width":"200","align":"right;",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[{"rows":[{"cells":[{"content":[" ",{"role":"inline","classes":"small","text":"City"}," "]}]},{"cells":[{"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt1I11City","classes":"excise-cosmetic-place","name":true}," "]}]}]}]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":[
+                                                                                " ",
+                                                                                {"role":"inline","classes":"ContentBold","text":"12"},
+                                                                                " ",
+                                                                                {"role":"inline","classes":"small","text":"Are you availing of tax relief under Special Law or     International Tax Treaty?"},
+                                                                                "      ",
+                                                                                {"field":"radio","id":"frm2200C:rdoPg1I12TaxReliefYes","classes":"styled","name":"frm2200C:rdoPg1I12TaxRelief","value":"Y"},
+                                                                                " Yes     ",
+                                                                                {"field":"radio","id":"frm2200C:rdoPg1I12TaxReliefNo","classes":"styled","name":"frm2200C:rdoPg1I12TaxRelief","value":"N"},
+                                                                                " No "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "classes":"RowSubTable",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {"cells":[{"content":["  ",{"role":"inline","classes":"ContentBold","text":"12A"}," ",{"role":"inline","classes":"small","text":"If yes, specify"}," "]}]},
+                                                                        {"cells":[{"content":["   ",{"field":"text","id":"frm2200C:txtPg1I12TaxReliefSpecify","style":12,"size":"76","limit":"50","name":true}," "]}]}
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"tblFormTdPart","style":5,
+                                                              "content":[" ",{"classes":"RowSubTable","grid":[{"rows":[{"cells":[{"width":"100%","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":6,"size":"2","text":"PART II - Manner of Payment "}," "]}," "]}]}]}]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable","across":5,
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"ContentBold","text":"13"},
+                                                "   ",
+                                                {"field":"radio","id":"frm2200C:rdoPg1Pt2MOPPaymentActual","classes":"styled","name":"frm2200C:rdoPg1Pt2MOP","value":"Y"},
+                                                "   ",
+                                                {"role":"inline","classes":"small","text":"Payment on Actual Performance of Services"},
+                                                "        ",
+                                                {"role":"inline","classes":"ContentBold","text":"14"},
+                                                "   ",
+                                                {"field":"radio","id":"frm2200C:rdoPg1Pt2MOPPrepayment","classes":"styled","name":"frm2200C:rdoPg1Pt2MOP","value":"N"},
+                                                "   ",
+                                                {"role":"inline","classes":"small","text":"Prepayment / Advance Deposit"},
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"ContentBold","text":"15"},
+                                                "   ",
+                                                {"field":"radio","id":"frm2200C:rdoPg1Pt2MOPOther","classes":"styled","name":"frm2200C:rdoPg1Pt2MOP","value":"Y"},
+                                                "   ",
+                                                {"role":"inline","classes":"small","text":"Other Similar Schemes"},
+                                                " ",
+                                                {"role":"inline","classes":"smallItalic","text":"(specify)"},
+                                                "         ",
+                                                {"field":"text","id":"frm2200C:txtPg1Pt2MOPOtherDesc","style":12,"size":"86","limit":"80","name":true},
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"RowSubTable","across":5,
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"RowSubTable",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"tblFormTdPart","style":5,
+                                                              "content":[
+                                                                " ",
+                                                                {"classes":"RowSubTable","grid":[{"rows":[{"cells":[{"width":"100%","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":6,"size":"2","text":"PART III - Payments and Application "}," "]}," "]}]}]}]},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " ",
+                                                {
+                                                  "classes":"excise-cosmetic-computation",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"16"}," ",{"role":"inline","text":"Excise Tax Due"}," ",{"role":"inline","classes":"xsmallItalic","text":"(from Part V - Schedule 1, Column H)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I16ExciseTaxDue","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":[" ",{"role":"inline","classes":"ContentBold","text":"17"}," ",{"role":"inline","text":"Less:"},"    ",{"role":"inline","classes":"ContentBold","text":"17A"}," ",{"role":"inline","text":"Balance Carried Over from Previous Return"}," "]
+                                                                            },
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I17ABalCarriedOver","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":["            ",{"role":"inline","classes":"ContentBold","text":"17B"}," ",{"role":"inline","text":"Creditable Excise Tax, if applicable"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I17BCredExciseTax","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":["            ",{"role":"inline","classes":"ContentBold","text":"17C"}," ",{"role":"inline","text":"Total"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Sum of Items 17A and 17B)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I17CTotal","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"18"}," ",{"role":"inline","text":"Net Tax Due/(Overpayment)"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Item 16 less Item 17C)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I18NetTaxDue","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"19"}," ",{"role":"inline","text":"Less: Payment on Returns Previously Filed for the Same Period, if this is an Amended Return"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I19PmntOnRtrnPrevFiled","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"20"}," ",{"role":"inline","text":"Tax Still Due/(Overpayment)"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Item 18 less Item 19)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I20TaxStillDue","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"21"}," ",{"role":"inline","text":"Add: Penalties"},"    ",{"role":"inline","classes":"ContentBold","text":"21A"}," ",{"role":"inline","text":"Surcharge"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I21ASurcharge","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":["                                        ",{"role":"inline","classes":"ContentBold","text":"21B"}," ",{"role":"inline","text":"Interest"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I21BInterest","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":["                                        ",{"role":"inline","classes":"ContentBold","text":"21C"}," ",{"role":"inline","text":"Compromise"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I21CCompromise","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":["                                        ",{"role":"inline","classes":"ContentBold","text":"21D"}," ",{"role":"inline","text":"Total Penalties"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Sum of Items 21A to 21C)"}," "]
+                                                                            },
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I21DTotPenalties","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"22"}," ",{"role":"inline","text":"Amount Payable/(Overpayment)"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Sum of Items 20 and 21D)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I22AmountPayable","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":[" ",{"role":"inline","classes":"ContentBold","text":"23"}," ",{"role":"inline","text":"Less: Payment Made Today"},"    ",{"role":"inline","classes":"ContentBold","text":"23A"}," ",{"role":"inline","text":"Tax Payment/Deposit"}," "]
+                                                                            },
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I23ATaxPmntDposit","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":["                                                             ",{"role":"inline","classes":"ContentBold","text":"23B"}," ",{"role":"inline","text":"Penalties"}," ",{"role":"inline","classes":"xsmallItalic","text":"(from Item 21D)"}," "]
+                                                                            },
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I23BPenalties","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "content":[
+                                                                                "                                                             ",
+                                                                                {"role":"inline","classes":"ContentBold","text":"23C"},
+                                                                                " ",
+                                                                                {"role":"inline","text":"Total Payment Made Today"},
+                                                                                " ",
+                                                                                {"role":"inline","classes":"xsmallItalic","text":"(Sum of Items 23A & 23B)"},
+                                                                                " "
+                                                                              ]
+                                                                            },
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I23CTotPmntMade","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":5,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTable",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"ContentBold","text":"24"}," ",{"role":"inline","text":"Balance to be Carried Over to Next Return"}," ",{"role":"inline","classes":"xsmallItalic","text":"(Item 22 less Item 23C)"}," "]},
+                                                                            {"classes":"ContentRight","content":[" ",{"field":"text","id":"frm2200C:txtPg1P3I24BalToCarryOver","style":13,"size":"40","limit":"20","name":true,"value":"0.00"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " ",
+                                                {
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "classes":"RowSubTable","across":4,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTableBorder",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "classes":"BorderTD","across":4,
+                                                                              "content":[
+                                                                                " ",
+                                                                                {
+                                                                                  "role":"inline","classes":"xxsmall",
+                                                                                  "text":"I/We declare under the penalties of perjury that this return and all its attachments, have been made in good faith, verified by me/us, and to the best of my/our knowledge and belief, is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. Furthur, I/we give my/our consent to the processing of my/our information as contemplated under the \"Data Privacy Act of 2012 (R.A. No. 10173) for legitimate and lawful purposes."
+                                                                                },
+                                                                                " ",
+                                                                                {"role":"inline","classes":"xxsmallItalic","text":"(If Authorized Representative, attach authorization letter)"},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "cells":[
+                                                                            {"style":14,"content":[" ",{"role":"inline","classes":"xsmall","text":"For Individual:"}," ",{"field":"text","id":"frm2200C:txtPg1Pt4Indiv","style":15,"limit":"255","name":true}," "]},
+                                                                            {"style":14,"content":[" ",{"role":"inline","classes":"xsmall","text":"For Non-Individual:"}," ",{"field":"text","id":"frm2200C:txtPg1Pt4NonIndiv","style":15,"limit":"255","name":true}," "]}
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "cells":[
+                                                                            {
+                                                                              "classes":"BorderTD","style":16,
+                                                                              "content":[" ",{"role":"inline","classes":"xsmall","text":"Signature over Printed Name of Taxpayer/Authorized Representative/Tax Agent"}," ",{"role":"inline","classes":"xxsmall","text":"(Indicate Title/Designation and TIN)"}," "]
+                                                                            },
+                                                                            {
+                                                                              "classes":"BorderTD","style":16,
+                                                                              "content":[
+                                                                                " ",
+                                                                                {"role":"inline","classes":"xsmall","text":"Signature over Printed Name of President/Vice President/Authorized Officer or Representative/Tax Agent"},
+                                                                                " ",
+                                                                                {"role":"inline","classes":"xxsmall","text":"(Indicate Title/Designation and TIN)"},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":3,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"RowSubTableBorder",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"inline","classes":"xxsmall","text":"Tax Agent Accrediation No.Attorney's Roll No. (if applicable)"},"   ",{"field":"text","id":"frm2200C:txtPg1Pt4TaxAcredNo","size":"15","limit":"255","name":true}," "]},
+                                                                            {"content":[" ",{"role":"inline","classes":"xxsmall","text":"Date of Issue (DD/MM/YYYY/)"},"   ",{"field":"text","id":"frm2200C:txtPg1Pt4DateOfIssue","size":"15","limit":"255","name":true}," "]},
+                                                                            {"content":[" ",{"role":"inline","classes":"xxsmall","text":"Date of Expiry (DD/MM/YYYY/)"},"   ",{"field":"text","id":"frm2200C:txtPg1Pt4DateOfExpiry","size":"15","limit":"255","name":true}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {"bind":{"packagePayment":""},"cells":[{"classes":"tblFormTdPart","text":"Part IV - Details of Payment"}]},
+                        {
+                          "bind":{"packagePayment":""},
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"RowSubTable","bind":{"packagePaymentGrid":""},
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"style":17,"content":[" ",{"role":"inline","classes":"smallBold","text":"Particulars"}," "]},
+                                            {"style":18,"content":[" ",{"role":"inline","classes":"xxsmallBold","content":["Drawee Bank/",{"role":"break"}," Agency"]}," "]},
+                                            {"style":17,"content":[" ",{"role":"inline","classes":"smallBold","text":"Number"}," "]},
+                                            {"style":19,"content":[" ",{"role":"inline","classes":"smallBold","text":"Date"}," ",{"role":"inline","classes":"smallItalic","text":"(MM/DD/YYYY)"}," "]},
+                                            {"style":19,"content":[" ",{"role":"inline","classes":"smallBold","text":"Amount"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"style":20,"content":[" ",{"role":"inline","classes":"smallBold","text":"25"}," ",{"role":"inline","classes":"xsmall","text":"Cash/Bank Debit Memo"}," "]},
+                                            {"style":21,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I25CashC1","style":22,"limit":"8","name":true}," "]},
+                                            {"style":20,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I25CashC2","style":23,"limit":"16","name":true}," "]},
+                                            {"style":24,"align":"center","content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I25Date","size":"20","limit":"10","name":true}," "]},
+                                            {"style":24,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I25CashC3","style":25,"limit":"20","name":true}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"style":20,"content":[" ",{"role":"inline","classes":"smallBold","text":"26"}," ",{"role":"inline","classes":"small","text":"Check"}," "]},
+                                            {"style":21,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I26CheckC1","style":22,"limit":"8","name":true}," "]},
+                                            {"style":20,"content":["  ",{"field":"text","id":"frm2200C:txtPg1Pt3I26CheckC2","style":23,"limit":"16","name":true}," "]},
+                                            {"style":26,"align":"center","content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I26Date","size":"20","limit":"10","name":true}," "]},
+                                            {"style":24,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I26CheckC3","style":25,"limit":"20","name":"frm2200C:txtPg1Pt3I26CheckC4"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"style":20,"content":[" ",{"role":"inline","classes":"smallBold","text":"27"}," ",{"role":"inline","classes":"small","text":"Tax Debit Memo"}," "]},
+                                            {"style":21,"text":" "},
+                                            {"style":20,"content":["  ",{"field":"text","id":"frm2200C:txtPg1Pt3I27TaxDebitC2","style":23,"limit":"16","name":true}," "]},
+                                            {"style":24,"align":"center","content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I27Date","size":"20","limit":"10","name":true}," "]},
+                                            {"style":24,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I27TaxDebitC3","style":25,"limit":"20","name":"frm2200C:txtPg1Pt3I27TaxDebitC4"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "style":20,
+                                              "content":[" ",{"role":"inline","classes":"smallBold","text":"28"}," ",{"role":"inline","classes":"small","text":"Others (specify)"},"  ",{"field":"text","id":"frm2200C:txtPg1Pt3I28OthersC1","style":22,"limit":"10","name":true}," "]
+                                            },
+                                            {"style":21,"content":["  ",{"field":"text","id":"frm2200C:txtPg1Pt3I28OthersC2","style":22,"limit":"8","name":true}," "]},
+                                            {"style":20,"content":["  ",{"field":"text","id":"frm2200C:txtPg1Pt3I28OthersC3","style":23,"limit":"16","name":true}," "]},
+                                            {"style":24,"align":"center","content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I28Date","size":"20","limit":"10","name":true}," "]},
+                                            {"style":24,"content":[" ",{"field":"text","id":"frm2200C:txtPg1Pt3I28OthersC4","style":25,"limit":"20","name":"frm2200C:txtPg1Pt3I28OthersC5"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"RowSubTable excise-cosmetic-validation","bind":{"packagePaymentReceipt":""},
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"content":[" Machine Validation / Revenue Official Receipt Details ",{"role":"italic","text":"(if not filed with an Authorized Agent Bank)"}," "]},
+                                            {"bind":{"packagePaymentStamp":""},"content":[" Stamp of Receiving Office/AAB and Date of Receipt ",{"role":"italic","text":"(RO's Signature/Bank Teller's Initial)"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"2"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page2Content"},
+              "content":[
+                " ",
+                {
+                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading excise-cosmetic-schedule-heading",
+                  "grid":[
+                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                {"role":"break"},
+                                " ",
+                                {"role":"strong","classes":"FormHeader1","text":"2200-C"},
+                                {"role":"break"},
+                                " ",
+                                {"role":"inline","classes":"FormHeader2","text":"January 2018"},
+                                {"role":"break"},
+                                " ",
+                                {"role":"strong","classes":"FormHeader2","text":"Page 2"},
+                                " "
+                              ]
+                            },
+                            {"content":[" ",{"role":"strong","classes":"FormHeader1","text":"EXCISE TAX RETURN"},{"role":"break"}," ",{"role":"strong","text":"for Cosmetic Procedures"}," "]},
+                            {"content":[" ",{"width":"200","art":"/forms/excise/2200cv2018/2200cv2018-barcode-2200cv2018-p2.png","alt":"Form 2200-C page 2 barcode"}," ",{"role":"block","classes":"excise-cosmetic-barcode-caption","text":"2200-C 01/18 P2"}," "]}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {
+                  "role":"block","classes":"excise-cosmetic-schedule-identity",
+                  "content":[
+                    " ",
+                    {
+                      "role":"block",
+                      "content":[
+                        " ",
+                        {"role":"strong","text":"TIN"},
+                        " ",
+                        {
+                          "role":"block",
+                          "content":[
+                            {"field":"text","id":"frm2200C:txtPg2TinC1","size":"4","limit":"3","name":"frm2200C:TIN1"},
+                            {"field":"text","id":"frm2200C:txtPg2TinC2","size":"4","limit":"3","name":"frm2200C:TIN2"},
+                            {"field":"text","id":"frm2200C:txtPg2TinC3","size":"4","limit":"3","name":"frm2200C:TIN3"},
+                            {"field":"text","id":"frm2200C:txtPg2TinC4","size":"4","limit":"5","name":"frm2200C:TIN4"}
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    " ",
+                    {"role":"block","content":[" ",{"role":"label","target":"frm2200C:txtPg2RegisteredName","content":[{"role":"strong","text":"Taxpayer's Name"}]}," ",{"field":"text","id":"frm2200C:txtPg2RegisteredName","name":"frm2200C:RegName"}," "]},
+                    " "
+                  ]
+                },
+                " ",
+                {"role":"heading","classes":"excise-cosmetic-schedule-part","text":"Part V - Schedule"},
+                " ",
+                {
+                  "classes":"excise-cosmetic-schedule",
+                  "grid":[
+                    {"caption":["Schedule 1 - Summary of Cosmetic Procedures Performed"]},
+                    {"tracks":[],"repeat":3},
+                    {"tracks":[],"repeat":4},
+                    {"tracks":[],"repeat":3},
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "cells":[{"scope":"colgroup","heading":true,"across":3,"text":"Cosmetic Procedures Performed"},{"scope":"colgroup","heading":true,"across":4,"text":"Gross Receipts"},{"scope":"colgroup","heading":true,"across":3,"text":"Amount Collected"}]
+                        },
+                        {"cells":[{"heading":true,"text":"Non-Invasive"},{"heading":true,"across":2,"text":"Invasive"},{"heading":true,"text":"Non-Invasive"},{"heading":true,"across":3,"text":"Invasive"},{"across":3}]},
+                        {
+                          "cells":[
+                            {"scope":"col","heading":true,"content":["Exempt",{"role":"break"},"(A)"]},
+                            {"scope":"col","heading":true,"content":["Excisable",{"role":"break"},"(B)"]},
+                            {"scope":"col","heading":true,"content":["Non-Excisable",{"role":"break"},"(C)"]},
+                            {"scope":"col","heading":true,"content":["Net of VAT",{"role":"break"},"(D)"]},
+                            {"scope":"col","heading":true,"content":["Excisable",{"role":"break"},"(Net of VAT and Excise)",{"role":"break"},"(E)"]},
+                            {"scope":"col","heading":true,"content":["Excisable",{"role":"break"},"(VAT Exempt)",{"role":"break"},"(F)"]},
+                            {"scope":"col","heading":true,"content":["Non-Excisable",{"role":"break"},"(Net of VAT)",{"role":"break"},"(G)"]},
+                            {"scope":"col","heading":true,"content":["Excise Tax (H)",{"role":"break"},"(E + F) × 5%"]},
+                            {"scope":"col","heading":true,"content":["VAT (I)",{"role":"break"},"(D+E+G+H)",{"role":"break"},"× 12%"]},
+                            {"scope":"col","heading":true,"content":["Total Amount Billed (J)",{"role":"break"},"Sum of D to I"]}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt1","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise1","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise1","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat1","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill1","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt2","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise2","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise2","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat2","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill2","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt3","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise3","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise3","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat3","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill3","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt4","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise4","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise4","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat4","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill4","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt5","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise5","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise5","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat5","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill5","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt6","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise6","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise6","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat6","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill6","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt7","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise7","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise7","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat7","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill7","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt8","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise8","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise8","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat8","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill8","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt9","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise9","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise9","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat9","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill9","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {"content":[{"field":"text","id":"frm2200C:CPPexmpt10","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPexcise10","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:CPPnonexcise10","limit":"20","name":true}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnetVat10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseNet10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRexciseExmpt10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:GRnonexcise10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexcise10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACvat10","limit":"20","name":true,"value":"0.00"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACtotAmountBill10","limit":"20","name":true,"value":"0.00"}]}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "part":"foot",
+                      "rows":[
+                        {
+                          "cells":[
+                            {"scope":"row","heading":true,"across":7,"content":["TOTAL EXCISE TAX DUE ",{"role":"italic","text":"(To Part III, Item 16)"}]},
+                            {"content":[{"field":"text","id":"frm2200C:ACexciseTotal","limit":"20","name":true,"value":"0.00"}]},
+                            {"across":2}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {
+                  "role":"block","classes":"excise-cosmetic-guidelines",
+                  "content":[
+                    " ",
+                    {"role":"heading","text":"Guidelines and Instructions for BIR Form No. 2200-C"},
+                    " ",
+                    {"role":"paragraph","classes":"excise-cosmetic-guidelines-subtitle","text":"January 2018 · Excise Tax Return for Cosmetic Procedures"},
+                    " ",
+                    {
+                      "role":"block","classes":"excise-cosmetic-guidelines-columns",
+                      "content":[
+                        " ",
+                        {
+                          "role":"block",
+                          "content":[
+                            " ",
+                            {"role":"subheading","text":"Who Shall File"},
+                            " ",
+                            {
+                              "role":"paragraph",
+                              "text":"This return shall be filed in triplicate by any person, whether natural or juridical, performing invasive cosmetic procedures, surgeries, and body enhancements directed solely towards improving, altering, or enhancing the patient’s appearance and do not meaningfully promote the proper functions of the body or prevent or treat illness or disease and liable to pay excise tax."
+                            },
+                            " ",
+                            {"role":"subheading","text":"When and Where to File and/or Pay"},
+                            " ",
+                            {"role":"paragraph","text":"This excise return shall be filed and the excise tax due, if any, shall be paid at the same time within ten (10) days following the close of the month."},
+                            " ",
+                            {
+                              "role":"paragraph",
+                              "text":"The return shall be filed and the excise tax paid with any Authorized Agent Bank (AAB) under the jurisdiction of the Large Taxpayers Service/Revenue district Office where the taxpayer (Head Office of the business establishment) is registered."
+                            },
+                            " ",
+                            {
+                              "role":"paragraph",
+                              "text":"For taxpayers located outside the National Capital Region (NCR) and there are no duly Authorized Agent Banks within the municipality or city, the return shall be filed and payments be made to the Collection Agent where such taxpayer (Head Office of the business establishment) is registered."
+                            },
+                            " ",
+                            {
+                              "role":"paragraph",
+                              "text":"In cases of no invasive cosmetic procedures performed, the return shall still be filed with the Excise Large Taxpayers Field Operations Division (ELTFOD) for Large Taxpayers or the concerned Revenue District Office for taxpayers in the NCR or Excise Tax Area (EXTA) in Regional Offices for taxpayers outside NCR."
+                            },
+                            " ",
+                            {"role":"paragraph","text":"Taxpayers filing via Electronic Filing and Payment System (eFPS) shall comply with the provisions of the eFPS regulations."},
+                            " ",
+                            {"role":"subheading","text":"Penalties"},
+                            " ",
+                            {"role":"paragraph","text":"There shall be imposed and collected as part of the tax:"},
+                            " ",
+                            {"role":"paragraph","text":"1. A surcharge of twenty-five percent (25%) for the following violations:"},
+                            " ",
+                            {"role":"paragraph","text":"a. Failure to file any return and pay the amount of tax or installment due on or before the due date; or"},
+                            " ",
+                            {"role":"paragraph","text":"b. Filing a return with a person or office other than those with whom it is required to be filed, unless otherwise authorized by the Commissioner; or"},
+                            " "
+                          ]
+                        },
+                        " ",
+                        {
+                          "role":"block",
+                          "content":[
+                            " ",
+                            {"role":"paragraph","text":"c. Failure to pay the full or part of the amount of tax shown on the return, or the full amount of tax due for which no return is required to be filed on or before the due date; or"},
+                            " ",
+                            {"role":"paragraph","text":"d. Failure to pay the deficiency tax within the time prescribed for its payment in the notice of assessment."},
+                            " ",
+                            {"role":"paragraph","text":"2. A surcharge of fifty percent (50%) of the tax or of the deficiency tax, in case any payment has been made before the discovery of the falsity or fraud, for each of the following violations:"},
+                            " ",
+                            {"role":"paragraph","text":"a. Willful neglect to file the return within the period prescribed by the Code or by rules and regulations; or"},
+                            " ",
+                            {"role":"paragraph","text":"b. A false or fraudulent return is willfully made."},
+                            " ",
+                            {
+                              "role":"paragraph",
+                              "text":"3. Interest at the rate of double the legal interest rate for loans or forbearance of any money in the absence of an express stipulation as set by the Bangko Sentral ng Pilipinas from the date prescribed for payment until the amount is fully paid: Provided, That, in no case shall the deficiency and the delinquency interest prescribed under Section 249 Subsections (B) and (C) of the National Internal Revenue Code, as amended, be imposed simultaneously."
+                            },
+                            " ",
+                            {"role":"paragraph","text":"4. Compromise penalty as provided under applicable rules and regulations."},
+                            " ",
+                            {"role":"subheading","text":"Note: All background information must be properly filled out."},
+                            " ",
+                            {"role":"paragraph","text":"* The last 5 digits of the 14-digit TIN refers to the branch code"},
+                            " ",
+                            {"role":"paragraph","text":"* All returns filed by an Accredited Tax Agent on behalf of a taxpayer shall bear the following information:"},
+                            " ",
+                            {"role":"paragraph","text":"A. For Individual (CPAs, members of GPPs, and others)"},
+                            " ",
+                            {"role":"paragraph","text":"a.1 Taxpayer Identification Number (TIN); and"},
+                            " ",
+                            {"role":"paragraph","text":"a.2 BIR Accreditation Number, Date of Issue, and Date of Expiry."},
+                            " ",
+                            {"role":"paragraph","text":"B. For members of the Philippine Bar (Lawyers)"},
+                            " ",
+                            {"role":"paragraph","text":"b.1 Taxpayer Identification Number (TIN);"},
+                            " ",
+                            {"role":"paragraph","text":"b.2 Attorney’s Roll Number;"},
+                            " ",
+                            {"role":"paragraph","text":"b.3 Mandatory Continuing Legal Education (MCLE) Compliance Number; and"},
+                            " ",
+                            {"role":"paragraph","text":"b.4 BIR Accreditation Number, Date of Issue, and Date of Expiry"},
+                            " "
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    " "
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

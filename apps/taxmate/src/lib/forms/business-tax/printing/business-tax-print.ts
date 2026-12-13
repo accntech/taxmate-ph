@@ -1,3 +1,4 @@
+import type { PaperLayout } from '../../shared/paper-layout';
 import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionFields, businessTaxSectionRows } from '..';
 import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRate } from '../percentage/percentage-stock';
@@ -8,7 +9,7 @@ import { loadPrintTemplate } from './print-template';
 import { expandRevisedVatSchedules } from './vat-revised-print';
 export { paginateRevisedVatSchedules } from './vat-revised-print';
 
-const templates = import.meta.glob<string>('./print-templates/*.html', { query: '?raw', import: 'default' });
+const templates = import.meta.glob<PaperLayout>('./print-layouts/*.json', { import: 'default' });
 const revisionStyles = import.meta.glob<string>('./*-print-layout.css', { query: '?raw', import: 'default', eager: true });
 export const businessTaxPrintStyles = [paginationStyles, sourceStyles, ...Object.values(revisionStyles)].join('\n');
 
@@ -232,10 +233,10 @@ function labelManualStockCopy(surface: HTMLElement, code: string, values: Values
 }
 
 export async function renderBusinessTaxPaper(surface: HTMLElement, form: BusinessTaxDefinition, values: Values): Promise<void> {
-	const load = templates[`./print-templates/${form.code.toLowerCase()}.html`];
+	const load = templates[`./print-layouts/${form.code.toLowerCase()}.json`];
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
 	const template = await loadPrintTemplate(load, 'paper', form.code);
-	surface.append(template.content);
+	surface.append(template);
 	for (const page of surface.querySelectorAll<HTMLElement>('.withholding-print-page-content')) {
 		page.classList.add('business-tax-print-form');
 		page.dataset.businessTaxCode = form.code;

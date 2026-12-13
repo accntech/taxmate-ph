@@ -1,0 +1,125 @@
+{
+  "styles":["position: static; width: 100%;","text-align: right;","background-color: rgb(220, 220, 220); text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule A – Personal properties","index":0,
+      "content":[
+        {
+          "id":"tblSchedA","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"classes":"modalColumnHeader_1800","cells":[{"width":"50%","align":"center","across":2,"text":"  "},{"width":"50%","align":"center","across":2,"content":[{"role":"bold","text":" Fair Market Value "}]}]},
+                {
+                  "classes":"modalColumnHeader_1800",
+                  "cells":[
+                    {"width":"5%","text":"  "},
+                    {"width":"45%","align":"center","content":[{"role":"bold","text":" Particulars "}]},
+                    {"width":"25%","align":"center","content":[{"role":"bold","text":" Stranger "}]},
+                    {"width":"25%","align":"center","content":[{"role":"bold","text":" Relative "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tbodyllistSchedA",
+              "rows":[
+                {
+                  "height":"25","bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"5%","align":"center","text":" "},
+                    {"width":"45%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"txtSchedAParticulars","size":"70","value":""}," "]},
+                    {"width":"25%","align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSchedAStranger","style":1,"size":"25","value":""}," "]},
+                    {"width":"25%","align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSchedARelative","style":1,"size":"25","value":""}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "height":"30","vertical":"middle",
+                  "cells":[
+                    {"classes":"modalColumnHeader_1800","width":"50%","align":"left","across":2,"text":"  TOTALS"},
+                    {"width":"25%","align":"center","bind":{"packageTotal":"1","packageTotalField":"frm1800:totalStranger"},"content":[{"field":"text","id":"frm1800:totalStranger","style":2,"size":"25","value":"0.00"}]},
+                    {"width":"25%","align":"center","bind":{"packageTotal":"2","packageTotalField":"frm1800:totalRelative"},"content":[{"field":"text","id":"frm1800:totalRelative","style":2,"size":"25","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule B – Real properties","index":0,
+      "content":[
+        {
+          "id":"tblSchedB","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"classes":"modalColumnHeader_1800","cells":[{"width":"70%","across":5,"text":"  "},{"width":"30%","align":"center","across":2,"content":[{"role":"bold","text":" Fair Market Value "}]}]},
+                {
+                  "classes":"modalColumnHeader_1800",
+                  "cells":[
+                    {"width":"5%","text":"  "},
+                    {"width":"15%","align":"center","content":[{"role":"bold","text":" Classification "}]},
+                    {"width":"15%","align":"center","content":[{"role":"bold","text":" Area "}]},
+                    {"width":"20%","align":"center","content":[{"role":"bold","text":" Location "}]},
+                    {"width":"15%","align":"center","content":[{"role":"bold","text":" TCT/OCT/CCT / Tax Declaration No. for Untitled Real Property "}]},
+                    {"width":"15%","align":"center","content":[{"role":"bold","text":" Stranger "}]},
+                    {"width":"15%","align":"center","content":[{"role":"bold","text":" Relative "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tbodyllistSchedB",
+              "rows":[
+                {
+                  "height":"25","bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"5%","align":"center","text":" "},
+                    {"width":"15%","align":"center","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtSchedBClassification","size":"20","value":""}," "]},
+                    {"width":"15%","align":"center","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"txtSchedBArea","style":1,"size":"20","value":""}," "]},
+                    {"width":"20%","align":"center","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"txtSchedBLocation","size":"30","value":""}," "]},
+                    {"width":"15%","align":"center","bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"txtSchedBTaxDeclaration","size":"19","value":""}," "]},
+                    {"width":"15%","align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"txtSchedBStranger","style":1,"size":"18","value":""}," "]},
+                    {"width":"15%","align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"txtSchedBRelative","style":1,"size":"18","value":""}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "height":"30","vertical":"middle",
+                  "cells":[
+                    {"classes":"modalColumnHeader_1800","width":"70%","align":"left","across":5,"text":"  TOTALS"},
+                    {"width":"15%","align":"center","bind":{"packageTotal":"4","packageTotalField":"frm1800:totalStrangerB"},"content":[{"field":"text","id":"frm1800:totalStrangerB","style":2,"size":"18","value":"0.00"}]},
+                    {"width":"15%","align":"center","bind":{"packageTotal":"5","packageTotalField":"frm1800:totalRelativeB"},"content":[{"field":"text","id":"frm1800:totalRelativeB","style":2,"size":"18","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

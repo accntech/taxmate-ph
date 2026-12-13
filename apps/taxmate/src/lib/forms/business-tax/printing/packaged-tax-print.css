@@ -1179,11 +1179,11 @@
 	min-width: 4.5em;
 }
 
-.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] table[style*='table-layout: fixed'] table td {
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] .donor-declaration table td {
 	white-space: nowrap;
 }
 
-.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] :is(font[size='1'], table[style*='font-size:10px'][style*='table-layout: fixed'] > tbody > tr > td[colspan='4']) {
+.packaged-print-page[data-packaged-code='1800v2018'][data-source-page='1'] :is(font[size='1'], .donor-declaration > tbody > tr > td[colspan='4']) {
 	font-size: 12.5px;
 	line-height: 1.2;
 }

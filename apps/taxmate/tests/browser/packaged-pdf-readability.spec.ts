@@ -1279,6 +1279,46 @@ test('Form 1704 Schedule 1 matches the front page width', async ({ page }) => {
 	expect(Math.abs(frontInsets.right - scheduleInsets.right)).toBeLessThan(1);
 });
 
+for (const size of ['letter', 'a4', 'long', 'legal']) {
+	test('Form 1706 preserves the signed return layout on ' + size, async ({ page }) => {
+		await page.addInitScript(paperSize => localStorage.setItem('taxmate-ph-prefs', JSON.stringify({ paperSize })), size);
+		const print = await printDraft(page, '1706', {
+			'frm1706:transactionKind': 'cash', 'frm1706:sellingPrice': '1250000',
+			'frm1706:signatory': 'Nora Santos', 'frm1706:designation': 'Agent'
+		});
+		const paper = print.locator('[data-packaged-code="1706"][data-source-page="1"]');
+		await expect(paper.locator('.packaged-signatory')).toHaveText(['Nora Santos', 'Agent']);
+		await expect(paper.locator('[id="frm1706:txtTax"]')).toHaveValue('1,250,000.00');
+		await expect(paper.locator('#mainContent > table').first()).toHaveCount(0);
+		await expect(paper.locator('.property-row').first()).toHaveCount(1);
+		const signature = await paper.locator('.packaged-signatory').first().boundingBox();
+		const payment = await paper.locator('.packaged-legacy-payment-artwork img').boundingBox();
+		expect(signature!.y + signature!.height).toBeLessThan(payment!.y);
+	});
+}
+
+for (const size of ['letter', 'a4']) {
+	for (const signed of [false, true]) {
+		test(`Form 1706 prints relief ${signed ? 'with' : 'without'} a signature on ${size}`, async ({ page }) => {
+			await page.addInitScript(paperSize => localStorage.setItem('taxmate-ph-prefs', JSON.stringify({ paperSize })), size);
+			const print = await printDraft(page, '1706', {
+				'frm1706:transactionKind': signed ? 'installment' : 'cash',
+				'frm1706:relief': 'Y', 'frm1706:reliefDetails': 'Sample relief',
+				'frm1706:signatory': signed ? 'Nora Santos' : '',
+				'frm1706:designation': signed ? 'Agent' : ''
+			});
+			const paper = print.locator('.property-return #formPaper');
+			await expect(paper.locator('#mainContent > table')).toHaveCount(0);
+			await expect(paper.locator('[id="frm1706:selTreaty"]')).toHaveText('Sample relief');
+			await expect(paper.locator('.packaged-signatory')).toHaveText(signed ? ['Nora Santos', 'Agent'] : ['', '']);
+			const frame = await paper.boundingBox();
+			const payment = await paper.locator('.packaged-legacy-payment-artwork img').boundingBox();
+			expect(payment!.y + payment!.height).toBeLessThan(frame!.y + frame!.height);
+			expect(Math.abs(payment!.width - frame!.width)).toBeLessThan(3);
+		});
+	}
+}
+
 test('Form 1706 aligns the tax amounts through item 36', async ({ page }) => {
 	const print = await printDraft(page, '1706', {
 		'frm1706:transactionDate': '2020-03-10', 'frm1706:transactionKind': 'cash',
@@ -1362,7 +1402,7 @@ for (const paperSize of ['letter', 'legal']) {
 					frame: [overlay.borderTopWidth, overlay.borderRightWidth, overlay.borderBottomWidth, overlay.borderLeftWidth],
 					color: overlay.borderColor, sectionGap: bounds.right - section.getBoundingClientRect().right,
 					cellBottom: getComputedStyle(element.querySelector('.tblFormTd')!).borderBottomWidth,
-					sectionOverflow: Math.max(...[...element.querySelectorAll('#mainContent table.tblForm')].map(table =>
+					sectionOverflow: Math.max(...[...element.querySelectorAll('#mainContent table.tblForm, #mainContent .property-row')].map(table =>
 						table.getBoundingClientRect().right - bounds.right)),
 					leftJoin: artwork.left - inner.left, rightJoin: inner.right - artwork.right,
 					leftEdge: Math.abs(artwork.left - bounds.left), rightEdge: Math.abs(artwork.right - bounds.right)

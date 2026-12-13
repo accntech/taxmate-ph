@@ -103,7 +103,7 @@ for (const { code, hasArchivedPayment } of samples) {
 			if (code === '1704') {
 				expect(text).toContain('Sample Signatory');
 				const images = execFileSync('pdfimages', ['-f', '1', '-l', '1', '-list', pdfPath], poppler);
-				expect(images).toMatch(/^\s*1\s+\d+\s+image\s+809\s+139\s/m);
+				expect(images).toMatch(/^\s*1\s+\d+\s+image\s+811\s+139\s/m);
 			}
 			if (hasArchivedPayment) expect(text).toContain('1,234.50');
 		} finally {

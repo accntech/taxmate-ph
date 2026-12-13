@@ -1,0 +1,2564 @@
+{
+  "styles":[
+    "text-align: center;",
+    "font-weight: bold;",
+    "float: right;",
+    "height: 35px; width: 250px;",
+    "font-size: 10px;",
+    "border-bottom: 2px solid rgb(0, 0, 0); border-top: 2px solid rgb(0, 0, 0);",
+    "font-size: 8px;",
+    "color: black; text-align: right;",
+    "font-family: arial; font-size: 10px; text-align: center; vertical-align: top; table-layout: fixed;",
+    "text-align: left;",
+    "text-align: center; background-color: white;",
+    "text-align: right;",
+    "font-size: 10px; text-align: left; vertical-align: top;",
+    "background-color: white;",
+    "text-align: left; font-family: arial; font-size: 10px;",
+    "border-bottom: 1px solid rgb(170, 170, 170);",
+    "border-bottom: 1px solid rgb(170, 170, 170); border-top: 1px solid rgb(170, 170, 170); border-right: 1px rgb(170, 170, 170);",
+    "border-bottom: 1px solid rgb(170, 170, 170); border-top: 1px solid rgb(170, 170, 170);",
+    "border-bottom: 1px solid rgb(0, 0, 0); border-top: 1px solid rgb(0, 0, 0);",
+    "display: none;",
+    "background-color: white; border: 1px solid rgb(0, 0, 0);",
+    "font-weight: bold; font-size: 8px;"
+  ],
+  "choices":[],
+  "sheets":[
+    {
+      "role":"block","classes":"pagesContent individual-income-sheet","bind":{"incomePage":"1"},
+      "content":[
+        " ",
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"300","vertical":"bottom","content":[" ",{"role":"paragraph","content":[{"width":"80","art":"/forms/individual-income/shared/bcs_new.png","alt":""}," "]}," "]},
+                    {"content":[" ",{"role":"paragraph","content":[{"width":"210","height":"50px","art":"/forms/individual-income/shared/header_logo.png","alt":""}," "]}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "width":"751","border":"1","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "style":0,"width":"102","vertical":"middle",
+                      "content":[
+                        " ",
+                        {"role":"type","size":"1px","text":"BIR Form No."},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","style":1,"size":"5px","text":"1700"},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","size":"1px","text":"January 2018 (ENCS)"},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","style":1,"size":"1px","text":"Page 1"},
+                        " "
+                      ]
+                    },
+                    {
+                      "width":"0","align":"center",
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"4px","text":"Annual IncomeTax Return "},
+                        " ",
+                        {"role":"break"},
+                        " ",
+                        {"role":"type","style":1,"size":"2px","text":"Individuals Earning Purely Compensation Income"},
+                        {"role":"break"},
+                        " ",
+                        {"role":"type","style":1,"size":"2px","text":"(Including Non-Business/Non-Profession Income)"},
+                        {"role":"break"},
+                        " ",
+                        {
+                          "role":"inline",
+                          "content":[
+                            {
+                              "role":"type","size":"1px",
+                              "content":[{"role":"emphasis","text":"Enter all required information in CAPITAL LETTERS using BLACK ink. Mark applicable boxes with an \"X\". Three(3) copies must be filed: two(2) copies for BIR and one copy for taxpayer."}]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "align":"right","vertical":"center",
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","style":2,
+                          "content":[" ",{"id":"imgPage1","style":3,"art":"/forms/individual-income/1700/1700v2018_BarCode-1700_01_18_ENCS_P1.png","alt":""}," ",{"role":"break"}," ",{"role":"inline","classes":"xsmallBold","text":"1700 01/18ENCS P1"}," "]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"1"}]},
+                                    {"content":[{"role":"type","size":"1","text":"For the Year (YYYY) "}]},
+                                    {"content":[" ",{"field":"text","id":"frm1700:txtPg1I1Year","size":"4","label":"1 For the Year (YYYY)","limit":"4","bind":{"incomeField":"frm1700:txtPg1I1Year"},"name":true,"value":""}," "]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"2"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Amended Return? "}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I2AmendedYes","label":"Yes — Yes","bind":{"incomeField":"frm1700:rdoPg1I2Amended"},"name":"frm1700:rdoPg1I2Amended","value":"Yes"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I2AmendedYes","text":"Yes"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I2AmendedNo","label":"2 Amended Return? Yes No — No","bind":{"incomeField":"frm1700:rdoPg1I2Amended"},"name":"frm1700:rdoPg1I2Amended","value":"No","checked":true},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I2AmendedNo","text":"No"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"3"}]},
+                                    {"content":[{"role":"type","size":"1","content":["Alphanumeric Tax Code ",{"role":"emphasis","text":"(ATC)"}]}]},
+                                    {"content":[" ",{"field":"text","id":"frm1700:txtPg1I3ATC","size":"4","label":"3 Alphanumeric Tax Code (ATC)","limit":"5","bind":{"incomeField":"frm1700:txtPg1I3ATC"},"name":true,"value":""}," "]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {"cells":[{"classes":"tblFormTdPart","style":5,"across":3,"content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"2","text":"PART I - BACKGROUND INFORMATION OF TAXPAYER/FILER "}]}," "]}]},
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"4"}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Taxpayer Identification Number (TIN) "},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg1I4TIN1","size":"2","label":"Taxpayer Identification Number (TIN) - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I4TIN1"},"name":"frm1700:txtProfile","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I4TIN2","size":"2","label":"Taxpayer Identification Number (TIN) - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I4TIN2"},"name":"frm1700:txtProfile","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I4TIN3","size":"2","label":"Taxpayer Identification Number (TIN) - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I4TIN3"},"name":"frm1700:txtProfile","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I4BranchCode","size":"3","label":"Taxpayer Identification Number (TIN) - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg1I4BranchCode"},"name":"frm1700:txtProfile","value":""},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd","width":"125",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"5"}]},
+                                    {"content":[{"role":"type","size":"1","text":"RDO Code "}]},
+                                    {"id":"rdoSelect","content":[" ",{"field":"text","id":"frm1700:txtRDOCode","size":"4","label":"5 RDO Code","limit":"3","bind":{"incomeField":"frm1700:txtRDOCode"}}]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"6"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Taxpayer Type "}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I6TaxpayerTypeE","label":"Employee (Regular Rates) — Employee","bind":{"incomeField":"frm1700:rdoPg1I6TaxpayerType"},"name":"frm1700:rdoPg1I6TaxpayerType","value":"Employee"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I6TaxpayerTypeE","content":["Employee ",{"role":"break"}," (Regular Rates)"]},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I6TaxpayerTypeN","label":"NRANETB* (25%) — NRANETB","bind":{"incomeField":"frm1700:rdoPg1I6TaxpayerType"},"name":"frm1700:rdoPg1I6TaxpayerType","value":"NRANETB"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I6TaxpayerTypeN","content":["NRANETB*",{"role":"break"},"          (25%)"]}
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":3,
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"7"}]},{"content":[{"role":"type","size":"1","text":"Taxpayer's Name (Last Name, First Name, Middle Name)"}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I7TaxpayerName","size":"120","label":"Pg1I7Taxpayer Name","limit":"50","bind":{"incomeField":"frm1700:txtPg1I7TaxpayerName"},"name":"frm1700:txtProfile","value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":3,
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"8"}]},
+                                    {
+                                      "content":[
+                                        {"role":"type","size":"1","text":"Registered Address "},
+                                        {"role":"type","style":6,"text":" (Indicate complete address. If the registered address is different from the current address, got to the RDO to update registered address by using BIR Form No. 1905) "}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I8Address","size":"120","label":"Pg1I8Address","limit":"100","bind":{"incomeField":"frm1700:txtPg1I8Address"},"name":"frm1700:txtProfile","value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":2,
+                      "content":[
+                        " ",
+                        {
+                          "grid":[{"rows":[{"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I8Address2","size":"80","label":"Pg1I8Address2","limit":"100","bind":{"incomeField":"frm1700:txtPg1I8Address2"},"name":"frm1700:txtProfile","value":""}]}]}]}]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"8A"}]},
+                                    {"content":[{"role":"type","size":"1","text":"ZIP Code "}]},
+                                    {"content":[{"field":"text","id":"frm1700:txtPg1I8AZipCode","size":"2","label":"8A ZIP Code","limit":"12","bind":{"incomeField":"frm1700:txtPg1I8AZipCode"},"name":"frm1700:txtProfile","value":""}]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"9"}]},{"content":[{"role":"type","size":"1","text":"Date of Birth (MM/DD/YYYY) "}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I9BirthDate","size":"20","label":"Pg1I9Birth Date","limit":"10","bind":{"incomeField":"frm1700:txtPg1I9BirthDate"},"name":true,"value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"10"}]},{"content":[{"role":"type","size":"1","text":"Email Address "}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I10Email","size":"90","label":"Pg1I10Email","limit":"60","bind":{"incomeField":"frm1700:txtPg1I10Email"},"name":true,"value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"11"}]},{"content":[{"role":"type","size":"1","text":"Citizenship "}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I11Citizenship","label":"Pg1I11Citizenship","limit":"20","bind":{"incomeField":"frm1700:txtPg1I11Citizenship"},"name":true,"value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"12"}]},{"content":[{"role":"type","size":"1","text":"Claiming Foreign Tax Credits? "}]}]},
+                                {
+                                  "cells":[
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I12ForeignTaxCreditsYes","label":"Yes No — Yes","bind":{"incomeField":"frm1700:rdoPg1I12ForeignTaxCredits"},"name":"frm1700:rdoPg1I12ForeignTaxCredits","value":"Yes"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I13ForeignTaxCreditsYes","text":"Yes"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I12ForeignTaxCreditsNo","label":"Yes No — No","bind":{"incomeField":"frm1700:rdoPg1I12ForeignTaxCredits"},"name":"frm1700:rdoPg1I12ForeignTaxCredits","value":"No","checked":true},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I13ForeignTaxCreditsNo","text":"No"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"13"}]},{"content":[{"role":"type","size":"1","text":"Foreign Tax Number, if applicable "}]}]},
+                                {"cells":[{"text":" "},{"content":[" ",{"field":"text","id":"frm1700:txtPg1I13ForeignTaxNumber","label":"Pg1I13Foreign Tax Number","limit":"20","bind":{"incomeField":"frm1700:txtPg1I13ForeignTaxNumber"},"value":""}," "]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"14"}]},{"content":[{"role":"type","size":"1","text":"Contact Number (Landline/Cellphone No.) "}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I14TelNum","size":"20","label":"Pg1I14Tel Num","limit":"20","bind":{"incomeField":"frm1700:txtPg1I14TelNum"},"name":"frm1700:txtProfile","value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"15"}]},{"content":[{"role":"type","size":"1","text":"Civil Status"}]}]},
+                                {
+                                  "cells":[
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I15CivilStatusS","label":"Single Married Legally Separated Widow/er — Single","bind":{"incomeField":"frm1700:rdoPg1I15CivilStatus"},"name":"frm1700:rdoPg1I15CivilStatus","value":"Single"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I15CivilStatusS","text":"Single"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I15CivilStatusM","label":"Single Married Legally Separated Widow/er — Married","bind":{"incomeField":"frm1700:rdoPg1I15CivilStatus"},"name":"frm1700:rdoPg1I15CivilStatus","value":"Married"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I15CivilStatusM","text":"Married"},
+                                        " ",
+                                        {
+                                          "field":"radio","id":"frm1700:rdoPg1I15CivilStatusLS","label":"Single Married Legally Separated Widow/er — Legally Separated","bind":{"incomeField":"frm1700:rdoPg1I15CivilStatus"},
+                                          "name":"frm1700:rdoPg1I15CivilStatus","value":"Legally Separated"
+                                        },
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I15CivilStatusLS","text":"Legally Separated"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I15CivilStatusW","label":"Single Married Legally Separated Widow/er — Widow","bind":{"incomeField":"frm1700:rdoPg1I15CivilStatus"},"name":"frm1700:rdoPg1I15CivilStatus","value":"Widow"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I15CivilStatusW","text":"Widow/er"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"16"}]},
+                                    {"content":[{"role":"type","size":"1","text":"If married, spouse has income? "}]},
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I16SpouseHasIncomeY","label":"Yes No — Yes","bind":{"incomeField":"frm1700:rdoPg1I16SpouseHasIncome"},"name":"frm1700:rdoPg1I16SpouseHasIncome","value":"Yes"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I16SpouseHasIncomeY","text":"Yes"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I16SpouseHasIncomeN","label":"Yes No — No","bind":{"incomeField":"frm1700:rdoPg1I16SpouseHasIncome"},"name":"frm1700:rdoPg1I16SpouseHasIncome","value":"No"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I16SpouseHasIncomeN","text":"No"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"17"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Filing Status"}]},
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I17FilingStatusJ","label":"Joint Filing Separate Filing — Joint","bind":{"incomeField":"frm1700:rdoPg1I17FilingStatus"},"name":"frm1700:rdoPg1I17FilingStatus","value":"Joint"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I17FilingStatusJ","text":"Joint Filing"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I17FilingStatusS","label":"Joint Filing Separate Filing — Separate","bind":{"incomeField":"frm1700:rdoPg1I17FilingStatus"},"name":"frm1700:rdoPg1I17FilingStatus","value":"Separate"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I17FilingStatusS","text":"Separate Filing"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[{"rows":[{"cells":[{"classes":"tblFormTdPart","style":5,"content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"2","text":"PART II - BACKGROUND INFORMATION ON SPOUSE "}]}," "]}]}]}]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"18"}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Spouse's TIN"},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg1I18STIN1","size":"2","label":"Spouse's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I18STIN1"},"name":"frm1700:SpouseTin","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I18STIN2","size":"2","label":"Spouse's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I18STIN2"},"name":"frm1700:SpouseTin","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I18STIN3","size":"2","label":"Spouse's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg1I18STIN3"},"name":"frm1700:SpouseTin","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg1I18SBranchCode","size":"3","label":"Spouse's TIN - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg1I18SBranchCode"},"name":"frm1700:SpouseTin","value":"00000"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd","width":"125",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"19"}]},
+                                    {"content":[{"role":"type","size":"1","text":"RDO Code "}]},
+                                    {"id":"rdoSpouseSelect","content":[" ",{"field":"text","id":"frm1700:txtSpouseRDOCode","size":"4","label":"19 RDO Code","limit":"3","bind":{"incomeField":"frm1700:txtSpouseRDOCode"}}]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"20"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Taxpayer Type "}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I20SpouseTaxpayerTypeE","label":"Employee (Regular Rates) — Employee","bind":{"incomeField":"frm1700:rdoPg1I20SpouseTaxpayerType"},"name":"frm1700:rdoPg1I20SpouseTaxpayerType","value":"Employee"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I20SpouseTaxpayerTypeE","content":["Employee ",{"role":"break"}," (Regular Rates)"]},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I20SpouseTaxpayerTypeN","label":"NRANETB* (25%) — NRANETB","bind":{"incomeField":"frm1700:rdoPg1I20SpouseTaxpayerType"},"name":"frm1700:rdoPg1I20SpouseTaxpayerType","value":"NRANETB"},
+                                        {"role":"label","style":4,"align":"center","target":"frm1700:rdoPg1I20SpouseTaxpayerTypeN","content":["NRANETB*",{"role":"break"},"          (25%)"]}
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":3,
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {"cells":[{"content":[{"role":"type","style":1,"size":"2","text":"21"}]},{"content":[{"role":"type","size":"1","text":"Spouse's Name (Last Name, First Name, Middle Name)"}]}]},
+                                {"cells":[{"text":" "},{"content":[{"field":"text","id":"frm1700:txtPg1I21SpouseName","size":"120","label":"Pg1I21Spouse Name","limit":"50","bind":{"incomeField":"frm1700:txtPg1I21SpouseName"},"name":"frm1700:txtProfile","value":""}]}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"22"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Contact Number (Landline/Cellphone No.) "}]},
+                                    {"text":" "},
+                                    {
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I22TSpouseTelNum","size":"20","label":"22 Contact Number (Landline/Cellphone No.)","limit":"20","bind":{"incomeField":"frm1700:txtPg1I22TSpouseTelNum"},"name":"frm1700:txtProfile","value":""}]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"23"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Citizenship "}]},
+                                    {"text":" "},
+                                    {"content":[{"field":"text","id":"frm1700:txtPg1I23SpouseCitizenship","label":"23 Citizenship","limit":"20","bind":{"incomeField":"frm1700:txtPg1I23SpouseCitizenship"},"name":true,"value":""}]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"24"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Claiming Foreign Tax Credits? "}]},
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I24SpouseForeignTaxCreditsYes","label":"Yes No — Yes","bind":{"incomeField":"frm1700:rdoPg1I24SpouseForeignTaxCredits"},"name":"frm1700:rdoPg1I24SpouseForeignTaxCredits","value":"Yes"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I13ForeignTaxCreditsYes","text":"Yes"},
+                                        " ",
+                                        {"field":"radio","id":"frm1700:rdoPg1I24SpouseForeignTaxCreditsNo","label":"Yes No — No","bind":{"incomeField":"frm1700:rdoPg1I24SpouseForeignTaxCredits"},"name":"frm1700:rdoPg1I24SpouseForeignTaxCredits","value":"No"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg1I13ForeignTaxCreditsNo","text":"No"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"25"}]},
+                                    {"content":[{"role":"type","size":"1","text":"Foreign Tax Number, if applicable "}]},
+                                    {"text":" "},
+                                    {"content":[{"field":"text","id":"frm1700:txtPg1I25SpouseForeignTaxNumber","label":"25 Foreign Tax Number, if applicable","limit":"20","bind":{"incomeField":"frm1700:txtPg1I25SpouseForeignTaxNumber"},"value":""}]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTdPart","style":5,"across":3,
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","align":"center",
+                          "content":[" ",{"role":"type","style":1,"size":"2","text":"PART III - TOTAL TAX PAYABLE "}," ",{"role":"type","style":6,"text":"(Do NOT Enter Centavos; 49 Centavos or Less drop down; 50 or more round up) "}," "]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"classes":"tblFormTd","width":"400","align":"center","content":[{"role":"type","style":1,"size":"2","text":"Particulars "}]},
+                    {"classes":"tblFormTd","width":"200","align":"center","content":[{"role":"type","style":1,"size":"2","text":"A. Taxpayer/Filer "}]},
+                    {"classes":"tblFormTd","width":"200","align":"center","content":[{"role":"type","style":1,"size":"2","text":"B. Spouse"}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":3,
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "id":"frm1700:Item26",
+                                  "cells":[
+                                    {"width":"11","content":[{"role":"type","style":1,"size":"2","text":"26"}]},
+                                    {
+                                      "width":"389",
+                                      "content":[" ",{"role":"type","style":1,"size":"1","text":"Tax Due "}," ",{"role":"type","size":"1","content":[{"role":"reference","classes":"xsmallItalic","text":"(Either from Part V.A Item 47A/B OR Part V.B 53A/B)"}]}," "]
+                                    },
+                                    {
+                                      "width":"200","align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I26A","style":7,"size":"20","label":"26 Tax Due (Either from Part V.A Item 47A/B OR Part V.B 53A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I26A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "width":"200","align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I26B","style":7,"size":"20","label":"26 Tax Due (Either from Part V.A Item 47A/B OR Part V.B 53A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I26B"},"name":"frm1700:txtSpouse","value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id":"frm1700:Item27",
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"27"}]},
+                                    {"content":[" ",{"role":"type","size":"1","content":["Less: Total Tax Credits/Payments ",{"role":"reference","classes":"xsmallItalic","text":"(From Part V.C Item 58A/B)"}]}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I27A","style":7,"size":"20","label":"27 Less: Total Tax Credits/Payments (From Part V.C Item 58A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I27A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I27B","style":7,"size":"20","label":"27 Less: Total Tax Credits/Payments (From Part V.C Item 58A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I27B"},"name":"frm1700:txtSpouse","value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id":"frm1700:Item28",
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"28"}]},
+                                    {
+                                      "content":[" ",{"role":"type","style":1,"size":"1","text":"Net Tax Payable/(Overpayment) "}," ",{"role":"type","size":"1","content":["(Item 26 Less Item 27)",{"role":"reference","classes":"xsmallItalic","text":"(From Part V Item 59 A/B)"}]}," "]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I28A","style":7,"size":"20","label":"28 Net Tax Payable/(Overpayment) (Item 26 Less Item 27) (From Part V Item 59 A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I28A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I28B","style":7,"size":"20","label":"28 Net Tax Payable/(Overpayment) (Item 26 Less Item 27) (From Part V Item 59 A/B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I28B"},"name":"frm1700:txtSpouse","value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"29"}]},
+                                    {"content":[" ",{"role":"type","size":"1","text":"Less: Portion of Tax Payable Allowed for 2nd Installment to be paid on or before October 15 (50% or less of Item 26) (applicable only to employee subject to regular IT rates)"}," "]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I29A","style":7,"size":"20","label":"Pg1I29A","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I29A"},"name":"frm1700:txtTaxFiler","value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I29B","style":7,"size":"20","label":"Pg1I29B","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I29B"},"name":"frm1700:txtSpouse","value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"30"}]},
+                                    {"content":[" ",{"role":"type","size":"1","text":"Amount of Tax payable/(Overpayment) (Item 28 Less Item 29)"}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I30A","style":7,"size":"20","label":"30 Amount of Tax payable/(Overpayment) (Item 28 Less Item 29)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I30A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I30B","style":7,"size":"20","label":"30 Amount of Tax payable/(Overpayment) (Item 28 Less Item 29)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I30B"},"name":"frm1700:txtSpouse","value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"text":" "},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {
+                                          "grid":[{"rows":[{"cells":[{"width":"70","content":[" ",{"role":"type","size":"1","text":"Add: Penalties "}," "]},{"content":[" ",{"role":"type","style":1,"size":"2","text":"31 "}," ",{"role":"type","size":"1","text":"Interest "}," "]}]}]}]
+                                        },
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I31A","style":7,"size":"20","label":"Add: Penalties 31 Interest","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I31A"},"name":"frm1700:txtTaxFiler","value":"0.00"}]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I31B","style":7,"size":"20","label":"Add: Penalties 31 Interest","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I31B"},"name":"frm1700:txtSpouse","value":"0.00"}]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"text":" "},
+                                    {"content":[" ",{"grid":[{"rows":[{"cells":[{"width":"70","text":" "},{"content":[" ",{"role":"type","style":1,"size":"2","text":"32 "}," ",{"role":"type","size":"1","text":"Surcharge "}," "]}]}]}]}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I32A","style":7,"size":"20","label":"32 Surcharge","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I32A"},"name":"frm1700:txtTaxFiler","value":"0.00"}]
+                                    },
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I32B","style":7,"size":"20","label":"32 Surcharge","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I32B"},"name":"frm1700:txtSpouse","value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"text":" "},
+                                    {"content":[" ",{"grid":[{"rows":[{"cells":[{"width":"70","text":" "},{"content":[" ",{"role":"type","style":1,"size":"2","text":"33 "}," ",{"role":"type","size":"1","text":"Compromise "}," "]}]}]}]}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I33A","style":7,"size":"20","label":"33 Compromise","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I33A"},"name":"frm1700:txtTaxFiler","value":"0.00"}]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[{"field":"text","id":"frm1700:txtPg1I33B","style":7,"size":"20","label":"33 Compromise","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I33B"},"name":"frm1700:txtSpouse","value":"0.00"}]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"34"}]},
+                                    {"content":[" ",{"role":"type","size":"1","text":"Total Penalties (Sum of Items 31 to 33) "}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I34A","style":7,"size":"20","label":"34 Total Penalties (Sum of Items 31 to 33)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I34A"},
+                                          "name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {"field":"text","id":"frm1700:txtPg1I34B","style":7,"size":"20","label":"34 Total Penalties (Sum of Items 31 to 33)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg1I34B"},"name":"frm1700:txtSpouse","value":"0.00"}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"35"}]},
+                                    {"content":[" ",{"role":"type","style":1,"size":"1","text":"Total Amount Payable/(Overpayment) "}," ",{"role":"type","size":"1","text":"(Sum of Items 30 and 34) "}," "]},
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I35A","style":7,"size":"20","label":"35 Total Amount Payable/(Overpayment) (Sum of Items 30 and 34)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I35A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I35B","style":7,"size":"20","label":"35 Total Amount Payable/(Overpayment) (Sum of Items 30 and 34)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I35B"},"name":"frm1700:txtSpouse","value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"36"}]},
+                                    {"content":[" ",{"role":"type","style":1,"size":"1","text":"Aggregate Amount Payable/(Overpayment) "}," ",{"role":"type","size":"1","text":"(Sum of Items 35A and 35B)"}," "]},
+                                    {
+                                      "align":"center","across":2,
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg1I36","style":7,"size":"20","label":"36 Aggregate Amount Payable/(Overpayment) (Sum of Items 35A and 35B)","inputMode":"decimal","limit":"25",
+                                          "bind":{"incomeField":"frm1700:txtPg1I36"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","across":3,
+                      "content":[
+                        " ",
+                        {
+                          "style":8,"border":"1","padding":"0","spacing":"0",
+                          "grid":[
+                            {"tracks":[{"width":"70%"},{"width":"30%"}]},
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "style":9,"across":2,
+                                      "content":[
+                                        "    I declare under the penalties of perjury that this return, and all its attachments, have been made in good faith, verified by me, and to the best of my knowledge and belief, are true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. Further, I give my consent to the processing of my information as contemplated under the **Data Privacy Act of 2012 (R.A. No. 10173) for legitimate and lawful purposes. (If signed by an Authorized Representative, indicate TIN and attach authorization letter)",
+                                        {"role":"break"},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"style":10,"content":[" ",{"role":"break"},{"role":"break"},{"role":"break"},"_____________________________________________________________ ",{"role":"break"},"Printed Name and Signature of Taxpayer/Authorized Representative "]},
+                                    {
+                                      "classes":"tblFormTd",
+                                      "content":[
+                                        " ",
+                                        {
+                                          "role":"block","align":"center",
+                                          "content":[
+                                            " ",
+                                            {"role":"type","style":1,"size":"2","text":"37"},
+                                            "  ",
+                                            {"role":"type","size":"1","text":"Number of Attachments "},
+                                            " ",
+                                            {"field":"text","id":"frm1700:txtPg1I37NumberOfAttachments","style":11,"size":"1","label":"37 Number of Attachments","limit":"2","bind":{"incomeField":"frm1700:txtPg1I37NumberOfAttachments"},"value":"00"},
+                                            " "
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {"cells":[{"classes":"tblFormTdPart","style":5,"across":5,"content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":1,"size":"2","text":"PART IV - DETAILS OF PAYMENT "}," "]}," "]}]},
+                {
+                  "cells":[
+                    {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"1","text":"Particulars "}]}]},
+                    {"width":"15%","content":[{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"1","text":"Drawee Bank/Agency "}]}]},
+                    {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"1","text":"Number "}]}]},
+                    {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"1","text":"Date (MM/DD/YYYY) "}]}]},
+                    {"width":"25%","content":[{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"1","text":"Amount "}]}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[{"role":"type","style":1,"size":"2","text":" 38   "},{"role":"type","size":"1","text":"Cash/Bank Debit Memo "}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I38Agency","size":"20","label":"38 Cash/Bank Debit Memo","limit":"50","bind":{"incomeField":"frm1700:txtPg1I38Agency"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I38Number","size":"20","label":"38 Cash/Bank Debit Memo","limit":"50","bind":{"incomeField":"frm1700:txtPg1I38Number"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I38Date","size":"20","label":"38 Cash/Bank Debit Memo","limit":"10","bind":{"incomeField":"frm1700:txtPg1I38Date"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I38Amount","style":11,"size":"20","label":"38 Cash/Bank Debit Memo","limit":"50","bind":{"incomeField":"frm1700:txtPg1I38Amount"},"name":"frm1700:txtPart3","value":""}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[{"role":"type","style":1,"size":"2","text":" 39   "},{"role":"type","size":"1","text":"Check "}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I39Agency","size":"20","label":"39 Check","limit":"50","bind":{"incomeField":"frm1700:txtPg1I39Agency"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I39Number","size":"20","label":"39 Check","limit":"50","bind":{"incomeField":"frm1700:txtPg1I39Number"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I39Date","size":"20","label":"39 Check","limit":"10","bind":{"incomeField":"frm1700:txtPg1I39Date"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I39Amount","style":11,"size":"20","label":"39 Check","limit":"50","bind":{"incomeField":"frm1700:txtPg1I39Amount"},"name":"frm1700:txtPart3","value":""}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"across":2,"content":[{"role":"type","style":1,"size":"2","text":" 40   "},{"role":"type","size":"1","text":"Tax Debit Memo "}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I40Number","size":"20","label":"40 Tax Debit Memo","limit":"50","bind":{"incomeField":"frm1700:txtPg1I40Number"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I40Date","size":"20","label":"40 Tax Debit Memo","limit":"10","bind":{"incomeField":"frm1700:txtPg1I40Date"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I40Amount","style":11,"size":"20","label":"40 Tax Debit Memo","limit":"50","bind":{"incomeField":"frm1700:txtPg1I40Amount"},"name":"frm1700:txtPart3","value":""}]}
+                  ]
+                },
+                {"cells":[{"across":5,"content":[{"role":"type","style":1,"size":"2","text":" 41   "},{"role":"type","size":"1","text":"Others (specify below) "}]}]},
+                {
+                  "cells":[
+                    {"content":[{"field":"text","id":"frm1700:txtPg1I37Particular","size":"20","label":"Pg1I37Particular","limit":"50","bind":{"incomeField":"frm1700:txtPg1I37Particular"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I41Agency","size":"20","label":"Pg1I41Agency","limit":"50","bind":{"incomeField":"frm1700:txtPg1I41Agency"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I41Number","size":"20","label":"Pg1I41Number","limit":"50","bind":{"incomeField":"frm1700:txtPg1I41Number"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I41Date","size":"20","label":"Pg1I41Date","limit":"10","bind":{"incomeField":"frm1700:txtPg1I41Date"},"name":"frm1700:txtPart3","value":""}]},
+                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg1I41Amount","style":11,"size":"20","label":"Pg1I41Amount","limit":"50","bind":{"incomeField":"frm1700:txtPg1I41Amount"},"name":"frm1700:txtPart3","value":""}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "style":12,"border":"1","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {"style":13,"width":"57%","content":["Machine Validation/Revenue Official Receipt Details (If not filed with an Authorized Agent Bank)",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]},
+                    {"style":13,"width":"43%","content":["Stamp of Receiving Office/AAB and Date of Receipt",{"role":"break"}," (RO's Signature/Bank Teller's Initial)",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]}
+                  ]
+                },
+                {"cells":[{"style":14,"across":2,"content":["NOTE: ",{"role":"break"},"*Non-Resident Alien Not Engaged in Trade or Business ",{"role":"break"}," **The BIR Data Privacy Policy is in the BIR website (www.bir.gov.ph) "]}]}
+              ]
+            }
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"block","classes":"pagesContent individual-income-sheet","bind":{"incomePage":"2"},
+      "content":[
+        " ",
+        {
+          "width":"751","border":"1","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "style":0,"width":"102","vertical":"middle",
+                      "content":[
+                        " ",
+                        {"role":"type","size":"1px","text":"BIR Form No."},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","style":1,"size":"5px","text":"1700"},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","size":"1px","text":"January 2018 (ENCS)"},
+                        " ",
+                        {"role":"break"},
+                        {"role":"type","style":1,"size":"1px","text":"Page 2"},
+                        " "
+                      ]
+                    },
+                    {
+                      "width":"0","align":"center",
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"4px","text":"Annual IncomeTax Return "},
+                        " ",
+                        {"role":"break"},
+                        " ",
+                        {"role":"type","style":1,"size":"2px","text":" Individuals Earning Purely Compensation Income"},
+                        {"role":"break"},
+                        " ",
+                        {"role":"type","style":1,"size":"2px","text":"(Including Non-Business/Non-Profession Income)"},
+                        {"role":"break"},
+                        " ",
+                        {"role":"inline","content":[{"role":"type","size":"1px"}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "align":"right","vertical":"center",
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","style":2,
+                          "content":[" ",{"id":"imgPage1","style":3,"art":"/forms/individual-income/1700/1700v2018_BarCode-1700_01_18_ENCS_P2.png","alt":""}," ",{"role":"break"}," ",{"role":"inline","classes":"xsmallBold","text":"1700 01/18ENCS P2"}," "]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {"cells":[{"width":"40%","content":[{"role":"type","size":"1","text":"TIN"}]},{"width":"60%","content":[{"role":"type","size":"1","text":"Taxpayer/Filer's Last Name"}]}]},
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "role":"type","size":"2",
+                          "content":[
+                            " ",
+                            {"field":"text","id":"frm1700:txtPg2TIN1","size":"3","label":"Pg2TIN1","limit":"3","bind":{"incomeField":"frm1700:txtPg2TIN1"},"name":"frm1700:txtProfile","value":""},
+                            " ",
+                            {"field":"text","id":"frm1700:txtPg2TIN2","size":"3","label":"Pg2TIN2","limit":"3","bind":{"incomeField":"frm1700:txtPg2TIN2"},"name":"frm1700:txtProfile","value":""},
+                            " ",
+                            {"field":"text","id":"frm1700:txtPg2TIN3","size":"3","label":"Pg2TIN3","limit":"3","bind":{"incomeField":"frm1700:txtPg2TIN3"},"name":"frm1700:txtProfile","value":""},
+                            " ",
+                            {"field":"text","id":"frm1700:txtPg2BranchCode","size":"5","label":"Pg2Branch Code","limit":"5","bind":{"incomeField":"frm1700:txtPg2BranchCode"},"name":"frm1700:txtProfile","value":""},
+                            " "
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {"content":[{"field":"text","id":"frm1700:txtPg2TaxpayerName","size":"80","label":"Pg2Taxpayer Name","limit":"50","bind":{"incomeField":"frm1700:txtPg2TaxpayerName"},"name":"frm1700:txtProfile","value":""}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {"cells":[{"classes":"tblFormTdPart","style":5,"across":3,"content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"2","text":"PART V - Computation of Tax "}]}," "]}]},
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTdPart","style":15,"across":3,
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","align":"left",
+                          "content":[
+                            " ",
+                            {"role":"emphasis","content":[{"role":"type","style":1,"size":"1","text":"If subject to graduated rates, fill in items 42 to 47; if subject to 25%, fill in items 48 to 53"}]},
+                            " ",
+                            {"role":"type","size":"1","content":[{"role":"italic","text":" (DO NOT enter Centavos;49 Centavos or Less drop dow;50 or more round up)"}]},
+                            " "
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"classes":"tblFormTdPart","style":16,"content":[" ",{"role":"block","align":"left","content":[" ",{"role":"type","style":1,"size":"2","text":" Part V.A - Subject to Graduated Rates "}," "]}," "]},
+                    {"classes":"tblFormTd","style":16,"content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":1,"size":"2","text":" A) Taxpayer/Filer "}," "]}," "]},
+                    {"classes":"tblFormTd","style":17,"content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":1,"size":"2","text":" B) Spouse "}," "]}," "]}
+                  ]
+                },
+                {
+                  "id":"frm1700:Item42",
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"42"}," ",{"role":"type","size":"1","content":[" Gross Compensation Income ",{"role":"reference","classes":"xsmallItalic","text":"(From Schedule 1 Item 5Ac/5Bc)"}," "]}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I42A","style":7,"size":"20","label":"42 Gross Compensation Income (From Schedule 1 Item 5Ac/5Bc)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I42A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I42B","style":7,"size":"20","label":"42 Gross Compensation Income (From Schedule 1 Item 5Ac/5Bc)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I42B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"43"}," ",{"role":"type","size":"1","text":" Less: Non-Taxable / Exempt Compensation"}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I43A","style":7,"size":"20","label":"43 Less: Non-Taxable / Exempt Compensation","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I43A"},
+                          "name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {"field":"text","id":"frm1700:txtPg2I43B","style":7,"size":"20","label":"43 Less: Non-Taxable / Exempt Compensation","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I43B"},"name":"frm1700:txtSpouse","value":"0.00"},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"44"}," ",{"role":"type","size":"1","content":[" Gross Taxable Compensation Income ",{"role":"emphasis","text":"(Item 42 Less Item 43)"}," "]}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I44A","style":7,"size":"20","label":"44 Gross Taxable Compensation Income (Item 42 Less Item 43)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I44A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I44B","style":7,"size":"20","label":"44 Gross Taxable Compensation Income (Item 42 Less Item 43)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I44B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"45"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Add: Other Taxable Non-Busines/Non-Profession Income ",{"role":"emphasis","text":" (specify)"}]},
+                        {"field":"text","id":"frm1700:txtPg2I45Desc","size":"20","label":"45 Add: Other Taxable Non-Busines/Non-Profession Income (specify)","limit":"25","bind":{"incomeField":"frm1700:txtPg2I45Desc"},"value":""},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I45A","style":7,"size":"20","label":"45 Add: Other Taxable Non-Busines/Non-Profession Income (specify)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I45A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I45B","style":7,"size":"20","label":"45 Add: Other Taxable Non-Busines/Non-Profession Income (specify)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I45B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"46"}," ",{"role":"type","size":"1","content":[" Total Taxable Income ",{"role":"emphasis","text":"(Sum of Items 44 and 45)"}]}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I46A","style":7,"size":"20","label":"46 Total Taxable Income (Sum of Items 44 and 45)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I46A"},
+                          "name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I46B","style":7,"size":"20","label":"46 Total Taxable Income (Sum of Items 44 and 45)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I46B"},
+                          "name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id":"frm1700:Item47",
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"47"},
+                        " ",
+                        {"role":"type","style":1,"size":"1","text":" Tax Due "},
+                        " ",
+                        {"role":"type","size":"1","content":[" [Item 46 x Applicable Income Tax Rate (refer to tax table below)] ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III Item 26)"}," "]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I47A","style":7,"size":"20","label":"47 Tax Due [Item 46 x Applicable Income Tax Rate (refer to tax table below)] (To Part III Item 26)","inputMode":"decimal",
+                          "limit":"25","bind":{"incomeField":"frm1700:txtPg2I47A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I47B","style":7,"size":"20","label":"47 Tax Due [Item 46 x Applicable Income Tax Rate (refer to tax table below)] (To Part III Item 26)","inputMode":"decimal",
+                          "limit":"25","bind":{"incomeField":"frm1700:txtPg2I47B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {"cells":[{"classes":"tblFormTdPart","style":17,"across":3,"content":[" ",{"role":"block","align":"left","content":[" ",{"role":"type","style":1,"size":"2","text":" Part V.B - Subject tp 25% Flat Rate for NRANETB"}," "]}," "]}]},
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"48"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Gross Compensation Income ",{"role":"emphasis","content":[{"role":"reference","classes":"xsmallItalic","text":"(From Schedule 1 Item 5Ad/5Bd)"}]}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I48A","style":7,"size":"20","label":"48 Gross Compensation Income (From Schedule 1 Item 5Ad/5Bd)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I48A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I48B","style":7,"size":"20","label":"48 Gross Compensation Income (From Schedule 1 Item 5Ad/5Bd)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I48B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"49"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Less: Non-Taxable/Exempt Compensation ",{"role":"emphasis","text":" (please specify)"}]},
+                        {"field":"text","id":"frm1700:txtPg2I49Desc","size":"20","label":"49 Less: Non-Taxable/Exempt Compensation (please specify)","limit":"25","bind":{"incomeField":"frm1700:txtPg2I49Desc"},"value":""},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I49A","style":7,"size":"20","label":"49 Less: Non-Taxable/Exempt Compensation (please specify)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I49A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I49B","style":7,"size":"20","label":"49 Less: Non-Taxable/Exempt Compensation (please specify)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I49B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"50"}," ",{"role":"type","size":"1","content":[" Gross Taxable Compensation Income ",{"role":"emphasis","text":"(Item 48 Less Item 49)"}]}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I50A","style":7,"size":"20","label":"50 Gross Taxable Compensation Income (Item 48 Less Item 49)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I50A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I50B","style":7,"size":"20","label":"50 Gross Taxable Compensation Income (Item 48 Less Item 49)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I50B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"51"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Add: Other Taxable Income ",{"role":"emphasis","text":" (please specify)"}]},
+                        {"field":"text","id":"frm1700:txtPg2I51Desc","size":"20","label":"51 Add: Other Taxable Income (please specify)","limit":"25","bind":{"incomeField":"frm1700:txtPg2I51Desc"},"value":""},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I51A","style":7,"size":"20","label":"51 Add: Other Taxable Income (please specify)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I51A"},
+                          "name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I51B","style":7,"size":"20","label":"51 Add: Other Taxable Income (please specify)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I51B"},
+                          "name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"52"}," ",{"role":"type","size":"1","content":[" Total Taxable Income ",{"role":"emphasis","text":"(Sum of Items 50 and 51)"}]}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I52A","style":7,"size":"20","label":"52 Total Taxable Income (Sum of Items 50 and 51)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I52A"},
+                          "name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I52B","style":7,"size":"20","label":"52 Total Taxable Income (Sum of Items 50 and 51)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I52B"},
+                          "name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"53"},
+                        " ",
+                        {"role":"type","style":1,"size":"1","text":" Tax Due "},
+                        " ",
+                        {"role":"type","size":"1","content":[" [Item 52 x 25% Flat Rate] ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III Item 26) "}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I53A","style":7,"size":"20","label":"53 Tax Due [Item 52 x 25% Flat Rate] (To Part III Item 26)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I53A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I53B","style":7,"size":"20","label":"53 Tax Due [Item 52 x 25% Flat Rate] (To Part III Item 26)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I53B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTdPart","style":17,"across":3,
+                      "content":[" ",{"role":"block","align":"left","content":[" ",{"role":"type","style":1,"size":"2","text":" Part V.C - Tax Credits/Payments "},{"role":"type","size":"1","content":[{"role":"emphasis","text":"(attach proof)"}]}," "]}," "]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"54"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Tax Withheld per BIR Form No. 2316, if applicable ",{"role":"emphasis","content":[{"role":"reference","classes":"xsmallItalic","text":"(from Schedule 1 Item 5Ae/5Be)"}]}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I54A","style":7,"size":"20","label":"54 Tax Withheld per BIR Form No. 2316, if applicable (from Schedule 1 Item 5Ae/5Be)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I54A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I54B","style":7,"size":"20","label":"54 Tax Withheld per BIR Form No. 2316, if applicable (from Schedule 1 Item 5Ae/5Be)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I54B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"55"}," ",{"role":"type","size":"1","text":" Tax Paid in Return Previously Filed. tif this is an Amended Return"}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I55A","style":7,"size":"20","label":"55 Tax Paid in Return Previously Filed. tif this is an Amended Return","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I55A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I55B","style":7,"size":"20","label":"55 Tax Paid in Return Previously Filed. tif this is an Amended Return","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I55B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":"56"}," ",{"role":"type","size":"1","text":" Foreign Tax Credits, if applicable"}," "]},
+                    {
+                      "content":[
+                        " ",
+                        {"field":"text","id":"frm1700:txtPg2I56A","style":7,"size":"20","label":"56 Foreign Tax Credits, if applicable","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I56A"},"name":"frm1700:txtTaxFiler","value":"0.00"},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {"field":"text","id":"frm1700:txtPg2I56B","style":7,"size":"20","label":"56 Foreign Tax Credits, if applicable","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I56B"},"name":"frm1700:txtSpouse","value":"0.00"},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"57"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Other Tax Credits/Payments ",{"role":"emphasis","text":"(specify)"}]},
+                        {"field":"text","id":"frm1700:txtPg2I57Desc","size":"20","label":"57 Other Tax Credits/Payments (specify)","limit":"25","bind":{"incomeField":"frm1700:txtPg2I57Desc"},"value":""},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {"field":"text","id":"frm1700:txtPg2I57A","style":7,"size":"20","label":"57 Other Tax Credits/Payments (specify)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I57A"},"name":"frm1700:txtTaxFiler","value":"0.00"},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {"field":"text","id":"frm1700:txtPg2I57B","style":7,"size":"20","label":"57 Other Tax Credits/Payments (specify)","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2I57B"},"name":"frm1700:txtSpouse","value":"0.00"},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id":"frm1700:Item58",
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"58"},
+                        " ",
+                        {"role":"type","size":"1","content":[" Total Tax Credits/Payments ",{"role":"emphasis","content":["(Sum of Items 54 to 57) ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III Item 27)"}]}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I58A","style":7,"size":"20","label":"58 Total Tax Credits/Payments (Sum of Items 54 to 57) (To Part III Item 27)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I58A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I58B","style":7,"size":"20","label":"58 Total Tax Credits/Payments (Sum of Items 54 to 57) (To Part III Item 27)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I58B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id":"frm1700:Item59",
+                  "cells":[
+                    {
+                      "content":[
+                        " ",
+                        {"role":"type","style":1,"size":"2","text":"59"},
+                        " ",
+                        {"role":"type","style":1,"size":"1","text":" Net Tax Payable/(Overpayment)"},
+                        " ",
+                        {"role":"type","size":"1","content":["(Either Item 47 OR Item 53 Less Item 58) ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III 28) "}]},
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I59A","style":7,"size":"20","label":"59 Net Tax Payable/(Overpayment) (Either Item 47 OR Item 53 Less Item 58) (To Part III 28)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I59A"},"name":"frm1700:txtTaxFiler","value":"0.00"
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "content":[
+                        " ",
+                        {
+                          "field":"text","id":"frm1700:txtPg2I59B","style":7,"size":"20","label":"59 Net Tax Payable/(Overpayment) (Either Item 47 OR Item 53 Less Item 58) (To Part III 28)","inputMode":"decimal","limit":"25",
+                          "bind":{"incomeField":"frm1700:txtPg2I59B"},"name":"frm1700:txtSpouse","value":"0.00"
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " ",
+        {
+          "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+          "grid":[
+            {
+              "rows":[
+                {"cells":[{"classes":"tblFormTdPart","style":5,"across":3,"content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":1,"size":"2","text":"PART VI - Schedule "}]}," "]}]},
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTdPart","style":5,
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","align":"left",
+                          "content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 1 - Gross Compensation Income and Tax Withheld"},{"role":"type","size":"1","content":[{"role":"emphasis","text":"(Attach Additional Sheet/s, if necessary)"}]}," "]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTdPart","style":18,
+                      "content":[
+                        " ",
+                        {
+                          "role":"block",
+                          "content":[
+                            " ",
+                            {"role":"type","style":1,"size":"1","text":"Gross Compensation Income and Tax Withheld"},
+                            " ",
+                            {
+                              "role":"type","size":"1",
+                              "text":" (On Item 1,2,3 and 4, enter the required information for each of your employer's and mark (X), whether the information is for the Taxpayer or the Spouse (should be separate item nos. even if both have the same employer). On Item 5A, enter the Total Gross Compensation and Total Tax Withheld for the Taxpayer and on Item 5B, for the Spouse."
+                            },
+                            " ",
+                            {"role":"type","style":1,"size":"1","text":"(DO NOT enter Centavos; 49 Centavos or Less drop down; 50 or more round up)"},
+                            " "
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {"cells":[{"classes":"tblFormTd","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":1,"size":"1","text":"a."}," ",{"role":"type","size":"1","text":"Name of Employer"}," "]}," "]}]},
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "width":"150","down":2,
+                                      "content":[
+                                        " ",
+                                        {"role":"type","style":1,"size":"2","text":"1"},
+                                        " ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I1PartVIEmployeeT","label":"1 Taxpayer Spouse — Taxpayer","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I1PartVIEmployee"},"name":"frm1700:rdoPg2I1PartVIEmployee","value":"Taxpayer"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I1PartVIEmployeeT","text":"Taxpayer"},
+                                        " ",
+                                        {"role":"break"},
+                                        "    ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I1PartVIEmployeeS","label":"1 Taxpayer Spouse — Spouse","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I1PartVIEmployee"},"name":"frm1700:rdoPg2I1PartVIEmployee","value":"Spouse"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I1PartVIEmployeeS","text":"Spouse"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "across":3,
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I1PartVIEmployerName1","size":"100","label":"1 Taxpayer Spouse","limit":"50","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerName1"},"name":"frm1700:txtProfile","value":""}," "]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I1PartVIEmployerName2","size":"20","label":"b. Employer's TIN - - -","limit":"50","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerName2"},"name":"frm1700:txtProfile","value":""}," "]
+                                    },
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"b."}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Employer's TIN "},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg2I1PartVIEmployerTIN1","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerTIN1"},"name":"frm1700:txtEmployer1TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I1PartVIEmployerTIN2","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerTIN2"},"name":"frm1700:txtEmployer1TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I1PartVIEmployerTIN3","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerTIN3"},"name":"frm1700:txtEmployer1TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I1PartVIEmployerBranchCode","size":"3","label":"Employer's TIN - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg2I1PartVIEmployerBranchCode"},"name":"frm1700:txtEmployer1TIN","value":""},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "width":"150","down":2,
+                                      "content":[
+                                        " ",
+                                        {"role":"type","style":1,"size":"2","text":"2"},
+                                        " ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I2PartVIEmployeeT","label":"2 Taxpayer Spouse — Taxpayer","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I2PartVIEmployee"},"name":"frm1700:rdoPg2I2PartVIEmployee","value":"Taxpayer"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I2PartVIEmployeeT","text":"Taxpayer"},
+                                        " ",
+                                        {"role":"break"},
+                                        "    ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I2PartVIEmployeeS","label":"2 Taxpayer Spouse — Spouse","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I2PartVIEmployee"},"name":"frm1700:rdoPg2I2PartVIEmployee","value":"Spouse"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I2PartVIEmployeeS","text":"Spouse"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "across":3,
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I2PartVIEmployerName1","size":"100","label":"2 Taxpayer Spouse","limit":"50","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerName1"},"name":"frm1700:txtProfile","value":""}," "]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I2PartVIEmployerName2","size":"20","label":"b. Employer's TIN - - -","limit":"50","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerName2"},"name":"frm1700:txtProfile","value":""}," "]
+                                    },
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"b."}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Employer's TIN "},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg2I2PartVIEmployerTIN1","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerTIN1"},"name":"frm1700:txtEmployer2TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I2PartVIEmployerTIN2","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerTIN2"},"name":"frm1700:txtEmployer2TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I2PartVIEmployerTIN3","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerTIN3"},"name":"frm1700:txtEmployer2TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I2PartVIEmployerBranchCode","size":"3","label":"Employer's TIN - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg2I2PartVIEmployerBranchCode"},"name":"frm1700:txtEmployer2TIN","value":""},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "width":"150","down":2,
+                                      "content":[
+                                        " ",
+                                        {"role":"type","style":1,"size":"2","text":"3"},
+                                        " ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I3PartVIEmployeeT","label":"3 Taxpayer Spouse — Taxpayer","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I3PartVIEmployee"},"name":"frm1700:rdoPg2I3PartVIEmployee","value":"Taxpayer"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg3I2PartVIEmployeeT","text":"Taxpayer"},
+                                        " ",
+                                        {"role":"break"},
+                                        "    ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I3PartVIEmployeeS","label":"3 Taxpayer Spouse — Spouse","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I3PartVIEmployee"},"name":"frm1700:rdoPg2I3PartVIEmployee","value":"Spouse"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I3PartVIEmployeeS","text":"Spouse"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "across":3,
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I3PartVIEmployerName1","size":"100","label":"3 Taxpayer Spouse","limit":"50","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerName1"},"name":"frm1700:txtProfile","value":""}," "]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I3PartVIEmployerName2","size":"20","label":"b. Employer's TIN - - -","limit":"50","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerName2"},"name":"frm1700:txtProfile","value":""}," "]
+                                    },
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"b."}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Employer's TIN "},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg2I3PartVIEmployerTIN1","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerTIN1"},"name":"frm1700:txtEmployer3TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I3PartVIEmployerTIN2","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerTIN2"},"name":"frm1700:txtEmployer3TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I3PartVIEmployerTIN3","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerTIN3"},"name":"frm1700:txtEmployer3TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I3PartVIEmployerBranchCode","size":"3","label":"Employer's TIN - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg2I3PartVIEmployerBranchCode"},"name":"frm1700:txtEmployer3TIN","value":""},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "width":"150","down":2,
+                                      "content":[
+                                        " ",
+                                        {"role":"type","style":1,"size":"2","text":"4"},
+                                        " ",
+                                        {
+                                          "field":"checkbox","id":"frm1700:rdoPg2I4PartVIEmployeeT","label":"4 Taxpayer OTHERS Spouse — Taxpayer","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I4PartVIEmployee"},
+                                          "name":"frm1700:rdoPg2I4PartVIEmployee","value":"Taxpayer"
+                                        },
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I4PartVIEmployeeT","text":"Taxpayer"},
+                                        " ",
+                                        {"role":"label","style":19,"target":"frm1700:schedule1OtherItem","text":"OTHERS"},
+                                        " ",
+                                        {"role":"break"},
+                                        "    ",
+                                        {"field":"checkbox","id":"frm1700:rdoPg2I4PartVIEmployeeS","label":"4 Taxpayer OTHERS Spouse — Spouse","bind":{"incomeChoice":"true","incomeField":"frm1700:rdoPg2I4PartVIEmployee"},"name":"frm1700:rdoPg2I4PartVIEmployee","value":"Spouse"},
+                                        {"role":"label","style":4,"target":"frm1700:rdoPg2I4PartVIEmployeeS","text":"Spouse"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "across":3,
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I4PartVIEmployerName1","size":"100","label":"4 Taxpayer OTHERS Spouse","limit":"50","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerName1"},"name":"frm1700:txtProfile","value":""}," "]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[" ",{"field":"text","id":"frm1700:txtPg2I4PartVIEmployerName2","size":"20","label":"b. Employer's TIN - - -","limit":"50","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerName2"},"name":"frm1700:txtProfile","value":""}," "]
+                                    },
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"b."}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"Employer's TIN "},
+                                        " ",
+                                        {"field":"text","id":"frm1700:txtPg2I4PartVIEmployerTIN1","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerTIN1"},"name":"frm1700:txtEmployer4TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I4PartVIEmployerTIN2","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerTIN2"},"name":"frm1700:txtEmployer4TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I4PartVIEmployerTIN3","size":"2","label":"Employer's TIN - - -","limit":"3","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerTIN3"},"name":"frm1700:txtEmployer4TIN","value":""},
+                                        " -  ",
+                                        {"field":"text","id":"frm1700:txtPg2I4PartVIEmployerBranchCode","size":"3","label":"Employer's TIN - - -","limit":"5","bind":{"incomeField":"frm1700:txtPg2I4PartVIEmployerBranchCode"},"name":"frm1700:txtEmployer4TIN","value":""},
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {"cells":[{"text":" "}]}
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "classes":"tblFormTd","style":17,"align":"left","across":2,
+                                      "content":[
+                                        " ",
+                                        {"role":"type","style":1,"size":"2","content":[{"role":"italic","text":"Continuation of Schedule 1"}," "]},
+                                        {"role":"break"},
+                                        " ",
+                                        {"role":"type","size":"1","content":[{"role":"italic","text":"(Enter the amount of compesnation and tax corresponding to the above employer)"}]},
+                                        " "
+                                      ]
+                                    },
+                                    {"classes":"tblFormTd","style":17,"width":"150","align":"center","content":[{"role":"type","size":"1","text":"c. Compensation Income Subject to Regular/Graduated Rates"}]},
+                                    {"classes":"tblFormTd","style":17,"width":"150","align":"center","content":[{"role":"type","size":"1","text":"d. Compensation Income Subject to 25% Flat Rate"}]},
+                                    {"classes":"tblFormTd","style":17,"width":"150","align":"center","content":[{"role":"type","size":"1","text":"e. Tax Withheld"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"1"}]},
+                                    {},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1c_1REG","style":7,"size":"20","label":"1","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_1REG"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1d_1CIFR","style":7,"size":"20","label":"1","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_1CIFR"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1e_1TW","style":7,"size":"20","label":"1","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_1TW"},"name":true,"value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"2"}]},
+                                    {},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1c_2REG","style":7,"size":"20","label":"2","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_2REG"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1d_2CIFR","style":7,"size":"20","label":"2","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_2CIFR"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1e_2TW","style":7,"size":"20","label":"2","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_2TW"},"name":true,"value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"3"}]},
+                                    {},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1c_3REG","style":7,"size":"20","label":"3","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_3REG"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1d_3CIFR","style":7,"size":"20","label":"3","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_3CIFR"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1e_3TW","style":7,"size":"20","label":"3","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_3TW"},"name":true,"value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"4"}]},
+                                    {},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1c_4REG","style":7,"size":"20","label":"4","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_4REG"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1d_4CIFR","style":7,"size":"20","label":"4","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_4CIFR"},"name":true,"value":"0.00"}]},
+                                    {"align":"center","content":[{"field":"text","id":"frm1700:txtPg2ISched1e_4TW","style":7,"size":"20","label":"4","inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_4TW"},"name":true,"value":"0.00"}]}
+                                  ]
+                                },
+                                {
+                                  "id":"frm1700:Sched1Item5",
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"5A"}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {
+                                          "role":"type","size":"1",
+                                          "content":[
+                                            "  Gross Compensation Income and Total Tax Withheld for ",
+                                            {"role":"type","style":1,"size":"1","content":["  TAXPAYER ",{"role":"reference","classes":"xsmallItalic","content":["(To Part V ",{"role":"italic","text":"Items 42A/48A and 54A"},")"]}]},
+                                            " "
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1c_5AREG","style":7,"size":"20","label":"5A Gross Compensation Income and Total Tax Withheld for TAXPAYER (To Part V Items 42A/48A and 54A )",
+                                          "inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_5AREG"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1d_5ACIFR","style":7,"size":"20","label":"5A Gross Compensation Income and Total Tax Withheld for TAXPAYER (To Part V Items 42A/48A and 54A )",
+                                          "inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_5ACIFR"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1e_5ATW","style":7,"size":"20","label":"5A Gross Compensation Income and Total Tax Withheld for TAXPAYER (To Part V Items 42A/48A and 54A )",
+                                          "inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_5ATW"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "cells":[
+                                    {"content":[{"role":"type","style":1,"size":"2","text":"5B"}]},
+                                    {
+                                      "content":[
+                                        " ",
+                                        {"role":"type","size":"1","text":"  Gross Compensation Income and Total Tax Withheld for "},
+                                        " ",
+                                        {"role":"type","style":1,"size":"1","content":["  SPOUSE ",{"role":"reference","classes":"xsmallItalic","content":["(To Part V ",{"role":"italic","text":"Items 42B/48B and 54B"},")"]}]},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1c_5BREG","style":7,"size":"20","label":"5B Gross Compensation Income and Total Tax Withheld for SPOUSE (To Part V Items 42B/48B and 54B )",
+                                          "inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1c_5BREG"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1d_5BCIFR","style":7,"size":"20","label":"5B Gross Compensation Income and Total Tax Withheld for SPOUSE (To Part V Items 42B/48B and 54B )",
+                                          "inputMode":"decimal","limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1d_5BCIFR"},"name":"frm1700:txtPg2ISched1d_5BIFR","value":"0.00"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "width":"150","align":"center",
+                                      "content":[
+                                        {
+                                          "field":"text","id":"frm1700:txtPg2ISched1e_5BTW","style":7,"size":"20","label":"5B Gross Compensation Income and Total Tax Withheld for SPOUSE (To Part V Items 42B/48B and 54B )","inputMode":"decimal",
+                                          "limit":"25","bind":{"incomeField":"frm1700:txtPg2ISched1e_5BTW"},"name":true,"value":"0.00"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "across":4,
+                                      "content":[
+                                        " ",
+                                        {"role":"break"},
+                                        " ",
+                                        {
+                                          "width":"800","padding":"0","spacing":"0",
+                                          "grid":[
+                                            {
+                                              "rows":[
+                                                {
+                                                  "cells":[
+                                                    {
+                                                      "width":"395",
+                                                      "content":[
+                                                        " ",
+                                                        {
+                                                          "style":20,"width":"395","border":"1","padding":"0","spacing":"0",
+                                                          "grid":[
+                                                            {
+                                                              "rows":[
+                                                                {"cells":[{"align":"center","across":2,"content":[{"role":"type","style":21,"text":"TABLE 1 - Tax Rates (effective January 1, 2018 to December 31, 2022)"}]}]},
+                                                                {"cells":[{"width":"50%","align":"center","content":[{"role":"type","style":21,"text":"If Taxable Income is: "}]},{"width":"50%","align":"center","content":[{"role":"type","style":21,"text":"Tax Due is: "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Not over P250,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"0% "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P250,000 but not over P400,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"20% of the excess over P250,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P400,000 but not over P800,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"P30,000 + 25% of the excess over P400,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P800,000 but not over P2,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"P130,000 + 30% of the excess over P800,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P2,000,000 but not over P8,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"P490,000 + 32% of the excess over P2,000,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P8,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"P2,410,000 + 35% of the excess over P8,000,000 "}]}]}
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        " "
+                                                      ]
+                                                    },
+                                                    {"classes":"spacePadder","text":" "},
+                                                    {
+                                                      "width":"395",
+                                                      "content":[
+                                                        " ",
+                                                        {
+                                                          "style":20,"width":"395","border":"1","padding":"0","spacing":"0",
+                                                          "grid":[
+                                                            {
+                                                              "rows":[
+                                                                {"cells":[{"align":"center","across":2,"content":[{"role":"type","style":21,"text":"TABLE 2 - Tax Rates (effective January 1, 2023 and onwards)"}]}]},
+                                                                {"cells":[{"width":"50%","align":"center","content":[{"role":"type","style":21,"text":"If Taxable Income is: "}]},{"width":"50%","align":"center","content":[{"role":"type","style":21,"text":"Tax Due is: "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Not over P250,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"0% "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P250,000 but not over P400,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"15% of the excess over P250,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P400,000 but not over P800,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"22,500 + 20% of the excess over P400,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P800,000 but not over P2,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"102,500 + 25% of the excess over P800,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P2,000,000 but not over P8,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"402,500 + 30% of the excess over P2,000,000 "}]}]},
+                                                                {"cells":[{"align":"center","content":[{"role":"type","style":6,"text":"Over P8,000,000 "}]},{"align":"center","content":[{"role":"type","style":6,"text":"P2,202,500 + 35% of the excess over P8,000,000 "}]}]}
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        " "
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        " "
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "styles":["position: static; width: 100%;","text-align: right;","background-color: rgb(220, 220, 220); text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 · Description of shares of stock","index":0,
+      "content":[
+        {
+          "id":"tblSched1","classes":"tblForm","style":0,"border":"1","padding":"1","spacing":"1","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"width":"5%","text":"  "},
+                    {"width":"30%","align":"center","content":[{"role":"bold","text":" Name of Corporate Stock "}]},
+                    {"width":"20%","align":"center","content":[{"role":"bold","text":" Stock Certificate No. "}]},
+                    {"width":"20%","align":"center","content":[{"role":"bold","text":" No. of Shares "}]},
+                    {"width":"20%","align":"center","content":[{"role":"bold","content":[" Taxable Base",{"role":"break"}," Selling Price or FMV whichever is higher "]}]},
+                    {"width":"5%","text":"  "}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tbodyllistSched1",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"5%","align":"center","text":" "},
+                    {"width":"30%","align":"center","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtSched1CorpStockName","size":"50","value":""}," "]},
+                    {"width":"20%","align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched1StockCertNum","style":1,"size":"20","value":""}," "]},
+                    {"width":"20%","align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSched1NumOfShares","style":1,"size":"10","value":""}," "]},
+                    {"width":"20%","align":"right","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtSched1TaxableBase","style":1,"size":"20","value":""}," "]},
+                    {"width":"5%","text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"tblForm","style":0,"align":"center","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"modalColumnHeader","width":"75%","align":"left","across":4,"content":[{"role":"bold","text":" 27"},"   Total (To Item 18)"]},
+                    {"width":"20%","align":"right","bind":{"packageTotal":"3","packageTotalField":"frm1707:totalAmount1"},"content":[{"field":"text","id":"frm1707:totalAmount1","style":2,"size":"20","value":"0.00"}]},
+                    {"width":"5%","text":"  "}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 · Cost and allowable expenses","index":0,
+      "content":[
+        {
+          "id":"tblSched2","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "classes":"modalColumnHeader_1707",
+                  "cells":[{"width":"10%","text":"  "},{"width":"55%","align":"center","content":[{"role":"bold","text":" Particulars "}]},{"width":"25%","align":"center","content":[{"role":"bold","text":" Amount "}]},{"width":"10%","align":"center","text":" "}]
+                }
+              ]
+            },
+            {
+              "id":"tbodyllistSched2","classes":"modalContent_1707",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"10%","align":"center","text":" "},
+                    {"width":"55%","align":"center","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtSched2Particulars","size":"100","value":""}," "]},
+                    {"width":"25%","align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched2Amt","size":"40","value":""}," "]},
+                    {"width":"10%","text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"modalColumnHeader_1707","width":"65%","align":"left","across":2,"content":[{"role":"bold","text":" 34"},"   Total (To Item 19)"]},
+                    {"classes":"modalContent_1707","width":"25%","align":"center","bind":{"packageTotal":"1","packageTotalField":"frm1707:totalAmount"},"content":[{"field":"text","id":"frm1707:totalAmount","style":2,"size":"40","value":"0.00"}]},
+                    {"width":"10%","align":"center","text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

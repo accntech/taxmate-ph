@@ -1,0 +1,224 @@
+{
+  "styles":[
+    "width: 100%;",
+    "width: 30%; border-bottom: 1px solid rgb(0, 0, 0); border-right: 1px solid rgb(0, 0, 0);",
+    "width: 40%; border-bottom: 1px solid rgb(0, 0, 0); border-right: 1px solid rgb(0, 0, 0);",
+    "width: 30%; border-bottom: 1px solid rgb(0, 0, 0);",
+    "width: 33%; border-right: 1px solid rgb(0, 0, 0);",
+    "width: 66%;",
+    "width: 25%; border-right: 1px solid rgb(0, 0, 0);",
+    "width: 75%;",
+    "width: 33%;",
+    "width: 25%;",
+    "width: 10%;",
+    "width: 90%; text-align: center; font-size: 8pt;",
+    "border-bottom: 1px solid rgb(0, 0, 0);",
+    "width: 500px;",
+    "width: 80px;",
+    "width: 132px;"
+  ],
+  "choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Cosmetic procedures performed","index":0,
+      "content":[
+        {
+          "classes":"RowSubTable, tblForm","style":0,"bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"COSMETIC PROCEDURES PERFORMED"}," "]},
+                    {"style":2,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"GROSS RECEIPTS"}," "]},
+                    {"style":3,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"AMOUNT COLLECTED"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"RowSubTable, tblForm","style":0,"bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "style":1,"align":"center",
+                      "content":[" ",{"grid":[{"rows":[{"cells":[{"style":4,"content":[" ",{"role":"inline","classes":"small","text":"Non-Invasive"}," "]},{"style":5,"content":[" ",{"role":"inline","classes":"small","text":"Invasive"}," "]}]}]}]}," "]
+                    },
+                    {
+                      "style":2,"align":"center",
+                      "content":[" ",{"grid":[{"rows":[{"cells":[{"style":6,"content":[" ",{"role":"inline","classes":"small","text":"Non-Invasive"}," "]},{"style":7,"content":[" ",{"role":"inline","classes":"small","text":"Invasive"}," "]}]}]}]}," "]
+                    },
+                    {"style":3,"align":"center","text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"RowSubTable, tblForm","style":0,"bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "style":1,"align":"center",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"style":4,"content":[" ",{"role":"inline","classes":"small","text":"Exempt"}," ",{"role":"inline","classes":"xsmall","text":"(A)"}," "]},
+                                    {"style":4,"content":[" ",{"role":"inline","classes":"small","text":"Excisable"}," ",{"role":"inline","classes":"xsmall","text":"(B)"}," "]},
+                                    {"style":8,"content":[" ",{"role":"inline","classes":"small","text":"Non-Excisable"}," ",{"role":"inline","classes":"xsmall","text":"(C)"}," "]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "style":2,"align":"center",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {"style":6,"content":[" ",{"role":"inline","classes":"small","text":"Net of VAT"}," ",{"role":"inline","classes":"xsmall","text":"(D)"}," "]},
+                                    {"style":6,"content":[" ",{"role":"inline","classes":"small","text":"Excisable (Net of VAT and EXCISE)"}," ",{"role":"inline","classes":"xsmall","text":"(E)"}," "]},
+                                    {"style":6,"content":[" ",{"role":"inline","classes":"small","text":"Excisable (VAT Exempt)"}," ",{"role":"inline","classes":"xsmall","text":"(F)"}," "]},
+                                    {"style":9,"content":[" ",{"role":"inline","classes":"small","text":"Non-Excisable(Net of VAT)"}," ",{"role":"inline","classes":"xsmall","text":"(G)"}," "]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "style":1,"align":"center",
+                      "content":[
+                        " ",
+                        {
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "style":4,
+                                      "content":[
+                                        " ",
+                                        {"role":"inline","classes":"small","text":"Excise Tax"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"H=[(E+F) "},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"x "},
+                                        " ",
+                                        {"role":"inline","id":"exciseTaxColumnH","classes":"xsmall"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"]"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"(H)"},
+                                        " "
+                                      ]
+                                    },
+                                    {
+                                      "style":4,
+                                      "content":[
+                                        " ",
+                                        {"role":"inline","classes":"small","text":"VAT"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"I=[(D+E+G+H)"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":" x"},
+                                        " ",
+                                        {"role":"inline","id":"vatColumnI","classes":"xsmall"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"]"},
+                                        " ",
+                                        {"role":"inline","classes":"xsmall","text":"(I)"},
+                                        " "
+                                      ]
+                                    },
+                                    {"style":8,"content":[" ",{"role":"inline","classes":"small","text":"Total Amount Billed"}," ",{"role":"inline","classes":"xsmall","text":"J=(Sum of D to I)"}," ",{"role":"inline","classes":"xsmall","text":"(J)"}," "]}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"style":10,"bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"frm2200C:CPPexmpt1","style":11,"name":true}," "]},
+                    {"style":10,"bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm2200C:CPPexcise1","style":11,"name":true}," "]},
+                    {"style":10,"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200C:CPPnonexcise1","style":11,"name":true}," "]},
+                    {"style":10,"bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200C:GRnetVat1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200C:GRexciseNet1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200C:GRexciseExmpt1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200C:GRnonexcise1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200C:ACexcise1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"8"},"content":[" ",{"field":"text","id":"frm2200C:ACvat1","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":10,"bind":{"packageColumn":"9"},"content":[" ",{"field":"text","id":"frm2200C:ACtotAmountBill1","style":11,"name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "style":12,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"style":13,"content":[" ",{"role":"inline","classes":"small","text":"TOTAL EXCISE TAX DUE "}," ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}," "]},
+                    {"style":14,"bind":{"packageTotal":"9","packageTotalField":"frm2200C:ACexciseTotal"},"content":[" ",{"field":"text","id":"frm2200C:ACexciseTotal","style":11,"name":true,"value":"0.00"}," "]},
+                    {"style":15,"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

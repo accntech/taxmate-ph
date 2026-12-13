@@ -1,0 +1,2036 @@
+{
+  "styles":[
+    "width: 15%;",
+    "width: 57%;",
+    "width: 28%;",
+    "font-size: 10px;",
+    "text-align: right;",
+    "text-align: center;",
+    "font-weight: bold;",
+    "padding-left: 100px;",
+    "padding-left: 5px;",
+    "padding-top: 11px;",
+    "padding-right: 30px;",
+    "padding-top: 5px;",
+    "width: 160px;",
+    "width: 155px;",
+    "width: 150px;",
+    "width: 80%;",
+    "width: 20%;",
+    "padding-left: 50px;",
+    "padding-left: 95px;",
+    "padding-left: 158px;",
+    "font-family: arial; font-size: 12px; text-align: center; vertical-align: top; table-layout: fixed;",
+    "text-align: left;",
+    "border-bottom: 2px solid rgb(0, 0, 0); border-top: 2px solid rgb(0, 0, 0);",
+    "font-size: 12px; text-align: left; vertical-align: top;",
+    "width: 40%;",
+    "width: 60%;",
+    "width: 6.5%;",
+    "width: 11%;",
+    "width: 21.5%;",
+    "width: 8%;",
+    "width: 11.5%;",
+    "width: 14%;",
+    "width: 32.5%;"
+  ],
+  "choices":[
+    [
+      {"text":"01 - January","value":"01"},
+      {"text":"02 - February","value":"02"},
+      {"text":"03 - March","value":"03"},
+      {"text":"04 - April","value":"04"},
+      {"text":"05 - May","value":"05"},
+      {"text":"06 - June","value":"06"},
+      {"text":"07 - July","value":"07"},
+      {"text":"08 - August","value":"08"},
+      {"text":"09 - September","value":"09"},
+      {"text":"10 - October","value":"10"},
+      {"text":"11 - November","value":"11"},
+      {"text":"12 - December","value":"12"}
+    ],
+    [{"text":"(Select Region)","value":"00"}],
+    [{"text":"(Select Province)","value":"00"}],
+    [{"text":"(Select City)","value":"00"}]
+  ],
+  "sheets":[
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"1"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page1"},
+              "content":[
+                " ",
+                {
+                  "width":"790","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "role":"block","classes":"transfer-revised-masthead",
+                                  "content":[
+                                    " ",
+                                    {"width":"80","art":"/forms/shared/ebirforms-7.9.6.2-bcs-new.png","alt":""},
+                                    " ",
+                                    {"width":"210","art":"/forms/shared/ebirforms-7.9.6.2-header-logo.png","alt":"Republic of the Philippines, Department of Finance, Bureau of Internal Revenue"},
+                                    " "
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-AN"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2018 (ENCS)"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 1"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"Excise Tax Return"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","text":"for Automobiles and Non-Essential Goods"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader3","text":"Enter all required information in CAPITAL LETTERS using BLACK ink. Mark applicable boxes with an \"X\". Two copies MUST be filled with the BIR and one held by the Taxpayer."},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"width":"163","art":"/forms/excise/2200anv2018/2200anv2018-barcode-2200anv2018.png","alt":"2200-AN 01/18ENCS P1"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"330","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"1"},
+                                                " ",
+                                                {"role":"type","size":"1","text":"Date(MM/DD/YYYY)"},
+                                                " ",
+                                                {"role":"type","face":"Arial","color":"black","size":"1","content":[" ",{"field":"choice","id":"frm2200ANv2018:txtMonth","classes":"iceSelOneMnu input","size":"1","name":true,"choices":0}," "]},
+                                                " ",
+                                                {"field":"text","id":"frm2200ANv2018:txtDate","classes":"iceInpTxt input","size":"1","limit":"2","name":true,"value":""},
+                                                " ",
+                                                {"field":"text","id":"frm2200ANv2018:txtYear","classes":"iceInpTxt input","size":"3","limit":"4","name":true,"value":""},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"200","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"2"},
+                                                " ",
+                                                {"role":"type","size":"1","text":"Amended Return?   "},
+                                                " ",
+                                                {"field":"radio","id":"frm2200ANv2018:AmendedRtn1","name":"frm2200ANv2018:AmendedRtn","value":"Y"},
+                                                " ",
+                                                {"role":"label","style":3,"target":"frm2200ANv2018:AmendedRtn1","text":"Yes"},
+                                                " ",
+                                                {"field":"radio","id":"frm2200ANv2018:AmendedRtn2","name":"frm2200ANv2018:AmendedRtn","value":"N","checked":true},
+                                                " ",
+                                                {"role":"label","style":3,"target":"frm2200ANv2018:AmendedRtn2","text":"No"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"200","vertical":"top",
+                                              "content":[" ",{"role":"type","classes":"item-number","text":"3"}," ",{"role":"type","size":"1","text":"Number of Sheet/s Attached  "}," ",{"field":"text","id":"frm2200ANv2018:txtSheets","style":4,"size":"2","limit":"2","name":true,"value":"0"}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {"cells":[{"content":[" ",{"classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"classes":"tblFormTd","style":5,"width":"100","vertical":"top","text":" "}]}]}]}," "]}]},
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[{"rows":[{"cells":[{"classes":"tblFormTdPart","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","style":6,"size":"2","text":"Part I - Background Information"}," "]}," "]}]}]}]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","classes":"item-number","text":"4"}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Taxpayer Identification Number (TIN)"},
+                                                                " ",
+                                                                {
+                                                                  "role":"type","style":7,"face":"Arial","size":"2",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {"field":"text","id":"frm2200ANv2018:txtTIN1","size":"2","limit":"3","name":true,"value":""},
+                                                                    "  /   ",
+                                                                    {"field":"text","id":"frm2200ANv2018:txtTIN2","size":"2","limit":"3","name":true,"value":""},
+                                                                    "  /   ",
+                                                                    {"field":"text","id":"frm2200ANv2018:txtTIN3","size":"2","limit":"3","name":true,"value":""},
+                                                                    "  /   ",
+                                                                    {"field":"text","id":"frm2200ANv2018:txtBranchCode","size":"2","limit":"5","name":true,"value":""},
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"content":[" ",{"role":"type","classes":"item-number","text":"5"}," ",{"role":"type","size":"1","text":"RDO Code"}," "]},{"id":"rdoSelect","text":" "}]}]}]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[{"content":[" ",{"role":"type","classes":"item-number","text":"6"}," "]},{"content":[" ",{"role":"type","size":"1","text":"Taxpayer's Name (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)"}," "]}]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"text":" "},{"content":[" ",{"field":"text","id":"frm2200ANv2018:txtTaxpayerName","size":"123","limit":"70","name":true,"value":""}," "]}]}]}]}," "]}]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"300","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"role":"type","classes":"item-number","text":"7"}," "]},
+                                                                            {
+                                                                              "style":8,
+                                                                              "content":[
+                                                                                " ",
+                                                                                {
+                                                                                  "role":"type","size":"1",
+                                                                                  "text":" Registered Address (Indicate complete address. If branch, indicate the branch address. If the registered address is different from the current address, go to the RDO to update registered address by using BIR Form No. 1905) "
+                                                                                },
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"text":"   "},{"content":[" ",{"field":"text","id":"frm2200ANv2018:txtAddress","size":"110","limit":"150","name":true,"value":""}," "]}]}]}]}," "]}]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"content":[" ",{"role":"type","classes":"item-number","text":"7A"}," "]},{"content":[" ",{"role":"type","size":"1","text":" Zip Code "}," "]}]}]}]}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"text":"   "},{"style":9,"content":[" ",{"field":"text","id":"frm2200ANv2018:txtZipCode","size":"4","limit":"12","name":true,"value":""}," "]}]}]}]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","height":"23","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[" ",{"role":"type","classes":"item-number","text":"8"}," ",{"role":"type","style":10,"size":"1","text":" Contact Number "}," ",{"field":"text","id":"frm2200ANv2018:txtTelNum","size":"30","limit":"20","name":true,"value":""}," "]
+                                            },
+                                            {"classes":"tblFormTd","text":" "},
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[" ",{"role":"type","classes":"item-number","text":"9"}," ",{"role":"type","style":10,"size":"1","text":" Email Address "}," ",{"field":"text","id":"txtEmail","size":"45","limit":"70","name":true,"value":""}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "classes":"tblForm","style":11,"vertical":"top",
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"850","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"width":"20%","content":[" ",{"role":"type","classes":"item-number","text":"10"}," ",{"role":"type","style":10,"size":"1","content":[" Place of Production",{"role":"break"}," "]}," "]},
+                                            {"width":"25%","content":[{"role":"type","size":"1","text":"Region"}," ",{"field":"choice","id":"frm2200ANv2018optRegion","style":12,"size":"1","name":true,"choices":1}," "]},
+                                            {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Province"}," ",{"field":"choice","id":"frm2200ANv2018optProvince","style":13,"size":"1","name":true,"choices":2}," "]},
+                                            {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"City"}," ",{"field":"choice","id":"frm2200ANv2018optCity","style":14,"size":"1","name":true,"choices":3}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "classes":"tblFormTd","vertical":"top",
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"850","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"width":"20%","content":[" ",{"role":"type","classes":"item-number","text":"11"}," ",{"role":"type","style":10,"size":"1","text":" Place of Removal "}," "]},
+                                            {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Region"}," ",{"field":"choice","id":"frm2200ANv2018optRegion1","style":12,"size":"1","name":true,"choices":1}," "]},
+                                            {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Province"}," ",{"field":"choice","id":"frm2200ANv2018optProvince1","style":13,"size":"1","name":true,"choices":2}," "]},
+                                            {"width":"25%","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"City"}," ",{"field":"choice","id":"frm2200ANv2018optCity1","style":14,"size":"1","name":true,"choices":3}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {"cells":[]},
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","height":"23","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"174","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","classes":"item-number","text":"12"}," ",{"role":"type","size":"1","text":" Are you availing of tax relief under Special Law or International Tax Treaty? "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"field":"radio","id":"frm2200ANv2018:OptSpecialTax1","name":"frm2200ANv2018:OptSpecialTax","value":"Y"},
+                                                                " ",
+                                                                {"role":"label","style":3,"target":"frm2200ANv2018:OptSpecialTax1","text":"Yes"},
+                                                                " ",
+                                                                {"field":"radio","id":"frm2200ANv2018:OptSpecialTax2","name":"frm2200ANv2018:OptSpecialTax","value":"N"},
+                                                                " ",
+                                                                {"role":"label","style":3,"target":"frm2200ANv2018:OptSpecialTax2","text":"No"},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"174","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[{"content":[" ",{"role":"type","classes":"item-number","text":"12A"}," ",{"role":"type","size":"1","text":"If yes, specify"}," ",{"field":"text","id":"frm2200ANv2018:lstSpecialTax","size":"32","limit":"20","name":true,"value":""}," "]}]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[{"classes":"tblFormTdPart","content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"style":5,"content":[" ",{"role":"type","style":6,"size":"2","text":"Part II - Manner of Payment"}," "]}]}]}]}," "]}]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"190","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"13"},
+                                                " ",
+                                                {"role":"type","size":"1","text":"  "},
+                                                " ",
+                                                {"field":"radio","id":"frm2200ANv2018:MannerOfPayment1","name":"frm2200ANv2018:MannerOfPayment","value":"Y"},
+                                                " ",
+                                                {"role":"label","style":3,"target":"frm2200ANv2018:MannerOfPayment1","text":"Payment on Actual Removal"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"200","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"14"},
+                                                " ",
+                                                {"role":"type","size":"1","text":"  "},
+                                                " ",
+                                                {"field":"radio","id":"frm2200ANv2018:MannerOfPayment2","name":"frm2200ANv2018:MannerOfPayment","value":"N"},
+                                                " ",
+                                                {"role":"label","style":3,"target":"frm2200ANv2018:MannerOfPayment2","text":"Prepayment/Advance Deposit"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"394","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"15"},
+                                                " ",
+                                                {"role":"type","size":"1","text":"  "},
+                                                " ",
+                                                {"field":"radio","id":"frm2200ANv2018:MannerOfPayment3","name":"frm2200ANv2018:MannerOfPayment","value":"N"},
+                                                " ",
+                                                {"role":"label","style":3,"target":"frm2200ANv2018:MannerOfPayment3","text":"Other Similar Schemes (specify)  "},
+                                                " ",
+                                                {"field":"text","id":"frm2200ANv2018:MannerOfPaymentOthers","style":4,"size":"24","limit":"50","name":true,"value":""},
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[{"classes":"tblFormTdPart","content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"style":5,"content":[" ",{"role":"type","style":6,"size":"2","text":"Part III - Payments and Application"}," "]}]}]}]}," "]}]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","text":"16"}," ",{"role":"type","size":"1","text":" Excise Tax Due "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt16","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":15,
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"17"},
+                                                " ",
+                                                {"role":"type","size":"1","text":" Less: "},
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"17A"},
+                                                " ",
+                                                {"role":"type","size":"1","text":" Balance Carried Over from Previous Return "},
+                                                " "
+                                              ]
+                                            },
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt17A","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":17,"text":"17B"}," ",{"role":"type","size":"1","text":" Creditable Excise Tax, if applicable "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt17B","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":17,"text":"17C"}," ",{"role":"type","size":"1","content":[" Total ",{"role":"italic","text":"(Sum of Items 17A and 17B)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt17C","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","text":"18"}," ",{"role":"type","size":"1","content":[" Net Tax Due/(Overpayment)",{"role":"italic","text":"(Item 16 less Item 17C)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt18","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","text":"19"}," ",{"role":"type","size":"1","text":" Less: Payment on Returns Previously Filed for the Same Period, if amended return "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt19","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","text":"20"}," ",{"role":"type","size":"1","content":[" Tax Still Due/(Overpayment)",{"role":"italic","text":"(Item 18 less Item 19)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt20","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":15,
+                                              "content":[" ",{"role":"type","classes":"item-number","text":"21"}," ",{"role":"type","size":"1","text":"Add Penalties:"}," ",{"role":"type","classes":"item-number","text":"21A"}," ",{"role":"type","size":"1","text":" Surcharge "}," "]
+                                            },
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt21A","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":18,"text":"21B"}," ",{"role":"type","size":"1","text":" Interest "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt21B","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":18,"text":"21C"}," ",{"role":"type","size":"1","text":" Compromise "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt21C","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":18,"text":"21D"}," ",{"role":"type","size":"1","text":" Total Penalties (Sum of Items 21A to 21C) "}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt21D","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","text":"22"}," ",{"role":"type","size":"1","content":[" Amount Payable/(Overpayment)",{"role":"italic","text":"(Sum of Items 20 and 21D)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt22","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":15,
+                                              "content":[
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"23"},
+                                                " ",
+                                                {"role":"type","size":"1","text":" Less: Payment Made Today "},
+                                                " ",
+                                                {"role":"type","classes":"item-number","text":"23A"},
+                                                " ",
+                                                {"role":"type","size":"1","text":" Tax Payment/Deposit "},
+                                                " "
+                                              ]
+                                            },
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt23A","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","classes":"item-number","style":19,"text":"23B"}," ",{"role":"type","size":"1","content":[" Penalties ",{"role":"italic","text":"(From Item 21D)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt23B","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":15,
+                                              "content":[" ",{"role":"type","classes":"item-number","style":19,"text":"23C"}," ",{"role":"type","size":"1","content":[" Total Payment Made Today ",{"role":"italic","text":"(Sum of Items 23A and 23B)"}," "]}," "]
+                                            },
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt23C","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-computation","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":15,
+                                              "content":[" ",{"role":"type","classes":"item-number","text":"24"}," ",{"role":"type","size":"1","content":[" Balance to be Carried Over to Next Return ",{"role":"italic","text":"(Item 22 less Item 23C)"}," "]}," "]
+                                            },
+                                            {"classes":"tblFormTd","style":16,"content":[" ",{"field":"text","id":"frm2200ANv2018:txt24","style":4,"size":"20","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "style":20,"width":"800","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {"tracks":[{"width":"25%"},{"width":"25%"},{"width":"25%"},{"width":"25%"}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "style":21,"across":4,
+                                              "content":[
+                                                "    I/We declare under the penalties of perjury that this remittance return, and all its attachments, have been made in good faith, verified by me/us, and to the best of my/our knowledge and belief, is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. Further, I give my consent to the processing of my information as contemplated under the *Data Privacy Act of 2012 (R.A. No. 10173) for legitimate and lawful purposes. (If Authorized Representative, attach authorization letter)",
+                                                {"role":"break"}
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"style":21,"across":2,"content":["For Individual: ",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}," "]},
+                                            {"style":21,"across":2,"content":["For Non-Individual: ",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"across":2,"content":["Signature over Printed Name of Taxpayer/Authorized Representative/Tax Agent",{"role":"break"}," (Indicate Title/Designation and TIN)"]},
+                                            {"across":2,"content":["Signature over Printed Name of President/Vice President/ ",{"role":"break"}," Authorized Officer or Representative/Tax Agent",{"role":"break"}," (Indicate Title/Designation and TIN)"]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "across":2,
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[{"rows":[{"cells":[{"content":[" Tax Agent Accreditation No./ ",{"role":"break"}," Attorney's Roll No. (If applicable) "]},{"content":[" ",{"field":"text","id":"txtTaxAgentNo","size":"25","limit":"20","value":""}," "]}]}]}]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"content":[" Date of Issue ",{"role":"break"}," (MM/DD/YYYY) "]},{"content":[" ",{"field":"text","id":"txtDateIssue","limit":"10","value":""}," "]}]}]}]}," "]
+                                            },
+                                            {
+                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"content":[" Date of Expiry ",{"role":"break"}," (MM/DD/YYYY) "]},{"content":[" ",{"field":"text","id":"txtDateExpiry","limit":"10","value":""}," "]}]}]}]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "bind":{"packagePayment":""},
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart","style":22,
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[{"rows":[{"cells":[{"width":"100%","content":[" ",{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"2","text":"PART IV - DETAILS OF PAYMENT"}]}," "]}]}]}]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "bind":{"packagePayment":""},
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"tblForm","width":"100%","border":"1","padding":"0","spacing":"0","bind":{"packagePaymentGrid":""},
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"1","text":"Particulars "}]}]},
+                                                            {"width":"15%","content":[{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"1","text":"Drawee Bank/Agency "}]}]},
+                                                            {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"1","text":"Number "}]}]},
+                                                            {"width":"20%","content":[{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"1","text":"Date (MM/DD/YYYY) "}]}]},
+                                                            {"width":"25%","content":[{"role":"block","align":"center","content":[{"role":"type","style":6,"size":"1","text":"Amount "}]}]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"role":"type","style":6,"size":"2","text":" 25   "},{"role":"type","size":"1","text":"Cash/Bank Debit Memo "}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAgency24","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtNumber24","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtDate24","size":"20","limit":"10","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAmount24","style":4,"size":"20","limit":"50","name":true,"value":""}]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"role":"type","style":6,"size":"2","text":" 26   "},{"role":"type","size":"1","text":"Check "}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAgency25","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtNumber25","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtDate25","size":"20","limit":"10","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAmount25","style":4,"size":"20","limit":"50","name":true,"value":""}]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"role":"type","style":6,"size":"2","text":" 27   "},{"role":"type","size":"1","text":"Tax Debit Memo "}]},
+                                                            {},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtNumber26","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtDate26","size":"20","limit":"10","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAmount26","style":4,"size":"20","limit":"50","name":true,"value":""}]}
+                                                          ]
+                                                        },
+                                                        {"cells":[{"across":5,"content":[{"role":"type","style":6,"size":"2","text":" 28   "},{"role":"type","size":"1","text":"Others (specify below) "}]}]},
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"field":"text","id":"frm2200ANv2018:txtParticular27","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAgency27","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtNumber27","size":"20","limit":"50","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtDate27","size":"20","limit":"10","name":true,"value":""}]},
+                                                            {"align":"center","content":[{"field":"text","id":"frm2200ANv2018:txtAmount27","style":4,"size":"20","limit":"50","name":true,"value":""}]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "style":23,"width":"800","border":"1","padding":"0","spacing":"0","bind":{"packagePaymentReceipt":""},
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "width":"57%",
+                                              "content":["Machine Validation/Revenue Official Receipt Details (If not filed with an Authorized Agent Bank)",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]
+                                            },
+                                            {
+                                              "width":"43%","bind":{"packagePaymentStamp":""},
+                                              "content":["Stamp of Receiving Office/AAB and Date of Receipt (RO's Signature/Bank Teller's Initial)",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"2"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page2"},
+              "content":[
+                " ",
+                {
+                  "width":"790","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-AN"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2018"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 2"},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"role":"strong","classes":"FormHeader1","text":"Excise Tax Return"},{"role":"break"}," ",{"role":"strong","text":"for Automobiles and Non-Essential Goods"},{"role":"break"}," "]},
+                                            {"content":[" ",{"width":"163","art":"/forms/excise/2200anv2018/2200anv2018-barcode-2200anv2018-p2.png","alt":"2200-AN 01/18ENCS P2"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTd","style":24,"content":[" ",{"role":"type","size":"1","text":"TIN"}," "]},{"classes":"tblFormTd","style":25,"content":[" ",{"role":"type","size":"1","text":"Taxpayer's Name"}," "]}]},
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[
+                                                " ",
+                                                {"field":"text","id":"frm2200ANv2018:txtPage2TIN1","size":"3","limit":"3"},
+                                                "-",
+                                                {"field":"text","id":"frm2200ANv2018:txtPage2TIN2","size":"3","limit":"3"},
+                                                "-",
+                                                {"field":"text","id":"frm2200ANv2018:txtPage2TIN3","size":"3","limit":"3"},
+                                                "-",
+                                                {"field":"text","id":"frm2200ANv2018:txtPage2TIN4","size":"5","limit":"5"},
+                                                " "
+                                              ]
+                                            },
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtPage2Taxpayer","size":"70","limit":"70","name":true,"value":""}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[{"cells":[{"classes":"tblFormTdPart","content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"style":5,"content":[" ",{"role":"type","style":6,"size":"2","text":"Part V - Schedules"}," "]}]}]}]}," "]}]}]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[{"classes":"tblFormTd","content":[" ",{"role":"type","classes":"item-number","text":" Schedule 1A "}," ",{"role":"type","size":"1","text":" - Summary of Removals and Excise Tax Due on Automobiles Chargeable Against Payment "}," "]}]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-schedule","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {"tracks":[{"style":26},{"style":27},{"style":28},{"style":29},{"style":29},{"style":29},{"style":30},{"style":30},{"style":31}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","text":" ATC "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","content":["Types of ",{"role":"break"}," Automobiles"]}," "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Net Manufacturer's/ ",{"role":"break"},"Importer's Price Bracket "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","text":" Tax Rate "}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"bold","text":"Number of Units"}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"bold","content":["Total Selling Price/ ",{"role":"break"},"Market Value"]}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Basic Excise ",{"role":"break"},"Tax Due "]}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG021 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":4,"content":[" ",{"role":"type","size":"1","content":[" Passenger ",{"role":"break"},"Car "]}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 4% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG021TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG022 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P600,000 to P1,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 10% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG022Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG022Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG022Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG022Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG022TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG023 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P1,000,000 to P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG023Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG023Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG023Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG023Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG023TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG024 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 50% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG024Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG024Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG024Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG024Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG024TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG031 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":4,"content":[" ",{"role":"type","size":"1","content":[" Utility ",{"role":"break"},"Vehicles "]}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 4% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG031Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG031Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG031Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG031Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG031TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG032 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P600,000 to P1,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 10% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG032Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG032Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG032Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG032Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG032TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG033 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P1,000,000 to P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG033Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG033Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG033Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG033Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG033TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG034 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 50% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG034Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG034Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG034Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG034Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG034TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG055 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"type","size":"1","text":" Pick-ups "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Exempt "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG055Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG055Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG055Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG055Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG055TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG041 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":4,"content":[" ",{"role":"type","size":"1","content":[" Passenger ",{"role":"break"},"Vans "]}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 4% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG041Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG041Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG041Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG041Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG041TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG042 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P600,000 to P1,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 10% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG042Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG042Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG042Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG042Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG042TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG043 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P1,000,000 to P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG043Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG043Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG043Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG043Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG043TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG044 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 50% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG044Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG044Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG044Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG044Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG044TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG065 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":4,"content":[" ",{"role":"type","size":"1","content":[" Hybrid ",{"role":"break"},"Vehicles "]}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","text":"50% of the applicable tax rate*"}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG065Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG065Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG065Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG065Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG065TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG071 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P600,000 to P1,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","text":"50% of the applicable tax rate*"}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG071Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG071Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG071Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG071Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG071TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG072 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P1,000,000 to P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","text":"50% of the applicable tax rate*"}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG072Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG072Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG072Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG072Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG072TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG073 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","text":"50% of the applicable tax rate*"}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG073Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG073Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG073Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG073Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG073TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG068 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"type","size":"1","text":" Purely Electric Vehicles "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Exempt "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG068Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG068Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG068Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG068Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG068TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG061 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":4,"content":[" ",{"role":"type","size":"1","text":" Others "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Upto P600,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 4% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG061Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG061Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG061Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG061Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG061TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG062 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P600,000 to P1,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 10% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG062Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG062Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG062Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG062Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG062TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG063 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P1,000,000 to P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG063Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG063Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG063Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG063Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG063TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG064 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Over P4,000,000 "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 50% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG064Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG064Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG064Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG064Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG064TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":21,"across":8,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  BASIC EXCISE TAX DUE – AUTOMOBILES "},{"role":"italic","text":"(To Schedule 1C)"}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtBasicExciseTaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[" ",{"role":"type","size":"1","content":[" ",{"role":"small","text":"  *50% of the applicable excise tax rates on automobiles under Section 149 of National Internal Revenue Code (NIRC), as amended."}," "]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"784","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","content":[" ",{"role":"type","classes":"item-number","text":" Schedule 1B "}," ",{"role":"type","size":"1","text":" - Summary of Removals and Excise Tax Due on Non-Essential Goods Chargeable Against Payment "}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-automobile-schedule","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {"tracks":[{"style":26},{"style":32},{"style":29},{"style":29},{"style":29},{"style":30},{"style":30},{"style":31}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","text":" ATC "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","text":" Name of Item/Product "}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","text":" Tax Rate "}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"bold","text":"Number of Units"}," "]},
+                                            {"classes":"tblFormTd","style":5,"across":2,"content":[" ",{"role":"bold","content":["Total Selling Price/ ",{"role":"break"},"Market Value"]}," "]},
+                                            {"classes":"tblFormTd","style":5,"down":2,"content":[" ",{"role":"type","size":"1","content":[" Basic Excise ",{"role":"break"},"Tax Due "]}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","content":[" Exempt ",{"role":"break"}," Underbond "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" Taxable "}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG100 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":"  Jewelries, Pearls, Precious and Semi-precious Stones,  whether Real or Imitation "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG100TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG110 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Perfumes and Toilet Waters "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG110Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG110Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG110Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG110Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG110TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" XG120 "}," "]},
+                                            {"classes":"tblFormTd","style":21,"content":[" ",{"role":"type","size":"1","text":" Yachts and Other Vessels for Pleasure or Sports "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" 20% "}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG120Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG120Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG120Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG120Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXG120TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":21,"across":2,"content":[" ",{"role":"type","size":"1","content":["   Others",{"role":"italic","text":"(specify)"}," "]}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"role":"type","size":"1","text":" "}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1","size":"3","limit":"6","name":true,"value":"XG"}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Name","size":"30","limit":"30","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Tax","style":5,"size":"5","limit":"5","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers1TaxDue","style":4,"size":"9","limit":"25","name":"frm2200ANv2018:txtXG120TaxDue","value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2","size":"3","limit":"6","name":true,"value":"XG"}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Name","size":"33","limit":"30","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","style":5,"content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Tax","style":5,"size":"5","limit":"5","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Exempt1","size":"9","limit":"20","name":true,"value":""}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Taxable1","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Exempt2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2Taxable2","style":4,"size":"9","limit":"25","name":true}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtXGOthers2TaxDue","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":21,"across":7,"content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  BASIC EXCISE TAX DUE – NON-ESSENTIAL GOODS "},{"role":"italic","text":"(To Schedule 1C) "}," "]}," "]},
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtBasicExciseTaxDueNonEssentialGoods","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","style":21,"across":7,
+                                              "content":[" ",{"role":"type","size":"1","content":[" ",{"role":"bold","text":"  Schedule 1C - TOTAL EXCISE TAX DUE – Automobiles and Non-Essential Goods "},{"role":"italic","text":"(Sum of Schedule 1A and 1B) (To Part III, Item 16) "}," "]}," "]
+                                            },
+                                            {"classes":"tblFormTd","content":[" ",{"field":"text","id":"frm2200ANv2018:txtSchedule1C","style":4,"size":"9","limit":"25","name":true,"value":"0.00"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

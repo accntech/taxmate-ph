@@ -1,0 +1,2253 @@
+{
+  "styles":[
+    "font-size: 10px;",
+    "font-weight: bold;",
+    "padding: 0px;",
+    "background-color: rgb(220, 220, 220); text-align: right;",
+    "font-size: 12px;",
+    "width: 741px;",
+    "width: 45px;",
+    "text-align: right;",
+    "height: 14px;",
+    "background-color: rgb(220, 220, 220); color: black; text-align: right;",
+    "color: black; text-align: right;",
+    "width: 741px !important;",
+    "border-top: 3px solid black; border-collapse: collapse; font-family: arial; font-size: 10px; text-align: center; table-layout: fixed; background-color: white;",
+    "position: relative; width: 741px;",
+    "display: block; width: 100%; height: auto;",
+    "position: absolute; left: 11.4%; top: 29%; width: 8.6%; height: 12%; font-size: 9px;",
+    "width: 100%; height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: none; text-align: center; font-size: 9px;",
+    "position: absolute; left: 23.4%; top: 29%; width: 11.4%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 37%; top: 29%; width: 14%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 54.3%; top: 29%; width: 22%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 11.4%; top: 44%; width: 8.6%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 23.4%; top: 44%; width: 11.4%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 37%; top: 44%; width: 14%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 54.3%; top: 44%; width: 22%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 23.4%; top: 60%; width: 11.4%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 37%; top: 60%; width: 14%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 54.3%; top: 60%; width: 22%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 11.4%; top: 76%; width: 8.6%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 23.4%; top: 76%; width: 11.4%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 37%; top: 76%; width: 14%; height: 12%; font-size: 9px;",
+    "position: absolute; left: 54.3%; top: 76%; width: 22%; height: 12%; font-size: 9px;",
+    "font-size: 10px; text-align: left; vertical-align: top; background-color: white;",
+    "width: 100%; margin: 10px auto 0px; position: relative; display: block;",
+    "position: static; width: 100%;",
+    "text-align: right; background-color: rgb(220, 220, 220);",
+    "width: 100%;",
+    "width: 28%;",
+    "width: 16%;",
+    "width: 21%;",
+    "width: 19%;",
+    "width: 90%;"
+  ],
+  "choices":[
+    [
+      {"text":"\n             ","value":"0"},
+      {"text":"\n              January\n             ","value":"01"},
+      {"text":"\n              February\n             ","value":"02"},
+      {"text":"\n              March\n             ","value":"03"},
+      {"text":"\n              April\n             ","value":"04"},
+      {"text":"\n              May\n             ","value":"05"},
+      {"text":"\n              June\n             ","value":"06"},
+      {"text":"\n              July\n             ","value":"07"},
+      {"text":"\n              August\n             ","value":"8"},
+      {"text":"\n              September\n             ","value":"9"},
+      {"text":"\n              October\n             ","value":"10"},
+      {"text":"\n              November\n             ","value":"11"},
+      {"text":"\n              December\n             ","value":"12"}
+    ],
+    [{"text":"\n              ","value":"0","initial":true},{"text":"\n               Special Rate\n              ","value":"1"},{"text":"\n               International Tax Treaty\n              ","value":"2"}]
+  ],
+  "sheets":[
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"sourcePage":"1"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"mainContent",
+              "content":[
+                " ",
+                {
+                  "width":"747","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[" ",{"role":"block","classes":"vat-legacy-header","content":[" ",{"id":"frm2550Q:header","width":"741","height":"61","art":"/forms/business-tax/2550q/2550q_header.jpg","alt":"BIR Form 2550Q – Quarterly Value-Added Tax Return"}," "]}," "]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"741","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"174","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "align":"left","across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","size":"0.75","text":" Year Ended "},
+                                                                " ",
+                                                                {"field":"radio","id":"frm2550q:optAmend:_1","bind":{"printField":"frm2550q:optAmend"},"name":"frm2550q:optAmend","value":"Y"},
+                                                                " ",
+                                                                {"role":"label","style":0,"target":"frm2550q:optAmend:_1","text":" Calendar   "},
+                                                                " ",
+                                                                {"field":"radio","id":"frm2550q:optAmend:_2","bind":{"printField":"frm2550q:optAmend"},"name":"frm2550q:optAmend","value":"N"},
+                                                                " ",
+                                                                {"role":"label","style":0,"target":"frm2550q:optAmend:_2","text":" Fiscal "},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"100%","align":"left","across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","size":"0.75","text":" (MM/YYYY) "},
+                                                                " ",
+                                                                {"field":"choice","id":"frm2550q:RtnMonth","size":"1","bind":{"printFormat":"stored"},"name":true,"choices":0},
+                                                                " ",
+                                                                {"field":"text","id":"frm2550q:txtYear","size":"2","limit":"4","name":true,"value":""},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"143","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"137","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {"cells":[{"width":"24","content":[" ",{"role":"type","style":1,"size":"1.5","text":"   2   "}," "]},{"width":"113","content":[" ",{"role":"type","size":"1","text":" Quarter "}," "]}]},
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "role":"block","style":2,"align":"center",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {
+                                                                      "border":"0","padding":"0","spacing":"0",
+                                                                      "grid":[
+                                                                        {
+                                                                          "rows":[
+                                                                            {
+                                                                              "cells":[
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:OptQuarter1","bind":{"printField":"frm2550q:OptQuarter"},"name":"frm2550q:OptQuarter","value":"1","checked":true}," ",{"role":"label","style":0,"target":"frm2550q:OptQuarter1","text":" 1st "},"    "]
+                                                                                },
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:OptQuarter2","bind":{"printField":"frm2550q:OptQuarter"},"name":"frm2550q:OptQuarter","value":"2"}," ",{"role":"label","style":0,"target":"frm2550q:OptQuarter2","text":" 2nd "},"    "]
+                                                                                },
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:OptQuarter3","bind":{"printField":"frm2550q:OptQuarter"},"name":"frm2550q:OptQuarter","value":"3"}," ",{"role":"label","style":0,"target":"frm2550q:OptQuarter3","text":" 3rd "},"    "]
+                                                                                },
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:OptQuarter4","bind":{"printField":"frm2550q:OptQuarter"},"name":"frm2550q:OptQuarter","value":"4"}," ",{"role":"label","style":0,"target":"frm2550q:OptQuarter4","text":" 4th "},"    "]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"169","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"159","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {"cells":[{"width":"17","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  3  "}," "]},{"align":"center","across":3,"content":[" ",{"role":"type","size":"1","text":" Return Period(MM/DD/YYYY) "}," "]}]},
+                                                        {
+                                                          "cells":[
+                                                            {"width":"31","content":[" ",{"role":"type","size":"1","text":" From: "}," "]},
+                                                            {"width":"111","content":[" ",{"field":"date","id":"frm2550q:RtnPeriodFrom","style":3,"size":"6","limit":"10","disabled":true,"bind":{"printFormat":"stored"}}," "]},
+                                                            {"content":[" ",{"role":"type","size":"1","text":" To: "}," "]},
+                                                            {"content":[" ",{"field":"date","id":"frm2550q:RtnPeriodTo","style":3,"size":"6","limit":"10","disabled":true,"bind":{"printFormat":"stored"}}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"122","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"110","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {"cells":[{"width":"23","content":[" ",{"role":"type","style":1,"size":"1.5","text":"   4   "}," "]},{"width":"87","content":[" ",{"role":"type","size":"1","text":" Amended Return? "}," "]}]},
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "role":"block","style":2,"align":"center",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {
+                                                                      "classes":"iceSelOneRb-dis fieldText1-dis","border":"0","padding":"0","spacing":"0",
+                                                                      "grid":[
+                                                                        {
+                                                                          "rows":[
+                                                                            {
+                                                                              "cells":[
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":["   ",{"field":"radio","id":"frm2550q:AmendedRtnY","bind":{"printField":"frm2550q:AmendedRtn"},"name":"frm2550q:AmendedRtn","value":"Y"}," ",{"role":"label","style":0,"target":"frm2550q:j_id217:_1","text":" Yes "}," "]
+                                                                                },
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:AmendedRtnN","bind":{"printField":"frm2550q:AmendedRtn"},"name":"frm2550q:AmendedRtn","value":"N","checked":true}," ",{"role":"label","style":0,"target":"frm2550q:j_id217:_2","text":" No "}," "]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"133","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"125","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {"cells":[{"width":"23","content":[" ",{"role":"type","style":1,"size":"1.5","text":"   5   "}," "]},{"width":"102","content":[" ",{"role":"type","size":"1","text":" Short Period Return? "}," "]}]},
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "role":"block","style":2,"align":"center",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {
+                                                                      "classes":"iceSelOneRb-dis fieldText1-dis","border":"0","padding":"0","spacing":"0",
+                                                                      "grid":[
+                                                                        {
+                                                                          "rows":[
+                                                                            {
+                                                                              "cells":[
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":["   ",{"field":"radio","id":"frm2550q:OptShortPrd1","bind":{"printField":"frm2550q:OptShortPrd"},"name":"frm2550q:OptShortPrd","value":"Y"}," ",{"role":"label","style":4,"target":"frm2550q:j_id217:_1","text":" Yes "}," "]
+                                                                                },
+                                                                                {
+                                                                                  "align":"center",
+                                                                                  "content":[" ",{"field":"radio","id":"frm2550q:OptShortPrd2","bind":{"printField":"frm2550q:OptShortPrd"},"name":"frm2550q:OptShortPrd","value":"N","checked":true}," ",{"role":"label","style":4,"target":"frm2550q:j_id217:_2","text":" No "}," "]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","style":5,"border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"25%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"5%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  6  "}," "]},
+                                                            {
+                                                              "width":"95%",
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","size":"1","text":" TIN  "},
+                                                                " ",
+                                                                {"field":"text","id":"frm2550q:txtTIN1","size":"1","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2550q:txtTIN2","size":"1","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2550q:txtTIN3","size":"1","limit":"3","name":true,"value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2550q:txtBranchCode","size":"1","limit":"5","name":true,"value":"000"},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"20%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"5%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  7  "}," ",{"role":"type","size":"1","text":" RDO Code  "}," "]},
+                                                            {"id":"rdoSelect","width":"95%","content":[" ",{"field":"text","id":"frm2550q:txtRDOCode","style":6,"bind":{"printField":"frm2550q:txtRDOCode"}}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"25%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"5%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  8    "}," "]},
+                                                            {"width":"95%","content":[" ",{"role":"type","size":"1","text":" No. of Sheets Attached "}," ",{"field":"text","id":"frm2550q:txtSheets","style":7,"size":"1","limit":"2","name":true,"value":"0"}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"30%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"5%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  9  "}," "]},
+                                                            {
+                                                              "width":"95%",
+                                                              "content":[" ",{"role":"type","size":"1","text":" Line of Business   "}," ",{"role":"type","face":"Arial","size":"1","content":[" ",{"field":"text","id":"frm2550q:txtLineBus","size":"25","limit":"60","name":true,"value":""}," "]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"741","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"65%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"100%",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"3%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  10 "}," "]},
+                                                                            {"width":"97%","content":["    ",{"role":"type","size":"1","text":" Taxpayer's Name "}," ",{"field":"text","id":"frm2550q:TaxPayer","size":"60","limit":"60","value":""}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"35%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"100%",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"35%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"   11  "}," ",{"role":"type","size":"1","text":" Telephone No. "}," "]},
+                                                                            {"width":"65%","align":"right","content":[" ",{"field":"text","id":"frm2550q:txtTelNum","size":"15","limit":"15","name":true,"value":""}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"741","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"60%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"100%",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"3%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  12 "}," "]},
+                                                                            {"width":"97%","content":[" ",{"role":"type","size":"1","text":" Registered Address "}," ",{"field":"text","id":"frm2550q:txtAddress","size":"60","limit":"150","name":true,"value":""}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"40%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"100%",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"35%","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  13  "}," ",{"role":"type","size":"1","text":" Zip Code "}," "]},
+                                                                            {"width":"65%","align":"right","content":[" ",{"field":"text","id":"frm2550q:txtZipCode","size":"15","limit":"8","name":true,"value":""}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"741","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  14  "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","size":"1","text":" Are you availing of tax relief under Special Law / International Tax Treaty? "}," "]},
+                                                            {"width":"19","text":"   "},
+                                                            {
+                                                              "width":"56",
+                                                              "content":[" ",{"field":"radio","id":"frm2550q:OptTreaty1","bind":{"printField":"frm2550q:OptTreaty"},"name":"frm2550q:OptTreaty","value":"Y"}," ",{"role":"label","style":0,"target":"frm2550q:OptTreaty1","text":" Yes "},"     "]
+                                                            },
+                                                            {
+                                                              "width":"42",
+                                                              "content":[" ",{"field":"radio","id":"frm2550q:OptTreaty2","bind":{"printField":"frm2550q:OptTreaty"},"name":"frm2550q:OptTreaty","value":"N","checked":true}," ",{"role":"label","style":0,"target":"frm2550q:OptTreaty2","text":" No "}," "]
+                                                            },
+                                                            {"width":"10","text":"   "},
+                                                            {"width":"232","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" If yes, specify  ",{"field":"choice","id":"frm2550q:lstTaxTreaty","size":"1","disabled":true,"name":true,"choices":1}," "]}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "style":8,"width":"100%","border":"0.1","padding":"0","spacing":"0",
+                              "content":[" ",{"role":"rule"}," ",{"id":"frm2550Q:part2_header","width":"100%","height":"14px","art":"/forms/business-tax/2550q/2550m_part2_header.jpg","alt":"Part II – Computation of Tax"}," "]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"741","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"vat-legacy-computation","width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"26","text":"   "},
+                                                            {"align":"center","across":2,"content":[" ",{"role":"type","size":"1","text":" Sales/Receipts for the Quarter (Exclusive of VAT) "}," "]},
+                                                            {"align":"center","content":[" ",{"role":"type","size":"1","text":" Output Tax Due for the Quarter "}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"width":"26","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  15   "}," "]},
+                                                            {"width":"297","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Vatable Sales/Receipt - Private ( ",{"role":"inline","id":"btnSched1","text":" Sch. 1 "}," ) "]}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 15A "},"   ",{"field":"text","id":"frm2550q:txtTax15A","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 15B "},"   ",{"field":"text","id":"frm2550q:txtTax15B","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  16  "}," "]},
+                                                            {"content":[" ",{"role":"type","size":"1","text":" "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Sales to Government "}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 16A "},"   ",{"field":"text","id":"frm2550q:txtTax16A","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 16B "},"   ",{"field":"text","id":"frm2550q:txtTax16B","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  17 "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Zero Rated Sales/Receipts "}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 17 "},"      ",{"field":"text","id":"frm2550q:txtTax17","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {"width":"219","text":" "}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  18 "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Exempt Sales/Receipts "}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 18 "},"      ",{"field":"text","id":"frm2550q:txtTax18","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {"width":"219","text":" "}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  19 "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Sales/Receipts and Output Tax Due "}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 19A  "}," ",{"field":"text","id":"frm2550q:txtTax19A","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 19B "}," ",{"field":"text","id":"frm2550q:txtTax19B","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  20  "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Less: Allowable Input Tax "}," "]},
+                                                            {"width":"198","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]},
+                                                            {"width":"219","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 20 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" A   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Input Tax Carried Over from Previous Period "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20A "},"   ",{"field":"text","id":"frm2550q:txtTax20A","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 20 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" B   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Input Tax Deferred on Capital Goods Exceeding P1Million from Previous Period "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20B "},"   ",{"field":"text","id":"frm2550q:txtTax20B","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20 "}," ",{"role":"type","style":1,"size":"1.5","text":" C   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Transitional Input Tax "}," "]},
+                                                            {"width":"198","text":" "},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20C "},"   ",{"field":"text","id":"frm2550q:txtTax20C","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20 "}," ",{"role":"type","style":1,"size":"1.5","text":" D   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Presumptive Input Tax "}," "]},
+                                                            {"width":"198","text":" "},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20D "},"   ",{"field":"text","id":"frm2550q:txtTax20D","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20 "}," ",{"role":"type","style":1,"size":"1.5","text":" E   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Others "}," "]},
+                                                            {"width":"198","text":" "},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20E "},"   ",{"field":"text","id":"frm2550q:txtTax20E","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 20 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" F   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total (Sum of Item 20A, 20B, 20C, 20D & 20E) "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {"width":"198","text":" "},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 20F "},"   ",{"field":"text","id":"frm2550q:txtTax20F","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  21  "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Current Transactions "}," "]},
+                                                            {"align":"center","content":[" ",{"role":"type","size":"1","text":" Purchases "}," "]},
+                                                            {"width":"219","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 21 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" A/B   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Purchase of Capital Goods not exceeding P1Million ( ",{"role":"inline","id":"btnSched2","text":" Sch. 2 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21A "},"   ",{"field":"text","id":"frm2550q:txtTax21A","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21B "},"   ",{"field":"text","id":"frm2550q:txtTax21B","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 21 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" C/D   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Purchase of Capital Goods exceeding P1Million ( ",{"role":"inline","id":"btnSched3A","text":" Sch. 3 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21C "},"   ",{"field":"text","id":"frm2550q:txtTax21C","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21D "},"   ",{"field":"text","id":"frm2550q:txtTax21D","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 21 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" E/F   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Domestic Purchases of Goods Other than Capital Goods "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21E "},"   ",{"field":"text","id":"frm2550q:txtTax21E","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21F "},"   ",{"field":"text","id":"frm2550q:txtTax21F","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 21 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" G/H   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Importation of Goods Other than Capital Goods "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21G "}," ",{"field":"text","id":"frm2550q:txtTax21G","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21H "},"   ",{"field":"text","id":"frm2550q:txtTax21H","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21 "}," ",{"role":"type","style":1,"size":"1.5","text":" I/J    "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Domestic Purchase of Services "}," "]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21I "},"    ",{"field":"text","id":"frm2550q:txtTax21I","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21J "},"   ",{"field":"text","id":"frm2550q:txtTax21J","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21 "}," ",{"role":"type","style":1,"size":"1.5","text":" K/L   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Services rendered by Non-residents "}," "]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21K "},"   ",{"field":"text","id":"frm2550q:txtTax21K","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21L "},"   ",{"field":"text","id":"frm2550q:txtTax21L","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21 "}," ",{"role":"type","style":1,"size":"1.5","text":" M   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Purchases Not Qualified for Input Tax "}," "]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21M "}," ",{"field":"text","id":"frm2550q:txtTax21M","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {"width":"219","text":" "}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21 "}," ",{"role":"type","style":1,"size":"1.5","text":" N/O   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Others "}," "]},
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21N "},"   ",{"field":"text","id":"frm2550q:txtTax21N","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21O "},"   ",{"field":"text","id":"frm2550q:txtTax21O","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 21 "},
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" P   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Current Purchases (Sum of Item 21A, 21C, 21E, 21G, 21I, 21K, 21M & 21N) "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"198",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 21P "},"   ",{"field":"text","id":"frm2550q:txtTax21P","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            },
+                                                            {"width":"219","text":" "}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  22   "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Available Input Tax (Sum of Item 20F, 21B, 21D, 21F, 21H, 21J, 21L & 21O) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 22 "},"     ",{"field":"text","id":"frm2550q:txtTax22","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  23  "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Less: Deductions from Input Tax "}," "]},
+                                                            {"width":"198","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]},
+                                                            {"width":"219","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 23A   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Input Tax on Purchases of Capital Goods exceeding P1Million deferred for the succeeding period ( ",{"role":"inline","id":"btnSched3B","text":" Sch. 3 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23A "},"   ",{"field":"text","id":"frm2550q:txtTax23A","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 23B   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Input Tax on Sale to Gov't. closed to expense ( ",{"role":"inline","id":"btnSched4","text":" Sch. 4 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23B "},"   ",{"field":"text","id":"frm2550q:txtTax23B","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 23C   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Input Tax allocable to Exempt Sales ( ",{"role":"inline","id":"btnSched5","text":" Sch. 5 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23C "},"   ",{"field":"text","id":"frm2550q:txtTax23C","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23D   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" VAT Refund/TCC claimed "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23D "},"   ",{"field":"text","id":"frm2550q:txtTax23D","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23E   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Others "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23E "},"   ",{"field":"text","id":"frm2550q:txtTax23E","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23F   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total (Sum of Item 23A, 23B, 23C, 23D & 23E) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 23F "},"   ",{"field":"text","id":"frm2550q:txtTax23F","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  24   "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Allowable Input Tax (Item 22 less Item 23F) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 24 "},"     ",{"field":"text","id":"frm2550q:txtTax24","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  25   "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Net VAT Payable (item 19B less Item 24) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 25 "},"     ",{"field":"text","id":"frm2550q:txtTax25","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  26  "}," "]},
+                                                            {"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Less: Tax Credits/Payments "}," "]},
+                                                            {"width":"198","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]},
+                                                            {"width":"219","content":[" ",{"role":"inline","classes":"spacePadder","text":" "}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26A   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Monthly VAT Payments - previous two months "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26A "},"   ",{"field":"text","id":"frm2550q:txtTax26A","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 26B   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Creditable Value-Added Tax Withheld ( ",{"role":"inline","id":"btnSched6","text":" Sch. 6 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26B "},"   ",{"field":"text","id":"frm2550q:txtTax26B","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 26C   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" Advance Payment for Sugar and Flour Industries( ",{"role":"inline","id":"btnSched7","text":" Sch. 7 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26C "},"   ",{"field":"text","id":"frm2550q:txtTax26C","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":1,"size":"1.5","text":" 26D   "},
+                                                                " ",
+                                                                {"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[" VAT withheld on Sales to Government ( ",{"role":"inline","id":"btnSched8","text":" Sch. 8 "}," ) "]},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26D "},"   ",{"field":"text","id":"frm2550q:txtTax26D","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26E   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" VAT paid in return previously filed, if this is an amended return "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26E "},"   ",{"field":"text","id":"frm2550q:txtTax26E","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26F   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Advance Payments made (please attach proof of payments - BIR Form No. 0605) "}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26F "},"   ",{"field":"text","id":"frm2550q:txtTax26F","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26G   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Others "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26G "},"   ",{"field":"text","id":"frm2550q:txtTax26G","style":10,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                            {
+                                                              "across":2,
+                                                              "content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26H   "}," ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Tax Credits/Payments(Sum of Item 26A, 26B, 26C, 26D, 26E, 26F, & 26G) "}," "]
+                                                            },
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 26H "},"   ",{"field":"text","id":"frm2550q:txtTax26H","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  27   "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Tax Still Payable/ (Overpayment) (Item 25 less Item 26H) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 27 "},"      ",{"field":"text","id":"frm2550q:txtTax27","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":3,
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"22","content":[" ",{"role":"type","style":1,"size":"1.5","text":"  28  "}," "]},
+                                                                            {"width":"75","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"  Add Penalties "}," "]},
+                                                                            {"align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Surcharge "}," "]},
+                                                                            {"align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Interest "}," "]},
+                                                                            {"align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Compromise "}," "]}
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"22","content":[" ",{"role":"type","style":1,"size":"1.5","text":"    "}," "]},
+                                                                            {"width":"75","align":"center","text":"   "},
+                                                                            {
+                                                                              "width":"130",
+                                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 28A "},"   ",{"field":"text","id":"frm2550q:txtTax28A","style":10,"size":"17","limit":"15","value":"0.00"}," "]}," "]
+                                                                            },
+                                                                            {
+                                                                              "width":"130",
+                                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 28B "},"   ",{"field":"text","id":"frm2550q:txtTax28B","style":10,"size":"17","limit":"15","value":"0.00"}," "]}," "]
+                                                                            },
+                                                                            {
+                                                                              "width":"130",
+                                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 28C "},"   ",{"field":"text","id":"frm2550q:txtTax28C","style":10,"size":"17","limit":"15","value":"0.00"}," "]}," "]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "width":"206",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 28D "},"   ",{"field":"text","id":"frm2550q:txtTax28D","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"role":"type","style":1,"size":"1.5","text":"  29   "}," "]},
+                                                            {"across":2,"content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":" Total Amount Payable (Overpayment) (Sum of Item 27& 28D) "}," "]},
+                                                            {
+                                                              "width":"219",
+                                                              "content":[" ",{"role":"inline","classes":"spacePadder","content":[" ",{"role":"type","style":1,"size":"1.5","text":" 29 "},"   ",{"field":"text","id":"frm2550q:txtTax29","style":9,"size":"20","limit":"25","value":"0.00"}," "]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "role":"block","classes":"imgClass","style":11,"align":"center",
+                                  "content":[
+                                    " ",
+                                    {
+                                      "style":12,"bind":{"printSectionDivider":"3"},
+                                      "grid":[
+                                        {"tracks":[{"width":"33%"},{"width":"19%"},{"width":"19%"},{"width":"29%"}]},
+                                        {
+                                          "rows":[
+                                            {
+                                              "cells":[
+                                                {
+                                                  "across":4,
+                                                  "content":[
+                                                    "     I declare, under the penalties of perjury, that this return has been made in good faith, verified by me, and to the best of my knowledge, and ",
+                                                    {"role":"break"},
+                                                    " belief, is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. ",
+                                                    {"role":"break"},
+                                                    "   "
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "cells":[
+                                                {
+                                                  "across":3,
+                                                  "content":[
+                                                    " ",
+                                                    {"role":"bold","text":" 30 "},
+                                                    " ______________________________________________________________________________      ",
+                                                    {"role":"break"},
+                                                    " President/Vice President/Principal Officer/Accredited Tax Agent/ ",
+                                                    {"role":"break"},
+                                                    " Authorized Representative/Taxpayer ",
+                                                    {"role":"break"},
+                                                    " (Signature Over Printed Name) "
+                                                  ]
+                                                },
+                                                {"content":[" ",{"role":"bold","text":" 31 "}," _____________________________ ",{"role":"break"}," Treasurer/Assistant Treasurer ",{"role":"break"}," (Signature Over Printed Name) ",{"role":"break"},"   "]}
+                                              ]
+                                            },
+                                            {
+                                              "cells":[
+                                                {"content":[" _______________________________________ ",{"role":"break"}," Title/Position of Signatory "]},
+                                                {"across":2,"content":[" ______________________________________ ",{"role":"break"}," TIN of Signatory "]},
+                                                {"content":[" ______________________________ ",{"role":"break"}," Title/Position of Signatory "]}
+                                              ]
+                                            },
+                                            {
+                                              "cells":[
+                                                {"content":[" _______________________________________ ",{"role":"break"}," Tax Agent Acc. No./Atty's Roll No.(if applicable) "]},
+                                                {"content":[" _______________ ",{"role":"break"}," Date of Issuance "]},
+                                                {"content":[" _______________ ",{"role":"break"}," Date of Expiry "]},
+                                                {"content":[" ______________________________ ",{"role":"break"}," TIN of Signatory "]}
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    " "
+                                  ]
+                                },
+                                " ",
+                                {
+                                  "role":"block","classes":"imgClass","style":11,"align":"center",
+                                  "content":[
+                                    " ",
+                                    {
+                                      "role":"block","style":13,
+                                      "content":[
+                                        " ",
+                                        {"id":"frm2550Q:jurat","style":14,"width":"741","art":"/forms/business-tax/2550q/2550Q_new.jpg","alt":"Details of Payment"},
+                                        " ",
+                                        {"role":"block","style":15,"content":[" ",{"field":"text","id":"taxmate:vat-payment:30:bank","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:30:bank"}}," "]},
+                                        " ",
+                                        {"role":"block","style":17,"content":[" ",{"field":"text","id":"taxmate:vat-payment:30:number","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:30:number"}}," "]},
+                                        " ",
+                                        {"role":"block","style":18,"content":[" ",{"field":"text","id":"taxmate:vat-payment:30:date","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:30:date"}}," "]},
+                                        " ",
+                                        {"role":"block","style":19,"content":[" ",{"field":"text","id":"taxmate:vat-payment:30:amount","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:30:amount"}}," "]},
+                                        " ",
+                                        {"role":"block","style":20,"content":[" ",{"field":"text","id":"taxmate:vat-payment:31:bank","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:31:bank"}}," "]},
+                                        " ",
+                                        {"role":"block","style":21,"content":[" ",{"field":"text","id":"taxmate:vat-payment:31:number","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:31:number"}}," "]},
+                                        " ",
+                                        {"role":"block","style":22,"content":[" ",{"field":"text","id":"taxmate:vat-payment:31:date","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:31:date"}}," "]},
+                                        " ",
+                                        {"role":"block","style":23,"content":[" ",{"field":"text","id":"taxmate:vat-payment:31:amount","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:31:amount"}}," "]},
+                                        " ",
+                                        {"role":"block","style":24,"content":[" ",{"field":"text","id":"taxmate:vat-payment:32:number","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:32:number"}}," "]},
+                                        " ",
+                                        {"role":"block","style":25,"content":[" ",{"field":"text","id":"taxmate:vat-payment:32:date","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:32:date"}}," "]},
+                                        " ",
+                                        {"role":"block","style":26,"content":[" ",{"field":"text","id":"taxmate:vat-payment:32:amount","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:32:amount"}}," "]},
+                                        " ",
+                                        {"role":"block","style":27,"content":[" ",{"field":"text","id":"taxmate:vat-payment:33:bank","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:33:bank"}}," "]},
+                                        " ",
+                                        {"role":"block","style":28,"content":[" ",{"field":"text","id":"taxmate:vat-payment:33:number","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:33:number"}}," "]},
+                                        " ",
+                                        {"role":"block","style":29,"content":[" ",{"field":"text","id":"taxmate:vat-payment:33:date","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:33:date"}}," "]},
+                                        " ",
+                                        {"role":"block","style":30,"content":[" ",{"field":"text","id":"taxmate:vat-payment:33:amount","style":16,"bind":{"printArtworkValue":"","printField":"taxmate:vat-payment:33:amount"}}," "]},
+                                        " "
+                                      ]
+                                    },
+                                    " "
+                                  ]
+                                },
+                                " ",
+                                {
+                                  "role":"block","classes":"imgClass","style":11,"align":"center",
+                                  "content":[
+                                    " ",
+                                    {
+                                      "style":31,
+                                      "grid":[{"rows":[{"cells":[{"content":["  Machine Validation/Revenue Official Receipt Details (If not filed with an Authorized Agent Bank) ",{"role":"break"}," ",{"role":"break"}," ",{"role":"break"}," ",{"role":"break"}," "]}]}]}]
+                                    },
+                                    " "
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printSchedule":"taxmate:vat:legacy:1:count","sourcePage":"2"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched1","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {
+                  "id":"tblTax","style":33,"border":"1","padding":"3","spacing":"3",
+                  "grid":[
+                    {
+                      "rows":[
+                        {"cells":[{"classes":"modalHeader","across":4,"text":" Schedule 1       Schedule of Sales/Receipts and Output Tax (Attach additional sheet, if necessary) "}]},
+                        {
+                          "classes":"modalColumnHeader",
+                          "cells":[
+                            {"width":"60%","align":"center","text":" Industry Covered by VAT / ATC "},
+                            {"width":"20%","content":[" ",{"role":"bold","text":" Amount of Sales/Receipts For the Period "}," "]},
+                            {"width":"20%","content":[" ",{"role":"bold","text":" Output Tax for the Period "}," "]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"bind":{"printCapacity":"12","printRowIndex":"none","printRows":"taxmate:vat:legacy:1:count"},"rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "style":33,"border":"1",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"classes":"modalColumnHeader","width":"60%","across":2,"text":" To Item 15A/B "},
+                            {"width":"20%","content":[" ",{"field":"text","id":"txtmodaltxtTotal15A","style":34,"size":"20","disabled":true,"bind":{"printField":"txtmodaltxtTotal15A"},"value":"0.00"}," "]},
+                            {"width":"20%","content":[" ",{"field":"text","id":"txtmodaltxtTotal15B","style":34,"size":"20","disabled":true,"bind":{"printField":"txtmodaltxtTotal15B"},"value":"0.00"}," "]}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {"role":"block","align":"center","text":"             "},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printSchedule":"taxmate:vat:legacy:2:count","sourcePage":"3"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched2","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {"width":"100%","border":"1","padding":"3","spacing":"3","grid":[{"rows":[{"classes":"modalHeader","cells":[{"text":" Schedule 2       Purchases/Importation of Capital Goods (Aggregate Amount Not Exceeding P1Million) "}]},{"cells":[]}]}]},
+                {
+                  "id":"tblSched2","width":"100%","border":"1","padding":"3","spacing":"3",
+                  "grid":[
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "classes":"modalColumnHeader",
+                          "cells":[
+                            {"width":"4%","text":"   "},
+                            {"width":"20%","align":"center","content":[" ",{"role":"bold","text":" Date Purchased "}," "]},
+                            {"width":"30%","align":"center","content":[" ",{"role":"bold","text":" Description "}," "]},
+                            {"width":"20%","align":"center","content":[" ",{"role":"bold","text":" Amount (Net of VAT) "}," "]},
+                            {"width":"20%","align":"center","content":[" ",{"role":"bold","text":" Input Tax "}," "]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"id":"tbodyllistSched2","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:2:count"},"rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "id":"tblSched2","width":"100%","border":"1","padding":"3","spacing":"3",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"classes":"modalColumnHeader","width":"54%","align":"left","across":3,"text":"     Total (To Item 21C/D) "},
+                            {"width":"20%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalAmt","style":34,"size":"20","disabled":true,"bind":{"printField":"txtmodalTotalAmt"},"value":"0.00"}," "]},
+                            {"width":"20%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalInputTax","style":34,"size":"20","disabled":true,"bind":{"printField":"txtmodalTotalInputTax"},"value":"0.00"}," "]}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {"role":"block","align":"center","content":[" ",{"role":"break"}," ",{"role":"break"},"             "]},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printOmitEmpty":"","sourcePage":"4"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched3","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {
+                  "role":"block","style":35,"align":"center",
+                  "content":[
+                    " ",
+                    {
+                      "width":"100%","border":"1","padding":"0","spacing":"0",
+                      "grid":[
+                        {
+                          "rows":[
+                            {
+                              "cells":[
+                                {
+                                  "content":[
+                                    " ",
+                                    {
+                                      "width":"100%","align":"center","border":"0","padding":"3","spacing":"3",
+                                      "grid":[
+                                        {
+                                          "rows":[
+                                            {"classes":"modalHeader","cells":[{"text":" Schedule 3 Purchases/Importation of Capital Goods (Aggregate Amount Exceeds P1 Million) "}]},
+                                            {"classes":"modalColumnHeader","cells":[{"align":"left","text":" A) Purchases/Importations This Period "}]}
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    " ",
+                                    {
+                                      "id":"tblSched3A","width":"100%","align":"center","border":"0","padding":"3","spacing":"3",
+                                      "grid":[
+                                        {
+                                          "part":"head",
+                                          "rows":[
+                                            {
+                                              "classes":"modalColumnHeader",
+                                              "cells":[
+                                                {"width":"4%","text":"   "},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Date Purchased "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Description "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Amount (Net of VAT) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Input Tax (C*TaxRate) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Est. Life (in months) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Recognized Life (In Months)Useful life or 60 mos. (whichever is shorter) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Allowable Input Tax for the Period (D) divided by (F) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Balance of Input Tax to be carried to Next Period (D) less (G) "}," "]}
+                                              ]
+                                            },
+                                            {
+                                              "classes":"modalColumnHeader",
+                                              "cells":[
+                                                {"width":"4%","text":"   "},
+                                                {"width":"12%","align":"center","text":" A "},
+                                                {"width":"12%","align":"center","text":" B "},
+                                                {"width":"12%","align":"center","text":" C "},
+                                                {"width":"12%","align":"center","text":" D "},
+                                                {"width":"12%","align":"center","text":" E "},
+                                                {"width":"12%","align":"center","text":" F "},
+                                                {"width":"12%","align":"center","text":" G "},
+                                                {"width":"12%","align":"center","text":" H "}
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {"id":"tbodyllistSched3A","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:3A:count"},"rows":[]},
+                                        {
+                                          "part":"foot",
+                                          "rows":[
+                                            {
+                                              "cells":[
+                                                {"classes":"modalColumnHeader","align":"left","across":3,"text":" Total (To Item 21C/D) "},
+                                                {"width":"12%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalAmountSched3","style":34,"size":"20","bind":{"printField":"txtmodalTotalAmountSched3"},"value":"0.00"}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalInputTaxSched3","style":34,"size":"20","bind":{"printField":"txtmodalTotalInputTaxSched3"},"value":"0.00"}," "]},
+                                                {"across":3,"text":"   "},
+                                                {"width":"12%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalBalanceSched3A","style":34,"size":"20","bind":{"printField":"txtmodalTotalBalanceSched3A"},"value":"0.00"}," "]}
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    " ",
+                                    {"role":"block","align":"center","text":" "},
+                                    " ",
+                                    {"width":"100%","align":"center","border":"0","padding":"3","spacing":"3","grid":[{"rows":[{"classes":"modalColumnHeader","cells":[{"align":"left","text":" B) Purchases/Importations Previous Period "}]}]}]},
+                                    " ",
+                                    {
+                                      "id":"tblSched3B","width":"100%","align":"center","border":"0","padding":"3","spacing":"3",
+                                      "grid":[
+                                        {
+                                          "part":"head",
+                                          "rows":[
+                                            {
+                                              "classes":"modalColumnHeader",
+                                              "cells":[
+                                                {"width":"4%","text":"   "},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Date Purchased "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Description "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Amount (Net of VAT) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Balance of Input Tax from previous period "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Est. Life (in months) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Recognized Life (In Months)Useful life or 60 mos. (whichever is shorter) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Allowable Input Tax for the Period (D) divided by (F) "}," "]},
+                                                {"width":"12%","align":"center","content":[" ",{"role":"bold","text":" Balance of Input Tax to be carried to Next Period (D) less (G) "}," "]}
+                                              ]
+                                            },
+                                            {
+                                              "classes":"modalColumnHeader",
+                                              "cells":[
+                                                {"width":"4%","text":"   "},
+                                                {"width":"12%","align":"center","text":" A "},
+                                                {"width":"12%","align":"center","text":" B "},
+                                                {"width":"12%","align":"center","text":" C "},
+                                                {"width":"12%","align":"center","text":" D "},
+                                                {"width":"12%","align":"center","text":" E "},
+                                                {"width":"12%","align":"center","text":" F "},
+                                                {"width":"12%","align":"center","text":" G "},
+                                                {"width":"12%","align":"center","text":" H "}
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {"id":"tbodyllistSched3B","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:3B:count"},"rows":[]},
+                                        {
+                                          "part":"foot",
+                                          "rows":[
+                                            {
+                                              "cells":[
+                                                {"classes":"modalColumnHeader","align":"left","across":8,"text":" Total "},
+                                                {"content":[" ",{"field":"text","id":"txtmodalTotalBalanceSched3B","style":34,"size":"20","bind":{"printField":"txtmodalTotalBalanceSched3B"},"value":"0.00"}," "]}
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    " ",
+                                    {"role":"block","align":"center","text":" "},
+                                    " ",
+                                    {
+                                      "width":"100%","align":"center","border":"0","padding":"3","spacing":"3",
+                                      "grid":[
+                                        {
+                                          "rows":[
+                                            {
+                                              "cells":[
+                                                {
+                                                  "classes":"modalColumnHeader","width":"88%","align":"left",
+                                                  "content":[" C) Total Input Tax Deferred for future period from current and previous purchase (To item 23A) ",{"role":"break"}," * - D divided by F multiplied by Number of months in use during the quarter "]
+                                                },
+                                                {"width":"12%","align":"center","content":[" ",{"field":"text","id":"txtmodalTotalInputTax20ASched3","style":34,"size":"20","bind":{"printField":"txtmodalTotalInputTax20ASched3"},"value":"0.00"}," "]}
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    " "
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    " "
+                  ]
+                },
+                " ",
+                {"role":"block","align":"center","content":["             ",{"role":"break"}," ",{"role":"break"}," "]},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printOmitEmpty":"","printSection":"Schedule 4 — Input tax on government sales","sourcePage":"5"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "id":"modalSched4","classes":"vat-legacy-schedule",
+              "grid":[
+                {"tracks":[{"style":36},{"style":37},{"style":38},{"style":37},{"style":39}]},
+                {"part":"head","rows":[{"classes":"modalHeader","cells":[{"heading":true,"across":5,"text":"Schedule 4 — Input Tax Attributable to Sales to Government"}]}]},
+                {
+                  "rows":[
+                    {"cells":[{"align":"right","across":4,"text":"Input tax directly attributable to sales to government"},{"content":[{"field":"text","id":"txtinputtaxSched4","value":"0.00"}]}]},
+                    {"cells":[{"across":5,"text":"Add: Ratable portion of input tax not directly attributable to any activity"}]},
+                    {
+                      "cells":[
+                        {"align":"right","text":"Taxable sales to government"},
+                        {"content":[{"field":"text","id":"txtTaxableSaleSched4","classes":"vat-schedule-computed","value":"0.00"}]},
+                        {"down":2,"text":"× Amount of input tax not directly attributable"},
+                        {"down":2,"content":[{"field":"text","id":"txtInputTaxnotDirectSched4","value":"0.00"}]},
+                        {"down":2,"content":[{"field":"text","id":"txtTotalInputTaxnotDirectSched4","classes":"vat-schedule-computed","value":"0.00"}]}
+                      ]
+                    },
+                    {"cells":[{"align":"right","text":"Total sales"},{"content":[{"field":"text","id":"txtTotalSaleSched4","classes":"vat-schedule-computed","bind":{"printReferenceValue":""},"value":"0.00"}]}]},
+                    {"cells":[{"align":"right","across":4,"text":"Total input tax attributable to sales to government"},{"content":[{"field":"text","id":"txtTotalInputSaletoGovernmentSched4","classes":"vat-schedule-computed","value":"0.00"}]}]},
+                    {"cells":[{"align":"right","across":4,"text":"Less: Standard input tax on sales to government"},{"content":[{"field":"text","id":"txtlessStdTaxSched4","classes":"vat-schedule-computed","value":"0.00"}]}]}
+                  ]
+                },
+                {"part":"foot","rows":[{"cells":[{"scope":"row","heading":true,"across":4,"text":"Input tax on sales to government closed to expense (To Item 20B)"},{"content":[{"field":"text","id":"txtTotal20BSched4","value":"0.00"}]}]}]}
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printOmitEmpty":"","sourcePage":"6"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched5","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {
+                  "role":"block","style":40,
+                  "content":[
+                    " ",
+                    {
+                      "id":"tblTax","width":"90%","border":"1","padding":"3","spacing":"3",
+                      "grid":[
+                        {
+                          "rows":[
+                            {"classes":"modalHeader","cells":[{"across":6,"text":" Schedule 5       Input Tax Attributable to Exempt Sales "}]},
+                            {
+                              "classes":"modalContent",
+                              "cells":[
+                                {"align":"right","down":2,"across":5,"content":["            Input Tax directly attributable to exempt sale ",{"role":"break"},"            Add: Ratable portion of Input Tax not directly attributable to any activity: "]},
+                                {"align":"center","content":[" ",{"field":"text","id":"txtinputtaxSched5","style":7,"size":"20","value":"0.00"}," "]}
+                              ]
+                            },
+                            {"cells":[{"align":"center","text":"   "}]},
+                            {"cells":[{"classes":"modalContent","text":" Total Sales "},{"content":[" ",{"field":"text","id":"txtTotSaleSched5","style":34,"size":"20","value":"0.00"}," "]},{"text":"   "}]},
+                            {
+                              "classes":"modalContent",
+                              "cells":[
+                                {"across":2,"content":[" Total Exempt sale ",{"role":"break"}," -----------------------------------------X "]},
+                                {"down":2,"text":" Amount of Input Tax not directly attributable "},
+                                {"down":2,"content":[" ",{"field":"text","id":"txtAmountInputnotDirectSched5","style":7,"size":"20","value":"0.00"}," "]},
+                                {"down":2,"content":[" ",{"field":"text","id":"txtProductnotDirectSched5","style":34,"size":"20","value":"0.00"}," "]},
+                                {"text":" "}
+                              ]
+                            },
+                            {"classes":"modalContent","cells":[{"content":[" Total Sales ",{"role":"break"}," "]},{"content":[" ",{"field":"text","id":"txtSumTotalSaleSched5","style":34,"size":"20","bind":{"printReferenceValue":""},"value":"0.00"}," "]}]},
+                            {"classes":"modalContent","cells":[{"across":5,"text":" Total input tax attributable to exempt sale (To item 20 C) "},{"content":[" ",{"field":"text","id":"txtTotal20CSched5","style":34,"size":"20","value":"0.00"}," "]}]}
+                          ]
+                        }
+                      ]
+                    },
+                    " "
+                  ]
+                },
+                " ",
+                {"role":"block","align":"center","text":"             "},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printSchedule":"taxmate:vat:legacy:6:count","sourcePage":"7"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched6","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {"width":"100%","border":"1","grid":[{"rows":[{"classes":"modalHeader","cells":[{"text":" Schedule 6       Tax Withheld Claimed as Tax Credit "}]}]}]},
+                " ",
+                {
+                  "id":"tblSched6","width":"100%","border":"1","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "classes":"modalColumnHeader",
+                          "cells":[
+                            {"width":"4%","text":"   "},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Period Covered "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Name of Withholding Agent "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Income Payment "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Total Tax Withheld "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Previous 2 mos "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Applied Current mo. "}," "]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"id":"tbodyllistSched6","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:6:count"},"rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "width":"100%","border":"1","padding":"3","spacing":"3",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"classes":"modalColumnHeader","width":"66%","align":"left","across":5,"text":"     Total (To Item 26B) "},
+                            {"width":"17%","align":"center","content":["          ",{"field":"text","id":"txtmodalTotal23A","style":34,"disabled":true,"bind":{"printField":"txtmodalTotal23A"},"value":"0.00"}," "]},
+                            {"width":"17%","align":"center","content":["    ",{"field":"text","id":"txtmodalTotalSched6AppliedCurrent","style":34,"disabled":true,"value":"0.00"}," "]}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {"role":"block","text":" "},
+                " ",
+                {"role":"block","align":"center","text":"             "},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printSchedule":"taxmate:vat:legacy:7:count","sourcePage":"8"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched7","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {"width":"100%","align":"center","border":"1","grid":[{"rows":[{"classes":"modalHeader","cells":[{"text":" Schedule 7       Schedule of Advance Payment "}]}]}]},
+                " ",
+                {
+                  "id":"tblSched7","width":"100%","border":"1",
+                  "grid":[
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "classes":"modalColumnHeader",
+                          "cells":[
+                            {"width":"2%","text":"   "},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Period Covered "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Name of Miller "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Name of Tax Payer "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Official Reciept Number "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Amount Paid "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Previous 2 mos "}," "]},
+                            {"width":"14%","align":"center","content":[" ",{"role":"bold","text":" Applied Current mo. "}," "]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"id":"tbodyllistSched7","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:7:count"},"rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "width":"100%","border":"1",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"classes":"modalColumnHeader","width":"60%","align":"left","across":2,"text":"     Total (To Item 26C) "},
+                            {
+                              "width":"40%","align":"right",
+                              "content":[
+                                " ",
+                                {"field":"text","id":"txtmodalTotal23B","style":34,"disabled":true,"bind":{"printField":"txtmodalTotal23B"},"value":"0.00"},
+                                "    ",
+                                {"field":"text","id":"txtmodalTotalSched7AppliedCurrent","style":34,"disabled":true,"value":"0.00"},
+                                "   "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {"role":"block","align":"center","content":[" ",{"role":"break"}," ",{"role":"break"},"             "]},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content vat-legacy-print","bind":{"printSchedule":"taxmate:vat:legacy:8:count","sourcePage":"9"},
+      "content":[
+        " ",
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            " ",
+            {
+              "role":"block","id":"modalSched8","classes":"printSignFooterClass","style":32,"align":"center",
+              "content":[
+                " ",
+                {"width":"100%","align":"center","border":"1","grid":[{"rows":[{"classes":"modalHeader","cells":[{"text":" Schedule 8       VAT Withheld on Sales to Government "}]}]}]},
+                " ",
+                {
+                  "id":"tblSched8","width":"100%","border":"1",
+                  "grid":[
+                    {
+                      "part":"head",
+                      "rows":[
+                        {
+                          "classes":"modalColumnHeader",
+                          "cells":[
+                            {"width":"4%","text":"   "},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Period Covered "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Name of Withholding Agent "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Income Payment "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Total Tax Withheld "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Previous 2 mos "}," "]},
+                            {"width":"16%","align":"center","content":[" ",{"role":"bold","text":" Applied Current mo. "}," "]}
+                          ]
+                        }
+                      ]
+                    },
+                    {"id":"tbodyllistSched8","bind":{"printCapacity":"12","printRows":"taxmate:vat:legacy:8:count"},"rows":[]}
+                  ]
+                },
+                " ",
+                {
+                  "width":"100%","border":"1",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {"classes":"modalColumnHeader","width":"68%","align":"left","across":2,"text":"     Total (To Item 26D) "},
+                            {"width":"16%","content":[" ",{"field":"text","id":"txtmodalTotal23C","style":34,"disabled":true,"bind":{"printField":"txtmodalTotal23C"},"value":"0.00"}," "]},
+                            {"width":"16%","content":[" ",{"field":"text","id":"txtmodalTotalSched8AppliedCurrent","style":34,"disabled":true,"value":"0.00"}," "]}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {"role":"block","text":" "},
+                " ",
+                {"role":"block","align":"center","text":"             "},
+                " "
+              ]
+            },
+            " "
+          ]
+        },
+        " "
+      ]
+    }
+  ]
+}

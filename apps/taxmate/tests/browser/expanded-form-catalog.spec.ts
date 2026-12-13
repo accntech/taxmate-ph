@@ -522,8 +522,10 @@ for (const code of ['1706', '1707', '1707v2018', '1707v2021']) {
 			if (code === '1706') {
 				const frame = form.locator('#formPaper');
 				const box = await frame.boundingBox();
-				const table = await frame.locator('#mainContent > table').first().boundingBox();
-				expect(box!.x + box!.width).toBeGreaterThan(table!.x + table!.width);
+				const rows = await frame.locator('.property-row').evaluateAll(nodes =>
+					nodes.map(node => node.getBoundingClientRect().right));
+				expect(rows.length).toBeGreaterThan(0);
+				for (const edge of rows) expect(box!.x + box!.width).toBeGreaterThan(edge);
 			}
 			const pdf = await print.pdf({ preferCSSPageSize: true });
 			const pages = execFileSync('pdftotext', ['-layout', '-', '-'], { input: pdf, encoding: 'utf8' }).split('\f');

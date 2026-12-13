@@ -1,0 +1,2605 @@
+{
+  "styles":[
+    "width: 15%;",
+    "width: 57%;",
+    "width: 28%;",
+    "font-weight: bold;",
+    "text-align: right;",
+    "width: 35%;",
+    "width: 30%;",
+    "font-family: arial; font-size: 10px; text-align: center; vertical-align: top; table-layout: fixed; border: 1px solid black; border-collapse: collapse;",
+    "text-indent: 30px; padding: 0px 5px; text-align: justify;",
+    "text-align: left;",
+    "text-align: left; border: 1px solid black; background-color: rgb(255, 255, 255);",
+    "text-align: center;",
+    "border: 1px solid black; border-collapse: collapse;",
+    "width: 25%; text-align: center;",
+    "width: 25%; background-color: rgb(255, 255, 255);",
+    "width: 12%; text-align: center;",
+    "width: 13%; background-color: rgb(255, 255, 255);",
+    "text-align: center; border: 1px solid black; background-color: rgb(255, 255, 255);",
+    "text-align: left; font-family: arial; font-size: 10px;",
+    "width: 8%;",
+    "width: 34%;",
+    "width: 13%;",
+    "width: 9%;",
+    "width: 12%;",
+    "vertical-align: top;",
+    "list-style-type: square;",
+    "list-style-type: none;"
+  ],
+  "choices":[],
+  "sheets":[
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"1"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page1Content"},
+              "content":[
+                " ",
+                {
+                  "width":"926","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "role":"block","classes":"transfer-revised-masthead",
+                                  "content":[
+                                    " ",
+                                    {"width":"80","art":"/forms/shared/ebirforms-7.9.6.2-bcs-new.png","alt":""},
+                                    " ",
+                                    {"width":"210","art":"/forms/shared/ebirforms-7.9.6.2-header-logo.png","alt":"Republic of the Philippines, Department of Finance, Bureau of Internal Revenue"},
+                                    " ",
+                                    {"role":"inline","classes":"excise-tobacco-annex","text":"Annex \"B\""},
+                                    " "
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading excise-tobacco-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-T"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2020"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 1"},
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"EXCISE TAX RETURN"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","text":"for Tobacco, Heated Tobacco and Vapor Products"},
+                                                " ",
+                                                {"role":"break"},
+                                                {"role":"inline","classes":"FormHeader3","text":"Enter all required information in CAPITAL LETTERS using BLACK ink. Mark all applicable boxes with an \"X\". Two copies MUST be filed with the BIR and one held by the Taxpayer."},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"width":"220","art":"/forms/excise/2200tv2020/2200tv2020-barcode-2200tv2020-p1.png","alt":"2200-T 01/20ENCS P1"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"30%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"rightInput","width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 1   "}]},
+                                                            {"content":[{"role":"type","size":"1","text":"Date (MM/DD/YYYY)"}]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"field":"text","id":"frm2200Tv2020:txtDateMonth","size":"1","limit":"2","name":"frm2200Tv2020:txt[DateMonth]","value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200Tv2020:txtDateDay","size":"1","limit":"2","name":"frm2200Tv2020:txt[DateDay]","value":""},
+                                                                " ",
+                                                                {"field":"text","id":"frm2200Tv2020:txtDateYear","size":"1","limit":"4","name":"frm2200Tv2020:txt[DateYear]","value":""},
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"36%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"8%","content":[{"role":"type","style":3,"size":"2","text":" 2"}]},
+                                                            {"width":"32%","content":[{"role":"type","size":"1","text":"Amended Return?"}]},
+                                                            {
+                                                              "width":"60%",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "classes":"iceSelOneRb-dis fieldText1-dis","border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200Tv2020:amendedRtn_1","name":"frm2200Tv2020:amendedRtn","value":"Y"}," ",{"role":"type","size":"1","text":"Yes"},"     "]},
+                                                                            {"content":[" ",{"field":"radio","id":"frm2200Tv2020:amendedRtn_2","name":"frm2200Tv2020:amendedRtn","value":"N","checked":true}," ",{"role":"type","size":"1","text":"No"}," "]}
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"33%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 3   "}]},
+                                                            {"content":[{"role":"type","size":"1","content":["No. of Sheets Attached ",{"field":"text","id":"frm2200Tv2020:txtSheets","classes":"iceInpTxt-dis","style":4,"size":"4","limit":"2","name":true,"value":"0"}," "]}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTdPart"}]},
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart",
+                                              "content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1.5px","content":[" ",{"role":"bold","text":"Part I - Background Information"}," "]}," "]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"70%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 4 "}]},
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Taxpayer Identification Number (TIN) "},
+                                                                " ",
+                                                                {
+                                                                  "role":"type","face":"Arial","size":"2",
+                                                                  "content":[
+                                                                    " ",
+                                                                    {"field":"text","id":"frm2200Tv2020:tinA","size":"2","limit":"3","name":true,"value":""},
+                                                                    " ",
+                                                                    {"field":"text","id":"frm2200Tv2020:tinB","size":"2","limit":"3","name":true,"value":""},
+                                                                    " ",
+                                                                    {"field":"text","id":"frm2200Tv2020:tinC","size":"2","limit":"3","name":true,"value":""},
+                                                                    " ",
+                                                                    {"field":"text","id":"frm2200Tv2020:branchCode","size":"2","limit":"5","name":true,"value":""},
+                                                                    " "
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"30%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {"width":"100%","border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"80","content":[{"role":"type","style":3,"size":"2","text":" 5 "},{"role":"type","size":"1","text":"RDO Code "}]},{"id":"rdoSelect"}]}]}]},
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"100%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"547","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "width":"529",
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[{"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 6 "}]},{"content":[{"role":"type","size":"1","text":"Taxpayer's Name (Last Name, First Name, Middle Name for Individuals OR Registered Name for Non-Individuals)"}]}]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"2x`","text":" "},{"content":[{"field":"text","id":"frm2200Tv2020:registeredName","size":"125","limit":"70","name":true,"value":""}]}]}]}]}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"70%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 7 "}]},
+                                                                            {
+                                                                              "content":[
+                                                                                {
+                                                                                  "role":"type","size":"1",
+                                                                                  "text":"Registered Address (Indicate complete address. If branch, indicate the branch address. If the registered address is different form the current address, go to the RDO to update registered address by using BIR Form No. 1905)"
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"2x`","text":" "},{"content":[{"field":"text","id":"frm2200Tv2020:registeredAddress","size":"85","limit":"150","name":true,"value":""}]}]}]}]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"30%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"role":"type","style":3,"size":"2","text":" 7A "},{"role":"type","size":"1","text":"Zip Code"}]},
+                                                            {"content":[" ",{"role":"block","align":"left","content":[" ",{"field":"text","id":"frm2200Tv2020:zipCode","size":"12","limit":"12","name":true,"value":""}," "]}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"50%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[{"rows":[{"cells":[{"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 8 "}]},{"content":[{"role":"type","size":"1","text":"Contact Number (landline/cellphone no.)"}]}]}]}]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {"cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"2x`","text":" "},{"content":[{"field":"text","id":"frm2200Tv2020:phoneNumber","name":true,"value":""}]}]}]}]}," "]}]}
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"50%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[{"content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"11","content":[{"role":"type","style":3,"size":"2","text":" 9 "}]},{"content":[{"role":"type","size":"1","text":"Email Address"}]}]}]}]}," "]}]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"width":"2x`","text":" "},{"content":[" ",{"field":"text","id":"frm2200Tv2020:txtEmail","classes":"emailClass","size":"98","name":true,"value":""}," "]}]}]}]}," "]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-tobacco-location-grid","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTd","across":3,"content":[{"role":"strong","text":"10"}," Place of Production"]}]},
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:prodRegion","text":"Region"}," ",{"field":"text","id":"frm2200Tv2020:prodRegion","classes":"excise-tobacco-location","name":true}," "]},
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:prodProvince","text":"Province"}," ",{"field":"text","id":"frm2200Tv2020:prodProvince","classes":"excise-tobacco-location","name":true}," "]},
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:prodCity","text":"City"}," ",{"field":"text","id":"frm2200Tv2020:prodCity","classes":"excise-tobacco-location","name":true}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm excise-tobacco-location-grid","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTd","across":3,"content":[{"role":"strong","text":"11"}," Place of Removal"]}]},
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:remRegion","text":"Region"}," ",{"field":"text","id":"frm2200Tv2020:remRegion","classes":"excise-tobacco-location","name":true}," "]},
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:remProvince","text":"Province"}," ",{"field":"text","id":"frm2200Tv2020:remProvince","classes":"excise-tobacco-location","name":true}," "]},
+                                            {"classes":"tblFormTd","vertical":"top","content":[" ",{"role":"label","target":"frm2200Tv2020:remCity","text":"City"}," ",{"field":"text","id":"frm2200Tv2020:remCity","classes":"excise-tobacco-location","name":true}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","width":"60%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"20","content":[" ",{"role":"type","style":3,"size":"2","text":" 12 "}," "]},
+                                                                            {"width":"350","content":[" ",{"role":"type","size":"1","text":"Are you availing of tax relief under a Special Law/International Tax Treaty"}," "]},
+                                                                            {
+                                                                              "content":[
+                                                                                " ",
+                                                                                {
+                                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                                  "grid":[
+                                                                                    {
+                                                                                      "rows":[
+                                                                                        {
+                                                                                          "cells":[
+                                                                                            {"content":[" ",{"field":"radio","id":"frm2200Tv2020:optTreaty_1","name":"frm2200Tv2020:optTreaty","value":"Y"}," ",{"role":"label","target":"frm2200Tv2020:optTreaty_1","content":[{"role":"type","size":"1","text":"Yes"}]}," "]},
+                                                                                            {
+                                                                                              "content":[" ",{"field":"radio","id":"frm2200Tv2020:optTreaty_2","name":"frm2200Tv2020:optTreaty","value":"N","checked":true}," ",{"role":"label","target":"frm2200Tv2020:optTreaty_2","content":[{"role":"type","size":"1","text":"No"}]}," "]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                },
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {
+                                              "classes":"tblFormTd","width":"40%","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "width":"100%","border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"width":"7%","content":[{"role":"type","style":3,"size":"2","text":" 12A "}]},
+                                                            {"width":"20%","content":[{"role":"type","size":"1","text":"If yes, specify "}]},
+                                                            {"content":[{"field":"text","id":"frm2200Tv2020:treatyY","name":true,"value":""}]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTdPart"}]},
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart",
+                                              "content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1.5px","content":[" ",{"role":"bold","text":"Part II - Manner of Payment"}," "]}," "]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"20","content":[" ",{"role":"type","style":3,"size":"2","text":" 13 "}," "]},
+                                                                            {
+                                                                              "content":[
+                                                                                " ",
+                                                                                {"field":"radio","id":"frm2200Tv2020:optPayment_1","name":"frm2200Tv2020:optPayment","value":"payment_Service"},
+                                                                                " ",
+                                                                                {"role":"label","target":"frm2200Tv2020:optPayment_1","content":[" ",{"role":"type","size":"1","text":"Payment on Actual Performance of Service"}," "]},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"20","content":[" ",{"role":"type","style":3,"size":"2","text":" 14 "}," "]},
+                                                                            {
+                                                                              "content":[
+                                                                                " ",
+                                                                                {"field":"radio","id":"frm2200Tv2020:optPayment_2","name":"frm2200Tv2020:optPayment","value":"payment_Prepayment"},
+                                                                                " ",
+                                                                                {"role":"label","target":"frm2200Tv2020:optPayment_2","content":[" ",{"role":"type","size":"1","text":"Prepayment / Advance Deposit"}," "]},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd","vertical":"top",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "border":"0","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "content":[
+                                                                " ",
+                                                                {
+                                                                  "border":"0","padding":"0","spacing":"0",
+                                                                  "grid":[
+                                                                    {
+                                                                      "rows":[
+                                                                        {
+                                                                          "cells":[
+                                                                            {"width":"20","content":[" ",{"role":"type","style":3,"size":"2","text":" 15 "}," "]},
+                                                                            {
+                                                                              "content":[
+                                                                                " ",
+                                                                                {"field":"radio","id":"frm2200Tv2020:optPayment_3","name":"frm2200Tv2020:optPayment","value":"payment_Other"},
+                                                                                " ",
+                                                                                {"role":"label","target":"frm2200Tv2020:optPayment_3","content":[" ",{"role":"type","size":"1","text":"Other Similar Schemes (specify)"}," "]},
+                                                                                " ",
+                                                                                {"field":"text","id":"frm2200Tv2020:paymentOther","name":true,"value":""},
+                                                                                " "
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                " "
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTdPart"}]},
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTdPart",
+                                              "content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1.5px","content":[" ",{"role":"bold","text":"Part III - Payments and Application"}," "]}," "]}," "]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm fullWidth rightInput","width":"920","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"excise-tobacco-computation","width":"100%","border":"1","padding":"0","spacing":"0",
+                                                  "grid":[
+                                                    {"tracks":[{"style":5},{"style":5},{"style":6}]},
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 16 "}," ",{"role":"type","size":"1","text":"Excise Tax Due (From Part V, Schedule 1) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtExciseDue","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":3,"size":"2","text":" 17 "},
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Less:"},
+                                                                " ",
+                                                                {"role":"type","style":3,"size":"2","text":" 17A "},
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Balance Carried Over from Previous Return "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtLess_Balance","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                 ",{"role":"type","style":3,"size":"2","text":" 17B "}," ",{"role":"type","size":"1","text":"Creditable Excise Tax, if applicable"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtLess_Excise","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                 ",{"role":"type","style":3,"size":"2","text":" 17C "}," ",{"role":"type","size":"1","text":"Total (Sum of Items 17A and 17B) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtLess_Tot","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 18 "}," ",{"role":"type","size":"1","text":"Net Tax Due/(Overpayment) (Item 16 less Item 17C) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtNetTaxDue","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 19 "}," ",{"role":"type","size":"1","text":"Less: Payment on Return Previously Filed for the Same Period, if amended return "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPrevReturn","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 20 "}," ",{"role":"type","size":"1","text":"Tax Still Due/(Overpayment) (Item 18 less Item 19) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtStillDue","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[" ",{"role":"type","style":3,"size":"2","text":" 21 "}," ",{"role":"type","size":"1","text":"Add: Penalties"}," ",{"role":"type","style":3,"size":"2","text":" 21A "}," ",{"role":"type","size":"1","text":"Surcharge "}," "]
+                                                            },
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPen_Surcharge","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                             ",{"role":"type","style":3,"size":"2","text":" 21B "}," ",{"role":"type","size":"1","text":"Interest"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPen_Interest","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                             ",{"role":"type","style":3,"size":"2","text":" 21C "}," ",{"role":"type","size":"1","text":"Compromise"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPen_Compromise","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                             ",{"role":"type","style":3,"size":"2","text":" 21D "}," ",{"role":"type","size":"1","text":"Total Penalties (Sum of Items 21A to 21C)"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPen_Tot","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 22 "}," ",{"role":"type","size":"1","text":"Amount Payable/(Overpayment) (Sum of Items 20 and 21D) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtAmtPayable","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {
+                                                              "across":2,
+                                                              "content":[
+                                                                " ",
+                                                                {"role":"type","style":3,"size":"2","text":" 23 "},
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Less: Payments Made Today"},
+                                                                " ",
+                                                                {"role":"type","style":3,"size":"2","text":" 23A "},
+                                                                " ",
+                                                                {"role":"type","size":"1","text":"Tax Payment/Deposit "},
+                                                                " "
+                                                              ]
+                                                            },
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPay_TaxPayment","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                                                ",{"role":"type","style":3,"size":"2","text":" 23B "}," ",{"role":"type","size":"1","text":"Penalties (from Item 21D)"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPay_Penalties","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":["                                                ",{"role":"type","style":3,"size":"2","text":" 23C "}," ",{"role":"type","size":"1","text":"Total Payments Made Today (Sum of Items 23A & 23B)"}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtPay_Tot","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"across":2,"content":[" ",{"role":"type","style":3,"size":"2","text":" 24 "}," ",{"role":"type","size":"1","text":"Balance to be Carried Over to Next Return (Item 22 less Item 23C) "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:txtBalance","name":true,"value":"0.00"}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","style":7,"width":"800","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "style":8,"across":2,
+                                              "text":" I/We declare, under the penalties of perjury that this return, and all its attachments, has been made in good faith, verified by me/us, and to the best of my/our knowledge and belief, is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof. Further I/We give my/our consent to the processing of my/our information as contemplated under the *Data Privacy Act of 2012 (R.A. No. 10173) for legitimate and lawful purposes. "
+                                            }
+                                          ]
+                                        },
+                                        {"style":9,"height":"50","vertical":"top","cells":[{"style":10,"width":"50%","text":"  For Individual:"},{"style":10,"width":"50%","text":"  For Non-Individual:"}]},
+                                        {
+                                          "style":11,
+                                          "cells":[
+                                            {"content":["Signature over Printed Name of Taxpayer/Authorized Representative/Tax Agent",{"role":"break"}," ",{"role":"italic","text":"(Indicate Title/Designation and TIN)"}," "]},
+                                            {"content":["Signature over Printed Name of President/Vice President/Authorized Officer or Representative/Tax Agent",{"role":"break"}," ",{"role":"italic","text":"(Indicate Title/Designation and TIN)"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","style":12,
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"classes":"tblFormTd","style":13,"content":[" ",{"role":"type","size":"1","content":[" Tax Agent Accreditation No./ ",{"role":"break"},"Attorney's Roll No. (If Applicable) "]}," "]},
+                                            {"classes":"tblFormTd","style":14,"text":" "},
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","size":"1","content":[" Date of Issue ",{"role":"break"},"(MM/DD/YYYY) "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"text":" "},
+                                            {"classes":"tblFormTd","style":15,"content":[" ",{"role":"type","size":"1","content":[" Date of Expiry ",{"role":"break"},"(MM/DD/YY) "]}," "]},
+                                            {"classes":"tblFormTd","style":16,"text":" "}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "bind":{"packagePayment":""},
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTdPart"}]},
+                                        {
+                                          "cells":[{"classes":"tblFormTdPart","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1.5px","content":[{"role":"bold","text":"Part IV - Details of Payment"}]}," "]}," "]}]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "bind":{"packagePayment":""},
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm fullWidth","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "classes":"tblFormTd",
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "classes":"rightInput","style":7,"border":"1","padding":"0","spacing":"0","bind":{"packagePaymentGrid":""},
+                                                  "grid":[
+                                                    {
+                                                      "rows":[
+                                                        {
+                                                          "cells":[
+                                                            {"content":[{"role":"type","size":"1","text":"Details of Payment"}]},
+                                                            {"content":[{"role":"type","size":"1","text":"Drawee Bank/Agency"}]},
+                                                            {"content":[{"role":"type","size":"1","text":"Number"}]},
+                                                            {"content":[{"role":"type","size":"1","text":"Date (MM/DD/YYYY)"}]},
+                                                            {"content":[{"role":"type","size":"1","text":"Amount"}]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"style":9,"content":[" ",{"role":"type","style":3,"size":"2","text":" 25 "}," ",{"role":"type","size":"1","text":"Cash/Bank Debit Memo "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:cashBank","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:cashNum","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:cashDate","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:cashAmt","name":true,"value":""}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"style":9,"content":[" ",{"role":"type","style":3,"size":"2","text":" 26 "}," ",{"role":"type","size":"1","text":"Check "}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:checkBank","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:checkNum","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:checkDate","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:checkAmt","name":true,"value":""}," "]}
+                                                          ]
+                                                        },
+                                                        {
+                                                          "cells":[
+                                                            {"style":9,"content":[" ",{"role":"type","style":3,"size":"2","text":" 27 "}," ",{"role":"type","size":"1","text":"Tax Debit Memo "}," "]},
+                                                            {},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:taxNum","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:taxDate","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:taxAmt","name":true,"value":""}," "]}
+                                                          ]
+                                                        },
+                                                        {"cells":[{"style":9,"across":5,"content":[" ",{"role":"type","style":3,"size":"2","text":" 28 "}," ",{"role":"type","size":"1","text":"Others (Specify) "}," "]}]},
+                                                        {
+                                                          "cells":[
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:othersDetails","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:othersBank","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:othersNum","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:othersDate","name":true,"value":""}," "]},
+                                                            {"content":[" ",{"field":"text","id":"frm2200Tv2020:othersAmt","name":true,"value":""}," "]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","style":7,"width":"800","border":"1","padding":"0","spacing":"0","bind":{"packagePaymentReceipt":""},
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"style":10,"content":["Machine Validation/Revenue Official Receipt Details (if not filed with an Authorized Agent Bank) ",{"role":"break"},{"role":"break"},{"role":"break"},{"role":"break"}," "]},
+                                            {"style":17,"bind":{"packagePaymentStamp":""},"content":["Stamp of Receiving Office/AAB and Date of Receipt ",{"role":"break"}," (Bank Teller's Initial) ",{"role":"break"},{"role":"break"},{"role":"break"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {"cells":[{"style":18,"content":["NOTE: *Please read the BIR Data Privacy Policy found in the BIR website (www.bir.gov.ph) ",{"role":"break"}]}]}
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"2"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page2Content"},
+              "content":[
+                " ",
+                {
+                  "classes":"fullWidth","width":"926","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading excise-tobacco-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-T"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2020 (ENCS)"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 2"},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"role":"strong","classes":"FormHeader1","text":"EXCISE TAX RETURN"},{"role":"break"}," ",{"role":"strong","text":"for Tobacco, Heated Tobacco and Vapor Products"}," "]},
+                                            {"content":[" ",{"width":"220","art":"/forms/excise/2200tv2020/2200tv2020-barcode-2200tv2020-p2.png","alt":"2200-T 01/20ENCS P2"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"width":"40%","content":[{"role":"type","style":3,"face":"Arial, Helvetica, sans-serif","size":"1","text":" TIN"}]},
+                                            {"width":"60%","content":[{"role":"type","style":3,"face":"Arial, Helvetica, sans-serif","size":"1","text":" Taxpayer's Name"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "role":"type","face":"Arial","size":"2",
+                                                  "content":[
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinA_2","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinB_2","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinC_2","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:branchCode_2","classes":"defaultTb","size":"2","limit":"5","name":true},
+                                                    " "
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:registeredName_2","classes":"excise-tobacco-taxpayer","size":"80","limit":"70","name":true}]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","border":"0","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {"cells":[{"classes":"tblFormTdPart"}]},
+                                        {"cells":[{"classes":"tblFormTdPart","content":[" ",{"role":"block","align":"center","content":[" ",{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1.5px","content":[{"role":"bold","text":"Part V - Schedule"}]}," "]}," "]}]}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm rightInput excise-tobacco-schedule","width":"920","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {"tracks":[{"style":19},{"style":20},{"style":21},{"style":22},{"style":23},{"style":23},{"style":23}]},
+                                    {
+                                      "rows":[
+                                        {"cells":[{"across":7,"content":[" ",{"role":"type","style":3,"text":" Schedule 1 - Summary of Removals and Excise Tax Due on Tobacco Products Chargeable Against Payment"}," "]}]},
+                                        {
+                                          "cells":[
+                                            {"width":"8%","heading":true,"down":2,"text":"ATC"},
+                                            {"width":"34%","heading":true,"down":2,"text":"Description"},
+                                            {"width":"14%","heading":true,"down":2,"content":["Tax Bracket/",{"role":"break"},"Unit of Measure"]},
+                                            {"width":"5%","heading":true,"down":2,"text":"Applicable Tax Rate"},
+                                            {"heading":true,"across":2,"text":"Tax Base (Value/Volume of Removal)"},
+                                            {"width":"13%","heading":true,"down":2,"text":"Basic Excise Tax Due"}
+                                          ]
+                                        },
+                                        {"cells":[{"width":"13%","heading":true,"text":"Export/Exempt"},{"width":"13%","heading":true,"text":"Taxable"}]},
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":15,"text":"XT010"},
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"type","style":3,"text":" 1.) Tobacco Products"},
+                                                " ",
+                                                {"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" a.) Tobacco twisted by hand or reduced into a condition to be consumed in any manner other than the ordinary mode of drying and curing "},
+                                                " "
+                                              ]
+                                            },
+                                            {"align":"center","down":5,"text":"Per Kilogram"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"2.31"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"2.40"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"2.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"2.60"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1A_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":[" ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" b.) Tobacco prepared or partially prepared with or without the use of any machine or instrument or without being pressed or sweetened "}," "]},
+                                            {"align":"center","down":5,"text":"Per Kilogram"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"2.31"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"2.40"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"2.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"2.60"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1B_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":[" ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" c.) Fine-cut shorts and refuse, scraps, slippings, cuttings, stems, midribs and sweepings of tobacco "}," "]},
+                                            {"align":"center","down":5,"text":"Per Kilogram"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"2.31"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"2.40"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"2.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"2.60"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_1C_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT020"},
+                                            {"content":[" ",{"role":"type","style":3,"text":" 2.) Chewing tobacco"}," unsuitable for use in any other ",{"role":"break"},"       manner "]},
+                                            {"align":"center","down":5,"text":"Per Kilogram"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"1.97"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"2.05"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"2.13"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"2.22"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_2_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT035"},
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"type","style":3,"text":" 3.) Cigars"},
+                                                " ",
+                                                {"role":"paragraph","classes":"excise-tobacco-schedule-description","content":[" a.) Ad Valorem Tax",{"role":"break"}," Based on the Net Retail Price (NRP) per Cigar [excluding theexcise and value-added tax (VAT)] "]},
+                                                " "
+                                              ]
+                                            },
+                                            {"align":"center","down":5,"text":"NRP Per Cigar"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"20%"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"20%"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"20%"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"20%"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3A_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT036"},
+                                            {"content":[" ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" b.) In addition to Ad Valorem Tax, a Specific Tax per Cigar "}," "]},
+                                            {"align":"center","down":5,"text":"Per Cigar"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"6.57"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"6.83"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"7.10"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"7.38"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_3B_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT040"},
+                                            {"content":[" ",{"role":"type","style":3,"text":" 4.) Cigarettes"}," ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" a.) Cigarettes packed by hand "}," "]},
+                                            {"align":"center","down":5,"text":"Per Pack"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"45.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"50.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"55.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"60.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4A_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT155"},
+                                            {"content":[" ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" b.) Cigarettes packed by machine (RA No, 11346) "}," "]},
+                                            {"align":"center","down":5,"text":"Per Pack"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"45.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"50.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"55.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"60.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_4B_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":6,"text":"XT160"},
+                                            {"content":[" ",{"role":"type","style":3,"text":" 5.) Heated Tobacco Products"}," ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" (RA No. 11346 and 11467) "}," "]},
+                                            {"align":"center","down":6,"text":"Per Pack"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"10.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 23, 2020"},
+                                            {"align":"center","text":"25.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_1.23.2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_1.23.2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_1.23.2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"27.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"30.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"32.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_5_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {"cells":[{"align":"center","down":7,"text":"XT165"},{"content":[" ",{"role":"type","style":3,"text":" 6.) Vapor Products"}," (RA No. 11346) "]},{},{},{},{},{}]},
+                                        {
+                                          "cells":[
+                                            {"style":24,"align":"center","down":6,"text":"Effective January 1-22, 2020"},
+                                            {"align":"center","text":"0.00 ml to 10.00 ml"},
+                                            {"align":"center","text":"10.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_10ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_10ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_10ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"10.01 ml to 20.00 ml"},
+                                            {"align":"center","text":"20.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_20ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_20ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_20ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"20.01 ml to 30.00 ml"},
+                                            {"align":"center","text":"30.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_30ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_30ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_30ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"30.01 ml to 40.00 ml"},
+                                            {"align":"center","text":"40.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_40ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_40ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_40ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"40.01 ml to 50.00 ml"},
+                                            {"align":"center","text":"50.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_50ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_50ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_50ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"More than 50.00 ml"},
+                                            {"align":"center","text":"50.00 plus 10.00 for every additional 10.00 ml"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_above_50ml_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_above_50ml_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_6_above_50ml_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"form","sourcePage":"3"},
+      "content":[
+        {
+          "role":"block","id":"formPaper",
+          "content":[
+            {
+              "role":"block","bind":{"packageRoot":"Page3Content"},
+              "content":[
+                " ",
+                {
+                  "classes":"fullWidth","width":"926","border":"0","padding":"0","spacing":"0",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"FormHeader stock-first-page-heading transfer-revised-heading excise-tobacco-heading",
+                                  "grid":[
+                                    {"tracks":[{"style":0},{"style":1},{"style":2}]},
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"BIR Form No."},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader1","text":"2200-T"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"inline","classes":"FormHeader2","text":"January 2020 (ENCS)"},
+                                                {"role":"break"},
+                                                " ",
+                                                {"role":"strong","classes":"FormHeader2","text":"Page 3"},
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[" ",{"role":"strong","classes":"FormHeader1","text":"EXCISE TAX RETURN"},{"role":"break"}," ",{"role":"strong","text":"for Tobacco, Heated Tobacco and Vapor Products"}," "]},
+                                            {"content":[" ",{"width":"220","art":"/forms/excise/2200tv2020/2200tv2020-barcode-2200tv2020-p3.png","alt":"2200-T 01/20ENCS P3"}," "]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {
+                                      "rows":[
+                                        {
+                                          "cells":[
+                                            {"width":"40%","content":[{"role":"type","style":3,"face":"Arial, Helvetica, sans-serif","size":"1","text":" TIN"}]},
+                                            {"width":"60%","content":[{"role":"type","style":3,"face":"Arial, Helvetica, sans-serif","size":"1","text":" Taxpayer's Name"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {
+                                              "content":[
+                                                " ",
+                                                {
+                                                  "role":"type","face":"Arial","size":"2",
+                                                  "content":[
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinA_3","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinB_3","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:tinC_3","classes":"defaultTb","size":"2","limit":"3","name":true},
+                                                    " ",
+                                                    {"field":"text","id":"frm2200Tv2020:branchCode_3","classes":"defaultTb","size":"2","limit":"5","name":true},
+                                                    " "
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:registeredName_3","classes":"excise-tobacco-taxpayer","size":"80","limit":"70","name":true}]}
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "content":[
+                                " ",
+                                {
+                                  "classes":"tblForm rightInput excise-tobacco-schedule","width":"920","border":"1","padding":"0","spacing":"0",
+                                  "grid":[
+                                    {"tracks":[{"style":19},{"style":20},{"style":21},{"style":22},{"style":23},{"style":23},{"style":23}]},
+                                    {
+                                      "rows":[
+                                        {"cells":[{"across":7,"content":[" ",{"role":"type","style":3,"text":" Schedule 1 - continuation"}," "]}]},
+                                        {
+                                          "cells":[
+                                            {"width":"8%","heading":true,"down":2,"text":"ATC"},
+                                            {"width":"34%","heading":true,"down":2,"text":"Description"},
+                                            {"width":"14%","heading":true,"down":2,"content":["Tax Bracket/",{"role":"break"},"Unit of Measure"]},
+                                            {"width":"5%","heading":true,"down":2,"text":"Applicable Tax Rate"},
+                                            {"heading":true,"across":2,"text":"Tax Base (Value/Volume of Removal)"},
+                                            {"width":"13%","heading":true,"down":2,"text":"Basic Excise Tax Due"}
+                                          ]
+                                        },
+                                        {"cells":[{"width":"13%","heading":true,"text":"Export/Exempt"},{"width":"13%","heading":true,"text":"Taxable"}]},
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT170"},
+                                            {"content":[" ",{"role":"type","style":3,"text":" 7.) Vapor Products"}," (RA No. 11467) ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" a.) Nicotine Salt or Salt Nicotine "}," "]},
+                                            {"align":"center","down":5,"text":"Per Milliliter"},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 23, 2020"},
+                                            {"align":"center","text":"37.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"42.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"47.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"52.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7A_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","down":5,"text":"XT180"},
+                                            {"content":[" ",{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":" b.) Conventional 'Freebase' or 'Classic' Nicotine "}," "]},
+                                            {"align":"center","down":5,"content":["Per Ten (10)",{"role":"break"},"Milliliters"]},
+                                            {},
+                                            {},
+                                            {},
+                                            {}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2020"},
+                                            {"align":"center","text":"45.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2020_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2020_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2020_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2021"},
+                                            {"align":"center","text":"50.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2021_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2021_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2021_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2022"},
+                                            {"align":"center","text":"55.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2022_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2022_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2022_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"Effective January 1, 2023"},
+                                            {"align":"center","text":"60.00"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2023_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2023_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_7B_2023_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {"cells":[{"across":7,"content":[" ",{"role":"type","style":3,"text":" Tobacco Inspection Fees"}," "]}]},
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT080"},
+                                            {"text":" 1.) For Cigars"},
+                                            {"align":"center","text":"Per 1,000 Cigars"},
+                                            {"align":"center","text":"P 0.50"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt080_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt080_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt080_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT090"},
+                                            {"text":" 2.) For Cigarettes"},
+                                            {"align":"center","text":"Per 1,000 Stick"},
+                                            {"align":"center","text":"P 0.10"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt090_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt090_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt090_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT100"},
+                                            {"text":" 3.) For Leaf Tobacco"},
+                                            {"align":"center","text":"Per Kilogram"},
+                                            {"align":"center","text":"P 0.02"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt100_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt100_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt100_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT110"},
+                                            {"text":" 4.) For scraps and other manufactured tobacco products"},
+                                            {"align":"center","text":"Per Kilogram"},
+                                            {"align":"center","text":"P 0.03"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt110_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt110_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt110_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {"cells":[{"align":"center","down":3,"text":"XT120"},{"content":["  5.) Additional import blending tobacco inspection ",{"role":"break"},"       and monitoring fees "]},{},{},{},{},{}]},
+                                        {
+                                          "cells":[
+                                            {"content":[{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":"- leaf"}]},
+                                            {"align":"center","text":"Per Kilogram"},
+                                            {"align":"center","text":"P 0.02"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_leaf_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_leaf_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_leaf_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":[{"role":"paragraph","classes":"excise-tobacco-schedule-description","text":"- partially manufactured (scraps and strips)"}]},
+                                            {"align":"center","text":"Per Kilogram"},
+                                            {"align":"center","text":"P 0.03"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_scraps_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_scraps_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt120_scraps_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT190"},
+                                            {"text":" 6.) Heated Tobacco Products"},
+                                            {"align":"center","text":"Per 1,000 Units"},
+                                            {"align":"center","text":"P 0.10"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt190_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt190_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt190_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"align":"center","text":"XT200"},
+                                            {"text":" 7.) Vapor Products"},
+                                            {"align":"center","text":"Per Milliliter"},
+                                            {"align":"center","text":"P 0.01"},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt200_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt200_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt200_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {"cells":[{"across":7,"content":[" ",{"role":"type","style":3,"text":" Others"}," (specify) "]}]},
+                                        {
+                                          "cells":[
+                                            {"content":["  XT ",{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Atc","classes":"defaultTb","size":"2","limit":"3","name":true}," "]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Desc","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Bracket","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Rate","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others1_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":["  XT ",{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Atc","classes":"defaultTb","size":"2","limit":"3","name":true}," "]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Desc","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Bracket","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Rate","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others2_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {
+                                          "cells":[
+                                            {"content":["  XT ",{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Atc","classes":"defaultTb","size":"2","limit":"3","name":true}," "]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Desc","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Bracket","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Rate","style":9,"name":true}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Export","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Taxable","name":true,"value":"0.00"}]},
+                                            {"content":[{"field":"text","id":"frm2200Tv2020:txtSched1_xt_others3_Due","name":true,"value":"0.00"}]}
+                                          ]
+                                        },
+                                        {"cells":[{"across":6,"content":[" ",{"role":"type","style":3,"text":" TOTAL TAX DUE"}," (To Part III, Item 16) "]},{"content":[" ",{"field":"text","id":"frm2200Tv2020:txtSched1_TotalDue","name":true,"value":"0.00"}," "]}]}
+                                      ]
+                                    }
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " ",
+                {
+                  "id":"inserted",
+                  "grid":[
+                    {
+                      "rows":[
+                        {
+                          "cells":[
+                            {
+                              "across":2,
+                              "content":[
+                                " ",
+                                {"role":"block","classes":"titlecol","align":"center","content":["Guidelines and Instructions for BIR Form No. 2200-T ",{"role":"block","classes":"small","text":"[January 2020 (ENCS)]"}]},
+                                " ",
+                                {"role":"block","classes":"subtitle","align":"center","text":"Excise Tax Return for Tobacco Products"},
+                                " "
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "cells":[
+                            {
+                              "classes":"firstcol",
+                              "content":[
+                                " ",
+                                {"role":"term","text":"Who Shall File"},
+                                " ",
+                                {"role":"definition","text":"This return shall be filed by the following:"},
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {
+                                  "role":"numbered",
+                                  "content":[
+                                    " ",
+                                    {"role":"item","text":"Manufacturer or producer of locally manufactured or produced tobacco products, heated tobacco products and vapor products;"},
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "text":"Wholesaler, manufacturer, producer, owner or operator of the redrying plant, as the case may be, with respect to the payment of inspection fee on leaf tobacco, scrap, cigars, cigarettes and other tobacco products, heated tobacco products and vapor products; and"
+                                    },
+                                    " ",
+                                    {"role":"item","text":"Owner or person having possession of the tobacco products, heated tobacco products and vapor products which were removed from the place of production without the payment of excise tax."},
+                                    " "
+                                  ]
+                                },
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {"role":"definition","text":"For imported tobacco products, the excise tax shall be paid by the importer or owner to the Bureau of Customs before removal of such imported articles from the customs house."},
+                                " ",
+                                {"role":"term","text":"When and Where to File and Pay"},
+                                " ",
+                                {"role":"definition","text":"For each place of production, a separate return shall be filed and the excise tax shall be paid before removal of the tobacco products, heated tobacco products and vapor products from the place of production."},
+                                " ",
+                                {
+                                  "role":"numbered",
+                                  "content":[
+                                    " ",
+                                    {"role":"item","content":[{"role":"bold","text":"For Electronic Filing and Payment System (eFPS) Taxpayer:"}," The return shall be e-filed and the tax shall be e-paid using the eFPS facilities thru the BIR website www.bir.gov.ph"]},
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "content":[
+                                        {"role":"bold","text":"For Non-Electronic Filing and Payment System (Non-eFPS) Taxpayer:"},
+                                        " The return shall be filed and the tax shall be paid with any Authorized Agent Bank (AAB) located within the territorial jurisdiction of the Revenue District Office (RDO) where the taxpayer is required to register. In places where there are no AABs, the return shall be filed and the tax due shall be paid with the Revenue Collection Officer (RCO) or duly Authorized City or Municipal Treasurer of the city or municipality falling under the jurisdiction of the aforesaid RDO."
+                                      ]
+                                    },
+                                    " "
+                                  ]
+                                },
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {
+                                  "role":"paragraph",
+                                  "text":"Identified large excise taxpayers under RDO 121, RDO 124 and Large Taxpayer District Office (LTDO) duly informed in writing as such by the Commissioner of Internal Revenue, or his/her duly authorized representative, shall file the excise tax return and pay the corresponding excise tax due with the AABs located in the BIR National Office, Diliman, Quezon City and those AABs chosen to serve them, respectively."
+                                },
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {
+                                  "role":"paragraph",
+                                  "content":[
+                                    "Non-eFPS taxpayer may opt to use the electronic format under ",
+                                    {"role":"bold","text":"\"eBIRForms\""},
+                                    " (refer to www.bir.gov.ph) for the preparation, generation and submission and/or payment of this return with greater ease and accuracy."
+                                  ]
+                                },
+                                " "
+                              ]
+                            },
+                            {
+                              "classes":"secondcol",
+                              "content":[
+                                " ",
+                                {"role":"term","text":"Penalties"},
+                                " ",
+                                {"role":"definition","text":"There shall be imposed and collected as part of the tax:"},
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {
+                                  "role":"numbered",
+                                  "content":[
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "content":[
+                                        "A surcharge of twenty-five percent (25%) for the following violations: ",
+                                        {
+                                          "role":"numbered","numbering":"a",
+                                          "content":[
+                                            " ",
+                                            {"role":"item","text":"Failure to file any return and pay the amount of tax or installment due on or before the due date; or"},
+                                            " ",
+                                            {"role":"item","text":"Filing a return with a person or office other than those with whom it is required to be filed, unless otherwise authorized by the Commissioner; or"},
+                                            " ",
+                                            {"role":"item","text":"Failure to pay the full or part of the amount of tax shown on the return, or the full amount of tax due for which no return is required to be filed on or before the due date; or"},
+                                            " ",
+                                            {"role":"item","text":"Failure to pay the deficiency tax within the time prescribed for its payment in the notice of assessment."},
+                                            " "
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    },
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "content":[
+                                        "A surcharge of fifty percent (50%) of the tax or of the deficiency tax, in case any payment has been made before the discovery of the falsity or fraud, for each of the following violations: ",
+                                        {
+                                          "role":"numbered","numbering":"a",
+                                          "content":[" ",{"role":"item","text":"Willful neglect to file the return within the period prescribed by the Code or by rules and regulations; or"}," ",{"role":"item","text":"A false or fraudulent return is willfully made."}," "]
+                                        },
+                                        " "
+                                      ]
+                                    },
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "text":"Interest at the rate of double the legal interest rate for loans or forbearance of any money in the absence of an express stipulation as set by the Bangko Sentral ng Pilipinas from the date prescribed for payment until the amount is fully paid: Provided, That, in no case shall the deficiency and the delinquency interest prescribed under Section 249 Subsections (B) and (C) of the National Internal Revenue Code, as amended, be imposed simultaneously."
+                                    },
+                                    " ",
+                                    {"role":"item","text":"Compromise penalty as provided under applicable rules and regulations."},
+                                    " "
+                                  ]
+                                },
+                                " ",
+                                {"role":"break"},
+                                " ",
+                                {"role":"bold","text":"Note: All background information must be properly filled out."},
+                                " ",
+                                {
+                                  "role":"bullets","style":25,
+                                  "content":[
+                                    " ",
+                                    {"role":"item","text":"The last 5 digits of the 14-digit TIN refers to the branch code"},
+                                    " ",
+                                    {
+                                      "role":"item",
+                                      "content":[
+                                        "All returns filed by an Accredited Tax Agent on behalf of a taxpayer shall bear the following information: ",
+                                        {
+                                          "role":"numbered","numbering":"A",
+                                          "content":[
+                                            " ",
+                                            {
+                                              "role":"item",
+                                              "content":[
+                                                "For Individual (CPAs, members of GPPs, and others) ",
+                                                {"role":"bullets","style":26,"content":[" ",{"role":"item","text":"a.1 Taxpayer Identification Number (TIN); and"}," ",{"role":"item","text":"a.2 BIR Accreditation Number, Date of Issue, and Date of Expiry."}," "]},
+                                                " "
+                                              ]
+                                            },
+                                            " ",
+                                            {
+                                              "role":"item",
+                                              "content":[
+                                                "For members of the Philippine Bar (Lawyers) ",
+                                                {
+                                                  "role":"bullets","style":26,
+                                                  "content":[
+                                                    " ",
+                                                    {"role":"item","text":"b.1 Taxpayer Identification Number (TIN);"},
+                                                    " ",
+                                                    {"role":"item","text":"b.2 Attorney’s Roll Number;"},
+                                                    " ",
+                                                    {"role":"item","text":"b.3 Mandatory Continuing Legal Education (MCLE) Compliance Number; and"},
+                                                    " ",
+                                                    {"role":"item","text":"b.4 BIR Accreditation Number, Date of Issue, and Date of Expiry"},
+                                                    " "
+                                                  ]
+                                                },
+                                                " "
+                                              ]
+                                            },
+                                            " "
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    },
+                                    " "
+                                  ]
+                                },
+                                " "
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                " "
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

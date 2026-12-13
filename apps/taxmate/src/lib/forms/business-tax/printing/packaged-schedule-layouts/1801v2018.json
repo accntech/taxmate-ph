@@ -1,0 +1,441 @@
+{
+  "styles":["float: left;","font-weight: bold;","float: right;","width: 100%;","text-align: right; width: 97%;","text-align: right;"],
+  "choices":[
+    [
+      {"text":"","value":""},
+      {"text":"Residential Regular","value":"RR"},
+      {"text":"Commercial Regular","value":"CR"},
+      {"text":"Cemetery Lot","value":"CL"},
+      {"text":"Government Land","value":"GL"},
+      {"text":"Agricultural","value":"A"},
+      {"text":"Institutional","value":"X"},
+      {"text":"Residential Condominium","value":"RC"},
+      {"text":"Commercial Condominium","value":"CC"},
+      {"text":"Parking Slot","value":"PS"},
+      {"text":"General Purpose","value":"GP"},
+      {"text":"Industrial","value":"I"},
+      {"text":"Area for Priority Development","value":"APD"}
+    ],
+    [{"text":"","value":""},{"text":"Listed","value":"Listed"},{"text":"Not Listed","value":"Not Listed"}],
+    [{"text":"","value":"000"}]
+  ],
+  "bands":[
+    {
+      "section":"Schedule 1 – Real properties excluding the family home","index":0,
+      "content":[
+        {
+          "id":"tbl_RealProp","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "across":6,
+                      "content":[
+                        " ",
+                        {"role":"block","style":0,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 1 - Details of Property (REAL PROPERTIES) "}," ",{"role":"type","size":"1","text":"(Attach additional sheet/s if necessary) "}," "]},
+                        " ",
+                        {"role":"block","classes":"printButtonClass","style":2,"text":" "},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "align":"center",
+                  "cells":[
+                    {"content":[{"role":"type","size":"1","text":"OCT/TCT/CCT No."}]},
+                    {"content":[{"role":"type","size":"1","text":"Tax Declaration (TD) No."}]},
+                    {"content":[{"role":"type","size":"1","text":"Location"}]},
+                    {"content":[{"role":"type","size":"1","text":"Lot/Improvement"}]},
+                    {"content":[{"role":"type","size":"1","text":"Area"}]},
+                    {"content":[{"role":"type","size":"1","text":"*Classification"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"15%","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched1Oct_","name":true}]},
+                    {"width":"15%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched1Td_","name":true}]},
+                    {"width":"30%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched1Loc_","name":true}]},
+                    {"width":"15%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1801v2018:sched1Lot_","name":true}]},
+                    {"width":"10%","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm1801v2018:sched1Area_","name":true}]},
+                    {"width":"15%","bind":{"packageColumn":"5"},"content":[{"field":"choice","id":"frm1801v2018:sched1Class_'","classes":"iceSelOneMnu","style":3,"name":"frm1801v2018:sched1Class_","choices":0}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1 – Real properties excluding the family home","index":1,
+      "content":[
+        {
+          "id":"tbl_RealProp_2","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"cells":[{"across":4,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 1 - Details of Property (REAL PROPERTIES) "}," ",{"role":"type","size":"1","text":"(continuation) "}," "]}]},
+                {
+                  "align":"center",
+                  "cells":[
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Fair Market Value (FMV) per TD"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"FMV per BIR (Zonal Value)"}]},
+                    {"across":2,"content":[{"role":"type","size":"1","text":"FMV whichever is higher"}]}
+                  ]
+                },
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"30%","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched1Fmv_","name":true}]},
+                    {"width":"30%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched1Zonal_","name":true}]},
+                    {"width":"20%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched1Exc_","style":4,"name":true,"value":"0.00"}]},
+                    {"width":"20%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1801v2018:sched1Conj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"across":2,"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 29) "}," "]},
+                    {"bind":{"packageTotal":"2","packageTotalField":"frm1801v2018:sched1Exc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched1Exc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"3","packageTotalField":"frm1801v2018:sched1Conj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched1Conj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1A – Family home","index":0,
+      "content":[
+        {
+          "id":"tbl_Fam","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[{"across":9,"content":[" ",{"role":"block","style":0,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 1A - Details of Family Home "}," "]}," ",{"role":"block","classes":"printButtonClass","style":2,"text":" "}," "]}]
+                },
+                {
+                  "align":"center",
+                  "cells":[
+                    {"down":2,"content":[{"role":"type","size":"1","text":"OCT/TCT/CCT No."}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Tax Declaration (TD) No."}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Location"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Area"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"*Classification"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Fair Market Value (FMV) per TD"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"FMV per BIR (Zonal Value)"}]},
+                    {"across":2,"content":[{"role":"type","size":"1","text":"Fair Market Value"}]}
+                  ]
+                },
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched1AOct_","name":true}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched1ATd_","name":true}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched1ALoc_","name":true}]},
+                    {"bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1801v2018:sched1AArea_","name":true}]},
+                    {"bind":{"packageColumn":"4"},"content":[{"field":"choice","id":"frm1801v2018:sched1AClass_'","classes":"iceSelOneMnu","style":3,"name":"frm1801v2018:sched1AClass_","choices":0}]},
+                    {"bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm1801v2018:sched1AFmv_","name":true}]},
+                    {"bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm1801v2018:sched1AZonal_","name":true}]},
+                    {"bind":{"packageColumn":"7"},"content":[{"field":"text","id":"frm1801v2018:sched1AExc_","style":4,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"8"},"content":[{"field":"text","id":"frm1801v2018:sched1AConj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"across":7,"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 30) "}," "]},
+                    {"bind":{"packageTotal":"7","packageTotalField":"frm1801v2018:sched1AExc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched1AExc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"8","packageTotalField":"frm1801v2018:sched1AConj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched1AConj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 – Shares of stock","index":0,
+      "content":[
+        {
+          "id":"tbl_Stock","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "across":7,
+                      "content":[
+                        " ",
+                        {"role":"block","style":0,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 2 - Personal Properties (SHARES OF STOCK) "}," ",{"role":"type","size":"1","text":"(Attach additional sheet/s if necessary) "}," "]},
+                        " ",
+                        {"role":"block","classes":"printButtonClass","style":2,"text":" "},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "align":"center",
+                  "cells":[
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Name of Corporation"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","content":["Classification",{"role":"break"},"Listed/Not Listed"]}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Stock Certificate No."}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"No. of Shares"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Fair Market Value / Book Value per share"}]},
+                    {"across":2,"content":[{"role":"type","size":"1","text":"Total Fair Market Value / Book Value"}]}
+                  ]
+                },
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched2Corp_","name":true}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"choice","id":"frm1801v2018:sched2Class_","classes":"iceSelOneMnu","style":3,"name":true,"choices":1}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched2Stock_","name":true}]},
+                    {"bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1801v2018:sched2Shares_","name":true}]},
+                    {"bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm1801v2018:sched2FmvPerShare_","name":true}]},
+                    {"bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm1801v2018:sched2Exc_","style":4,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm1801v2018:sched2Conj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"across":5,"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 31) "}," "]},
+                    {"bind":{"packageTotal":"5","packageTotalField":"frm1801v2018:sched2Exc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched2Exc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"6","packageTotalField":"frm1801v2018:sched2Conj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched2Conj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2A – Other personal properties","index":0,
+      "content":[
+        {
+          "id":"tbl_Other","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "across":3,
+                      "content":[
+                        " ",
+                        {"role":"block","style":0,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 2A - Other Personal Properties "}," ",{"role":"type","size":"1","text":"(Attach additional sheet/s if necessary) "}," "]},
+                        " ",
+                        {"role":"block","classes":"printButtonClass","style":2,"text":" "},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {"align":"center","cells":[{"down":2,"content":[{"role":"type","size":"1","text":"Particulars"}]},{"across":2,"content":[{"role":"type","size":"1","text":"Fair Market Value"}]}]},
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched2AParticulars_","name":true}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched2AExc_","style":4,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched2AConj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 31) "}," "]},
+                    {"bind":{"packageTotal":"1","packageTotalField":"frm1801v2018:sched2AExc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched2AExc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"2","packageTotalField":"frm1801v2018:sched2AConj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched2AConj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 3 – Taxable transfers","index":0,
+      "content":[
+        {
+          "id":"tbl_Transfer","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "across":3,
+                      "content":[
+                        " ",
+                        {"role":"block","style":0,"content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 3 - Taxable Transfers "}," ",{"role":"type","size":"1","text":"(Attach additional sheet/s if necessary) "}," "]},
+                        " ",
+                        {"role":"block","classes":"printButtonClass","style":2,"text":" "},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "align":"center",
+                  "cells":[{"down":2,"content":[{"role":"type","size":"1","content":["Particulars ",{"role":"break"},"(If Cash in Bank, indicate bank name and bank account number)"]}]},{"across":2,"content":[{"role":"type","size":"1","text":"Fair Market Value"}]}]
+                },
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched3Particulars_","name":true}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched3Exc_","style":4,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1801v2018:sched3Conj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 32) "}," "]},
+                    {"bind":{"packageTotal":"1","packageTotalField":"frm1801v2018:sched3Exc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched3Exc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"2","packageTotalField":"frm1801v2018:sched3Conj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched3Conj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 4 – Business interests","index":0,
+      "content":[
+        {
+          "id":"tbl_Business","classes":"tblForm","width":"920","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "across":5,
+                      "content":[
+                        " ",
+                        {
+                          "role":"block","style":0,
+                          "content":[" ",{"role":"type","style":1,"size":"2","text":" Schedule 4 - Business Interest such as Net Equity and others not classified above "}," ",{"role":"type","size":"1","text":"(Attach additional sheet/s if necessary) "}," "]
+                        },
+                        " ",
+                        {"role":"block","classes":"printButtonClass","style":2,"text":" "},
+                        " "
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "align":"center",
+                  "cells":[
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Trade Name or Business Name"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"Registered Address"}]},
+                    {"down":2,"content":[{"role":"type","size":"1","text":"RDO Code"}]},
+                    {"across":2,"content":[{"role":"type","size":"1","text":"Fair Market Value"}]}
+                  ]
+                },
+                {"align":"center","cells":[{"content":[{"role":"type","size":"1","text":"EXCLUSIVE"}]},{"content":[{"role":"type","size":"1","text":"CONJUGAL/COMMUNAL"}]}]}
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"dataRow","bind":{"packageRow":""},
+                  "cells":[
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1801v2018:sched4Name_","name":true}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1801v2018:sched4Address_","name":true}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"choice","id":"frm1801v2018:sched4Rdo_","classes":"iceSelOneMnu","style":3,"name":true,"choices":2}]},
+                    {"bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1801v2018:sched4Exc_","style":4,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm1801v2018:sched4Conj_","style":4,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"across":3,"content":[" ",{"role":"type","style":1,"size":"2","text":" TOTAL "}," ",{"role":"type","size":"1","text":"(To Part IV Item 33) "}," "]},
+                    {"bind":{"packageTotal":"3","packageTotalField":"frm1801v2018:sched4Exc_Total"},"content":[{"field":"text","id":"frm1801v2018:sched4Exc_Total","style":5,"name":true,"value":"0.00"}]},
+                    {"bind":{"packageTotal":"4","packageTotalField":"frm1801v2018:sched4Conj_Total"},"content":[{"field":"text","id":"frm1801v2018:sched4Conj_Total","style":5,"name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

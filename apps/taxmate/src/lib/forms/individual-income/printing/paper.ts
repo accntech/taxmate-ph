@@ -1,6 +1,5 @@
-import * as Effect from 'effect/Effect';
-
-import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import type { PaperLayout } from '../../shared/paper-layout';
+import { loadPrintTemplate } from '../../shared/print-template';
 import { formatPrintAmount, formatPrintPaymentAmount } from '#lib/printing/print-amount.ts';
 import type { IncomeForm } from '..';
 import { legacy1700IncomeSourceChecked } from '../form-1700/compensation';
@@ -14,19 +13,15 @@ import sourceStyles from './templates/source-layout.css?raw';
 import paginationStyles from '../../shared/withholding-print.css?raw';
 import paperStyles from './paper.css?raw';
 
-const templates = import.meta.glob<string>('./templates/form-*.html', { query: '?raw', import: 'default' });
+const templates = import.meta.glob<PaperLayout>('./layouts/form-*.json', { import: 'default' });
 
 export const legacy1700PrintStyles = `${paginationStyles}\n${paperStyles}\n${branchCodeStyles}`;
 export const individualIncomePaperStyles = `${sourceStyles}\n${legacy1700PrintStyles}`;
 
-export async function loadIndividualIncomePaper(code: string): Promise<string> {
-	const load = templates[`./templates/form-${code.toLowerCase()}.html`];
+export async function loadIndividualIncomePaper(code: string): Promise<DocumentFragment> {
+	const load = templates[`./layouts/form-${code.toLowerCase()}.json`];
 	if (!load) throw new Error(`No printable layout is available for ${code}.`);
-	const resource = Effect.tryPromise({
-		try: load,
-		catch: cause => ({ _tag: 'IncomePaperLoadFailure' as const, code, cause })
-	});
-	return runPromisePreservingError(Effect.mapError(resource, failure => failure.cause));
+	return loadPrintTemplate(load, 'individual-paper', code);
 }
 
 export type PaperControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;

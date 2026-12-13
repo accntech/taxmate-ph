@@ -1,0 +1,163 @@
+{
+  "styles":["font-weight: bold;","color: black; text-align: right;","font-weight: normal;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1.A · Real property and fair market value","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"20%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"OCT/TCT/CCT No. "}]},
+                    {"width":"20%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Tax Declaration No. (TD) "}]},
+                    {"width":"60%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Location "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched1A",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"5%","bind":{"packageColumn":"0"},"content":[{"role":"type","style":0,"size":"1"}," 1"]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtOCTNo0","style":1,"size":"11"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtTaxDecNo0","style":1,"size":"18","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtLoc0","style":1,"size":"71","value":""}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1.A · Real property and fair market value","index":1,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"20%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Lot / Improvement "}]},
+                    {"width":"10%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"*Classification "}]},
+                    {"width":"10%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Area ",{"role":"break"},{"role":"type","style":2,"size":"1","text":"(sq.m.) "}]}]},
+                    {"width":"20%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Fair Market Value (FMV) per TD ",{"role":"type","style":2,"size":"1","text":"(Column 1) "}]}]},
+                    {"width":"20%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["FMV per BIR (Zonal Value) ",{"role":"type","style":2,"size":"1","text":"(Column 2) "}]}]},
+                    {
+                      "width":"20%","align":"center","heading":true,
+                      "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Fair Market Value ",{"role":"break"},{"role":"type","style":2,"size":"1","text":"(whichever is higher between Columns 1 & 2)"}," "]}]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched1A1",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"5%","bind":{"packageColumn":"0"},"content":[{"role":"type","style":0,"size":"1"}," 1"]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtLot0","style":1,"size":"11"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtClassification0","style":1,"size":"5"}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtArea0","style":1,"size":"5","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtFMVCol10","style":1,"size":"18","value":"0.00"}]},
+                    {"align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtFMVCol20","style":1,"size":"18","value":"0.00"}]},
+                    {"align":"center","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtFMVSubTot0","style":1,"size":"18","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"5","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {"width":"634","content":[{"role":"type","size":"1","text":" "},{"role":"type","style":0,"size":"1","text":"TOTAL PAYMENT/S "},{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"(To Schedule 2 Item B) "}]},
+                    {"align":"center","bind":{"packageTotal":"6","packageTotalField":"frm2000OT:sched1A:txtFMVTotal"},"content":[{"field":"text","id":"frm2000OT:sched1A:txtFMVTotal","style":1,"size":"18","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 1.B · Unlisted shares sold","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"35%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Name of Corporate Stock "}]},
+                    {"width":"12%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Number of ",{"role":"break"},"Shares Sold "]}]},
+                    {"width":"12%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Stock ",{"role":"break"},"Certificate ",{"role":"break"},"Number "]}]},
+                    {
+                      "width":"16%","align":"center","heading":true,
+                      "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Par Value of Shares ",{"role":"type","style":2,"size":"1","content":[{"role":"break"},"(for shares of stock with par value) "]}]}]
+                    },
+                    {
+                      "width":"25%","align":"center","heading":true,
+                      "content":[
+                        {
+                          "role":"type","face":"Arial, Helvetica, sans-serif","size":"1",
+                          "content":["DST Paid Upod Original Issue of Shares of Stock Sold ",{"role":"type","style":2,"size":"1","content":[{"role":"break"},"(for shares of stock without par value) "]}]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "cells":[
+                    {"width":"35%","align":"center","heading":true,"across":2,"content":[{"role":"type","style":2,"face":"Arial, Helvetica, sans-serif","size":"1","text":"(a) "}]},
+                    {"width":"12%","align":"center","heading":true,"content":[{"role":"type","style":2,"face":"Arial, Helvetica, sans-serif","size":"1","text":"(b) "}]},
+                    {"width":"12%","align":"center","heading":true,"content":[{"role":"type","style":2,"face":"Arial, Helvetica, sans-serif","size":"1","text":"(c) "}]},
+                    {"width":"16%","align":"center","heading":true,"content":[{"role":"type","style":2,"face":"Arial, Helvetica, sans-serif","size":"1","text":"(d) "}]},
+                    {"width":"25%","align":"center","heading":true,"content":[{"role":"type","style":2,"face":"Arial, Helvetica, sans-serif","size":"1","text":"(e) "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched1B",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"3%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2000OT:sched1B:txtNameOfCorpStock0","style":1,"size":"35"}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000OT:sched1B:txtNoOfSharesSold0","style":1,"size":"8"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000OT:sched1B:txtStockCertNo0","style":1,"size":"8"}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2000OT:sched1B:txtParValOfShares0","style":1,"size":"13","value":"0.00"}]},
+                    {"align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2000OT:sched1B:txtDSTPaid0","style":1,"size":"25","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

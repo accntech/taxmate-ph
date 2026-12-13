@@ -1,0 +1,110 @@
+{
+  "styles":["text-align: right;","background-color: rgb(220, 220, 220); text-align: right;","background-color: rgb(220, 220, 220); text-align: right; font-weight: bold;","text-align: left;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Mineral removals","index":0,
+      "content":[
+        {
+          "classes":"tblSched1_2200M","width":"100%","border":"1","bind":{"packageSourceColumnWidths":"","packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"width":"4%","align":"center","text":" "},
+                    {"width":"9%","align":"center","text":" "},
+                    {"width":"7%","align":"center","text":" "},
+                    {"width":"14%","align":"center","across":2,"text":"Volume of"},
+                    {"width":"25%","align":"center","across":4,"text":"Provisional"},
+                    {"width":"25%","align":"center","across":4,"text":"Final"},
+                    {"width":"7%","align":"center","text":"Tax Due"},
+                    {"width":"9%","align":"center","text":"Total"}
+                  ]
+                },
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"width":"4%","align":"center","text":" "},
+                    {"width":"9%","align":"center","text":" "},
+                    {"width":"7%","align":"center","text":" "},
+                    {"width":"14%","align":"center","across":2,"text":"Mineral Removed"},
+                    {"width":"14%","align":"center","across":2,"text":"Actual/Fair Market Value"},
+                    {"width":"4%","align":"center","text":"Tax Rate"},
+                    {"width":"7%","align":"center","text":"Tax Due"},
+                    {"width":"14%","align":"center","across":2,"text":"Actual/Fair Market Value"},
+                    {"width":"4%","align":"center","text":"Tax Rate"},
+                    {"width":"7%","align":"center","text":"Tax Due"},
+                    {"width":"7%","align":"center","text":"Adjustment per Final"},
+                    {"width":"9%","align":"center","text":"Tax Due"}
+                  ]
+                },
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"width":"4%","align":"center","text":"ATC"},
+                    {"width":"9%","align":"center","text":"Description"},
+                    {"width":"7%","align":"center","text":"Place of Removal"},
+                    {"width":"7%","align":"center","content":["Taxable",{"role":"break"},"(A)"]},
+                    {"width":"7%","align":"center","content":["Exempt",{"role":"break"},"(B)"]},
+                    {"width":"7%","align":"center","content":["Taxable",{"role":"break"},"(C)"]},
+                    {"width":"7%","align":"center","content":["Exempt",{"role":"break"},"(D)"]},
+                    {"width":"4%","align":"center","text":"(E %)"},
+                    {"width":"7%","align":"center","text":"(F)"},
+                    {"width":"7%","align":"center","content":["Taxable",{"role":"break"},"(G)"]},
+                    {"width":"7%","align":"center","content":["Exempt",{"role":"break"},"(H)"]},
+                    {"width":"4%","align":"center","text":"(I %)"},
+                    {"width":"7%","align":"center","text":"(J)"},
+                    {"width":"7%","align":"center","content":["Value",{"role":"break"},"(K)"]},
+                    {"width":"9%","align":"center","content":["(L)=(F +",{"role":"break"},"J + K)"]}
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "classes":"modalContent","bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"6%","align":"center","bind":{"packageColumn":"0"},"text":"XM010"},
+                    {"width":"9%","align":"center","bind":{"packageColumn":"1"},"text":"Coal and Coke"},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2200M:txtPlaceOfExtract1","size":"11","name":true,"value":""}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2200M:txtA1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2200M:txtB1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"8%","align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2200M:txtC1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm2200M:txtD1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"4%","align":"center","bind":{"packageColumn":"7"},"content":["10.00/",{"role":"break"},"MT"]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"8"},"content":[{"field":"text","id":"frm2200M:txtF1","style":1,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"8%","align":"center","bind":{"packageColumn":"9"},"content":[{"field":"text","id":"frm2200M:txtG1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"10"},"content":[{"field":"text","id":"frm2200M:txtH1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"4%","align":"center","bind":{"packageColumn":"11"},"content":["10.00/",{"role":"break"},"MT"]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"12"},"content":[{"field":"text","id":"frm2200M:txtJ1","style":1,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"9%","align":"center","bind":{"packageColumn":"13"},"content":[{"field":"text","id":"frm2200M:txtK1","style":0,"size":"18","name":true,"value":"0.00"}]},
+                    {"width":"9%","align":"center","bind":{"packageColumn":"14"},"content":[{"field":"text","id":"frm2200M:txtL1","style":2,"size":"18","name":true,"value":"0.00"},"  "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"100%","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"modalColumnHeader","style":3,"content":[" ",{"role":"bold","text":"TOTAL TAX DUE"}," "]},
+                    {"align":"right","bind":{"packageTotal":"14","packageTotalField":"frm2200M:totalTaxDue"},"content":[" ",{"field":"text","id":"frm2200M:totalTaxDue","style":2,"name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "styles":["width: 800px; margin: 0px auto;","text-align: center;","width: 798px;","text-align: right;","text-align: left;","background-color: rgb(220, 220, 220); text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Removals and excise tax due","index":0,
+      "content":[
+        {
+          "classes":"tblSched1_2200A","style":0,"border":"1","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"style":1,"down":2,"text":"ATC"},
+                    {"style":1,"down":2,"text":"Description"},
+                    {"style":1,"down":2,"text":"Tax Bracket / Unit of Measure"},
+                    {"style":1,"down":2,"text":"Applicable Tax Rate"},
+                    {"style":1,"across":2,"text":"Tax Base (Value / Volume of Removal)"},
+                    {"style":1,"down":2,"text":"Basic Excise Tax Due"}
+                  ]
+                },
+                {"classes":"modalColumnHeader","cells":[{"style":1,"text":"Export / Exempt"},{"style":1,"text":"Taxable"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id":"frm2200AadditionalSched1","classes":"tblSched1_2200A","style":2,"border":"1","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "id":"frm2200A:additionalSched1Row0","style":1,"bind":{"packageRow":""},
+                  "cells":[
+                    {},
+                    {"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2200A:sched1Atc0","style":1,"size":"4","name":true,"value":"XA"}]},
+                    {"bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2200A:sched1Desc0","size":"24","name":true,"value":""}]},
+                    {"bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2200A:sched1TaxBracket0","size":"15","name":true}]},
+                    {"bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2200A:sched1AppRate0","style":3,"size":"8","name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2200A:sched1Exempt0","style":3,"size":"17","name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2200A:sched1Taxable0","style":3,"size":"17","name":true,"value":"0.00"}]},
+                    {"bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm2200A:sched1ExciseTaxDue0","style":3,"size":"19","name":true,"value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"frm2200A:sched1Footer","style":0,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"modalColumnHeader","style":4,"across":6,"content":[{"role":"bold","text":"TOTAL TAX DUE (to Item 18)"}]},
+                    {"style":3,"bind":{"packageTotal":"6","packageTotalField":"frm2200A:totalTaxDue"},"content":[" ",{"field":"text","id":"frm2200A:totalTaxDue","style":5,"size":"21","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

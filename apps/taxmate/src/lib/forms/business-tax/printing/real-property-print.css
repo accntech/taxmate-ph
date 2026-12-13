@@ -1,0 +1,43 @@
+/* The report builder measures at 100% before applying its paper zoom. */
+.property-return #formPaper {
+	height: var(--property-source-height, 1402px);
+}
+.withholding-print-page .property-return #formPaper {
+	height: var(--property-height);
+}
+.property-return #mainContent {
+	position: relative;
+}
+.property-return #mainContent > span {
+	white-space: pre;
+	line-height: 0;
+}
+.property-return #mainContent > .tblFormTd,
+.property-return #mainContent > .tblFormTdPart,
+.property-return .property-divider {
+	background: #333;
+	border: 0;
+}
+.property-return .property-rule { background: #000; }
+.property-return .property-caption { font-size: 10px; }
+.property-return .property-heading { letter-spacing: 3px; }
+.property-return .property-title, .property-return .property-number { font-size: 32px; }
+.property-return :is(.property-item, .property-heading, .property-oath, .property-termNumber) { font-size: 13px; }
+.property-return :is(.property-item, .property-heading, .property-title, .property-termNumber) { font-weight: bold; }
+.property-return :is(.property-terms, .property-termNumber, .property-option) { font-family: Verdana, sans-serif; }
+.property-return .property-terms { font-size: 10px; }
+.property-return :is(.property-option, .property-detail, select) { font-size: 11px; }
+.property-return #mainContent input { margin: 0; }
+.property-return #mainContent input.fixed { background: #dcdcdc; }
+.property-return #mainContent input.total { border: 1px solid #333; }
+.property-return #mainContent > .tblFormTd, .property-return #mainContent > .tblFormTdPart,
+.property-return .property-divider, .property-return .property-rule { z-index: 0; }
+.property-return #mainContent > :is(input, select) { z-index: 1; }
+.property-return #mainContent > input.date-part { text-align: right; }
+.property-return #mainContent > div:has(.pdf-radio-control) { line-height: normal; }
+.property-return #mainContent > input[type='text'] { padding-block: 0; }
+.property-return:not(.withholding-print-page > *) #formPaper { overflow: clip; }
+
+.property-return .property-row { background: white; }
+
+.property-return #mainContent > .property-detail { z-index: 1; }

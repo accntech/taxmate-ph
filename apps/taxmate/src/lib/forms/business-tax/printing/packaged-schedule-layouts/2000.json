@@ -1,0 +1,51 @@
+{
+  "styles":["text-align: right; width: 100%;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 · Documentary stamps consumed","index":0,
+      "content":[
+        {
+          "id":"tblSched1ATC","width":"680","border":"1","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"300","align":"center","across":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":" Inclusive Dates of Transaction"}]},
+                    {"width":"60","align":"right","down":2,"content":[{"role":"reference","id":"btnSched1ATC","text":"ATC"}]},
+                    {"width":"118","align":"right","down":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Tax Base"}]},
+                    {"width":"90","align":"right","down":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Tax Rate"}]},
+                    {"width":"115","align":"right","down":2,"content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"Tax Due"}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"width":"150","align":"center","content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"(A) From (mm/yyyy)"}]},
+                    {"width":"150","align":"center","content":[{"role":"type","face":"Arial","color":"black","size":"1","text":"(B) To (mm/yyyy)"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tbodysched1ATC",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"150","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtDateFrom","style":0,"value":""}," "]},
+                    {"width":"150","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"txtDateTo","style":0,"value":""}," "]},
+                    {"width":"60","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"txtAtcCode","style":0,"value":""}," "]},
+                    {"width":"118","bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"txtTaxBase","style":0,"value":"0.00"}," "]},
+                    {"width":"90","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"txtTaxRate","style":0,"value":""}," "]},
+                    {"width":"115","bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"txtTaxDue","style":0,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

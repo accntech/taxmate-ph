@@ -1,0 +1,201 @@
+{
+  "styles":[
+    "width: 900px; text-align: center; font-size: 12px;",
+    "padding-right: 100px;",
+    "width: 15%;",
+    "text-align: left;",
+    "text-align: center;",
+    "width: 16%;",
+    "width: 14%;",
+    "width: 99%; text-align: center; font-size: 12px;",
+    "width: 22%;",
+    "width: 20%;",
+    "width: 19%;"
+  ],
+  "choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 · Transactions resulting in gains","index":0,
+      "content":[
+        {
+          "id":"tblModalSched1Header","classes":"RowSubTable tblForm","style":0,"bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tdschedTitle tblForm","across":7,
+                      "content":[" ",{"grid":[{"rows":[{"cells":[{"content":[" ",{"role":"inline","style":1,"content":[{"role":"bold","text":"Schedule 1"}]}," "]},{"content":[" ",{"role":"bold","text":"List of Transactions Resulting to Gain"}," "]}]}]}]}," "]
+                    }
+                  ]
+                },
+                {
+                  "classes":"tblForm",
+                  "cells":[
+                    {
+                      "classes":"tdBorderRight","style":2,
+                      "content":[" ",{"role":"inline","classes":"xsmall","style":3,"align":"left","content":[" Date of Transaction ",{"role":"break"}," (MM/DD/YYYY) "]}," ",{"role":"break"}," ",{"role":"inline","style":4,"content":[{"role":"bold","text":"(A)"}]}," "]
+                    },
+                    {"classes":"tdBorderRight","style":5,"content":[" ",{"role":"bold","text":"Name of Corporate Stock (B) "}," "]},
+                    {"classes":"tdBorderRight","style":5,"content":[" ",{"role":"bold","content":["Selling Price ",{"role":"break"}," ",{"role":"break"}," (C) "]}," "]},
+                    {"classes":"tdBorderRight","style":6,"content":[" ",{"role":"bold","content":["Cost ",{"role":"break"}," ",{"role":"break"}," (D) "]}," "]},
+                    {"classes":"tdBorderRight","style":6,"content":[" ",{"role":"bold","content":["Capital Gains ",{"role":"break"}," ",{"role":"break"}," (E = C-D) "]}," "]},
+                    {"classes":"tdBorderRight","style":6,"content":[" ",{"role":"bold","content":["Tax Paid ",{"role":"break"}," ",{"role":"break"}," (F) "]}," "]},
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"tblModalSched1Iteration","classes":"tblForm","style":0,"bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tdBorderRight","style":2,"bind":{"packageColumn":"0"},
+                      "content":[{"role":"inline","content":[{"role":"bold","text":". "}]}," ",{"field":"text","id":"frm1707Av2021:txtS1C1DateOfTransaction_","classes":"txtDate","name":true}," "]
+                    },
+                    {"classes":"tdBorderRight","style":5,"bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1C2NameOfCorporateStock_","classes":"txtCorporate","name":true}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":5,"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1C3SellingPrice_","classes":"schedAmount","name":true,"value":"0.00"}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":6,"bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1C4Cost_","classes":"schedAmount","name":true,"value":"0.00"}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":6,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1C5CapitalGains_","classes":"schedAmount schedCap","name":true,"value":"0.00"}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":6,"bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1C6TaxPaid_","classes":"schedAmount","name":true,"value":"0.00"}," "]},
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"tblModalSched1TotalTable","classes":"RowSubTable tblForm tblCalcHeader","style":0,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "classes":"modalSubtotal",
+                  "cells":[
+                    {"style":2,"text":" "},
+                    {"style":5,"align":"left","content":[" ",{"role":"bold","text":"Subotal"}," "]},
+                    {
+                      "classes":"tdBorderRight tdAmount","style":5,"bind":{"packageTotal":"2","packageTotalField":"frm1707Av2021:txtS1ModalTotalSellingPrice"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS1ModalTotalSellingPrice","classes":"schedAmount","name":true}," "]
+                    },
+                    {
+                      "classes":"tdBorderRight tdAmount","style":6,"bind":{"packageTotal":"3","packageTotalField":"frm1707Av2021:txtS1ModalTotalCost"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS1ModalTotalCost","classes":"schedAmount","name":true}," "]
+                    },
+                    {
+                      "classes":"tdBorderRight tdAmount","style":6,"bind":{"packageTotal":"4","packageTotalField":"frm1707Av2021:txtS1ModalTotalCapitalGains"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS1ModalTotalCapitalGains","classes":"schedAmount","name":true}," "]
+                    },
+                    {"classes":"tdAmount","style":6,"bind":{"packageTotal":"5","packageTotalField":"frm1707Av2021:txtS1ModalTotalTaxPaid"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS1ModalTotalTaxPaid","classes":"schedAmount","name":true}," "]},
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 · Transactions resulting in losses","index":0,
+      "content":[
+        {
+          "id":"tblModalSched2Header","classes":"RowSubTable tblForm tblCalcHeader","style":7,"bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tdschedTitle tblForm","across":6,
+                      "content":[" ",{"grid":[{"rows":[{"cells":[{"content":[" ",{"role":"inline","style":1,"content":[{"role":"bold","text":"Schedule 2"}]}," "]},{"content":[" ",{"role":"bold","text":"List of Transactions Resulting to Loss"}," "]}]}]}]}," "]
+                    }
+                  ]
+                },
+                {
+                  "classes":"RowSubTable, tblForm",
+                  "cells":[
+                    {
+                      "classes":"tdBorderRight","style":2,
+                      "content":[" ",{"role":"inline","classes":"xsmall","style":3,"content":["Date of Transaction ",{"role":"break"}," (MM/DD/YYYY) ",{"role":"break"}," "]}," ",{"role":"inline","style":4,"content":[{"role":"bold","text":"(A)"}]}," "]
+                    },
+                    {"classes":"tdBorderRight","style":5,"content":[" ",{"role":"bold","text":"Name of Corporate Stock (B) "}," "]},
+                    {"classes":"tdBorderRight","style":8,"content":[" ",{"role":"bold","content":["Selling Price ",{"role":"break"}," ",{"role":"break"}," (C) "]}," "]},
+                    {"classes":"tdBorderRight","style":9,"content":[" ",{"role":"bold","content":["Cost ",{"role":"break"}," ",{"role":"break"}," (D) "]}," "]},
+                    {"classes":"tdBorderRight","style":10,"content":[" ",{"role":"bold","content":["Capital Loss ",{"role":"break"}," ",{"role":"break"}," (E = C-D) "]}," "]},
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"tblModalSched2Iteration","classes":"tblForm","style":7,"bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tdBorderRight","style":2,"bind":{"packageColumn":"0"},
+                      "content":[{"role":"inline","content":[{"role":"bold","text":". "}]}," ",{"field":"text","id":"frm1707Av2021:txtS2C1DateOfTransaction_","classes":"txtDate","name":true}," "]
+                    },
+                    {"classes":"tdBorderRight","style":5,"bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS2C2NameOfCorporateStock_","classes":"txtCorporate","name":true}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":8,"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS2C3SellingPrice_","classes":"schedAmount","name":true,"value":"0.00"}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":9,"bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS2C4Cost_","classes":"schedAmount","name":true,"value":"0.00"}," "]},
+                    {"classes":"tdBorderRight tdAmount","style":10,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm1707Av2021:txtS2C5CapitalLoss_","classes":"schedAmount schedCap","name":true,"value":"0.00"}," "]},
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"tblModalSched2TotalTable","classes":"RowSubTable, tblForm","style":7,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "classes":"modalSubtotal",
+                  "cells":[
+                    {"style":2,"text":" "},
+                    {"style":5,"align":"left","content":[" ",{"role":"bold","text":"Subtotal"}," "]},
+                    {
+                      "classes":"tdBorderRight tdAmount","style":8,"bind":{"packageTotal":"2","packageTotalField":"frm1707Av2021:txtS2ModalTotalSellingPrice"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS2ModalTotalSellingPrice","classes":"schedAmount","name":true}," "]
+                    },
+                    {
+                      "classes":"tdBorderRight tdAmount","style":9,"bind":{"packageTotal":"3","packageTotalField":"frm1707Av2021:txtS2ModalTotalCost"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS2ModalTotalCost","classes":"schedAmount","name":true}," "]
+                    },
+                    {
+                      "classes":"tdAmount","style":10,"bind":{"packageTotal":"4","packageTotalField":"frm1707Av2021:txtS2ModalTotalCapitalLoss"},
+                      "content":[" ",{"field":"text","id":"frm1707Av2021:txtS2ModalTotalCapitalLoss","classes":"schedAmount","name":true}," "]
+                    },
+                    {"text":" "}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

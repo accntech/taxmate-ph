@@ -158,22 +158,23 @@ describe("quarterly source printing", () => {
     it(`retains ${code} source pages and removes active source behavior`, () => {
       const template = readFileSync(
         new URL(
-          `../../../lib/forms/corporate-income/printing/templates/form-${code}.html`,
+          `../../../lib/forms/corporate-income/printing/layouts/form-${code}.json`,
           import.meta.url,
         ),
         "utf8",
       );
-      expect(template.match(/data-source-page=/g)).toHaveLength(pages);
-      expect(template).not.toMatch(/<\/select>\s*<option/);
+      const fields = new Set<string>();
+      const paper = JSON.parse(template, (_, entry) => {
+        if (entry?.bind?.corporateField) fields.add(entry.bind.corporateField);
+        return entry;
+      });
+      expect(paper.sheets).toHaveLength(pages);
+      for (const sheet of paper.sheets) expect(sheet.bind.sourcePage).toBeTruthy();
       expect(template).not.toMatch(
-        /<script|\son(?:click|blur|change|keypress)=|https?:\/\/|type="(?:hidden|button|password)"/i,
+        /<script|"(?:onclick|onblur|onchange|onkeypress)"|https?:\/\/|"field":\s*"(?:hidden|button|password)"/i,
       );
-      expect(template).toContain(
-        `data-corporate-field="frm1702q:${code === "1702qv2018c" ? "txtTax25" : "txt34"}"`,
-      );
-      expect(template).toContain(
-        `data-corporate-field="frm1702q:${code === "1702qv2018c" ? "txtRDOCode" : "txtRdoCode"}"`,
-      );
+      expect(fields.has(p + (code === "1702qv2018c" ? "txtTax25" : "txt34"))).toBe(true);
+      expect(fields.has(p + (code === "1702qv2018c" ? "txtRDOCode" : "txtRdoCode"))).toBe(true);
     });
   }
 });

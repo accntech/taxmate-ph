@@ -1,0 +1,258 @@
+{
+  "styles":["font-weight: bold;","width: 70px;","color: black; text-align: right;"],"choices":[[{"text":" - ","value":"-"}]],
+  "bands":[
+    {
+      "section":"Schedule 1 · Computation of taxes due for the month","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"15%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"ATC "}]},
+                    {"width":"20%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Tax Base "}]},
+                    {"width":"40%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Tax Rate "}]},
+                    {"width":"25%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Tax Due "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched1",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"width":"13%","align":"center","bind":{"packageColumn":"0"},"content":[" ",{"field":"choice","id":"drpATCCode0","style":1,"choices":0}," "]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000:sched1:txtTaxBase0","style":2,"size":"21","value":"0.00"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000:sched1:txtTaxRate0","style":2,"size":"40","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2000:sched1:txtTaxDue0","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"584",
+                      "content":[
+                        {"role":"type","size":"1","text":" "},
+                        {"role":"type","size":"2","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["TOTAL TAX DUE ",{"role":"reference","id":"btnNavigatePage1_1","classes":"xsmallItalic","text":"(To Item 14) "}]}]}
+                      ]
+                    },
+                    {"align":"center","bind":{"packageTotal":"3","packageTotalField":"frm2000:sched1:txtTotalDue1"},"content":[{"field":"text","id":"frm2000:sched1:txtTotalDue1","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 · Constructive affixture for the month","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"30%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Payment Date/s (MM/DD/YYYY) "}]},
+                    {"width":"40%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Revenue Official Receipt No. (if payment is made to RCO) "}]},
+                    {"width":"30%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Amount Paid "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched2",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2000:sched2:txtPaymentDate0","style":2,"size":"20"}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000:sched2:txtReceipt0","style":2,"size":"40","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000:sched2:txtAmountPaid0","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"544",
+                      "content":[
+                        {"role":"type","size":"1","text":" "},
+                        {"role":"type","size":"2","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["TOTAL PAYMENT/S ",{"role":"reference","id":"btnNavigatePage1_2","classes":"xsmallItalic","text":"(To Item 15B) "}]}]}
+                      ]
+                    },
+                    {"align":"center","bind":{"packageTotal":"2","packageTotalField":"frm2000:sched2:txtTotalPayment1"},"content":[{"field":"text","id":"frm2000:sched2:txtTotalPayment1","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 3 · DST payments or purchases for the month","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"30%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Payment Date/s (MM/DD/YYYY) "}]},
+                    {
+                      "width":"40%","align":"center","heading":true,
+                      "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Payment Reference No, (if paid thru eFPS)/Revenue ",{"role":"break"}," Official Receipt No. (if payment is made to RCO) "]}]
+                    },
+                    {"width":"30%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Amount Paid "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched3",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2000:sched3:txtPaymentDate0","style":2,"size":"20"}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000:sched3:txtReceipt0","style":2,"size":"40","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000:sched3:txtAmountPaid0","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"544",
+                      "content":[
+                        {"role":"type","size":"1","text":" "},
+                        {"role":"type","size":"2","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["TOTAL PAYMENT/S ",{"role":"reference","id":"btnNavigatePage1_3","classes":"xsmallItalic","text":"(To Item 15C) "}]}]}
+                      ]
+                    },
+                    {"align":"center","bind":{"packageTotal":"2","packageTotalField":"frm2000:sched3:txtTotalPayment1"},"content":[{"field":"text","id":"frm2000:sched3:txtTotalPayment1","style":2,"size":"21","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 4 · Collections on sales of loose stamps","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"15%","align":"center","heading":true,"down":2,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"RCO Code "}]},
+                    {"width":"15%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Remittance Date/s ",{"role":"break"}," (MM/DD/YYYY) "]}]},
+                    {"width":"15%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["Authorized ",{"role":"break"}," Agent Bank "]}]},
+                    {"width":"25%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Amount Remitted "}]},
+                    {"width":"30%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"Inclusive Numbers of Loose Stamps "}]}
+                  ]
+                },
+                {
+                  "cells":[
+                    {"width":"15%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"From "}]},
+                    {"width":"15%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"To "}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSched4",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"width":"13%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2000:sched4:txtRCOCode0","style":2,"size":"8","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2000:sched4:txtRemittanceDate0","style":2,"size":"10"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2000:sched4:txtBank0","style":2,"size":"10","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2000:sched4:txtAmountRemitted0","style":2,"size":"21","value":"0.00"}]},
+                    {"align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2000:sched4:txtNumberFrom0","style":2,"size":"10"}]},
+                    {"align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2000:sched4:txtNumberTo0","style":2,"size":"10"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"344",
+                      "content":[
+                        {"role":"type","size":"1","text":" "},
+                        {"role":"type","size":"2","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["TOTAL REMITTANCE ",{"role":"reference","id":"btnNavigatePage1_4","classes":"xsmallItalic","text":"(To Item 19) "}]}]}
+                      ]
+                    },
+                    {"align":"center","bind":{"packageTotal":"3","packageTotalField":"frm2000:sched4:txtTotalRemittance1"},"content":[{"field":"text","id":"frm2000:sched4:txtTotalRemittance1","style":2,"size":"21","value":"0.00"}]},
+                    {"width":"240","content":[{"role":"type","style":0,"size":"1","text":" "}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

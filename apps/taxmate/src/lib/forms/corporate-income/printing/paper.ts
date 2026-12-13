@@ -1,3 +1,4 @@
+import type { PaperLayout } from '../../shared/paper-layout';
 import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
 import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { corporateAttachmentInstances, corporateFields } from '..';
@@ -11,7 +12,7 @@ import sharedPrintStyles from '../../shared/withholding-print.css?raw';
 import sourceStyles from '../../individual-income/printing/templates/source-layout.css?raw';
 import printStyles from './paper.css?raw';
 
-const templates = import.meta.glob<string>('./templates/form-*.html', { query: '?raw', import: 'default' });
+const templates = import.meta.glob<PaperLayout>('./layouts/form-*.json', { import: 'default' });
 export const corporatePaperStyles = `${sharedPrintStyles}\n${sourceStyles}\n${printStyles}\n${branchCodeStyles}`;
 
 /** Fill unused Legal height with roomier schedule rows at the already fitted form width. */
@@ -79,7 +80,7 @@ function appendContinuation(surface: HTMLElement, section: CorporateSection, val
 }
 
 export async function renderCorporatePaper(surface: HTMLElement, form: CorporateForm, values: CorporateValues): Promise<void> {
-	const load = templates[`./templates/form-${form.code.toLowerCase()}.html`];
+	const load = templates[`./layouts/form-${form.code.toLowerCase()}.json`];
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
 	const template = await loadPrintTemplate(load, 'corporate-paper', form.code);
 	const fields = corporateFields(form);
@@ -89,9 +90,9 @@ export async function renderCorporatePaper(surface: HTMLElement, form: Corporate
 	const definitions = new Map(fields.map(field => [field.id, field]));
 	const byChoiceId = new Map(fields.flatMap(field => field.options
 		?.filter(option => option.value.includes(':')).map(option => [option.value, field] as const) ?? []));
-	const fixed = template.content.querySelectorAll<HTMLElement>('[data-source-page]:not([data-corporate-attachment])');
+	const fixed = template.querySelectorAll<HTMLElement>('[data-source-page]:not([data-corporate-attachment])');
 	surface.append(...fixed);
-	const variants = template.content.querySelectorAll<HTMLElement>('[data-corporate-attachment]');
+	const variants = template.querySelectorAll<HTMLElement>('[data-corporate-attachment]');
 	for (const { id, title, group } of corporateAttachmentInstances(form, values)) {
 		const attachmentFields = group.templatePages.flatMap(page => page.sections.flatMap(section => section.rows.flatMap(row => row.fields)));
 		for (const field of attachmentFields) definitions.set(field.id.replaceAll('AttM', id), field);

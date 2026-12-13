@@ -1,0 +1,285 @@
+{
+  "styles":[
+    "font-size: 8px; font-style: italic;",
+    "font-size: 12px; text-align: left; height: 15px;",
+    "width: 100%;",
+    "font-size: 12px;",
+    "font-size: 10px;",
+    "font-size: 12px; font-weight: bold;",
+    "width: 80%;",
+    "width: 8%;",
+    "font-weight: bold; font-size: small;",
+    "width: 10%;",
+    "width: 90%;",
+    "width: 20%;",
+    "text-align: right;",
+    "width: 10%; display: none;"
+  ],
+  "choices":[],
+  "bands":[
+    {
+      "section":"6 · Sellers","index":0,
+      "content":[
+        {
+          "classes":"RowSubTable","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "width":"28%",
+                      "content":[
+                        " ",
+                        {"role":"inline","classes":"ContentBold","text":"6"},
+                        " ",
+                        {"role":"inline","classes":"small","text":"Seller’s Name"},
+                        " ",
+                        {"role":"inline","style":0,"text":"(Last Name, First Name, Middle Name      for Individuals OR Registered Name for Non-Individuals)      (Attach additional sheet/s, if necessary)"},
+                        " "
+                      ]
+                    },
+                    {
+                      "width":"52%","align":"center",
+                      "content":[
+                        " ",
+                        {"role":"inline","classes":"small","text":"Seller’s Registered Address"},
+                        " ",
+                        {
+                          "role":"inline","classes":"xxsmallItalic",
+                          "text":"(Indicate complete address. If branch, indicate the branch address. If registered address is different from the current address, go to the RDO to update registered address by using BIR Form No. 1905 )"
+                        },
+                        " "
+                      ]
+                    },
+                    {"width":"20%","align":"center","content":[" ",{"role":"inline","classes":"small","content":["Seller’s Taxpayer ",{"role":"break"},"Identification Number"]}," ",{"role":"inline","classes":"xsmallItalic","text":"(TIN)"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"RowSubTable","bind":{"packageTable":""},
+          "grid":[
+            {
+              "id":"tblSeller",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"1%","text":" "},
+                    {"width":"26%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I6SellerName0","style":1,"size":"45","name":true}," "]},
+                    {"width":"52%","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I6SellerAddr0","style":1,"size":"98","name":true}," "]},
+                    {"width":"20%","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I6SellerTIN0","style":1,"size":"32","name":true}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"7 · Buyers","index":0,
+      "content":[
+        {
+          "classes":"RowSubTable","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "width":"28%",
+                      "content":[
+                        " ",
+                        {"role":"inline","classes":"ContentBold","text":"7"},
+                        " ",
+                        {"role":"inline","classes":"small","text":"Buyer’s Name"},
+                        " ",
+                        {"role":"inline","style":0,"text":"(Last Name, First Name, Middle Name      for Individuals OR Registered Name for Non-Individuals)      (Attach additional sheet/s, if necessary)"},
+                        " "
+                      ]
+                    },
+                    {
+                      "width":"52%","align":"center",
+                      "content":[
+                        " ",
+                        {"role":"inline","classes":"small","text":"Buyer’s Registered Address"},
+                        " ",
+                        {
+                          "role":"inline","classes":"xxsmallItalic",
+                          "text":"(Indicate complete address. If branch, indicate the branch address. If registered address is different from the current address, go to the RDO to update registered address by using BIR Form No. 1905 )"
+                        },
+                        " "
+                      ]
+                    },
+                    {"width":"20%","align":"center","content":[" ",{"role":"inline","classes":"small","content":["Buyer’s Taxpayer ",{"role":"break"},"Identification Number"]}," ",{"role":"inline","classes":"xsmallItalic","text":"(TIN)"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "classes":"RowSubTable","bind":{"packageTable":""},
+          "grid":[
+            {
+              "id":"tblBuyer",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"1%","text":" "},
+                    {"width":"26%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I7BuyerName0","style":1,"size":"45","name":true}," "]},
+                    {"width":"52%","bind":{"packageColumn":"1"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I7BuyerAddr0","style":1,"size":"98","name":true}," "]},
+                    {"width":"20%","bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm1707:txtPg1I7BuyerTIN0","style":1,"size":"32","name":true}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 · Description of shares of stock","index":0,
+      "content":[
+        {
+          "classes":"RowSubTable, tblForm","style":2,"border":"0 ","padding":"0","spacing":"0","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"cells":[{"width":"31px","align":"center","content":[" ",{"role":"inline","style":3}," "]},{"align":"left","content":[" ",{"role":"inline","style":4,"text":"( a )"}," ",{"role":"inline","style":5,"text":"Name of Corporate Stock"}," "]}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id":"Pg2Pt4S2PopTable1st","classes":"RowSubTable, tblForm","style":6,"border":"0","padding":"0","spacing":"0","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","style":7,"align":"left",
+                      "content":[{"role":"inline","style":8,"bind":{"packageColumn":"0"},"text":" D.  "},{"role":"inline","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1707:txtPg2Pt4S2_Col1","size":"60"}]}]
+                    },
+                    {"classes":"tblFormTd","style":9,"align":"left"}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 2 · Description of shares of stock","index":1,
+      "content":[
+        {
+          "classes":"RowSubTable, tblForm","style":2,"border":"0","padding":"0","spacing":"0","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"31px","align":"center","content":[" ",{"role":"inline","style":3}," "]},
+                    {"width":"198px","align":"left","content":[" ",{"role":"inline","style":4,"text":"( b )"}," ",{"role":"inline","style":5,"text":"No. of Shares"}," "]},
+                    {"width":"300px","align":"left","content":[" ",{"role":"inline","style":4,"text":"( c )"}," ",{"role":"inline","style":5,"text":"Stock Certificate No."}," "]},
+                    {"align":"left","content":[" ",{"role":"inline","style":4,"text":"( d )"}," ",{"role":"inline","style":5,"text":"Taxable Base Selling Price"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"Pg2Pt4S2PopTable2nd","classes":"RowSubTable, tblForm","style":10,"border":"0","padding":"0","spacing":"0","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"classes":"tblFormTd","style":11,"align":"left","bind":{"packageColumn":"0"},"content":["    ",{"field":"text","id":"frm1707:txtPg2Pt4S2_Col2","style":12,"size":"15","value":"0.00"}]},
+                    {"classes":"tblFormTd","style":9,"align":"left","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1707:txtPg2Pt4S2_Col3","size":"30"}]},
+                    {"classes":"tblFormTd","style":11,"align":"left","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1707:txtPg2Pt4S2_Col4","style":12,"size":"20","value":"0.00"}]},
+                    {"classes":"tblFormTd","style":13,"align":"center"}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"Pg2Pt4S2TotalTable","classes":"RowSubTable, tblForm","style":2,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[{"cells":[{"content":[" ",{"role":"break"},{"role":"inline","style":8,"text":"Subtotal: "}," "]},{"bind":{"packageTotal":"2","packageTotalField":"Pg2Pt4S2SubTotal"},"content":[" ",{"field":"text","id":"Pg2Pt4S2SubTotal"}," "]}]}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Schedule 3 · Cost and allowable expenses","index":0,
+      "content":[
+        {
+          "classes":"RowSubTable, tblForm","style":2,"border":"0 ","padding":"0","spacing":"0","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"31px","align":"center","content":[" ",{"role":"inline","style":3}," "]},
+                    {"width":"465px","align":"left","content":[" ",{"role":"inline","style":4,"text":"( a )"}," ",{"role":"inline","style":5,"text":"Particular"}," "]},
+                    {"align":"left","content":[" ",{"role":"inline","style":4,"text":"( b )"}," ",{"role":"inline","style":5,"text":"Amount"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"Pg2Pt4S3PopTable1st","classes":"RowSubTable, tblForm","style":6,"border":"0","padding":"0","spacing":"0","bind":{"packageTable":""},
+          "grid":[
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","style":7,"align":"left",
+                      "content":[{"role":"inline","style":8,"bind":{"packageColumn":"0"},"text":" D.  "},{"role":"inline","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1707:txtPg2Pt4S3_Col1","size":"45"}]}]
+                    },
+                    {"classes":"tblFormTd","style":11,"align":"left","bind":{"packageColumn":"2"},"content":["   ",{"field":"text","id":"frm1707:txtPg2Pt4S3_Col2","style":12,"size":"10","value":"0.00"}]},
+                    {"classes":"tblFormTd","style":9,"align":"left","text":"   "}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id":"Pg2Pt4S3TotalTable","classes":"RowSubTable, tblForm","style":2,"bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[{"cells":[{"content":[" ",{"role":"break"},{"role":"inline","style":8,"text":"Subtotal: "}," "]},{"bind":{"packageTotal":"2","packageTotalField":"Pg2Pt4S3SubTotal"},"content":[" ",{"field":"text","id":"Pg2Pt4S3SubTotal"}," "]}]}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

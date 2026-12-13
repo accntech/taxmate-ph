@@ -1,0 +1,87 @@
+{
+  "styles":["text-align: right;","background-color: rgb(220, 220, 220); text-align: right;","text-align: left;"],"choices":[],
+  "bands":[
+    {
+      "section":"Schedule 1 — Petroleum removals","index":0,
+      "content":[
+        {
+          "border":"1","bind":{"packageHeader":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {"classes":"modalHeader","cells":[{"across":14,"content":[{"role":"strong","text":"Schedule 1"}," — SUMMARY OF REMOVALS AND EXCISE TAX DUE ON PETROLEUM PRODUCTS CHARGEABLE AGAINST PAYMENTS"]}]},
+                {"classes":"modalColumnHeader","cells":[{"across":5},{"across":8,"text":"Tax Base (Volume of Removals)"},{}]},
+                {"classes":"modalColumnHeader","cells":[{},{},{"text":"Tax Bracket"},{},{},{"across":2,"text":"Taxable"},{"text":"Total Taxable"},{"across":4,"text":"Tax-Paid / Exempt / Conditional Tax-Free"},{"text":"Total"},{"text":"Basic Excise"}]},
+                {
+                  "classes":"modalColumnHeader",
+                  "cells":[
+                    {"text":"ATC"},
+                    {"text":"Description"},
+                    {"content":["Unit of",{"role":"break"},"Measure"]},
+                    {"content":["Applicable",{"role":"break"},"Rate"]},
+                    {"content":["Place of",{"role":"break"},"Removal"]},
+                    {"content":["Locally",{"role":"break"},"Manufactured",{"role":"break"},"or Produced"]},
+                    {"text":"Imported"},
+                    {"text":"Removals"},
+                    {"content":["Tax-Paid",{"role":"break"},"Imported",{"role":"break"},"Stocks"]},
+                    {"content":["Under",{"role":"break"},"Bond"]},
+                    {"text":"Exports"},
+                    {"content":["Others",{"role":"break"},"(Special Law or",{"role":"break"},"International",{"role":"break"},"Agreement)"]},
+                    {"content":["Tax-Paid,",{"role":"break"},"Exempt and",{"role":"break"},"Tax-Free",{"role":"break"},"Removals"]},
+                    {"text":"Tax Due"}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"100%","border":"1","bind":{"packageTable":"","packageSourceColumnWidths":""},
+          "grid":[
+            {
+              "id":"frm2200PadditionalSched1","classes":"modalContent","width":"100%",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"6%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm2200P:txtsched1Atc0","size":"2","name":true,"value":""}]},
+                    {"width":"11%","align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm2200P:txtsched1Desc0","size":"10","name":true,"value":""}]},
+                    {"width":"6%","align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm2200P:txtsched1UnitOfMeasure0","size":"5","name":true,"value":""}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm2200P:txtsched1AppRate0","style":0,"size":"5","name":true,"value":"0.00"}]},
+                    {"width":"12%","align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm2200P:txtsched1PlaceOfRemoval0","size":"15","name":true,"value":""}]},
+                    {"width":"9%","align":"center","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"frm2200P:txtsched1Locally0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"6%","align":"center","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"frm2200P:txtsched1Imported0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"7"},"content":[{"field":"text","id":"frm2200P:txtsched1TaxRem0","style":1,"size":"15","name":true,"value":""}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"8"},"content":[{"field":"text","id":"frm2200P:txtsched1TaxPaid0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"5%","align":"center","bind":{"packageColumn":"9"},"content":[{"field":"text","id":"frm2200P:txtsched1Underbond0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"6%","align":"center","bind":{"packageColumn":"10"},"content":[{"field":"text","id":"frm2200P:txtsched1Exports0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"9%","align":"center","bind":{"packageColumn":"11"},"content":[{"field":"text","id":"frm2200P:txtsched1Others0","style":0,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"center","bind":{"packageColumn":"12"},"content":[{"field":"text","id":"frm2200P:txtsched1Conditional0","style":1,"size":"15","name":true,"value":"0.00"}]},
+                    {"width":"7%","align":"right","bind":{"packageColumn":"13"},"content":[{"field":"text","id":"frm2200P:txtsched1BasicTaxDue0","style":1,"size":"15","name":true,"value":"0.00"}," "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"94%","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"classes":"modalColumnHeader","style":2,"content":[" ",{"role":"bold","text":"TOTAL TAX DUE FOR THIS RETURN"}," "]},
+                    {"align":"right","bind":{"packageTotal":"13","packageTotalField":"frm2200P:totalTaxDue"},"content":[" ",{"field":"text","id":"frm2200P:totalTaxDue","style":1,"size":"16","name":true,"value":"0.00"},"  "]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

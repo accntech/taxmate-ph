@@ -1,0 +1,292 @@
+{
+  "styles":["font-weight: bold;","color: black; text-align: right;"],"choices":[],
+  "bands":[
+    {
+      "section":"12 Donees","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","width":"550","vertical":"top",
+                      "content":[
+                        " ",
+                        {
+                          "border":"0","padding":"0","spacing":"0",
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[
+                                        " ",
+                                        {
+                                          "border":"0","padding":"0","spacing":"0",
+                                          "grid":[
+                                            {
+                                              "rows":[
+                                                {
+                                                  "cells":[
+                                                    {"width":"11","content":[{"role":"type","style":0,"size":"2","text":" 12   "}]},
+                                                    {
+                                                      "content":[
+                                                        {
+                                                          "role":"type","size":"1",
+                                                          "content":[
+                                                            "                                        Donee's Name ",
+                                                            {"role":"italic","content":["(Attach additional sheet/s, if necessary)",{"role":"italic","content":[{"role":"break"},"             (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)"]}]}
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd","width":"250",
+                      "content":[" ",{"border":"0","padding":"0","spacing":"0","grid":[{"rows":[{"cells":[{"content":[" ",{"role":"type","size":"1","content":["             Donee's Tax Identification Number",{"role":"break"}]}," "]}]}]}]}," "]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {
+                      "classes":"tblFormTd","width":"550","vertical":"top",
+                      "content":[
+                        " ",
+                        {
+                          "border":"0","padding":"0","spacing":"0",
+                          "grid":[
+                            {
+                              "rows":[
+                                {
+                                  "cells":[
+                                    {
+                                      "content":[
+                                        " ",
+                                        {
+                                          "border":"0","padding":"0","spacing":"0",
+                                          "grid":[
+                                            {
+                                              "rows":[{"cells":[{"content":[" ",{"role":"type","style":0,"size":"2","text":"  A"}," "]},{"width":"5","text":" "},{"bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1800v2018:txtDoneeNameA","size":"81","name":true,"value":""}]}]}]
+                                            }
+                                          ]
+                                        },
+                                        " "
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        " "
+                      ]
+                    },
+                    {
+                      "classes":"tblFormTd","width":"250",
+                      "content":[
+                        " ",
+                        {
+                          "border":"0","padding":"0","spacing":"0",
+                          "grid":[{"rows":[{"cells":[{"bind":{"packageColumn":"1"},"content":[" ",{"role":"block","align":"center","content":[" ",{"field":"text","id":"frm1800v2018:txtDoneeTINA","size":"33","name":true,"value":""}," "]}," "]}]}]}]
+                        },
+                        " "
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Part V – Schedule A. Personal properties","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"3%","align":"center","text":" "},
+                    {"width":"72%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"PARTICULARS"}]},
+                    {"width":"25%","align":"center","heading":true,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"FAIR MARKET VALUE"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSchedA",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1800v2018:schedA:txtParticulars0","style":1,"size":"87","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1800v2018:schedA:txtFairMarketValue0","style":1,"size":"23","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"582",
+                      "content":[
+                        {"role":"type","size":"1","text":" "},
+                        {
+                          "role":"type","size":"2",
+                          "content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","content":["TOTAL ",{"role":"italic","text":"(To Part IV Item 25)"}]}," ",{"role":"reference","id":"btnNavigatePage1_3"}]}]
+                        }
+                      ]
+                    },
+                    {"align":"center","bind":{"packageTotal":"1","packageTotalField":"frm1800v2018:schedA:txtTotalPayment1"},"content":[{"field":"text","id":"frm1800v2018:schedA:txtTotalPayment1","style":1,"size":"23","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Part V – Schedule B. Real properties","index":0,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"15%","align":"center","heading":true,"down":2,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"OCT/TCT/CCT NO."}]},
+                    {"width":"20%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"TAX DECLARATION NO. (TD)"}]},
+                    {"width":"30%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"LOCATION"}]},
+                    {"width":"15%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"LOT/IMPROVEMENT"}]},
+                    {"width":"20%","align":"center","heading":true,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"*CLASSIFICATION"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSchedB1",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"width":"13%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1800v2018:schedB1:txtOCT0","style":1,"size":"11","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1800v2018:schedB1:txtTaxDecNo0","style":1,"size":"20"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1800v2018:schedB1:txtLocation0","style":1,"size":"33","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1800v2018:schedB1:txtLotImprovement0","style":1,"size":"13","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"frm1800v2018:schedB1:txtClassification0","style":1,"size":"20"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section":"Part V – Schedule B. Real properties","index":1,
+      "content":[
+        {
+          "classes":"tblForm","width":"800","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+          "grid":[
+            {
+              "part":"head",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"25%","align":"center","heading":true,"down":2,"across":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"AREA"}]},
+                    {"width":"27%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"FAIR MARKET VALUE (FMV) PER TD"}]},
+                    {"width":"27%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","text":"FMV PER BIR (ZONAL VALUE)"}]},
+                    {"width":"21%","align":"center","heading":true,"down":2,"content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":["FAIR MARKET VALUE ",{"role":"break"},{"role":"italic","text":"whichever is higher"}]}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id":"tblSchedB2",
+              "rows":[
+                {
+                  "bind":{"packageRow":""},
+                  "cells":[
+                    {"width":"2%","content":[{"role":"type","style":0,"size":"1"}]},
+                    {"width":"13%","align":"center","bind":{"packageColumn":"0"},"content":[{"field":"text","id":"frm1800v2018:schedB2:txtArea0","style":1,"size":"13","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"frm1800v2018:schedB2:txtFTD0","style":1,"size":"33"}]},
+                    {"align":"center","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"frm1800v2018:schedB2:txtFMVperTDperBIRZonalValue0","style":1,"size":"33","value":""}]},
+                    {"align":"center","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"frm1800v2018:schedB2:txtFairMarketValue0","style":1,"size":"24","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width":"800","border":"0","padding":"0","spacing":"0","bind":{"packageFooter":""},
+          "grid":[
+            {
+              "part":"foot",
+              "rows":[
+                {
+                  "cells":[
+                    {"width":"16","content":[{"role":"type","style":0,"size":"1","text":" "}]},
+                    {
+                      "width":"596",
+                      "content":[{"role":"type","size":"1","text":" "},{"role":"type","size":"2","content":[{"role":"type","face":"Arial, Helvetica, sans-serif","size":"1","content":[{"role":"strong","text":"TOTAL"},{"role":"italic","text":"(To Part IV Item 26)"}]}]}]
+                    },
+                    {"align":"center","bind":{"packageTotal":"3","packageTotalField":"frm1800v2018:schedB2:txtTotal"},"content":[{"field":"text","id":"frm1800v2018:schedB2:txtTotal","style":1,"size":"24","value":"0.00"}]}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

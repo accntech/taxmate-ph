@@ -474,7 +474,7 @@ function fitPages(surface: HTMLElement, profile: PrintProfile, status: string, t
 			|| ((page.dataset.packagedCode === '1800' || page.dataset.packagedCode === '2200Av2020'
 				|| page.dataset.packagedCode === '2200Tv2020') && page.dataset.sourcePage === '3');
 		const preferredScale = fitIndependently ? 1 : paper && frontPageWidth && (sourceScheduleContinuation || matchScheduleWidth)
-			? frontPageWidth / paper.getBoundingClientRect().width : Number(profile.scale);
+			? frontPageWidth / paper.getBoundingClientRect().width : Number(page.dataset.propertyScale ?? profile.scale);
 		const sourceWidth = Math.max(artwork ? bounds.width : page.scrollWidth, ...children.map(child => child.right - bounds.left), bounds.width, 1);
 		const sourceHeight = Math.max(artwork ? bounds.height : page.scrollHeight, ...children.map(child => child.bottom - bounds.top), bounds.height, 1);
 		// These dense tables measure shorter after zoom. Try the front-page scale
@@ -716,29 +716,26 @@ export async function buildReturnReport(
 			await document.fonts.load('13px Arimo');
 			await packagedTax.renderPackagedTaxPaper(surface, businessTax, calculated,
 				printLengthInPixels(profile.width) - 2 * horizontal - 2,
-				printLengthInPixels(profile.height) - 2 * vertical - 2 * 0.36 * 96 - 12);
+				printLengthInPixels(profile.height) - 2 * vertical - 2 * 0.36 * 96 - 12, paperSize);
 		} else if (businessTax && businessTaxPrint) {
 			await businessTaxPrint.renderBusinessTaxPaper(surface, businessTax, calculated);
 		} else if (corporate) {
 			await renderCorporatePaper(surface, corporate, calculated);
 		} else if (income) {
-			const template = document.createElement('template');
-			template.innerHTML = await loadIndividualIncomePaper(definition.code);
+			const template = await loadIndividualIncomePaper(definition.code);
 			if (legacy1700) {
-				const print = document.createElement('template');
-				print.innerHTML = await loadIndividualIncomePaper('1700-ocr');
-				renderLegacy1700Print(print.content, template.content, income, calculated);
-				surface.append(print.content);
+				const print = await loadIndividualIncomePaper('1700-ocr');
+				renderLegacy1700Print(print, template, income, calculated);
+				surface.append(print);
 			} else {
-				surface.append(template.content);
+				surface.append(template);
 				expandJuneActivityPaper(surface, income, calculated);
 				expandRevisedActivityPaper(surface, income, calculated);
 				renderIndividualIncomeValues(surface, income, calculated);
 				if (legacy1701) {
-					const print = document.createElement('template');
-					print.innerHTML = await loadIndividualIncomePaper('1701-ocr');
-					renderLegacy1701Print(print.content, surface);
-					for (const page of print.content.querySelectorAll<HTMLElement>('[data-income-page]')) {
+					const print = await loadIndividualIncomePaper('1701-ocr');
+					renderLegacy1701Print(print, surface);
+					for (const page of print.querySelectorAll<HTMLElement>('[data-income-page]')) {
 						surface.querySelector(`[data-income-page="${page.dataset.incomePage}"]`)?.replaceWith(page);
 					}
 				}
