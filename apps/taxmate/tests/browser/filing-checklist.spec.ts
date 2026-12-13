@@ -689,3 +689,44 @@ test('failed reorder rolls back and reports an inline error; archived checklists
 	await page.reload();
 	await expect(page.getByRole('button', { name: /^Drag / })).toHaveCount(0);
 });
+
+test('dragging near the top or bottom edge force-scrolls a tall checklist and drops in view', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await page.addInitScript(() => {
+		const key = 'taxmate.filing-checklist.v1.legacy-id';
+		if (!localStorage.getItem(key)) {
+			const rows = Array.from({ length: 12 }, (_, index) => ({
+				code: `FORM-${String(index + 1).padStart(2, '0')}`,
+				months: {}
+			}));
+			localStorage.setItem(key, JSON.stringify({ version: 1, years: { 2026: rows } }));
+		}
+	});
+	await page.goto(path);
+	const headers = page.getByRole('rowheader');
+	const scroller = page.locator('.scroll');
+	await expect(headers).toHaveCount(12);
+	const scrollBox = (await scroller.boundingBox())!;
+
+	// Drag FORM-01 to the bottom edge to force-scroll down to the end.
+	const firstGrip = page.getByRole('button', { name: 'Drag FORM-01', exact: true });
+	const firstBox = (await firstGrip.boundingBox())!;
+	await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(firstBox.x + firstBox.width / 2, scrollBox.y + scrollBox.height - 8, { steps: 6 });
+	await expect.poll(() => scroller.evaluate(el => el.scrollTop + el.clientHeight >= el.scrollHeight - 2)).toBe(true);
+	await page.mouse.up();
+	await expect(headers.last()).toHaveText('FORM-01', { useInnerText: true });
+
+	// Drag FORM-01 back to the top edge (over thead) to force-scroll up to row 1.
+	const movedGrip = page.getByRole('button', { name: 'Drag FORM-01', exact: true });
+	await movedGrip.scrollIntoViewIfNeeded();
+	const nextScrollBox = (await scroller.boundingBox())!;
+	const movedBox = (await movedGrip.boundingBox())!;
+	await page.mouse.move(movedBox.x + movedBox.width / 2, movedBox.y + movedBox.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(movedBox.x + movedBox.width / 2, Math.max(8, nextScrollBox.y + 10), { steps: 6 });
+	await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBe(0);
+	await page.mouse.up();
+	await expect(headers.first()).toHaveText('FORM-01', { useInnerText: true });
+});

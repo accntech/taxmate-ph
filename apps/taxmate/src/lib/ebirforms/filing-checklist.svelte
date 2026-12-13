@@ -44,6 +44,8 @@
 	const baseRows = $derived(pendingOrder ?? rows);
 	const reorder = createScheduleReorder({
 		list: () => bodyElement,
+		scrollContainer: () => scrollElement,
+		scrollTopInset: () => scrollElement?.querySelector('thead')?.getBoundingClientRect().height ?? 0,
 		rows: () => baseRows,
 		rowId: row => row.code,
 		canStart: () => !archived && !saving && !adding && !editing && !removing,
@@ -195,7 +197,6 @@
 </script>
 
 <svelte:window onkeydown={event => { reorder.cancelOnEscape(event); }} onblur={reorder.cancel} />
-<svelte:document onscrollcapture={reorder.cancel} />
 
 {#snippet gripIcon()}
 	<svg width="14" height="20" viewBox="0 0 16 24" fill="currentColor" aria-hidden="true">
@@ -280,7 +281,7 @@
 				</Button>
 			{/if}
 		</div>
-		<div class="scroll" bind:this={scrollElement}>
+		<div class="scroll" bind:this={scrollElement} onscroll={reorder.syncScroll}>
 			<table aria-label={`Filing checklist for ${year}`}>
 				<thead>
 					<tr>
