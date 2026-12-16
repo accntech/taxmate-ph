@@ -15,6 +15,9 @@ TaxMate is the `taxmate` workspace in `apps/taxmate`. Install dependencies at th
 - For complex BIR data-entry patterns, use the [June 2013 Form 1701 baseline](apps/taxmate/docs/verification/1701-baseline.md). Run `bun run verify:1701` when changing that editor or a shared interaction it exercises.
 
 ## Git
+- Create TaxMate issues and pull requests through the local GitHub CLI (`gh issue create` and
+  `gh pr create`) while signed in as the intended GitHub author to avoid ChatGPT Codex Connector
+  attribution.
 - Never auto-commit. Even when told to "commit changes", surface the proposed grouping and
   messages, then wait for approval before running `git commit`. Staging is fine.
 - Commit subject must be 65 characters or fewer. If more detail is needed, put it in the body
