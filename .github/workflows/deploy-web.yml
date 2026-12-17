@@ -45,13 +45,23 @@ jobs:
         env:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
           GOATCOUNTER_API_TOKEN: ${{ secrets.GOATCOUNTER_API_TOKEN }}
-        run: bun apps/web/scripts/read-download-count.ts >> "$GITHUB_OUTPUT"
+        run: |
+          if ! bun apps/web/scripts/read-download-count.ts >> "$GITHUB_OUTPUT"; then
+            sleep 5
+            bun apps/web/scripts/read-download-count.ts >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build web
         env:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
           DOWNLOAD_COUNT: ${{ steps.downloads.outputs.count }}
-        run: bun run --filter web build
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bun run --filter web build
+          if ! grep -q 'data-artifact-link=' apps/web/build/download/index.html; then
+            echo "::error::No installer links in the download page. Keeping the previous deployment."
+            exit 1
+          fi
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
