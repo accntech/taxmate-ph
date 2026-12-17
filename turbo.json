@@ -6,11 +6,12 @@
       "persistent": true,
       "passThroughEnv": [
         "TAURI_DEV_HOST",
-        "GOATCOUNTER_CODE"
+        "GOATCOUNTER_CODE",
+        "DOWNLOAD_COUNT"
       ]
     },
     "build": {
-      "env": ["GOATCOUNTER_CODE"],
+      "env": ["GOATCOUNTER_CODE", "DOWNLOAD_COUNT"],
       "dependsOn": [
         "^build"
       ],

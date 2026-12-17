@@ -1,4 +1,5 @@
 ---
+import DownloadCount from './download-count.astro';
 import { Image } from 'astro:assets';
 import ebirformsLight from '../assets/taxmate-ebirforms.webp';
 import ebirformsDark from '../assets/taxmate-ebirforms-dark.webp';
@@ -32,6 +33,7 @@ const modes = [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }] as 
 				<a class="button button-primary" href={downloadHref}>
 					Download TaxMate <span aria-hidden="true">→</span>
 				</a>
+				<DownloadCount />
 			</div>
 		</div>
 		<div class="product-boundary" role="note" aria-label="Filing boundary">
@@ -83,7 +85,12 @@ const modes = [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }] as 
 		font-size: clamp(1rem, 1.25vw, 1.1rem);
 		line-height: 1.55;
 	}
-	.product-download { flex: none; }
+	.product-download {
+		display: grid;
+		justify-items: center;
+		gap: 0.45rem;
+		flex: none;
+	}
 
 	.product-boundary {
 		display: flex;

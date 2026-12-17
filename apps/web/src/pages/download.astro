@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { getImage } from 'astro:assets';
 import taxmateIcon512 from '../../../taxmate/src-tauri/icons/icon.png';
 import ebirformsWorkspaceLight from '../assets/taxmate-ebirforms.webp';
+import DownloadCount from '../components/download-count.astro';
 import PlatformIcon from '../components/platform-icon.astro';
 import SiteFooter from '../components/site-footer.astro';
 import SiteHeader from '../components/site-header.astro';
@@ -149,6 +150,7 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 						</a>
 					</div>
 
+					<DownloadCount />
 					<p class="device-meta" data-device-meta>
 						Direct installers from GitHub Releases · Free and open source
 					</p>
@@ -233,8 +235,9 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 				{showCounter && (
 					<p class="platform-footnote" data-download-counter={counterCode}>
 						We use <a class="platform-verification-link" href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to
-						estimate unique download clicks by platform and version without cookies. It uses your IP address
-						and browser information in memory to recognize repeat clicks until eight hours of inactivity.
+						estimate downloads by platform and version without cookies. We count each session once when you
+						select an installer. GoatCounter uses your IP address and browser information in memory
+						to recognize your session until eight hours of inactivity.
 						We respect Do Not Track and Global Privacy Control.
 					</p>
 				)}

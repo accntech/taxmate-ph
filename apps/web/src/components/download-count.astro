@@ -1,0 +1,17 @@
+---
+import { downloadLabel } from '../download-count';
+
+const label = downloadLabel();
+---
+
+{label && <p class="download-count">{label}</p>}
+
+<style>
+	.download-count {
+		color: var(--muted);
+		font-size: 0.85rem;
+		font-weight: 560;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.5;
+	}
+</style>

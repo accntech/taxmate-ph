@@ -9,6 +9,8 @@ on:
       - bun.lock
       - .github/workflows/deploy-web.yml
   workflow_dispatch:
+  schedule:
+    - cron: '17 16 * * *' # 12:17 a.m. in Manila
 
 permissions:
   contents: read
@@ -35,9 +37,20 @@ jobs:
       - name: Check web
         run: bun run --filter web check
 
+      - name: Read public download total
+        id: downloads
+        # Keep the previous deployment on a failed refresh. Site changes can
+        # still ship without a counter during a GoatCounter outage.
+        continue-on-error: ${{ github.event_name != 'schedule' }}
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          GOATCOUNTER_API_TOKEN: ${{ secrets.GOATCOUNTER_API_TOKEN }}
+        run: bun apps/web/scripts/read-download-count.ts >> "$GITHUB_OUTPUT"
+
       - name: Build web
         env:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          DOWNLOAD_COUNT: ${{ steps.downloads.outputs.count }}
         run: bun run --filter web build
 
       - name: Configure Pages
