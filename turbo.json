@@ -5,10 +5,12 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
-        "TAURI_DEV_HOST"
+        "TAURI_DEV_HOST",
+        "GOATCOUNTER_CODE"
       ]
     },
     "build": {
+      "env": ["GOATCOUNTER_CODE"],
       "dependsOn": [
         "^build"
       ],

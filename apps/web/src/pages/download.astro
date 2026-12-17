@@ -39,6 +39,8 @@ const initialReleaseData = await fetchLatestDownloadData({
 });
 const releaseInfo = initialReleaseData?.releaseInfo ?? null;
 const downloadPlatforms = initialReleaseData?.platforms ?? [];
+const counterCode = process.env.GOATCOUNTER_CODE?.trim().toLowerCase();
+const showCounter = initialReleaseData && counterCode && /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/.test(counterCode);
 const basePath = getBasePath();
 const pageTitle = `Download ${siteConfig.name} – Windows, macOS, Linux, and Android`;
 const pageDescription = releaseInfo
@@ -228,6 +230,14 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 						</article>
 					))}
 				</div>
+				{showCounter && (
+					<p class="platform-footnote" data-download-counter={counterCode}>
+						We use <a class="platform-verification-link" href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to
+						estimate unique download clicks by platform and version without cookies. It uses your IP address
+						and browser information in memory to recognize repeat clicks until eight hours of inactivity.
+						We respect Do Not Track and Global Privacy Control.
+					</p>
+				)}
 			</section>
 
 			<section class="shell download-notes" aria-labelledby="download-notes-heading">
@@ -256,6 +266,7 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 		<script is:inline type="application/json" id="download-platforms-data" set:html={serializedReleaseData} />
 		<script>
 			import { detectCurrentBrowserDevice } from '../device-detection';
+			import { trackDownloadClicks } from '../download-analytics';
 			import type { DownloadPlatform, DownloadReleaseData } from '../downloads';
 
 			const root = document.documentElement;
@@ -386,6 +397,8 @@ const serializedReleaseData = JSON.stringify(initialReleaseData).replace(/</g, '
 
 			if (initialData) {
 				void enableDetectedDevice(initialData.platforms);
+				const code = document.querySelector<HTMLElement>('[data-download-counter]')?.dataset.downloadCounter;
+				if (code) trackDownloadClicks(code, initialData);
 			}
 		</script>
 	</body>

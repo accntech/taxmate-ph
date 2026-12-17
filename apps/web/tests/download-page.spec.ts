@@ -40,7 +40,7 @@ test.describe('device-aware download highlighting', () => {
 
 		const primary = page.locator('[data-primary-download]');
 		await expect(primary).toContainText('Download for Windows');
-		await expect(primary).toHaveAttribute('href', /TaxMate-PH-0\.2\.0-windows-x64-setup\.exe$/);
+		await expect(primary).toHaveAttribute('href', /\/taxmate-ph-v(\d+\.\d+\.\d+)\/TaxMate-PH-\1-windows-x64-setup\.exe$/);
 
 		const windowsCard = page.locator('[data-platform-card="windows"]');
 		await expect(windowsCard).toHaveAttribute('data-current-device', 'true');
@@ -57,14 +57,14 @@ test.describe('device-aware download highlighting', () => {
 				arch: 'arm',
 				expectedStatus: 'Current device: macOS (Apple Silicon)',
 				expectedLabel: 'Download for macOS (Apple Silicon)',
-				expectedHref: /TaxMate-PH-0\.2\.0-macos-arm64\.dmg$/,
+				expectedHref: /\/taxmate-ph-v(\d+\.\d+\.\d+)\/TaxMate-PH-\1-macos-arm64\.dmg$/,
 				expectedAlternate: /Intel Mac/,
 			},
 			{
 				arch: 'x86',
 				expectedStatus: 'Current device: macOS (Intel)',
 				expectedLabel: 'Download for macOS (Intel)',
-				expectedHref: /TaxMate-PH-0\.2\.0-macos-intel\.dmg$/,
+				expectedHref: /\/taxmate-ph-v(\d+\.\d+\.\d+)\/TaxMate-PH-\1-macos-intel\.dmg$/,
 				expectedAlternate: /Apple Silicon/,
 			},
 		]) {
@@ -112,7 +112,7 @@ test.describe('device-aware download highlighting', () => {
 		await expect(linuxPage.locator('[data-device-status-text]')).toHaveText('Current device: Linux');
 		await expect(linuxPage.locator('[data-primary-download]')).toHaveAttribute(
 			'href',
-			/TaxMate-PH-0\.2\.0-linux-x64\.AppImage$/,
+			/\/taxmate-ph-v(\d+\.\d+\.\d+)\/TaxMate-PH-\1-linux-x64\.AppImage$/,
 		);
 		await expect(linuxPage.locator('[data-device-alternates]')).toContainText('.deb');
 		await expect(linuxPage.locator('[data-device-alternates]')).toContainText('.rpm');

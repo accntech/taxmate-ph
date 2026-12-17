@@ -36,6 +36,8 @@ jobs:
         run: bun run --filter web check
 
       - name: Build web
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: bun run --filter web build
 
       - name: Configure Pages

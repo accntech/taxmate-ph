@@ -44,6 +44,14 @@ The `web` workspace in [apps/web](apps/web) contains TaxMate PH’s note to the 
 
 The footer uses the [Tabler Icons GitHub mark](https://tabler.io/icons/icon/brand-github) (MIT) and the [Solar Icons linear bug by 480 Design](https://www.figma.com/community/file/1166831539721848736) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
+### Download click analytics
+
+The download page works without analytics. To enable it, create a [GoatCounter site](https://www.goatcounter.com/), keep **Settings → Data collection → Sessions** enabled, and set the [GitHub Actions repository variable](https://github.com/accntech/taxmate-ph/settings/variables/actions) `GOATCOUNTER_CODE` to the site code alone. For `example.goatcounter.com`, use `example`. The code is public. Never enter an API token. Run [Deploy web to GitHub Pages](https://github.com/accntech/taxmate-ph/actions/workflows/deploy-web.yml) after changing or removing it.
+
+In GoatCounter’s **Events**, use `download` for the overall count. Events such as `download-linux-v0.2.5` break it down by platform and release. Each event counts once per [session](https://www.goatcounter.com/help/sessions), which expires after eight hours of inactivity. A visitor can click multiple platforms, so don’t add those counts together.
+
+Only installer clicks on the website trigger requests. The site sends event names without cookies, page URLs, referrers, or tax data. GoatCounter uses the IP address and browser user agent in memory to estimate unique sessions. The site honors Do Not Track and Global Privacy Control, skips scripted clicks and common automation, and relies on GoatCounter’s [known bot filtering](https://www.goatcounter.com/help/faq). Disguised bots can still count. Blocked scripts and direct GitHub downloads are missed. Clicks do not confirm a completed download or installation.
+
 ## Support
 
 Report a bug or ask a question on [GitHub Issues](https://github.com/accntech/taxmate-ph/issues).
