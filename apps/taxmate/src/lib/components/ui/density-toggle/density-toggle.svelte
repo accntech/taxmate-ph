@@ -193,6 +193,14 @@
   :global([data-theme="dark"]) .indicator {
     background: var(--bg-elev-2);
   }
+  @media screen {
+    @supports (corner-shape: squircle) {
+      button,
+      .indicator {
+        border-radius: var(--radius-sm);
+      }
+    }
+  }
   @media (forced-colors: active) {
     button:focus-visible {
       outline: 2px solid Highlight;

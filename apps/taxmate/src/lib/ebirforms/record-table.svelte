@@ -414,7 +414,7 @@
   .record-panel {
     min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 0.75rem;
+    border-radius: max(0.75rem, var(--radius-panel));
     background: var(--bg-elev);
   }
   .query-actions {

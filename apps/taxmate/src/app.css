@@ -20,20 +20,20 @@
 			--destructive-button-radius: var(--radius-md);
 		}
 
-		/* Keep the original toggle geometry, including switch tracks and thumbs. */
-		[role='switch'], [data-slot='toggle'], [data-slot='toggle-group'], .taxmate-toggle {
+		/* Keep the original geometry for switches and other toggle controls. */
+		[role='switch'], [data-slot='toggle']:not(.taxmate-toggle *), [data-slot='toggle-group'] {
 			--control-corner-shape: round;
 			--radius-sm: 0.25rem;
 			--radius-md: 0.375rem;
 			--radius-field: var(--radius-md);
 		}
 
-		*, ::before, ::after, ::backdrop, ::file-selector-button {
-			corner-shape: var(--control-corner-shape, squircle);
+		[data-slot='scroll-area-scrollbar'], [data-slot='scroll-area-thumb'] {
+			--control-corner-shape: round;
 		}
 
-		::-webkit-scrollbar-thumb {
-			corner-shape: squircle;
+		*, ::before, ::after, ::backdrop, ::file-selector-button {
+			corner-shape: var(--control-corner-shape, squircle);
 		}
 	}
 }

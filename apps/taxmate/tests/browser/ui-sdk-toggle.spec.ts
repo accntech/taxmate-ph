@@ -68,3 +68,30 @@ test('row-density indicator snaps to the active segment after reduced motion cha
 			: Infinity;
 	}).toBeLessThanOrEqual(1);
 });
+
+for (const theme of ['light', 'dark']) {
+	test(`record tables and their density controls use squircles in ${theme} mode`, async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await seedWorkspace(page, theme);
+		await page.goto('/ebirforms/taxpayers');
+		test.skip(!await page.evaluate(() => CSS.supports('corner-shape', 'squircle')), 'Requires corner-shape');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+
+		const panel = page.getByRole('region', { name: 'Taxpayers', exact: true });
+		const density = panel.getByRole('group', { name: 'Row density', exact: true });
+		const columns = panel.getByRole('button', { name: 'Columns', exact: true });
+		const segments = [density.getByRole('button', { name: 'Compact rows' }),
+			density.getByRole('button', { name: 'Comfortable rows' }), density.locator('.indicator')];
+		const squircle = /^(squircle|superellipse\(2\))$/;
+		for (const part of [panel, density, columns, ...segments]) {
+			await expect(part).toHaveCSS('corner-shape', squircle);
+		}
+		await expect(density).toHaveCSS('border-radius', await columns.evaluate(node => getComputedStyle(node).borderRadius));
+		for (const part of segments) await expect(part).toHaveCSS('border-radius', '9.375px');
+		await expect(panel).toHaveCSS('border-radius', '30px');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(density).toBeHidden();
+		await expect(panel).toHaveCSS('border-radius', '30px');
+	});
+}
