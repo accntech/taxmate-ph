@@ -41,8 +41,9 @@ export function saveWorkspace(workspace: ReliefWorkspace, revision: string) {
 // Incomplete shared profiles remain selectable for correction, but do not make
 // an unrelated listing unreadable.
 function snapshotWorkspace(workspace: ReliefWorkspace) {
+  const listed = new Set(Object.keys(workspace.months).map(key => key.split(':', 1)[0]));
   const owners = workspace.owners.filter(owner => {
-    if (Object.keys(workspace.months).some(key => key.startsWith(owner.id + ':'))) return true;
+    if (listed.has(owner.id)) return true;
     try { cleanOwner(owner); return true; } catch { return false; }
   });
   return parseBackup(JSON.stringify({ ...workspace, owners }));

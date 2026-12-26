@@ -80,6 +80,28 @@ describe('shared taxpayer identity', () => {
 		expect(result.filings[0].profileId).toBe(shared.id);
 		expect(stores.profiles).toEqual([shared]);
 	});
+	it('keeps the earliest Alphalist match and the first signatory when old IDs converge', async () => {
+		const other = { ...shared, id: 'other', branchCode: '00009' };
+		stores.profiles.push(other);
+		const first = { ...alphaProfile(shared), id: other.id, signatory: 'FIRST' };
+		const second = { ...first, id: 'alias', signatory: 'SECOND' };
+		const filings = [first, second].map(p => ({
+			id: 'filing-' + p.id, profileId: p.id, form: '1601EQ', year: 2026, month: 3, amended: false
+		}));
+		const data = { ...emptyWorkspace(), profiles: [first, second], filings };
+		const result = await linkAlphalist(data);
+		expect(result.profiles.map(p => p.signatory)).toEqual(['FIRST', '']);
+		expect(result.filings.map(f => f.profileId)).toEqual([shared.id, shared.id]);
+		stores.profiles.reverse();
+		expect((await linkAlphalist(data)).filings.map(f => f.profileId)).toEqual([other.id, shared.id]);
+	});
+	it('uses the saved VAT ID before falling back to branch and preserves the first fiscal start', async () => {
+		const other = { ...shared, id: 'other', branchCode: '00009' };
+		const first = { ...reliefOwner(shared), id: other.id, start: '4' };
+		const second = { ...reliefOwner(other), id: 'alias', start: '7' };
+		const result = await linkRelief({ version: 1, owners: [first, second], months: {} }, [shared, other]);
+		expect(result.owners.map(p => [p.id, p.start])).toEqual([[shared.id, '1'], [other.id, '4']]);
+	});
 	it('maps branchless saved VAT taxpayers to a unique existing taxpayer and remaps month keys', async () => {
 		const old = { ...reliefOwner(shared), id: 'a'.repeat(36), registered: 'OLD NAME', start: '4' };
 		delete old.branch;

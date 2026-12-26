@@ -435,12 +435,13 @@ export function parseBackup(text: string): ReliefWorkspace {
     return { id: owner.id, ...cleanOwner(owner), ...(/^\d{3,5}$/.test(branch) ? { branch } : {}) };
   });
   // Shared taxpayer IDs distinguish branches with the same nine-digit TIN.
-  if (new Set(owners.map(({ id }) => id)).size !== owners.length ||
+  const ownersById = new Map(owners.map(owner => [owner.id, owner]));
+  if (ownersById.size !== owners.length ||
       new Set(owners.map(owner => owner.tin + ':' + (owner.branch ?? ''))).size !== owners.length) throw new Error('The backup contains duplicate taxpayers.');
   const months: ReliefWorkspace['months'] = {};
   for (const [key, data] of Object.entries(value.months)) {
     const [id, month, kind, extra] = key.split(':');
-    const owner = owners.find((candidate) => candidate.id === id);
+    const owner = ownersById.get(id);
     if (!owner || !isMonth(month) || !isListingKind(kind) || extra !== undefined ||
         !isRecord(data) || !Array.isArray(data.rows) || typeof data.archived !== 'boolean') {
       throw new Error('A month in this workspace is invalid.');

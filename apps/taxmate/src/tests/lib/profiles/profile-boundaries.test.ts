@@ -49,6 +49,12 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('shared taxpayer persistence boundaries', () => {
+	it('uses the supplied profile snapshot without another store read', async () => {
+		const workspace = { ...emptyWorkspace(), profiles: [alphaProfile(shared)] };
+		expect(await linkAlphalist(workspace, false, [])).toEqual(emptyWorkspace());
+		expect(io.load).not.toHaveBeenCalled();
+	});
+
 	it('maps new individual Alphalist profile names and imports missing shared identities once', async () => {
 		const input = { ...alphaProfile(shared), id: 'imported-id', name: 'OLDER NAME' };
 		const converted = alphaTaxpayerProfile(input);

@@ -230,18 +230,21 @@ export function totals(entries: Entry[]) {
 export function parseWorkspace(text: string): Workspace {
   if (text.length > 32 * 1024 * 1024) throw new Error("Backup exceeds 32 MB.");
   const w = workspaceSchema.parse(JSON.parse(text));
-  for (const list of [w.profiles, w.filings, w.entries, w.recipients])
-    if (new Set(list.map((x) => x.id)).size !== list.length)
-      throw new Error("Backup contains duplicate identifiers.");
+  const profileIds = new Set(w.profiles.map(p => p.id));
+  const filings = new Map(w.filings.map(f => [f.id, f]));
+  if (profileIds.size !== w.profiles.length || filings.size !== w.filings.length ||
+      new Set(w.entries.map(e => e.id)).size !== w.entries.length ||
+      new Set(w.recipients.map(r => r.id)).size !== w.recipients.length)
+    throw new Error("Backup contains duplicate identifiers.");
   for (const f of w.filings) {
     const form = forms.find((x) => x.id === f.form);
-    if (!form || !w.profiles.some((p) => p.id === f.profileId))
+    if (!form || !profileIds.has(f.profileId))
       throw new Error("Backup contains an orphan or unknown filing.");
     if (form.period === "year" && f.month !== 12)
       throw new Error("Invalid return period.");
   }
   for (const e of w.entries) {
-    const f = w.filings.find((f) => f.id === e.filingId);
+    const f = filings.get(e.filingId);
     if (!f || !formFor(f).schedules.some((s) => s.id === e.schedule))
       throw new Error("Backup contains an orphan or unknown schedule.");
   }

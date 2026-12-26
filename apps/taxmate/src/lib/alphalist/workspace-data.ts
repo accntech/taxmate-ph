@@ -70,9 +70,10 @@ function readWorkspace(): Effect.Effect<AlphalistWorkspaceData> {
     }
 
     // Start all adapters in the caller's turn, including when a second caller joins the load.
-    const [snapshot, profiles, workingReturnsLoaded] = yield* Effect.tryPromise(() => Promise.all([
-      load(), createProfileStoreClient().load(), ebirformsWorkspace.loadCreatedReturns()
-    ]));
+    const [snapshot, profiles, workingReturnsLoaded] = yield* Effect.tryPromise(() => {
+      const shared = createProfileStoreClient().load();
+      return Promise.all([load(shared), shared, ebirformsWorkspace.loadCreatedReturns()]);
+    });
     const data = { ...snapshot, access, profiles, loadFailed: false };
     if (!profiles.length) return data;
 

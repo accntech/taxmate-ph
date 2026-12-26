@@ -20,8 +20,9 @@
   let taxpayerToDelete = $state<{ id: string; name: string; previous?: SavedTaxpayerProfile }>();
   let archivedNotice = $state<{ id: string; name: string } | null>(null);
   const archiveNoticeId = $props.id();
+  const archivedIds = $derived(new Set(workspace.archivedTaxpayerIds));
   const rows = $derived(workspace.profiles.map(profile =>
-    taxpayerDirectoryRow(profile, workspace.archivedTaxpayerIds.includes(profile.id))
+    taxpayerDirectoryRow(profile, archivedIds.has(profile.id))
   ));
 
   $effect.pre(() => {

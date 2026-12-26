@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import { emptyWorkspace } from '#lib/alphalist/lib/domain.ts';
 import { download, load, persist } from '#lib/alphalist/lib/storage.ts';
 
@@ -33,10 +34,13 @@ describe('Alphalist persistence', () => {
     io.link.mockResolvedValue(linked);
     io.library.mockResolvedValue(['entry']);
     io.recipients.mockReturnValue(recipients);
-    const result = await load();
+    const profiles: TaxpayerProfile[] = [];
+    const result = await load(Promise.resolve(profiles));
     expect(io.read).toHaveBeenCalledExactlyOnceWith('alphalist');
-    expect(io.link).toHaveBeenCalledExactlyOnceWith(emptyWorkspace());
-    expect(io.library).toHaveBeenCalledExactlyOnceWith({ alpha: linked });
+    expect(io.link).toHaveBeenCalledExactlyOnceWith(emptyWorkspace(), false, profiles);
+    expect(io.library).toHaveBeenCalledExactlyOnceWith({ alpha: linked, profiles });
+    expect(io.link.mock.calls[0][2]).toBe(profiles);
+    expect(io.library.mock.calls[0][0].profiles).toBe(profiles);
     expect(io.recipients).toHaveBeenCalledExactlyOnceWith(['entry']);
     expect(result.workspace).toBe(linked);
     expect(result.workspace.recipients).toBe(recipients);
@@ -45,7 +49,7 @@ describe('Alphalist persistence', () => {
 
   it('retains the original validation error for malformed saved data and skips linking', async () => {
     io.read.mockResolvedValue({ data: { ...emptyWorkspace(), profiles: null }, revision: 'broken' });
-    await expect(load()).rejects.toMatchObject({ name: 'ZodError' });
+    await expect(load(Promise.resolve([]))).rejects.toMatchObject({ name: 'ZodError' });
     expect(io.link).not.toHaveBeenCalled();
   });
 
@@ -54,7 +58,7 @@ describe('Alphalist persistence', () => {
     io.link.mockResolvedValue(emptyWorkspace());
     const reason = { message: 'offline' };
     io.library.mockRejectedValue(reason);
-    await expect(load()).rejects.toBe(reason);
+    await expect(load(Promise.resolve([]))).rejects.toBe(reason);
     expect(io.recipients).not.toHaveBeenCalled();
   });
 

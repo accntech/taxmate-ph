@@ -89,32 +89,47 @@ export function reliefTaxpayerProfile(p: ReliefOwner): TaxpayerProfile {
 		taxpayerClassification: p.registered ? 'N' : 'I', rdoCode: p.rdo, address: p.address1, address2: p.address2, tradeName: p.trade };
 }
 
-function matchReliefTaxpayer(owner: ReliefOwner, profiles: TaxpayerProfile[]): TaxpayerProfile | undefined {
-	const linked = profiles.find(p => p.id === owner.id);
-	if (linked) return linked;
-	const candidates = profiles.filter(p => tinOf(p) === owner.tin);
-	if (owner.branch) return candidates.find(p => normalizeTinParts(p) === identity(owner.tin, owner.branch));
-	if (candidates.length > 1) throw new Error(`TIN ${formatTinValue(owner.tin)} has multiple branches. The saved VAT Relief taxpayer needs a branch code.`);
-	return candidates[0];
+function indexAlphaTaxpayers(profiles: TaxpayerProfile[]) {
+	const byId = new Map<string, number>();
+	const byIdentity = new Map<string, number>();
+	for (const [index, profile] of profiles.entries()) {
+		const key = normalizeTinParts(profile);
+		if (!byId.has(profile.id)) byId.set(profile.id, index);
+		if (!byIdentity.has(key)) byIdentity.set(key, index);
+	}
+	return (profile: Profile, identityOnly = false): TaxpayerProfile | undefined => {
+		// Like findAlphaTaxpayer, take the first match in storage order across both keys.
+		const idIndex = identityOnly ? profiles.length : byId.get(profile.id) ?? profiles.length;
+		const tinIndex = byIdentity.get(identity(profile.tin, profile.branch)) ?? profiles.length;
+		return profiles[Math.min(idIndex, tinIndex)];
+	};
+}
+
+// Several historical IDs can resolve to one shared profile. Keep the first snapshot.
+function firstSnapshotByTarget<T extends { id: string }>(records: T[], mapping: ReadonlyMap<string, string>) {
+	const snapshots = new Map<string, T>();
+	for (const record of records) {
+		const target = mapping.get(record.id);
+		if (target !== undefined && !snapshots.has(target)) snapshots.set(target, record);
+	}
+	return snapshots;
 }
 
 // Imports retain filing ownership by remapping source IDs to the shared taxpayer ID.
 // Existing shared details win over backup snapshots.
-export function linkAlphalist(data: Workspace, importing = false): Promise<Workspace> {
+export function linkAlphalist(data: Workspace, importing = false, shared?: TaxpayerProfile[]): Promise<Workspace> {
 	return runPromiseWithCause(Effect.gen(function* () {
-		const client = yield* Effect.try(createProfileStoreClient);
-		const loadProfiles = Effect.tryPromise(() => client.load());
-		let profiles = yield* loadProfiles;
+		const loadProfiles = Effect.tryPromise(() => createProfileStoreClient().load());
+		let profiles = shared ?? (yield* loadProfiles);
+		let match = yield* Effect.try(() => indexAlphaTaxpayers(profiles));
 		const mapping = new Map<string, string>();
 		for (const p of data.profiles) {
-			let found = yield* Effect.try(() => findAlphaTaxpayer(profiles, p));
+			let found = yield* Effect.try(() => match(p));
 			if (!found && importing) {
 				yield* saveAlphaTaxpayerEffect(p);
 				profiles = yield* loadProfiles;
-				found = yield* Effect.try(() => {
-					const profileIdentity = identity(p.tin, p.branch);
-					return profiles.find(item => normalizeTinParts(item) === profileIdentity);
-				});
+				match = yield* Effect.try(() => indexAlphaTaxpayers(profiles));
+				found = yield* Effect.try(() => match(p, true));
 			}
 			if (found) mapping.set(p.id, found.id);
 		}
@@ -123,16 +138,19 @@ export function linkAlphalist(data: Workspace, importing = false): Promise<Works
 }
 
 function remapAlphaProfiles(data: Workspace, profiles: TaxpayerProfile[], mapping: ReadonlyMap<string, string>): Workspace {
-	const linked = profiles.map(p => alphaProfile(p, data.profiles.find(old => mapping.get(old.id) === p.id)));
+	const snapshots = firstSnapshotByTarget(data.profiles, mapping);
+	const linked = profiles.map(p => alphaProfile(p, snapshots.get(p.id)));
+	const filed = new Set(data.filings.map(f => f.profileId));
 	// Retain orphan snapshots for existing filings; deleting a profile never deletes its filings.
-	for (const p of data.profiles) if (!mapping.has(p.id) && data.filings.some(f => f.profileId === p.id)) linked.push(p);
+	for (const p of data.profiles) if (!mapping.has(p.id) && filed.has(p.id)) linked.push(p);
 	return { ...data, profiles: linked, filings: data.filings.map(f => ({ ...f, profileId: mapping.get(f.profileId) ?? f.profileId })) };
 }
 
 export function alphaSnapshot(data: Workspace): Workspace {
+	const filed = new Set(data.filings.map(f => f.profileId));
 	const profiles = data.profiles.filter(profile => {
 		const valid = profileSchema.safeParse(profile).success;
-		if (!valid && data.filings.some(filing => filing.profileId === profile.id)) {
+		if (!valid && filed.has(profile.id)) {
 			throw new Error(`Complete the TIN, branch, name and RDO for ${profile.name || 'this taxpayer'} in Shared taxpayers before saving its Alphalist filings.`);
 		}
 		return valid;
@@ -146,19 +164,43 @@ export function linkRelief(data: ReliefWorkspace, profiles?: TaxpayerProfile[]):
 }
 
 function remapReliefProfiles(data: ReliefWorkspace, profiles: TaxpayerProfile[]): ReliefWorkspace {
-	const mapping = new Map<string, string>();
-	for (const p of data.owners) {
-		const found = matchReliefTaxpayer(p, profiles);
-		if (found) mapping.set(p.id, found.id);
+	const byId = new Map<string, TaxpayerProfile>();
+	const byTin = new Map<string, TaxpayerProfile[]>();
+	for (const profile of profiles) {
+		if (!byId.has(profile.id)) byId.set(profile.id, profile);
+		const tin = tinOf(profile);
+		const branches = byTin.get(tin);
+		if (branches) branches.push(profile);
+		else byTin.set(tin, [profile]);
 	}
-	const owners = profiles.map(p => reliefOwner(p, data.owners.find(old => mapping.get(old.id) === p.id)));
-	for (const p of data.owners) if (!mapping.has(p.id) && Object.keys(data.months).some(key => key.startsWith(p.id + ':'))) owners.push(p);
+
+	const mapping = new Map<string, string>();
+	for (const owner of data.owners) {
+		let found = byId.get(owner.id);
+		if (!found) {
+			const candidates = byTin.get(owner.tin);
+			if (!candidates) continue;
+			if (owner.branch) {
+				const key = identity(owner.tin, owner.branch);
+				found = candidates.find(p => normalizeTinParts(p) === key);
+			} else {
+				if (candidates.length > 1) throw new Error(`TIN ${formatTinValue(owner.tin)} has multiple branches. The saved VAT Relief taxpayer needs a branch code.`);
+				found = candidates[0];
+			}
+		}
+		if (found) mapping.set(owner.id, found.id);
+	}
+	const snapshots = firstSnapshotByTarget(data.owners, mapping);
+	const owners = profiles.map(p => reliefOwner(p, snapshots.get(p.id)));
+	const listed = new Set<string>();
 	const months: ReliefWorkspace['months'] = {};
 	for (const [key, month] of Object.entries(data.months)) {
 		const [id, ...period] = key.split(':');
+		listed.add(id);
 		const target = [mapping.get(id) ?? id, ...period].join(':');
 		if (months[target]) throw new Error('Two saved listings match the same taxpayer, month, and listing type.');
 		months[target] = month;
 	}
+	for (const p of data.owners) if (!mapping.has(p.id) && listed.has(p.id)) owners.push(p);
 	return { ...data, owners, months };
 }

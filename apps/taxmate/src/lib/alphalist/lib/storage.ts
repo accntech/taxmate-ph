@@ -5,6 +5,7 @@ import { writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import type { UnknownError } from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
+import type { TaxpayerProfile } from '#lib/profiles/profile.ts';
 import { alphaSnapshot, linkAlphalist } from '#lib/profiles/linked-taxpayers.ts';
 import { alphaRecipients, loadTinLibrary } from '#lib/profiles/tin-library.ts';
 import { formatPdfExportError, saveCertificatePdf, supportsPdfExport } from '#lib/tauri/pdf-export.ts';
@@ -15,13 +16,16 @@ function runStorage<A>(program: Effect.Effect<A, UnknownError>) {
   return runPromisePreservingError(Effect.mapError(program, error => error.cause));
 }
 
-export function load() {
+export function load(shared: Promise<TaxpayerProfile[]>) {
   return runStorage(Effect.gen(function* () {
-    const { data, revision } = yield* Effect.tryPromise(() => readSuiteWorkspaceSnapshot<Workspace>('alphalist'));
+    // Link filings and build the TIN Library from the same profiles as the directory.
+    const [{ data, revision }, profiles] = yield* Effect.tryPromise(() => Promise.all([
+      readSuiteWorkspaceSnapshot<Workspace>('alphalist'), shared
+    ]));
     const linked = yield* Effect.tryPromise(() =>
-      linkAlphalist(data ? parseWorkspace(JSON.stringify(data)) : emptyWorkspace())
+      linkAlphalist(data ? parseWorkspace(JSON.stringify(data)) : emptyWorkspace(), false, profiles)
     );
-    const library = yield* Effect.tryPromise(() => loadTinLibrary({ alpha: linked }));
+    const library = yield* Effect.tryPromise(() => loadTinLibrary({ alpha: linked, profiles }));
     return yield* Effect.try(() => {
       linked.recipients = alphaRecipients(library);
       return { workspace: linked, revision };
