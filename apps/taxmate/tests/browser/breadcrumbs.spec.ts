@@ -1,10 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { seedWorkspace, taxpayerId } from './fixtures';
 
-test('return breadcrumbs navigate through the taxpayer hierarchy', async ({ page }, testInfo) => {
+test('directory returns breadcrumb links back to Tax Returns and identifies the current taxpayer', async ({ page }, testInfo) => {
  await page.setViewportSize({ width: 1440, height: 960 });
  await seedWorkspace(page);
- await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+ await page.goto('/ebirforms/taxpayers');
+ await page.getByRole('link', { name: 'Example Services Corporation', exact: true }).click();
+ const nav = page.getByRole('navigation', { name: 'Breadcrumb' });
+ await expect(nav.locator('[aria-current="page"]')).toHaveText('001-234-563-0008');
+ await expect(nav.getByRole('link')).toHaveCount(1);
+ await page.screenshot({ path: testInfo.outputPath('directory-returns.png') });
+ await nav.getByRole('link', { name: 'Tax Returns', exact: true }).press('Enter');
+ await expect(page).toHaveURL('/ebirforms/taxpayers');
+ await page.goBack();
+ await expect(nav.locator('[aria-current="page"]')).toHaveText('001-234-563-0008');
+});
+
+test('returns opened from taxpayer details keep the taxpayer link', async ({ page }, testInfo) => {
+ await page.setViewportSize({ width: 1440, height: 960 });
+ await seedWorkspace(page);
+ await page.goto(`/ebirforms/taxpayers/${taxpayerId}`);
+ await page.getByRole('link', { name: 'Tax returns', exact: true }).click();
  const nav = page.getByRole('navigation', { name: 'Breadcrumb' });
  await expect(nav).toBeVisible({ timeout: 15000 });
  await expect(nav).not.toContainText('TaxMate');

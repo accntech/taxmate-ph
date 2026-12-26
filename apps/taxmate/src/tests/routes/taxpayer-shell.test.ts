@@ -5,6 +5,7 @@ const { page } = vi.hoisted(() => ({
  page: {
   url: new URL('http://localhost/ebirforms/taxpayers'),
   route: { id: null },
+  state: {} as App.PageState,
   get params() {
    const parts = this.url.pathname.split('/');
    return { id: parts[3], formCode: parts[5] };
@@ -31,13 +32,22 @@ describe('contextual preparation guidance', () => {
 });
 
 describe('topbar breadcrumbs', () => {
- function breadcrumbs(path: string) {
+ function breadcrumbs(path: string, state: App.PageState = {}) {
+  page.state = state;
   page.url = new URL(`http://localhost${path}`);
   const { body } = render(Layout, { props: { children } });
   return body.match(/<nav[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
  }
- it('links the returns page to its taxpayer and directory without suite branding', () => {
+ it('links a direct visit to the directory without adding a taxpayer details step', () => {
   const nav = breadcrumbs('/ebirforms/taxpayers/1234567890000/forms');
+  expect(nav).toContain('href="/ebirforms/taxpayers"');
+  expect(nav).toContain('Tax Returns');
+  expect(nav).not.toContain('href="/ebirforms/taxpayers/1234567890000"');
+  expect(nav).toContain('aria-current="page"');
+ });
+ it('links back to the taxpayer when opened from the same profile', () => {
+  const profile = '/ebirforms/taxpayers/1234567890000';
+  const nav = breadcrumbs(profile + '/forms', { taxpayerListProfile: profile });
   expect(nav).toContain('href="/ebirforms/taxpayers"');
   expect(nav).toContain('href="/ebirforms/taxpayers/1234567890000"');
   expect(nav).toContain('aria-current="page"');

@@ -237,7 +237,11 @@
 			if (pathname === `${taxpayerPath}/edit`) return [directory, taxpayer, { label: 'Edit taxpayer' }];
 			if (pathname === `${taxpayerPath}/checklist`) return [directory, taxpayer, { label: 'Filing checklist' }];
 			const taxpayers = { label: 'Taxpayers', href: directory.href };
-			if (pathname === `${taxpayerPath}/forms`) return [taxpayers, taxpayer, { label: 'Tax Returns' }];
+			if (pathname === `${taxpayerPath}/forms`) {
+				return page.state.taxpayerListProfile === taxpayerPath
+					? [taxpayers, taxpayer, { label: 'Tax Returns' }]
+					: [directory, { label: taxpayer.label, monospace: taxpayer.monospace }];
+			}
 			if (page.params.formCode) {
 				const formLabel = getEbirformsShellState()?.formLabel(page.params.formCode);
 				return [taxpayers, taxpayer, { label: 'Tax Returns', href: `${taxpayerPath}/forms` },
@@ -257,6 +261,9 @@
 			route === '/vat-relief/taxpayers/[id]/listings' ||
 			route === '/alphalist/taxpayers/[id]/filings') {
 			const profile = page.state.taxpayerListProfile;
+			if (!profile && route === '/ebirforms/taxpayers/[id]/forms') {
+				return { label: 'Taxpayers', href: '/ebirforms/taxpayers' };
+			}
 			if (!profile) return crumbs[0];
 			return crumbs.find(crumb => crumb.href === profile) ?? { label: 'Taxpayer details', href: profile };
 		}
