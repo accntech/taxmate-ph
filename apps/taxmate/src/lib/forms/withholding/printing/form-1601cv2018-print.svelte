@@ -1,444 +1,73 @@
 <script module lang="ts">
-import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
-export const printBindings: readonly PrintBinding[] = [
-  {
-    "id": "frm1601c:txtMonth",
-    "fallback": "",
-    "options": {
-      "01": "01 - January",
-      "02": "02 - February",
-      "03": "03 - March",
-      "04": "04 - April",
-      "05": "05 - May",
-      "06": "06 - June",
-      "07": "07 - July",
-      "08": "08 - August",
-      "09": "09 - September",
-      "10": "10 - October",
-      "11": "11 - November",
-      "12": "12 - December"
-    }
-  },
-  {
-    "id": "frm1601c:txtYear",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:AmendedRtn_1",
-    "source": "frm1601c:AmendedRtn",
-    "choice": "Y",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:AmendedRtn_2",
-    "source": "frm1601c:AmendedRtn",
-    "choice": "N",
-    "checked": true
-  },
-  {
-    "id": "frm1601c:TaxWithheld_1",
-    "source": "frm1601c:TaxWithheld",
-    "choice": "Y",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:TaxWithheld_2",
-    "source": "frm1601c:TaxWithheld",
-    "choice": "N",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:txtSheets",
-    "fallback": "0"
-  },
-  {
-    "id": "frm1601c:txtATC",
-    "fallback": "WW010"
-  },
-  {
-    "id": "frm1601c:txtTIN1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtTIN2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtTIN3",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtBranchCode",
-    "fallback": ""
-  },
-  {
-    "id": "rdoSelect",
-    "key": "frm1601c:txtRDOCode"
-  },
-  {
-    "id": "frm1601c:txtTaxpayerName",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAddress",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAddress2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtZipCode",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtTelNum",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:CatAgent_P",
-    "source": "frm1601c:CatAgent",
-    "choice": "P",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:CatAgent_G",
-    "source": "frm1601c:CatAgent",
-    "choice": "G",
-    "checked": false
-  },
-  {
-    "id": "txtEmail",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:SpecialTax_1",
-    "source": "frm1601c:SpecialTax",
-    "choice": "Y",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:SpecialTax_2",
-    "source": "frm1601c:SpecialTax",
-    "choice": "N",
-    "checked": true
-  },
-  {
-    "id": "frm1601c:selTreaty",
-    "fallback": "",
-    "options": {
-      "0": "",
-      "1": "Special Rate",
-      "2": "International Tax Treaty",
-      "3": "Both"
-    }
-  },
-  {
-    "id": "frm1601c:txtTax14",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax15",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax16",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax17",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax18",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax19",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txt20Other",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtTax20",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax21",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax22",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax23",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax24",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax25",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax26",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax27",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax28",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txt29Other",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtTax29",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax30",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax31",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax32",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax33",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax34",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax35",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:txtTax36",
-    "fallback": "0.00"
-  },
-  {
-    "id": "txtTaxAgentNo",
-    "fallback": ""
-  },
-  {
-    "id": "txtDateIssue",
-    "fallback": ""
-  },
-  {
-    "id": "txtDateExpiry",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAgency37",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtNumber37",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtDate37",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAmount37",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAgency38",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtNumber38",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtDate38",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAmount38",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtNumber39",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtDate39",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAmount39",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtParticular40",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAgency40",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtNumber40",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtDate40",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtAmount40",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtPg2TIN1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtPg2TIN2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtPg2TIN3",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtPg2BranchCode",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:txtPg2TaxpayerName",
-    "fallback": ""
-  },
-  {
-    "id": "chkScheduleDelete0",
-    "source": "chkScheduleDelete0",
-    "choice": "",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:sched1:txtMonthYear0",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtDatePaid0",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtBankCode0",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtNumber0",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtTaxPaid0",
-    "fallback": "0.00"
-  },
-  {
-    "id": "chkScheduleDelete1",
-    "source": "chkScheduleDelete1",
-    "choice": "",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:sched1:txtMonthYear1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtDatePaid1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtBankCode1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtNumber1",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtTaxPaid1",
-    "fallback": "0.00"
-  },
-  {
-    "id": "chkScheduleDelete2",
-    "source": "chkScheduleDelete2",
-    "choice": "",
-    "checked": false
-  },
-  {
-    "id": "frm1601c:sched1:txtMonthYear2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtDatePaid2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtBankCode2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtNumber2",
-    "fallback": ""
-  },
-  {
-    "id": "frm1601c:sched1:txtTaxPaid2",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtShouldTaxDue0",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtAdjustments0",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtShouldTaxDue1",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtAdjustments1",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtShouldTaxDue2",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtAdjustments2",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm1601c:sched1:txtTotal1",
-    "fallback": "0.00"
-  }
-];
+  import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
+  import {
+    labeledPrintMonths,
+    printBindingRows,
+    taxReliefPrintOptions,
+    withholdingPrintFields,
+  } from "#lib/printing/withholding-print-bindings.ts";
+
+  const { blank, choices, select, values, zeroAmounts } = withholdingPrintFields("frm1601c:");
+  export const printBindings: readonly PrintBinding[] = [
+    select("txtMonth", "", labeledPrintMonths),
+    ...blank("txtYear"),
+    ...choices("AmendedRtn", { "AmendedRtn_1": "Y", "AmendedRtn_2": "N" }, "AmendedRtn_2"),
+    ...choices("TaxWithheld", { "TaxWithheld_1": "Y", "TaxWithheld_2": "N" }),
+    ...values("0", "txtSheets"),
+    ...values("WW010", "txtATC"),
+    ...blank("txtTIN1", "txtTIN2", "txtTIN3", "txtBranchCode"),
+    { id: "rdoSelect", key: "frm1601c:txtRDOCode" },
+    ...blank("txtTaxpayerName", "txtAddress", "txtAddress2", "txtZipCode", "txtTelNum"),
+    ...choices("CatAgent", { "CatAgent_P": "P", "CatAgent_G": "G" }),
+    { id: "txtEmail", fallback: "" },
+    ...choices("SpecialTax", { "SpecialTax_1": "Y", "SpecialTax_2": "N" }, "SpecialTax_2"),
+    select("selTreaty", "", taxReliefPrintOptions),
+    ...printBindingRows(14, 19, row => [
+      ...zeroAmounts(`txtTax${row}`),
+    ]),
+    ...blank("txt20Other"),
+    ...printBindingRows(20, 28, row => [
+      ...zeroAmounts(`txtTax${row}`),
+    ]),
+    ...blank("txt29Other"),
+    ...printBindingRows(29, 36, row => [
+      ...zeroAmounts(`txtTax${row}`),
+    ]),
+    { id: "txtTaxAgentNo", fallback: "" },
+    { id: "txtDateIssue", fallback: "" },
+    { id: "txtDateExpiry", fallback: "" },
+    ...blank(
+      "txtAgency37", "txtNumber37", "txtDate37", "txtAmount37", "txtAgency38", "txtNumber38",
+      "txtDate38", "txtAmount38", "txtNumber39", "txtDate39", "txtAmount39", "txtParticular40",
+      "txtAgency40", "txtNumber40", "txtDate40", "txtAmount40", "txtPg2TIN1", "txtPg2TIN2",
+      "txtPg2TIN3", "txtPg2BranchCode", "txtPg2TaxpayerName",
+    ),
+    { id: "chkScheduleDelete0", source: "chkScheduleDelete0", choice: "", checked: false },
+    ...blank(
+      "sched1:txtMonthYear0", "sched1:txtDatePaid0", "sched1:txtBankCode0", "sched1:txtNumber0",
+    ),
+    ...zeroAmounts("sched1:txtTaxPaid0"),
+    { id: "chkScheduleDelete1", source: "chkScheduleDelete1", choice: "", checked: false },
+    ...blank(
+      "sched1:txtMonthYear1", "sched1:txtDatePaid1", "sched1:txtBankCode1", "sched1:txtNumber1",
+    ),
+    ...zeroAmounts("sched1:txtTaxPaid1"),
+    { id: "chkScheduleDelete2", source: "chkScheduleDelete2", choice: "", checked: false },
+    ...blank(
+      "sched1:txtMonthYear2", "sched1:txtDatePaid2", "sched1:txtBankCode2", "sched1:txtNumber2",
+    ),
+    ...zeroAmounts(
+      "sched1:txtTaxPaid2", "sched1:txtShouldTaxDue0", "sched1:txtAdjustments0",
+      "sched1:txtShouldTaxDue1", "sched1:txtAdjustments1", "sched1:txtShouldTaxDue2",
+      "sched1:txtAdjustments2", "sched1:txtTotal1",
+    ),
+  ];
 </script>
 
 <script lang="ts">
+  import PrintCheck from "./print-check.svelte";
+  import ContinuationPages from "./continuation-pages.svelte";
+  import PrintText from "./print-text.svelte";
   import { createWithholdingPrintModel } from "#lib/printing/withholding-print-model.ts";
   let { values }: { values: Record<string, string> } = $props();
   const model = $derived(
@@ -446,53 +75,23 @@ export const printBindings: readonly PrintBinding[] = [
   );
 </script>
 
-<article
-  class="withholding-print"
-  data-form-code="1601Cv2018"
-  aria-label="BIR Form 1601Cv2018 print preview"
->
-  <div
-    class="withholding-print-page-content wh-page-1601cv2018-1"
-    data-source-page="1"
-  >
+<article class="withholding-print" data-form-code="1601Cv2018" aria-label="BIR Form 1601Cv2018 print preview">
+  <div class="withholding-print-page-content wh-page-1601cv2018-1" data-source-page="1">
     <div id="formPaper" data-source-form-frame>
     <div class="wh-inline-d2fe8e8a7302" id="Page1Content">
-      <table
-        border="0"
-        cellpadding="0"
-        cellspacing="0"
-        class="wh-inline-5b58462227a5"
-      >
-        <tbody
-          ><tr>
+      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-5b58462227a5">
+        <tbody><tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="wh-inline-b2017271a05e">
                       <p>
-                        <img
-                          alt="BIR form identifying mark"
-                          class="wh-inline-5dfba9815e30"
-                          src="/forms/withholding/shared/bcs_new.png"
-                          width="80"
-                        />
+                        <img alt="BIR form identifying mark" class="wh-inline-5dfba9815e30" src="/forms/withholding/shared/bcs_new.png" width="80"/>
                       </p>
                     </td>
                     <td>
                       <p>
-                        <img
-                          alt="BIR form identifying mark"
-                          class="wh-inline-5dfba9815e30"
-                          height="50px"
-                          src="/forms/withholding/shared/header_logo.png"
-                          width="210"
-                        />
+                        <img alt="BIR form identifying mark" class="wh-inline-5dfba9815e30" height="50px" src="/forms/withholding/shared/header_logo.png" width="210"/>
                       </p>
                     </td>
                   </tr>
@@ -502,45 +101,25 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="wh-inline-5b58462227a5 wh-eq-header"
-              >
-                <tbody
-                  ><tr>
+              <table border="1" cellpadding="0" cellspacing="0" class="wh-inline-5b58462227a5 wh-eq-header">
+                <tbody><tr>
                     <td class="wh-inline-e797b9c9ddc0">
                       <span class="wh-inline-429482632af7">BIR Form No.</span>
                       <br /><span class="wh-inline-aec978eca301">1601-C</span>
-                      <br /><span class="wh-inline-429482632af7"
-                        >January 2018 (ENCS)</span
-                      >
+                      <br /><span class="wh-inline-429482632af7">January 2018 (ENCS)</span>
                       <br /><span class="wh-inline-ccf4a15a8876">Page 1</span>
                     </td>
                     <td class="wh-inline-62471ef2f05a">
-                      <span class="wh-inline-aec978eca301"
-                        >Monthly Remittance Return</span
-                      >
-                      <br /><span class="wh-inline-1b29e9eb50ae"
-                        >of Income Taxes Withheld on Compensation</span
-                      >
-                      <br /><span class="wh-inline-429482632af7"
-                        >Enter all required information in CAPITAL LETTERS using
+                      <span class="wh-inline-aec978eca301">Monthly Remittance Return</span>
+                      <br /><span class="wh-inline-1b29e9eb50ae">of Income Taxes Withheld on Compensation</span>
+                      <br /><span class="wh-inline-429482632af7">Enter all required information in CAPITAL LETTERS using
                         BLACK ink. Mark all applicable boxes with an "X". Two
                         copies MUST be filed with the BIR and one held by the
-                        Tax Filer.</span
-                      >
+                        Tax Filer.</span>
                     </td>
                     <td class="wh-inline-bef36932d3a7">
                       <p>
-                        <img
-                          alt="BIR form identifying mark"
-                          class="wh-inline-5dfba9815e30"
-                          height="75px"
-                          src="/forms/withholding/1601-c/1601C_p1.png"
-                          width="220"
-                        />
+                        <img alt="BIR form identifying mark" class="wh-inline-5dfba9815e30" height="75px" src="/forms/withholding/1601-c/1601C_p1.png" width="220"/>
                       </p>
                     </td>
                   </tr>
@@ -550,33 +129,13 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-54d08581166d"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-54d08581166d">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-90672b3573c1">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-b84aa3b23c1e"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                1
-                              </span></td
-                            >
-                            <td colspan="2"
-                              ><span class="wh-inline-cb3a2164388b"
-                                >For the Month (MM/YYYY)</span
-                              ></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-b84aa3b23c1e">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">1</span></td>
+                            <td colspan="2"><span class="wh-inline-cb3a2164388b">For the Month (MM/YYYY)</span></td>
                           </tr>
                           <tr>
                             <td> </td>
@@ -584,59 +143,27 @@ export const printBindings: readonly PrintBinding[] = [
                               <span aria-label="txtMonth" class="iceSelOneMnu fieldSelect1 labels wh-print-select" data-field-id="frm1601c:txtMonth" data-print-control="select" id="frm1601c:txtMonth">{model.text["frm1601c:txtMonth"] ?? ""}</span>
                             </td>
                             <td class="wh-inline-9f262eec8c33">
-                              <input aria-label="txtYear" class="wh-inline-fc1877413f42" data-field-id="frm1601c:txtYear" data-print-control="text" data-print-value="" id="frm1601c:txtYear" maxlength="4" readonly size="4" type="text" value={model.text["frm1601c:txtYear"] ?? ""}></td
-                            >
+                              <PrintText {model} id="frm1601c:txtYear" class="wh-inline-fc1877413f42" maxlength={4} size={4} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-dbb17c3c8c91">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-4e3ce05ba835"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                2
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b"
-                                >Amended Return?</span
-                              ></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-4e3ce05ba835">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">2</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">Amended Return?</span></td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <fieldset
-                                class="iceSelOneRb-dis fieldText1-dis wh-inline-3276beb56669"
-                                id="frm1601c:j_id217"
-                              >
+                              <fieldset class="iceSelOneRb-dis fieldText1-dis wh-inline-3276beb56669" id="frm1601c:j_id217">
                                 <div class="wh-inline-5c8a2699196f">
-                                  <table
-                                    border="0"
-                                    cellpadding="0"
-                                    cellspacing="0"
-                                    class="iceSelOneRb-dis fieldText1-dis wh-inline-2feb0d3fb9e3"
-                                  >
+                                  <table border="0" cellpadding="0" cellspacing="0" class="iceSelOneRb-dis fieldText1-dis wh-inline-2feb0d3fb9e3">
                                     <tbody>
                                       <tr>
-                                        <td
-                                          ><input aria-label="AmendedRtn_1" checked={model.checks["frm1601c:AmendedRtn_1"] ?? false} data-field-id="frm1601c:AmendedRtn_1" data-print-control="radio" disabled id="frm1601c:AmendedRtn_1" type="radio"/><span class="wh-inline-534e2278e92c"
-                                            >Yes</span
-                                          ></td
-                                        >
-                                        <td
-                                          ><input aria-label="AmendedRtn_2" checked={model.checks["frm1601c:AmendedRtn_2"] ?? false} data-field-id="frm1601c:AmendedRtn_2" data-print-control="radio" disabled id="frm1601c:AmendedRtn_2" type="radio"/><span
-                                            class="iceSelOneRb-dis fieldText1-dis-dis wh-inline-534e2278e92c"
-                                            >No</span
-                                          ></td
-                                        >
+                                        <td><PrintCheck {model} type="radio" id="frm1601c:AmendedRtn_1" /><span class="wh-inline-534e2278e92c">Yes</span></td>
+                                        <td><PrintCheck {model} type="radio" id="frm1601c:AmendedRtn_2" /><span class="iceSelOneRb-dis fieldText1-dis-dis wh-inline-534e2278e92c">No</span></td>
                                       </tr>
                                     </tbody>
                                   </table>
@@ -648,50 +175,20 @@ export const printBindings: readonly PrintBinding[] = [
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-dbb17c3c8c91">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-72d9a09070a8"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                3
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b"
-                                >Any Taxes Withheld?</span
-                              ></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-72d9a09070a8">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">3</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">Any Taxes Withheld?</span></td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <fieldset
-                                class="iceSelOneRb fieldText1 wh-inline-3276beb56669"
-                                id="frm1601c:j_id252"
-                              >
-                                <table
-                                  border="0"
-                                  cellpadding="0"
-                                  cellspacing="0"
-                                  class="iceSelOneRb fieldText1 wh-inline-2feb0d3fb9e3"
-                                >
+                              <fieldset class="iceSelOneRb fieldText1 wh-inline-3276beb56669" id="frm1601c:j_id252">
+                                <table border="0" cellpadding="0" cellspacing="0" class="iceSelOneRb fieldText1 wh-inline-2feb0d3fb9e3">
                                   <tbody>
                                     <tr>
-                                      <td
-                                        ><input aria-label="TaxWithheld_1" checked={model.checks["frm1601c:TaxWithheld_1"] ?? false} data-field-id="frm1601c:TaxWithheld_1" data-print-control="radio" disabled id="frm1601c:TaxWithheld_1" type="radio"/><span class="wh-inline-534e2278e92c"
-                                          >Yes</span
-                                        ></td
-                                      >
-                                      <td
-                                        ><input aria-label="TaxWithheld_2" checked={model.checks["frm1601c:TaxWithheld_2"] ?? false} data-field-id="frm1601c:TaxWithheld_2" data-print-control="radio" disabled id="frm1601c:TaxWithheld_2" type="radio"/><span class="wh-inline-534e2278e92c"
-                                          >No</span
-                                        ></td
-                                      >
+                                      <td><PrintCheck {model} type="radio" id="frm1601c:TaxWithheld_1" /><span class="wh-inline-534e2278e92c">Yes</span></td>
+                                      <td><PrintCheck {model} type="radio" id="frm1601c:TaxWithheld_2" /><span class="wh-inline-534e2278e92c">No</span></td>
                                     </tr>
                                   </tbody>
                                 </table>
@@ -702,58 +199,27 @@ export const printBindings: readonly PrintBinding[] = [
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-f4674c50c180">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-23d8444c5f38"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                4
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b"
-                                >Number of Sheet/s Attached</span
-                              ></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-23d8444c5f38">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">4</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">Number of Sheet/s Attached</span></td>
                           </tr>
                           <tr>
                             <td> </td>
-                            <td
-                              ><input aria-label="txtSheets" class="iceInpTxt-dis wh-inline-386bb5d6139a wh-source-size-4" data-field-id="frm1601c:txtSheets" data-print-control="text" data-print-value="" id="frm1601c:txtSheets" maxlength="2" readonly size="4" type="text" value={model.text["frm1601c:txtSheets"] ?? ""}></td
-                            >
+                            <td><PrintText {model} id="frm1601c:txtSheets" class="iceInpTxt-dis wh-inline-386bb5d6139a wh-source-size-4" maxlength={2} size={4} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-8bd197d67f7d">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-c6f791f703b3"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                5
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">ATC</span
-                              ></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-c6f791f703b3">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">5</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">ATC</span></td>
                           </tr>
                           <tr>
                             <td> </td>
-                            <td
-                              ><input aria-label="txtATC" class="iceInpTxt-dis disabled-dis wh-inline-0467954d6d1a wh-source-size-5" data-field-id="frm1601c:txtATC" data-print-control="text" data-print-value="" id="frm1601c:txtATC" maxlength="20" readonly size="5" type="text" value={model.text["frm1601c:txtATC"] ?? ""}></td
-                            >
+                            <td><PrintText {model} id="frm1601c:txtATC" class="iceInpTxt-dis disabled-dis wh-inline-0467954d6d1a wh-source-size-5" maxlength={20} size={5} /></td>
                           </tr>
                         </tbody>
                       </table>
@@ -765,28 +231,14 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTdPart wh-inline-261df5a44a38">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-e8b876838349"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-e8b876838349">
+                        <tbody><tr>
                             <td class="wh-inline-afe9c6ec456f">
                               <div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-4cf6c17959a7"
-                                  >PART I - BACKGROUND INFORMATION</span
-                                >
+                                <span class="wh-inline-4cf6c17959a7">PART I - BACKGROUND INFORMATION</span>
                               </div>
                             </td>
                           </tr>
@@ -800,40 +252,23 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-5391bca72388">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-a0e48ae44494"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-15663751d502">
-                                6
-                              </span></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-a0e48ae44494">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-15663751d502">6</span></td>
                             <td>
-                              <span class="wh-inline-cb3a2164388b"
-                                >Taxpayer Identification Number (TIN)
+                              <span class="wh-inline-cb3a2164388b">Taxpayer Identification Number (TIN)
                               </span>
                               <span class="wh-inline-649b1ec8a1ed">
-                                <input class="wh-source-size-3" aria-label="txtTIN1" data-field-id="frm1601c:txtTIN1" data-print-control="text" data-print-value="" id="frm1601c:txtTIN1" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtTIN1"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTIN1" class="wh-source-size-3" maxlength={3} size={3} />
                                 / 
-                                <input class="wh-source-size-3" aria-label="txtTIN2" data-field-id="frm1601c:txtTIN2" data-print-control="text" data-print-value="" id="frm1601c:txtTIN2" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtTIN2"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTIN2" class="wh-source-size-3" maxlength={3} size={3} />
                                 / 
-                                <input class="wh-source-size-3" aria-label="txtTIN3" data-field-id="frm1601c:txtTIN3" data-print-control="text" data-print-value="" id="frm1601c:txtTIN3" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtTIN3"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTIN3" class="wh-source-size-3" maxlength={3} size={3} />
                                 / 
-                                <input class="wh-source-size-5" aria-label="txtBranchCode" data-field-id="frm1601c:txtBranchCode" data-print-control="text" data-print-value="" id="frm1601c:txtBranchCode" maxlength="3" readonly size="5" type="text" value={model.text["frm1601c:txtBranchCode"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtBranchCode" class="wh-source-size-5" maxlength={3} size={5} />
                               </span>
                             </td>
                           </tr>
@@ -841,24 +276,11 @@ export const printBindings: readonly PrintBinding[] = [
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-dbb17c3c8c91">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-8c0f3bb17e92"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-d5086c4e2b16"
-                              ><span class="wh-inline-15663751d502">
-                                7
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >RDO Code
-                              </span></td
-                            >
-                            <td data-field-id="rdoSelect" id="rdoSelect"
-                              >{model.text["rdoSelect"] ?? ""}</td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-8c0f3bb17e92">
+                        <tbody><tr>
+                            <td class="wh-inline-d5086c4e2b16"><span class="wh-inline-15663751d502">7</span><span class="wh-inline-cb3a2164388b">RDO Code
+                              </span></td>
+                            <td data-field-id="rdoSelect" id="rdoSelect">{model.text["rdoSelect"] ?? ""}</td>
                           </tr>
                         </tbody>
                       </table>
@@ -870,46 +292,18 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-b5bfcb1cc47d">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-43d473076878"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                        <tbody><tr>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-43d473076878"
-                              >
-                                <tbody
-                                  ><tr>
-                                    <td class="wh-inline-6e606d24db7d"
-                                      ><span class="wh-inline-4cf6c17959a7">
-                                        8
-                                      </span></td
-                                    >
-                                    <td
-                                      ><span class="wh-inline-cb3a2164388b"
-                                        >Withholding Agent's Name <i
-                                          >(Last Name, First Name, Middle Name
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                                <tbody><tr>
+                                    <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">8</span></td>
+                                    <td><span class="wh-inline-cb3a2164388b">Withholding Agent's Name <i>(Last Name, First Name, Middle Name
                                           for Individual OR Registered Name for
-                                          Non-Individual)</i
-                                        ></span
-                                      ></td
-                                    >
+                                          Non-Individual)</i></span></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -917,18 +311,10 @@ export const printBindings: readonly PrintBinding[] = [
                           </tr>
                           <tr>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-43d473076878"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                                <tbody><tr>
                                     <td class="wh-inline-6b6ee2d44756"> </td>
-                                    <td
-                                      ><input class="wh-source-size-120" aria-label="txtTaxpayerName" data-field-id="frm1601c:txtTaxpayerName" data-print-control="text" data-print-value="" id="frm1601c:txtTaxpayerName" maxlength="50" readonly size="120" type="text" value={model.text["frm1601c:txtTaxpayerName"] ?? ""}></td
-                                    >
+                                    <td><PrintText {model} id="frm1601c:txtTaxpayerName" class="wh-source-size-120" maxlength={50} size={120} /></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -944,52 +330,22 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-b5bfcb1cc47d" colspan="2">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-43d473076878"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                        <tbody><tr>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-43d473076878"
-                              >
-                                <tbody
-                                  ><tr>
-                                    <td class="wh-inline-6e606d24db7d"
-                                      ><span class="wh-inline-4cf6c17959a7">
-                                        9
-                                      </span></td
-                                    >
-                                    <td
-                                      ><span class="wh-inline-cb3a2164388b"
-                                        >Registered Address
-                                      </span><span
-                                        class="wh-inline-3115fb736f6a"
-                                        ><i
-                                          >(Indicate complete address. If
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                                <tbody><tr>
+                                    <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">9</span></td>
+                                    <td><span class="wh-inline-cb3a2164388b">Registered Address
+                                      </span><span class="wh-inline-3115fb736f6a"><i>(Indicate complete address. If
                                           branch, indicate the branch address.
                                           If the registered address is different
                                           from the current address, go to the
                                           RDO to update registered address by
-                                          using BIR Form No. 1905)</i
-                                        ></span
-                                      ></td
-                                    >
+                                          using BIR Form No. 1905)</i></span></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -997,18 +353,10 @@ export const printBindings: readonly PrintBinding[] = [
                           </tr>
                           <tr>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-43d473076878"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                                <tbody><tr>
                                     <td class="wh-inline-6b6ee2d44756"> </td>
-                                    <td
-                                      ><input class="wh-source-size-120" aria-label="txtAddress" data-field-id="frm1601c:txtAddress" data-print-control="text" data-print-value="" id="frm1601c:txtAddress" maxlength="100" readonly size="120" type="text" value={model.text["frm1601c:txtAddress"] ?? ""}></td
-                                    >
+                                    <td><PrintText {model} id="frm1601c:txtAddress" class="wh-source-size-120" maxlength={100} size={120} /></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -1020,41 +368,23 @@ export const printBindings: readonly PrintBinding[] = [
                   </tr>
                   <tr>
                     <td class="tblFormTd wh-inline-83f54f89ef65">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-70c0b1b33a96"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-70c0b1b33a96">
+                        <tbody><tr>
                             <td class="wh-inline-6b6ee2d44756"> </td>
-                            <td>
-                              <input class="wh-source-size-85" aria-label="txtAddress2" data-field-id="frm1601c:txtAddress2" data-print-control="text" data-print-value="" id="frm1601c:txtAddress2" maxlength="50" readonly size="85" type="text" value={model.text["frm1601c:txtAddress2"] ?? ""}>
-                            </td>
+                            <td><PrintText {model} id="frm1601c:txtAddress2" class="wh-source-size-85" maxlength={50} size={85} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-06edca0e8248">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-05bb4cbd4f02"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-05bb4cbd4f02">
+                        <tbody><tr>
                             <td>
-                              <span class="wh-inline-4cf6c17959a7">
-                                9A
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Zip Code</span
-                              >
+                              <span class="wh-inline-4cf6c17959a7">9A</span><span class="wh-inline-cb3a2164388b">Zip Code</span>
                             </td>
                             <td>
                               <div class="wh-inline-a30033456d9a">
-                                <input class="wh-source-size-2" aria-label="txtZipCode" data-field-id="frm1601c:txtZipCode" data-print-control="text" data-print-value="" id="frm1601c:txtZipCode" maxlength="12" readonly size="2" type="text" value={model.text["frm1601c:txtZipCode"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtZipCode" class="wh-source-size-2" maxlength={12} size={2} />
                               </div>
                             </td>
                           </tr>
@@ -1068,80 +398,33 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr
-                    ><td class="tblFormTd wh-inline-69652284d042">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-bfc6ca2a827b"
-                      >
-                        <tbody
-                          ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr><td class="tblFormTd wh-inline-69652284d042">
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-bfc6ca2a827b">
+                        <tbody><tr>
                             <td class="wh-inline-2e3ce3500fda">
-                              <span class="wh-inline-4cf6c17959a7">
-                                10
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Contact Number</span
-                              ></td
-                            >
-                            <td>
-                              <input class="wh-source-size-20" aria-label="txtTelNum" data-field-id="frm1601c:txtTelNum" data-print-control="text" data-print-value="" id="frm1601c:txtTelNum" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:txtTelNum"] ?? ""}>
-                            </td>
+                              <span class="wh-inline-4cf6c17959a7">10</span><span class="wh-inline-cb3a2164388b">Contact Number</span></td>
+                            <td><PrintText {model} id="frm1601c:txtTelNum" class="wh-source-size-20" maxlength={20} size={20} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td class="tblFormTd wh-inline-21f315789b7b">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-df2dda0e3650"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-df2dda0e3650">
+                        <tbody><tr>
                             <td class="wh-inline-57becd9072ec">
-                              <span class="wh-inline-4cf6c17959a7">
-                                11
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Category of Withholding Agent</span
-                              >
+                              <span class="wh-inline-4cf6c17959a7">11</span><span class="wh-inline-cb3a2164388b">Category of Withholding Agent</span>
                             </td>
                             <td>
                               <div class="wh-inline-9cb088a595d0">
-                                <fieldset
-                                  class="iceSelOneRb fieldText1 wh-inline-9c38840ab55a"
-                                  id="frm1601c:j_id392"
-                                >
+                                <fieldset class="iceSelOneRb fieldText1 wh-inline-9c38840ab55a" id="frm1601c:j_id392">
                                   <div class="wh-inline-9284f1c636b2">
-                                    <table
-                                      border="0"
-                                      cellpadding="0"
-                                      cellspacing="0"
-                                      class="iceSelOneRb fieldText1 wh-inline-5c6dfcb90acd"
-                                    >
+                                    <table border="0" cellpadding="0" cellspacing="0" class="iceSelOneRb fieldText1 wh-inline-5c6dfcb90acd">
                                       <tbody>
                                         <tr>
-                                          <td
-                                            ><input aria-label="CatAgent_P" checked={model.checks["frm1601c:CatAgent_P"] ?? false} data-field-id="frm1601c:CatAgent_P" data-print-control="radio" disabled id="frm1601c:CatAgent_P" type="radio"/><span
-                                              class="wh-inline-534e2278e92c"
-                                              >Private</span
-                                            >
+                                          <td><PrintCheck {model} type="radio" id="frm1601c:CatAgent_P" /><span class="wh-inline-534e2278e92c">Private</span>
                                           </td>
-                                          <td
-                                            ><input aria-label="CatAgent_G" checked={model.checks["frm1601c:CatAgent_G"] ?? false} data-field-id="frm1601c:CatAgent_G" data-print-control="radio" disabled id="frm1601c:CatAgent_G" type="radio"/><span
-                                              class="wh-inline-534e2278e92c"
-                                              >Government</span
-                                            ></td
-                                          >
+                                          <td><PrintCheck {model} type="radio" id="frm1601c:CatAgent_G" /><span class="wh-inline-534e2278e92c">Government</span></td>
                                         </tr>
                                       </tbody>
                                     </table>
@@ -1153,107 +436,47 @@ export const printBindings: readonly PrintBinding[] = [
                         </tbody>
                       </table>
                     </td>
-                  </tr></tbody
-                >
+                  </tr></tbody>
               </table>
             </td>
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr
-                    ><td class="tblFormTd">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-43d473076878"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6e606d24db7d"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                12
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b"
-                                >Email Address</span
-                              ></td
-                            >
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr><td class="tblFormTd">
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-43d473076878">
+                        <tbody><tr>
+                            <td class="wh-inline-6e606d24db7d"><span class="wh-inline-4cf6c17959a7">12</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">Email Address</span></td>
                             <td class="wh-inline-6b6ee2d44756"> </td>
-                            <td
-                              ><input class="wh-source-size-90" aria-label="txtEmail" data-field-id="txtEmail" data-print-control="text" data-print-value="" id="txtEmail" maxlength="60" readonly size="90" type="text" value={model.text["txtEmail"] ?? ""}></td
-                            >
+                            <td><PrintText {model} id="txtEmail" class="wh-source-size-90" maxlength={60} size={90} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
-                  </tr></tbody
-                >
+                  </tr></tbody>
               </table>
             </td>
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-3ff0e92e1ada">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-f910d3a5c683"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-6b54c08d76b2"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                13
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Are there payees availing of tax relief under <br
-                                /> Special Law or International Tax Treaty?</span
-                              >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-f910d3a5c683">
+                        <tbody><tr>
+                            <td class="wh-inline-6b54c08d76b2"><span class="wh-inline-4cf6c17959a7">13</span><span class="wh-inline-cb3a2164388b">Are there payees availing of tax relief under <br/> Special Law or International Tax Treaty?</span>
                             </td>
                             <td class="wh-inline-2e3ce3500fda">
                               <div>
-                                <fieldset
-                                  class="iceSelOneRb-dis fieldText1-dis wh-inline-d4b1b44400ed"
-                                  id="frm1601c:j_id398"
-                                >
+                                <fieldset class="iceSelOneRb-dis fieldText1-dis wh-inline-d4b1b44400ed" id="frm1601c:j_id398">
                                   <div class="wh-inline-9284f1c636b2">
-                                    <table
-                                      border="0"
-                                      cellpadding="0"
-                                      cellspacing="0"
-                                      class="iceSelOneRb-dis fieldText1-dis wh-inline-2feb2201e019"
-                                    >
+                                    <table border="0" cellpadding="0" cellspacing="0" class="iceSelOneRb-dis fieldText1-dis wh-inline-2feb2201e019">
                                       <tbody>
                                         <tr>
-                                          <td
-                                            ><input aria-label="SpecialTax_1" checked={model.checks["frm1601c:SpecialTax_1"] ?? false} data-field-id="frm1601c:SpecialTax_1" data-print-control="radio" disabled id="frm1601c:SpecialTax_1" type="radio"/><span
-                                              class="wh-inline-534e2278e92c"
-                                              >Yes</span
-                                            >
+                                          <td><PrintCheck {model} type="radio" id="frm1601c:SpecialTax_1" /><span class="wh-inline-534e2278e92c">Yes</span>
                                           </td>
-                                          <td
-                                            ><input aria-label="SpecialTax_2" checked={model.checks["frm1601c:SpecialTax_2"] ?? false} data-field-id="frm1601c:SpecialTax_2" data-print-control="radio" disabled id="frm1601c:SpecialTax_2" type="radio"/><span
-                                              class="wh-inline-534e2278e92c"
-                                              >No</span
-                                            ></td
-                                          >
+                                          <td><PrintCheck {model} type="radio" id="frm1601c:SpecialTax_2" /><span class="wh-inline-534e2278e92c">No</span></td>
                                         </tr>
                                       </tbody>
                                     </table>
@@ -1264,10 +487,7 @@ export const printBindings: readonly PrintBinding[] = [
                             <td class="wh-inline-6b6ee2d44756"> </td>
                             <td class="wh-inline-6b54c08d76b2">
                               <span class="wh-inline-4cf6c17959a7"> 13A </span>
-                              <span
-                                class="iceOutLbl fieldLabel1"
-                                id="frm1601c:j_id401">If yes, specify</span
-                              >
+                              <span class="iceOutLbl fieldLabel1" id="frm1601c:j_id401">If yes, specify</span>
                               <span aria-label="selTreaty" class="labels wh-print-select wh-inline-9d10a8435a5a" data-field-id="frm1601c:selTreaty" data-print-control="select" id="frm1601c:selTreaty">{model.text["frm1601c:selTreaty"] ?? ""}</span>
                             </td>
                           </tr>
@@ -1281,28 +501,14 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTdPart wh-inline-261df5a44a38">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-e8b876838349"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-e8b876838349">
+                        <tbody><tr>
                             <td class="wh-inline-afe9c6ec456f">
                               <div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-4cf6c17959a7"
-                                  >PART II - COMPUTATION OF TAX</span
-                                >
+                                <span class="wh-inline-4cf6c17959a7">PART II - COMPUTATION OF TAX</span>
                               </div>
                             </td>
                           </tr>
@@ -1316,52 +522,29 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-0ccf2333a336"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-3ef6362bb4b4"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                14
-                              </span></td
-                            >
-                            <td class="wh-inline-5fd1350a981f"
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Total Amount of Compensation
-                              </span></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-0ccf2333a336">
+                        <tbody><tr>
+                            <td class="wh-inline-3ef6362bb4b4"><span class="wh-inline-4cf6c17959a7">14</span></td>
+                            <td class="wh-inline-5fd1350a981f"><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Total Amount of Compensation
+                              </span></td>
                             <td class="wh-inline-7993ddde12b1">
                               <div class="spacePadder"></div>
                             </td>
                             <td class="wh-inline-a963f7da22b0">
                               <span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">14</span>
-                                <input aria-label="txtTax14" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax14" data-print-control="text" data-print-value="" id="frm1601c:txtTax14" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax14"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax14" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7"> </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Less: Non-Taxable/Exempt Compensation
+                            <td><span class="wh-inline-4cf6c17959a7"> </span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Less: Non-Taxable/Exempt Compensation
                               </span>
                             </td>
                             <td>
@@ -1370,424 +553,286 @@ export const printBindings: readonly PrintBinding[] = [
                             <td> </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                15
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Statutory Minimum Wage for Minimum Wage Earners
+                            <td><span class="wh-inline-4cf6c17959a7">15</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Statutory Minimum Wage for Minimum Wage Earners
                                 (MWEs)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">15</span>
-                                <input aria-label="txtTax15" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax15" data-print-control="text" data-print-value="" id="frm1601c:txtTax15" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax15"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax15" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                16
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Holiday Pay, Overtime Pay, Night Shift
+                            <td><span class="wh-inline-4cf6c17959a7">16</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Holiday Pay, Overtime Pay, Night Shift
                                 Differential Pay, Hazard Pay (for MWEs only)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">16</span>
-                                <input aria-label="txtTax16" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax16" data-print-control="text" data-print-value="" id="frm1601c:txtTax16" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax16"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax16" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                17
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >13th Month Pay and Other Benefits
+                            <td><span class="wh-inline-4cf6c17959a7">17</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">13th Month Pay and Other Benefits
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">17</span>
-                                <input aria-label="txtTax17" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax17" data-print-control="text" data-print-value="" id="frm1601c:txtTax17" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax17"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax17" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                18
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >De Minimis Benefits
+                            <td><span class="wh-inline-4cf6c17959a7">18</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">De Minimis Benefits
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">18</span>
-                                <input aria-label="txtTax18" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax18" data-print-control="text" data-print-value="" id="frm1601c:txtTax18" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax18"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax18" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                19
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >SSS, GSIS, PHIC, HDMF Mandatory Contributions
+                            <td><span class="wh-inline-4cf6c17959a7">19</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">SSS, GSIS, PHIC, HDMF Mandatory Contributions
                                 &amp; Union Dues (employee's share only)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">19</span>
-                                <input aria-label="txtTax19" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax19" data-print-control="text" data-print-value="" id="frm1601c:txtTax19" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax19"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax19" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                20
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Other Non-Taxable Compensation (specify)
+                            <td><span class="wh-inline-4cf6c17959a7">20</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Other Non-Taxable Compensation (specify)
                               </span>
-                              <input class="wh-source-size-20" aria-label="txt20Other" data-field-id="frm1601c:txt20Other" data-print-control="text" data-print-value="" id="frm1601c:txt20Other" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txt20Other"] ?? ""}>
+                              <PrintText {model} id="frm1601c:txt20Other" class="wh-source-size-20" maxlength={25} size={20} />
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">20</span>
-                                <input aria-label="txtTax20" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax20" data-print-control="text" data-print-value="" id="frm1601c:txtTax20" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax20"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax20" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                21
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Total Non-Taxable Compensation (Sum of Items 15
+                            <td><span class="wh-inline-4cf6c17959a7">21</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Total Non-Taxable Compensation (Sum of Items 15
                                 to 20)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">21</span>
-                                <input aria-label="txtTax21" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax21" data-print-control="text" data-print-value="" id="frm1601c:txtTax21" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax21"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax21" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                22
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Total Taxable Compensation (Item 14 Less Item
+                            <td><span class="wh-inline-4cf6c17959a7">22</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Total Taxable Compensation (Item 14 Less Item
                                 21)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">22</span>
-                                <input aria-label="txtTax22" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax22" data-print-control="text" data-print-value="" id="frm1601c:txtTax22" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax22"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax22" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                23
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Less: Taxable compensation not subject to
+                            <td><span class="wh-inline-4cf6c17959a7">23</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Less: Taxable compensation not subject to
                                 withholding tax
-                              </span><span class="wh-inline-9ee41e513757"
-                                >(for employees, other than MWEs, receiving
+                              </span><span class="wh-inline-9ee41e513757">(for employees, other than MWEs, receiving
                                 P250,000 &amp; below for the year)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">23</span>
-                                <input aria-label="txtTax23" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax23" data-print-control="text" data-print-value="" id="frm1601c:txtTax23" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax23"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax23" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                24
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Net Taxable Compensation (Item 22 Less Item 23)
+                            <td><span class="wh-inline-4cf6c17959a7">24</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Net Taxable Compensation (Item 22 Less Item 23)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">24</span>
-                                <input aria-label="txtTax24" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax24" data-print-control="text" data-print-value="" id="frm1601c:txtTax24" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax24"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax24" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                25
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Total Taxes Withheld
+                            <td><span class="wh-inline-4cf6c17959a7">25</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Total Taxes Withheld
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">25</span>
-                                <input aria-label="txtTax25" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax25" data-print-control="text" data-print-value="" id="frm1601c:txtTax25" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax25"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax25" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                26
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Add/(Less): Adjustment of Taxes Withheld from
-                                Previous Month/s <a
-                                  class="xsmallItalic"
-                                  id="btnNavigatePage2_1"
-                                  >(From Part IV-Schedule 1, Item 4)
-                                </a></span
-                              >
+                            <td><span class="wh-inline-4cf6c17959a7">26</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Add/(Less): Adjustment of Taxes Withheld from
+                                Previous Month/s <a class="xsmallItalic" id="btnNavigatePage2_1">(From Part IV-Schedule 1, Item 4)
+                                </a></span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">26</span>
-                                <input aria-label="txtTax26" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax26" data-print-control="text" data-print-value="" id="frm1601c:txtTax26" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax26"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax26" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                27
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Taxes Withheld for Remittance (Sum of Items 25
+                            <td><span class="wh-inline-4cf6c17959a7">27</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Taxes Withheld for Remittance (Sum of Items 25
                                 and 26)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">27</span>
-                                <input aria-label="txtTax27" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax27" data-print-control="text" data-print-value="" id="frm1601c:txtTax27" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax27"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax27" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                28
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Less: Tax Remitted in Return Previously Filed,
+                            <td><span class="wh-inline-4cf6c17959a7">28</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Less: Tax Remitted in Return Previously Filed,
                                 if this is an amended return
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">28</span>
-                                <input aria-label="txtTax28" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax28" data-print-control="text" data-print-value="" id="frm1601c:txtTax28" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax28"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax28" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                29
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Other Remittances Made (specify)
+                            <td><span class="wh-inline-4cf6c17959a7">29</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Other Remittances Made (specify)
                               </span>
-                              <input class="wh-source-size-20" aria-label="txt29Other" data-field-id="frm1601c:txt29Other" data-print-control="text" data-print-value="" id="frm1601c:txt29Other" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txt29Other"] ?? ""}>
+                              <PrintText {model} id="frm1601c:txt29Other" class="wh-source-size-20" maxlength={25} size={20} />
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">29</span>
-                                <input aria-label="txtTax29" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax29" data-print-control="text" data-print-value="" id="frm1601c:txtTax29" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax29"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax29" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                30
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-97f71f169000"
-                                >Total Tax Remittances Made (Sum of Items 28 and
+                            <td><span class="wh-inline-4cf6c17959a7">30</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-97f71f169000">Total Tax Remittances Made (Sum of Items 28 and
                                 29)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">30</span>
-                                <input aria-label="txtTax30" class="wh-inline-386bb5d6139a wh-source-size-20" data-field-id="frm1601c:txtTax30" data-print-control="text" data-print-value="" id="frm1601c:txtTax30" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax30"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax30" class="wh-inline-386bb5d6139a wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                31
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-abbd0a6c6086"
-                                >Tax Still Due</span
-                              ><span class="wh-inline-97f71f169000"
-                                >/(Over-remittance) (Item 27 Less Item 30)
+                            <td><span class="wh-inline-4cf6c17959a7">31</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-abbd0a6c6086">Tax Still Due</span><span class="wh-inline-97f71f169000">/(Over-remittance) (Item 27 Less Item 30)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">31</span>
-                                <input aria-label="txtTax31" class="wh-inline-32c8d87b98f8 wh-source-size-20" data-field-id="frm1601c:txtTax31" data-print-control="text" data-print-value="" id="frm1601c:txtTax31" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax31"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax31" class="wh-inline-32c8d87b98f8 wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-58a551e6b92e"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-58a551e6b92e">
+                                <tbody><tr>
                                     <td class="wh-inline-a421a1e65578">
-                                      <span class="wh-inline-97f71f169000"
-                                        >Add: Penalties
+                                      <span class="wh-inline-97f71f169000">Add: Penalties
                                       </span>
                                     </td>
                                     <td>
-                                      <span class="wh-inline-4cf6c17959a7">
-                                        32
-                                      </span><span
-                                        class="wh-inline-97f71f169000"
-                                      >
-                                        Surcharge</span
-                                      >
+                                      <span class="wh-inline-4cf6c17959a7">32</span><span class="wh-inline-97f71f169000">
+                                        Surcharge</span>
                                     </td>
                                   </tr>
                                 </tbody>
@@ -1797,29 +842,18 @@ export const printBindings: readonly PrintBinding[] = [
                             <td>
                               <span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">32</span>
-                                <input aria-label="txtTax32" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:txtTax32" data-print-control="text" data-print-value="" id="frm1601c:txtTax32" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax32"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax32" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-58a551e6b92e"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-58a551e6b92e">
+                                <tbody><tr>
                                     <td class="wh-inline-a421a1e65578"> </td>
                                     <td>
-                                      <span class="wh-inline-4cf6c17959a7">
-                                        33
-                                      </span><span
-                                        class="wh-inline-97f71f169000"
-                                        >Interest</span
-                                      >
+                                      <span class="wh-inline-4cf6c17959a7">33</span><span class="wh-inline-97f71f169000">Interest</span>
                                     </td>
                                   </tr>
                                 </tbody>
@@ -1829,29 +863,18 @@ export const printBindings: readonly PrintBinding[] = [
                             <td>
                               <span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">33</span>
-                                <input aria-label="txtTax33" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:txtTax33" data-print-control="text" data-print-value="" id="frm1601c:txtTax33" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax33"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax33" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-58a551e6b92e"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-58a551e6b92e">
+                                <tbody><tr>
                                     <td class="wh-inline-a421a1e65578"> </td>
                                     <td>
-                                      <span class="wh-inline-4cf6c17959a7">
-                                        34
-                                      </span><span
-                                        class="wh-inline-97f71f169000"
-                                        >Compromise</span
-                                      >
+                                      <span class="wh-inline-4cf6c17959a7">34</span><span class="wh-inline-97f71f169000">Compromise</span>
                                     </td>
                                   </tr>
                                 </tbody>
@@ -1861,29 +884,18 @@ export const printBindings: readonly PrintBinding[] = [
                             <td>
                               <span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">34</span>
-                                <input aria-label="txtTax34" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:txtTax34" data-print-control="text" data-print-value="" id="frm1601c:txtTax34" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax34"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax34" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
                             <td> </td>
                             <td>
-                              <table
-                                border="0"
-                                cellpadding="0"
-                                cellspacing="0"
-                                class="wh-inline-58a551e6b92e"
-                              >
-                                <tbody
-                                  ><tr>
+                              <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-58a551e6b92e">
+                                <tbody><tr>
                                     <td class="wh-inline-a421a1e65578"> </td>
                                     <td>
-                                      <span class="wh-inline-4cf6c17959a7">
-                                        35
-                                      </span><span
-                                        class="wh-inline-97f71f169000"
-                                        >Total Penalties (Sum of Items 32 to 34)</span
-                                      >
+                                      <span class="wh-inline-4cf6c17959a7">35</span><span class="wh-inline-97f71f169000">Total Penalties (Sum of Items 32 to 34)</span>
                                     </td>
                                   </tr>
                                 </tbody>
@@ -1893,31 +905,22 @@ export const printBindings: readonly PrintBinding[] = [
                             <td>
                               <span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">35</span>
-                                <input aria-label="txtTax35" class="wh-inline-4e484176e7ea wh-source-size-20" data-field-id="frm1601c:txtTax35" data-print-control="text" data-print-value="" id="frm1601c:txtTax35" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax35"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax35" class="wh-inline-4e484176e7ea wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                36
-                              </span></td
-                            >
-                            <td
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-abbd0a6c6086"
-                                >TOTAL AMOUNT STILL DUE</span
-                              ><span class="wh-inline-97f71f169000"
-                                >/(Over-remittance) (Sum of Items 31 and 35)
+                            <td><span class="wh-inline-4cf6c17959a7">36</span></td>
+                            <td><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-abbd0a6c6086">TOTAL AMOUNT STILL DUE</span><span class="wh-inline-97f71f169000">/(Over-remittance) (Sum of Items 31 and 35)
                               </span>
                             </td>
                             <td>
                               <div class="spacePadder"></div>
                             </td>
-                            <td
-                              ><span class="spacePadder">
+                            <td><span class="spacePadder">
                                 <span class="wh-inline-4cf6c17959a7">36</span>
-                                <input aria-label="txtTax36" class="wh-inline-32c8d87b98f8 wh-source-size-20" data-field-id="frm1601c:txtTax36" data-print-control="text" data-print-value="" id="frm1601c:txtTax36" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:txtTax36"] ?? ""}>
+                                <PrintText {model} id="frm1601c:txtTax36" class="wh-inline-32c8d87b98f8 wh-source-size-20" maxlength={25} size={20} />
                               </span>
                             </td>
                           </tr>
@@ -1931,19 +934,12 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="wh-inline-5f71bdacb0de"
-              >
-                <colgroup
-                  ><col class="wh-inline-80c99a796975" />
+              <table border="1" cellpadding="0" cellspacing="0" class="wh-inline-5f71bdacb0de">
+                <colgroup><col class="wh-inline-80c99a796975" />
                   <col class="wh-inline-80c99a796975" />
                   <col class="wh-inline-80c99a796975" />
                   <col class="wh-inline-80c99a796975" />
-                </colgroup><tbody
-                  ><tr>
+                </colgroup><tbody><tr>
                     <td class="wh-inline-c9711e4d9b69" colspan="4">
                       I/We declare under the penalties of perjury that this
                       remittance return, and all its attachments, have been made
@@ -1955,91 +951,56 @@ export const printBindings: readonly PrintBinding[] = [
                       my information as contemplated under the *Data Privacy Act
                       of 2012 (R.A. No. 10173) for legitimate and lawful
                       purposes. (If Authorized Representative, attach
-                      authorization letter)<br /></td
-                    >
+                      authorization letter)<br /></td>
                   </tr>
                   <tr>
-                    <td class="wh-inline-c9711e4d9b69" colspan="2"
-                      >For Individual:
+                    <td class="wh-inline-c9711e4d9b69" colspan="2">For Individual:
                       <br /><br /><br /><br />
                     </td>
-                    <td class="wh-inline-c9711e4d9b69" colspan="2"
-                      >For Non-Individual:
-                      <br /><br /><br /><br /></td
-                    >
+                    <td class="wh-inline-c9711e4d9b69" colspan="2">For Non-Individual:
+                      <br /><br /><br /><br /></td>
                   </tr>
                   <tr>
-                    <td colspan="2"
-                      >Signature over Printed Name of Taxpayer/Authorized
+                    <td colspan="2">Signature over Printed Name of Taxpayer/Authorized
                       Representative/Tax Agent<br />
-                      (Indicate Title/Designation and TIN)</td
-                    >
-                    <td colspan="2"
-                      >Signature over Printed Name of President/Vice President/ <br
-                      />
+                      (Indicate Title/Designation and TIN)</td>
+                    <td colspan="2">Signature over Printed Name of President/Vice President/ <br/>
                       Authorized Officer or Representative/Tax Agent
-                      <span class="wh-inline-9ee41e513757"
-                        >(Indicate Title/Designation and TIN)</span
-                      ></td
-                    >
+                      <span class="wh-inline-9ee41e513757">(Indicate Title/Designation and TIN)</span></td>
                   </tr>
                   <tr>
                     <td colspan="2">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-99c25b298521"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-99c25b298521">
+                        <tbody><tr>
                             <td>
                               Tax Agent Accreditation No./ <br />
                               Attorney's Roll No. (If applicable)
                             </td>
-                            <td>
-                              <input class="wh-source-size-25" aria-label="txtTaxAgentNo" data-field-id="txtTaxAgentNo" data-print-control="text" data-print-value="" id="txtTaxAgentNo" maxlength="20" readonly size="25" type="text" value={model.text["txtTaxAgentNo"] ?? ""}>
-                            </td>
+                            <td><PrintText {model} id="txtTaxAgentNo" class="wh-source-size-25" maxlength={20} size={25} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td>
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-eeac0a34dc75"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-eeac0a34dc75">
+                        <tbody><tr>
                             <td>
                               Date of Issue <br />
                               (MM/DD/YYYY)
                             </td>
-                            <td>
-                              <input aria-label="txtDateIssue" data-field-id="txtDateIssue" data-print-control="text" data-print-value="" id="txtDateIssue" maxlength="10" readonly type="text" value={model.text["txtDateIssue"] ?? ""}>
-                            </td>
+                            <td><PrintText {model} id="txtDateIssue" maxlength={10} /></td>
                           </tr>
                         </tbody>
                       </table>
                     </td>
                     <td>
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-eeac0a34dc75"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-eeac0a34dc75">
+                        <tbody><tr>
                             <td>
                               Date of Expiry <br />
                               (MM/DD/YYYY)
                             </td>
-                            <td>
-                              <input aria-label="txtDateExpiry" data-field-id="txtDateExpiry" data-print-control="text" data-print-value="" id="txtDateExpiry" maxlength="10" readonly type="text" value={model.text["txtDateExpiry"] ?? ""}>
-                            </td>
+                            <td><PrintText {model} id="txtDateExpiry" maxlength={10} /></td>
                           </tr>
                         </tbody>
                       </table>
@@ -2051,28 +1012,14 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTdPart wh-inline-261df5a44a38">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-e8b876838349"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-e8b876838349">
+                        <tbody><tr>
                             <td class="wh-inline-afe9c6ec456f">
                               <div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-4cf6c17959a7"
-                                  >PART III - DETAILS OF PAYMENT</span
-                                >
+                                <span class="wh-inline-4cf6c17959a7">PART III - DETAILS OF PAYMENT</span>
                               </div>
                             </td>
                           </tr>
@@ -2086,144 +1033,65 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTd wh-inline-3709648fafb2">
-                      <table
-                        border="1"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="tblForm wh-inline-d3a633a79c9b"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-f99c236f78b6"
-                              ><div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-dd2eceacf41a"
-                                  >Particulars
+                      <table border="1" cellpadding="0" cellspacing="0" class="tblForm wh-inline-d3a633a79c9b">
+                        <tbody><tr>
+                            <td class="wh-inline-f99c236f78b6"><div class="wh-inline-a30033456d9a">
+                                <span class="wh-inline-dd2eceacf41a">Particulars
                                 </span>
-                              </div></td
-                            >
-                            <td class="wh-inline-be7269108542"
-                              ><div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-dd2eceacf41a"
-                                  >Drawee Bank/Agency
+                              </div></td>
+                            <td class="wh-inline-be7269108542"><div class="wh-inline-a30033456d9a">
+                                <span class="wh-inline-dd2eceacf41a">Drawee Bank/Agency
                                 </span>
-                              </div></td
-                            >
-                            <td class="wh-inline-f99c236f78b6"
-                              ><div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-dd2eceacf41a"
-                                  >Number
+                              </div></td>
+                            <td class="wh-inline-f99c236f78b6"><div class="wh-inline-a30033456d9a">
+                                <span class="wh-inline-dd2eceacf41a">Number
                                 </span>
-                              </div></td
-                            >
-                            <td class="wh-inline-f99c236f78b6"
-                              ><div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-dd2eceacf41a"
-                                  >Date (MM/DD/YYYY)
+                              </div></td>
+                            <td class="wh-inline-f99c236f78b6"><div class="wh-inline-a30033456d9a">
+                                <span class="wh-inline-dd2eceacf41a">Date (MM/DD/YYYY)
                                 </span>
-                              </div></td
-                            >
-                            <td class="wh-inline-80c99a796975"
-                              ><div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-dd2eceacf41a"
-                                  >Amount
+                              </div></td>
+                            <td class="wh-inline-80c99a796975"><div class="wh-inline-a30033456d9a">
+                                <span class="wh-inline-dd2eceacf41a">Amount
                                 </span>
-                              </div></td
-                            >
+                              </div></td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                37
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Cash/Bank Debit Memo
-                              </span></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtAgency37" data-field-id="frm1601c:txtAgency37" data-print-control="text" data-print-value="" id="frm1601c:txtAgency37" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAgency37"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtNumber37" data-field-id="frm1601c:txtNumber37" data-print-control="text" data-print-value="" id="frm1601c:txtNumber37" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtNumber37"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtDate37" data-field-id="frm1601c:txtDate37" data-print-control="text" data-print-value="" id="frm1601c:txtDate37" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:txtDate37"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input aria-label="txtAmount37" class="wh-inline-8f8becd47f5e wh-source-size-20" data-field-id="frm1601c:txtAmount37" data-print-control="text" data-print-value="" id="frm1601c:txtAmount37" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAmount37"] ?? ""}></td
-                            >
+                            <td><span class="wh-inline-4cf6c17959a7">37</span><span class="wh-inline-cb3a2164388b">Cash/Bank Debit Memo
+                              </span></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAgency37" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtNumber37" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtDate37" class="wh-source-size-20" maxlength={10} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAmount37" class="wh-inline-8f8becd47f5e wh-source-size-20" maxlength={50} size={20} /></td>
                           </tr>
                           <tr>
-                            <td
-                              ><span class="wh-inline-4cf6c17959a7">
-                                38
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Check
-                              </span></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtAgency38" data-field-id="frm1601c:txtAgency38" data-print-control="text" data-print-value="" id="frm1601c:txtAgency38" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAgency38"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtNumber38" data-field-id="frm1601c:txtNumber38" data-print-control="text" data-print-value="" id="frm1601c:txtNumber38" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtNumber38"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtDate38" data-field-id="frm1601c:txtDate38" data-print-control="text" data-print-value="" id="frm1601c:txtDate38" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:txtDate38"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input aria-label="txtAmount38" class="wh-inline-8f8becd47f5e wh-source-size-20" data-field-id="frm1601c:txtAmount38" data-print-control="text" data-print-value="" id="frm1601c:txtAmount38" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAmount38"] ?? ""}></td
-                            >
+                            <td><span class="wh-inline-4cf6c17959a7">38</span><span class="wh-inline-cb3a2164388b">Check
+                              </span></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAgency38" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtNumber38" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtDate38" class="wh-source-size-20" maxlength={10} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAmount38" class="wh-inline-8f8becd47f5e wh-source-size-20" maxlength={50} size={20} /></td>
                           </tr>
                           <tr>
-                            <td colspan="2"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                39
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Tax Debit Memo
-                              </span></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtNumber39" data-field-id="frm1601c:txtNumber39" data-print-control="text" data-print-value="" id="frm1601c:txtNumber39" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtNumber39"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtDate39" data-field-id="frm1601c:txtDate39" data-print-control="text" data-print-value="" id="frm1601c:txtDate39" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:txtDate39"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input aria-label="txtAmount39" class="wh-inline-8f8becd47f5e wh-source-size-20" data-field-id="frm1601c:txtAmount39" data-print-control="text" data-print-value="" id="frm1601c:txtAmount39" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAmount39"] ?? ""}></td
-                            >
+                            <td colspan="2"><span class="wh-inline-4cf6c17959a7">39</span><span class="wh-inline-cb3a2164388b">Tax Debit Memo
+                              </span></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtNumber39" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtDate39" class="wh-source-size-20" maxlength={10} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAmount39" class="wh-inline-8f8becd47f5e wh-source-size-20" maxlength={50} size={20} /></td>
                           </tr>
                           <tr>
-                            <td colspan="5"
-                              ><span class="wh-inline-4cf6c17959a7">
-                                40
-                              </span><span class="wh-inline-cb3a2164388b"
-                                >Others (specify below)
-                              </span></td
-                            >
+                            <td colspan="5"><span class="wh-inline-4cf6c17959a7">40</span><span class="wh-inline-cb3a2164388b">Others (specify below)
+                              </span></td>
                           </tr>
                           <tr>
-                            <td
-                              ><input class="wh-source-size-20" aria-label="txtParticular40" data-field-id="frm1601c:txtParticular40" data-print-control="text" data-print-value="" id="frm1601c:txtParticular40" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtParticular40"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtAgency40" data-field-id="frm1601c:txtAgency40" data-print-control="text" data-print-value="" id="frm1601c:txtAgency40" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAgency40"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtNumber40" data-field-id="frm1601c:txtNumber40" data-print-control="text" data-print-value="" id="frm1601c:txtNumber40" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtNumber40"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input class="wh-source-size-20" aria-label="txtDate40" data-field-id="frm1601c:txtDate40" data-print-control="text" data-print-value="" id="frm1601c:txtDate40" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:txtDate40"] ?? ""}></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input aria-label="txtAmount40" class="wh-inline-8f8becd47f5e wh-source-size-20" data-field-id="frm1601c:txtAmount40" data-print-control="text" data-print-value="" id="frm1601c:txtAmount40" maxlength="50" readonly size="20" type="text" value={model.text["frm1601c:txtAmount40"] ?? ""}></td
-                            >
+                            <td><PrintText {model} id="frm1601c:txtParticular40" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAgency40" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtNumber40" class="wh-source-size-20" maxlength={50} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtDate40" class="wh-source-size-20" maxlength={10} size={20} /></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:txtAmount40" class="wh-inline-8f8becd47f5e wh-source-size-20" maxlength={50} size={20} /></td>
                           </tr>
                         </tbody>
                       </table>
@@ -2235,26 +1103,12 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="wh-inline-a928bad5f915"
-              >
-                <tbody
-                  ><tr>
-                    <td class="wh-inline-f49182d790a4"
-                      >Machine Validation/Revenue Official Receipt Details (If
-                      not filed with an Authorized Agent Bank)<br /><br /><br
-                      /><br /><br /><br /><br /><br /><br /><br /><br /><br
-                      /><br /></td
-                    >
-                    <td class="wh-inline-6c2b55e5cb8e"
-                      >Stamp of Receiving Office/AAB and Date of Receipt (RO's
-                      Signature/Bank Teller's Initial)<br /><br /><br /><br
-                      /><br /><br /><br /><br /><br /><br /><br /><br /><br
-                      /></td
-                    >
+              <table border="1" cellpadding="0" cellspacing="0" class="wh-inline-a928bad5f915">
+                <tbody><tr>
+                    <td class="wh-inline-f49182d790a4">Machine Validation/Revenue Official Receipt Details (If
+                      not filed with an Authorized Agent Bank)<br /><br /><br/><br /><br /><br /><br /><br /><br /><br /><br /><br/><br /></td>
+                    <td class="wh-inline-6c2b55e5cb8e">Stamp of Receiving Office/AAB and Date of Receipt (RO's
+                      Signature/Bank Teller's Initial)<br /><br /><br /><br/><br /><br /><br /><br /><br /><br /><br /><br /><br/></td>
                   </tr>
                 </tbody>
               </table>
@@ -2276,55 +1130,27 @@ export const printBindings: readonly PrintBinding[] = [
     </div>
       </div>
   </div>
-  <div
-    class="withholding-print-page-content wh-page-1601cv2018-2"
-    data-source-page="2"
-  >
+  <div class="withholding-print-page-content wh-page-1601cv2018-2" data-source-page="2">
     <div id="formPaper" data-source-form-frame>
     <div class="wh-inline-d2fe8e8a7302" id="Page2Content">
-      <table
-        border="0"
-        cellpadding="0"
-        cellspacing="0"
-        class="wh-inline-5b58462227a5"
-      >
-        <tbody
-          ><tr>
+      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-5b58462227a5">
+        <tbody><tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="wh-inline-5b58462227a5 wh-eq-header"
-              >
-                <tbody
-                  ><tr>
+              <table border="1" cellpadding="0" cellspacing="0" class="wh-inline-5b58462227a5 wh-eq-header">
+                <tbody><tr>
                     <td class="wh-inline-e797b9c9ddc0">
                       <span class="wh-inline-429482632af7">BIR Form No.</span>
                       <br /><span class="wh-inline-aec978eca301">1601-C</span>
-                      <br /><span class="wh-inline-429482632af7"
-                        >January 2018 (ENCS)</span
-                      >
+                      <br /><span class="wh-inline-429482632af7">January 2018 (ENCS)</span>
                       <br /><span class="wh-inline-ccf4a15a8876">Page 2</span>
-                      <br /><br /><br /></td
-                    >
+                      <br /><br /><br /></td>
                     <td class="wh-inline-62471ef2f05a">
-                      <span class="wh-inline-aec978eca301"
-                        >Monthly Remittance Return</span
-                      >
-                      <br /><span class="wh-inline-1b29e9eb50ae"
-                        >of Income Taxes Withheld on Compensation</span
-                      >
+                      <span class="wh-inline-aec978eca301">Monthly Remittance Return</span>
+                      <br /><span class="wh-inline-1b29e9eb50ae">of Income Taxes Withheld on Compensation</span>
                     </td>
                     <td class="wh-inline-bef36932d3a7">
                       <p>
-                        <img
-                          alt="BIR form identifying mark"
-                          class="wh-inline-5dfba9815e30"
-                          height="75px"
-                          src="/forms/withholding/1601-c/1601C_p2.png"
-                          width="220"
-                        />
+                        <img alt="BIR form identifying mark" class="wh-inline-5dfba9815e30" height="75px" src="/forms/withholding/1601-c/1601C_p2.png" width="220"/>
                       </p>
                     </td>
                   </tr>
@@ -2334,36 +1160,22 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
-                    <td class="wh-inline-69652284d042"
-                      ><span class="wh-inline-97f71f169000">TIN</span></td
-                    >
-                    <td class="wh-inline-21f315789b7b"
-                      ><span class="wh-inline-97f71f169000"
-                        >Withholding Agent's Name(Last Name for Individual OR
-                        Registered Name for Non-Individual)</span
-                      ></td
-                    >
+              <table border="1" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
+                    <td class="wh-inline-69652284d042"><span class="wh-inline-97f71f169000">TIN</span></td>
+                    <td class="wh-inline-21f315789b7b"><span class="wh-inline-97f71f169000">Withholding Agent's Name(Last Name for Individual OR
+                        Registered Name for Non-Individual)</span></td>
                   </tr>
                   <tr>
                     <td>
                       <span class="wh-inline-649b1ec8a1ed">
-                        <input class="wh-source-size-3" aria-label="txtPg2TIN1" data-field-id="frm1601c:txtPg2TIN1" data-print-control="text" data-print-value="" id="frm1601c:txtPg2TIN1" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtPg2TIN1"] ?? ""}>
-                        <input class="wh-source-size-3" aria-label="txtPg2TIN2" data-field-id="frm1601c:txtPg2TIN2" data-print-control="text" data-print-value="" id="frm1601c:txtPg2TIN2" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtPg2TIN2"] ?? ""}>
-                        <input class="wh-source-size-3" aria-label="txtPg2TIN3" data-field-id="frm1601c:txtPg2TIN3" data-print-control="text" data-print-value="" id="frm1601c:txtPg2TIN3" maxlength="3" readonly size="3" type="text" value={model.text["frm1601c:txtPg2TIN3"] ?? ""}>
-                        <input class="wh-source-size-5" aria-label="txtPg2BranchCode" data-field-id="frm1601c:txtPg2BranchCode" data-print-control="text" data-print-value="" id="frm1601c:txtPg2BranchCode" maxlength="5" readonly size="5" type="text" value={model.text["frm1601c:txtPg2BranchCode"] ?? ""}>
+                        <PrintText {model} id="frm1601c:txtPg2TIN1" class="wh-source-size-3" maxlength={3} size={3} />
+                        <PrintText {model} id="frm1601c:txtPg2TIN2" class="wh-source-size-3" maxlength={3} size={3} />
+                        <PrintText {model} id="frm1601c:txtPg2TIN3" class="wh-source-size-3" maxlength={3} size={3} />
+                        <PrintText {model} id="frm1601c:txtPg2BranchCode" class="wh-source-size-5" maxlength={5} size={5} />
                       </span>
                     </td>
-                    <td
-                      ><input class="wh-source-size-80" aria-label="txtPg2TaxpayerName" data-field-id="frm1601c:txtPg2TaxpayerName" data-print-control="text" data-print-value="" id="frm1601c:txtPg2TaxpayerName" maxlength="50" readonly size="80" type="text" value={model.text["frm1601c:txtPg2TaxpayerName"] ?? ""}></td
-                    >
+                    <td><PrintText {model} id="frm1601c:txtPg2TaxpayerName" class="wh-source-size-80" maxlength={50} size={80} /></td>
                   </tr>
                 </tbody>
               </table>
@@ -2371,27 +1183,14 @@ export const printBindings: readonly PrintBinding[] = [
           </tr>
           <tr>
             <td>
-              <table
-                border="0"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
-                <tbody
-                  ><tr>
+              <table border="0" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
+                <tbody><tr>
                     <td class="tblFormTdPart wh-inline-261df5a44a38">
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-e8b876838349"
-                      >
-                        <tbody
-                          ><tr>
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-e8b876838349">
+                        <tbody><tr>
                             <td class="wh-inline-afe9c6ec456f">
                               <div class="wh-inline-a30033456d9a">
-                                <span class="wh-inline-4cf6c17959a7"
-                                  >PART IV - SCHEDULE
+                                <span class="wh-inline-4cf6c17959a7">PART IV - SCHEDULE
                                 </span>
                               </div>
                             </td>
@@ -2407,215 +1206,74 @@ export const printBindings: readonly PrintBinding[] = [
           <tr>
             <td class="tblFormTdPart wh-inline-261df5a44a38" colspan="4">
               <div>
-                <span class="wh-inline-dd2eceacf41a">Schedule I </span><span
-                  class="wh-inline-cb3a2164388b"
-                  >- Adjustment of Taxes Withheld on Compensation from Previous
-                  Months (attach additional sheet/s, if necessary)</span
-                >
+                <span class="wh-inline-dd2eceacf41a">Schedule I </span><span class="wh-inline-cb3a2164388b">- Adjustment of Taxes Withheld on Compensation from Previous
+                  Months (attach additional sheet/s, if necessary)</span>
               </div>
             </td>
           </tr>
           <tr>
             <td class="tblFormTd">
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
+              <table border="1" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
                 <thead>
                   <tr>
-                    <th class="wh-inline-a884a4318caf" colspan="2"
-                      ><span class="wh-inline-97f71f169000"
-                        >Previous Month/s <br /> (MM/YYYY) <br /> 1
-                      </span></th
-                    >
-                    <th class="wh-inline-a884a4318caf"
-                      ><span class="wh-inline-97f71f169000"
-                        >Date Paid <br /> (MM/DD/YYYY) <br /> 2
-                      </span></th
-                    >
-                    <th class="wh-inline-a884a4318caf"
-                      ><span class="wh-inline-97f71f169000"
-                        >Drawee Bank/Bank <br /> Code/Agency <br /> 3
-                      </span></th
-                    >
-                    <th class="wh-inline-a884a4318caf"
-                      ><span class="wh-inline-97f71f169000"
-                        >Number <br /> 4
-                      </span></th
-                    >
-                    <th class="wh-inline-a884a4318caf"
-                      ><span class="wh-inline-97f71f169000"
-                        >Tax Paid (Excluding Penalties for the Month) <br /> 5
-                      </span></th
-                    >
+                    <th class="wh-inline-a884a4318caf" colspan="2"><span class="wh-inline-97f71f169000">Previous Month/s <br /> (MM/YYYY) <br /> 1
+                      </span></th>
+                    <th class="wh-inline-a884a4318caf"><span class="wh-inline-97f71f169000">Date Paid <br /> (MM/DD/YYYY) <br /> 2
+                      </span></th>
+                    <th class="wh-inline-a884a4318caf"><span class="wh-inline-97f71f169000">Drawee Bank/Bank <br /> Code/Agency <br /> 3
+                      </span></th>
+                    <th class="wh-inline-a884a4318caf"><span class="wh-inline-97f71f169000">Number <br /> 4
+                      </span></th>
+                    <th class="wh-inline-a884a4318caf"><span class="wh-inline-97f71f169000">Tax Paid (Excluding Penalties for the Month) <br /> 5
+                      </span></th>
                   </tr>
                 </thead>
                 <tbody id="tblSched1a">
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999"
-                        ><input aria-label="chkScheduleDelete0" checked={model.checks["chkScheduleDelete0"] ?? false} data-field-id="chkScheduleDelete0" data-print-control="checkbox" disabled id="chkScheduleDelete0" type="checkbox"/></span
-                      ></td
-                    >
-                    <td class="wh-inline-c8e5eef70b90"
-                      ><input aria-label="txtMonthYear0" class="wh-inline-80ec55322565 wh-source-size-15" data-field-id="frm1601c:sched1:txtMonthYear0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtMonthYear0" maxlength="7" readonly size="15" type="text" value={model.text["frm1601c:sched1:txtMonthYear0"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtDatePaid0" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtDatePaid0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtDatePaid0" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtDatePaid0"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtBankCode0" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtBankCode0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtBankCode0" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtBankCode0"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtNumber0" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtNumber0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtNumber0" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtNumber0"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtTaxPaid0" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtTaxPaid0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtTaxPaid0" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtTaxPaid0"] ?? ""}></td
-                    >
-                  </tr>
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999"
-                        ><input aria-label="chkScheduleDelete1" checked={model.checks["chkScheduleDelete1"] ?? false} data-field-id="chkScheduleDelete1" data-print-control="checkbox" disabled id="chkScheduleDelete1" type="checkbox"/></span
-                      ></td
-                    >
-                    <td class="wh-inline-c8e5eef70b90"
-                      ><input aria-label="txtMonthYear1" class="wh-inline-80ec55322565 wh-source-size-15" data-field-id="frm1601c:sched1:txtMonthYear1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtMonthYear1" maxlength="7" readonly size="15" type="text" value={model.text["frm1601c:sched1:txtMonthYear1"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtDatePaid1" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtDatePaid1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtDatePaid1" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtDatePaid1"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtBankCode1" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtBankCode1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtBankCode1" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtBankCode1"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtNumber1" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtNumber1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtNumber1" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtNumber1"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtTaxPaid1" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtTaxPaid1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtTaxPaid1" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtTaxPaid1"] ?? ""}></td
-                    >
-                  </tr>
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999"
-                        ><input aria-label="chkScheduleDelete2" checked={model.checks["chkScheduleDelete2"] ?? false} data-field-id="chkScheduleDelete2" data-print-control="checkbox" disabled id="chkScheduleDelete2" type="checkbox"/></span
-                      ></td
-                    >
-                    <td class="wh-inline-c8e5eef70b90"
-                      ><input aria-label="txtMonthYear2" class="wh-inline-80ec55322565 wh-source-size-15" data-field-id="frm1601c:sched1:txtMonthYear2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtMonthYear2" maxlength="7" readonly size="15" type="text" value={model.text["frm1601c:sched1:txtMonthYear2"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtDatePaid2" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtDatePaid2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtDatePaid2" maxlength="10" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtDatePaid2"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtBankCode2" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtBankCode2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtBankCode2" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtBankCode2"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtNumber2" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtNumber2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtNumber2" maxlength="20" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtNumber2"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtTaxPaid2" class="wh-inline-80ec55322565 wh-source-size-20" data-field-id="frm1601c:sched1:txtTaxPaid2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtTaxPaid2" maxlength="25" readonly size="20" type="text" value={model.text["frm1601c:sched1:txtTaxPaid2"] ?? ""}></td
-                    >
-                  </tr>
+                  {#each [0, 1, 2] as row (row)}
+                    <tr>
+                      <td class="wh-inline-fb80c902a415"><span class="wh-inline-e197192ea999"><input aria-label="chkScheduleDelete{row}" checked={model.checks[`chkScheduleDelete${row}`] ?? false} data-field-id="chkScheduleDelete{row}" data-print-control="checkbox" disabled id="chkScheduleDelete{row}" type="checkbox"/></span></td>
+                      <td class="wh-inline-c8e5eef70b90"><PrintText {model} id="frm1601c:sched1:txtMonthYear{row}" class="wh-inline-80ec55322565 wh-source-size-15" maxlength={7} size={15} /></td>
+                      <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtDatePaid{row}" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={10} size={20} /></td>
+                      <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtBankCode{row}" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={20} size={20} /></td>
+                      <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtNumber{row}" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={20} size={20} /></td>
+                      <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtTaxPaid{row}" class="wh-inline-80ec55322565 wh-source-size-20" maxlength={25} size={20} /></td>
+                    </tr>
+                  {/each}
                 </tbody>
               </table>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-5b58462227a5"
-              >
+              <table border="1" cellpadding="0" cellspacing="0" class="tblForm wh-inline-5b58462227a5">
                 <thead>
                   <tr>
-                    <th class="wh-inline-e533a1ddf024" colspan="2"
-                      ><span class="wh-inline-97f71f169000"
-                        >Should be Tax Due for the Month <br /> 6
-                      </span></th
-                    >
-                    <th class="wh-inline-e533a1ddf024"
-                      ><span class="wh-inline-97f71f169000"
-                        >Adjustments <br /> 7=(6 less 5)
-                      </span></th
-                    >
+                    <th class="wh-inline-e533a1ddf024" colspan="2"><span class="wh-inline-97f71f169000">Should be Tax Due for the Month <br /> 6
+                      </span></th>
+                    <th class="wh-inline-e533a1ddf024"><span class="wh-inline-97f71f169000">Adjustments <br /> 7=(6 less 5)
+                      </span></th>
                   </tr>
                 </thead>
                 <tbody id="tblSched1b">
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999">1</span></td
-                    >
-                    <td class="wh-inline-d6656d6bc545"
-                      ><input aria-label="txtShouldTaxDue0" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtShouldTaxDue0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtShouldTaxDue0" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtShouldTaxDue0"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtAdjustments0" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtAdjustments0" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtAdjustments0" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtAdjustments0"] ?? ""}></td
-                    >
-                  </tr>
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999">2</span></td
-                    >
-                    <td class="wh-inline-d6656d6bc545"
-                      ><input aria-label="txtShouldTaxDue1" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtShouldTaxDue1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtShouldTaxDue1" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtShouldTaxDue1"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtAdjustments1" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtAdjustments1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtAdjustments1" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtAdjustments1"] ?? ""}></td
-                    >
-                  </tr>
-                  <tr>
-                    <td class="wh-inline-fb80c902a415"
-                      ><span class="wh-inline-e197192ea999">3</span></td
-                    >
-                    <td class="wh-inline-d6656d6bc545"
-                      ><input aria-label="txtShouldTaxDue2" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtShouldTaxDue2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtShouldTaxDue2" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtShouldTaxDue2"] ?? ""}></td
-                    >
-                    <td class="wh-inline-a30033456d9a"
-                      ><input aria-label="txtAdjustments2" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtAdjustments2" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtAdjustments2" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtAdjustments2"] ?? ""}></td
-                    >
-                  </tr>
+                  {#each [0, 1, 2] as row (row)}
+                    <tr>
+                      <td class="wh-inline-fb80c902a415"><span class="wh-inline-e197192ea999">{row + 1}</span></td>
+                      <td class="wh-inline-d6656d6bc545"><PrintText {model} id="frm1601c:sched1:txtShouldTaxDue{row}" class="wh-inline-80ec55322565 wh-source-size-21" maxlength={25} size={21} /></td>
+                      <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtAdjustments{row}" class="wh-inline-80ec55322565 wh-source-size-21" maxlength={25} size={21} /></td>
+                    </tr>
+                  {/each}
                 </tbody>
               </table>
             </td>
           </tr>
           <tr>
             <td>
-              <table
-                border="1"
-                cellpadding="0"
-                cellspacing="0"
-                class="tblForm wh-inline-76e792f83735"
-              >
-                <tbody
-                  ><tr>
+              <table border="1" cellpadding="0" cellspacing="0" class="tblForm wh-inline-76e792f83735">
+                <tbody><tr>
                     <td>
-                      <table
-                        border="0"
-                        cellpadding="0"
-                        cellspacing="0"
-                        class="wh-inline-5e6598d17fa9"
-                      >
-                        <tbody
-                          ><tr>
-                            <td class="wh-inline-a3c7768598e2"
-                              ><span class="wh-inline-e197192ea999"> </span></td
-                            >
-                            <td class="wh-inline-f3567c9654cd"
-                              ><span class="wh-inline-cb3a2164388b">
-                              </span><span class="wh-inline-6d319e71fe1f"
-                                ><span class="wh-inline-97f71f169000"
-                                  >Total Adjustment (Sum of Items 1 to 3) <a
-                                    class="xsmallItalic"
-                                    id="btnNavigatePage1_1"
-                                    >(To Part II, Item 26)
-                                  </a></span
-                                ></span
-                              ></td
-                            >
-                            <td class="wh-inline-a30033456d9a"
-                              ><input aria-label="txtTotal1" class="wh-inline-80ec55322565 wh-source-size-21" data-field-id="frm1601c:sched1:txtTotal1" data-print-control="text" data-print-value="" id="frm1601c:sched1:txtTotal1" maxlength="25" readonly size="21" type="text" value={model.text["frm1601c:sched1:txtTotal1"] ?? ""}></td
-                            >
+                      <table border="0" cellpadding="0" cellspacing="0" class="wh-inline-5e6598d17fa9">
+                        <tbody><tr>
+                            <td class="wh-inline-a3c7768598e2"><span class="wh-inline-e197192ea999"> </span></td>
+                            <td class="wh-inline-f3567c9654cd"><span class="wh-inline-cb3a2164388b">
+                              </span><span class="wh-inline-6d319e71fe1f"><span class="wh-inline-97f71f169000">Total Adjustment (Sum of Items 1 to 3) <a class="xsmallItalic" id="btnNavigatePage1_1">(To Part II, Item 26)
+                                  </a></span></span></td>
+                            <td class="wh-inline-a30033456d9a"><PrintText {model} id="frm1601c:sched1:txtTotal1" class="wh-inline-80ec55322565 wh-source-size-21" maxlength={25} size={21} /></td>
                           </tr>
                         </tbody>
                       </table>
@@ -2640,8 +1298,7 @@ export const printBindings: readonly PrintBinding[] = [
               </div>
               <br />
               <table class="wh-inline-5b58462227a5" id="inserted">
-                <tbody
-                  ><tr>
+                <tbody><tr>
                     <td class="firstcol">
                       <div class="wh-inline-2ea46c1db204">Who Shall File</div>
                       <p class="wh-inline-73783a20c465">
@@ -2958,44 +1615,16 @@ export const printBindings: readonly PrintBinding[] = [
                           </div>
                         </ol>
                       </ul>
-                      <br /><br /></td
-                    >
+                      <br /><br /></td>
                   </tr>
                 </tbody>
               </table>
-              <br /></td
-            >
+              <br /></td>
           </tr>
         </tbody>
       </table>
     </div>
       </div>
   </div>
-  {#each model.continuations as continuation (continuation.id)}
-    <div
-      class="withholding-print-page-content wh-continuation-page"
-      data-source-page="continuation"
-    >
-      <section class="original-continuation withholding-print-continuation">
-        <h2>BIR Form 1601Cv2018 — {continuation.title}</h2>
-        <p><span data-print-value="">{model.taxpayerName}</span> · TIN <span data-print-value="">{model.tin}</span></p>
-        <table>
-          <thead
-            ><tr
-              ><th scope="col">Item</th
-              >{#each continuation.columns as column, index (index)}<th
-                  scope="col">{column}</th
-                >{/each}</tr
-            ></thead
-          >
-          <tbody
-            >{#each continuation.rows as row (row.id)}<tr
-                ><td>{row.label}</td>{#each row.cells as cell (cell.id)}<td
-                    data-field-id={cell.id}>{cell.value}</td
-                  >{/each}</tr
-              >{/each}</tbody
-          >
-        </table>
-      </section>
-    </div>{/each}
+  <ContinuationPages code="1601Cv2018" {model} />
 </article>

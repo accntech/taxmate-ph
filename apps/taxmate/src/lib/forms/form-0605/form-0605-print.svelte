@@ -1,258 +1,53 @@
 <script module lang="ts">
-import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
-export const printBindings: readonly PrintBinding[] = [
-  {
-    "id": "frm0605:itemFiscalStartMonth:_1",
-    "source": "frm0605:itemFiscalStartMonth",
-    "choice": "C",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemFiscalStartMonth:_2",
-    "source": "frm0605:itemFiscalStartMonth",
-    "choice": "F",
-    "checked": false
-  },
-  {
-    "id": "itemQuarter_1",
-    "source": "itemQuarter",
-    "choice": "1",
-    "checked": false
-  },
-  {
-    "id": "itemQuarter_2",
-    "source": "itemQuarter",
-    "choice": "2",
-    "checked": false
-  },
-  {
-    "id": "itemQuarter_3",
-    "source": "itemQuarter",
-    "choice": "3",
-    "checked": false
-  },
-  {
-    "id": "itemQuarter_4",
-    "source": "itemQuarter",
-    "choice": "4",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtDueDateMonth",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtDueDateDay",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtDueDateYear",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtNoOfSheets",
-    "fallback": "0"
-  },
-  {
-    "id": "txtATCCode",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:itemYearEndMonth",
-    "fallback": "",
-    "options": {
-      "00": "",
-      "01": "01 - January",
-      "02": "02 - February",
-      "03": "03 - March",
-      "04": "04 - April",
-      "05": "05 - May",
-      "06": "06 - June",
-      "07": "07 - July",
-      "08": "08 - August",
-      "09": "09 - September",
-      "10": "10 - October",
-      "11": "11 - November",
-      "12": "12 - December"
-    }
-  },
-  {
-    "id": "frm0605:txtYearEnded",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtReturnPeriodMonth",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtReturnPeriodDay",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtReturnPeriodYear",
-    "fallback": ""
-  },
-  {
-    "id": "txtTaxTypeCode",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtTIN1",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtTIN2",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtTIN3",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtBranchCode",
-    "fallback": ""
-  },
-  {
-    "id": "rdoSelect",
-    "key": "frm0605:txtRDOCode"
-  },
-  {
-    "id": "frm0605:txtClassification:_1",
-    "source": "frm0605:txtClassification",
-    "choice": "I",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtClassification:_2",
-    "source": "frm0605:txtClassification",
-    "choice": "N",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtLineBus",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtTaxPayerName",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtTelNum",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtAddress",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:txtZipCode",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:itemModeOfPayment:_1",
-    "source": "frm0605:itemModeOfPayment",
-    "choice": "1",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtNumOfInstallment",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:itemModeOfPayment:_2",
-    "source": "frm0605:itemModeOfPayment",
-    "choice": "2",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemModeOfPayment:_3",
-    "source": "frm0605:itemModeOfPayment",
-    "choice": "3",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPayment:_1",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "1",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPayment:_2",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "5",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPayment:_3",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "2",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPayment:_4",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "3",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPayment:_5",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "4",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtOthersName",
-    "fallback": ""
-  },
-  {
-    "id": "frm0605:itemMannerOfPaymentB:_1",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "6",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemMannerOfPaymentB:_2",
-    "source": "frm0605:itemMannerOfPayment",
-    "choice": "7",
-    "checked": false
-  },
-  {
-    "id": "frm0605:txtTax19",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:txtTax20A",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:txtTax20B",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:txtTax20C",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:txtTax20D",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:txtTax21",
-    "fallback": "0.00"
-  },
-  {
-    "id": "frm0605:itemApprovedYN:_1",
-    "source": "frm0605:itemApprovedYN",
-    "choice": "Y",
-    "checked": false
-  },
-  {
-    "id": "frm0605:itemApprovedYN:_2",
-    "source": "frm0605:itemApprovedYN",
-    "choice": "N",
-    "checked": false
-  }
-];
+  import type { PrintBinding } from "#lib/printing/withholding-print-model.ts";
+  import {
+    labeledPrintMonths,
+    withholdingPrintFields,
+  } from "#lib/printing/withholding-print-bindings.ts";
+
+  const { blank, choices, select, values, zeroAmounts } = withholdingPrintFields("frm0605:");
+  export const printBindings: readonly PrintBinding[] = [
+    ...choices("itemFiscalStartMonth", {
+      "itemFiscalStartMonth:_1": "C", "itemFiscalStartMonth:_2": "F",
+    }),
+    { id: "itemQuarter_1", source: "itemQuarter", choice: "1", checked: false },
+    { id: "itemQuarter_2", source: "itemQuarter", choice: "2", checked: false },
+    { id: "itemQuarter_3", source: "itemQuarter", choice: "3", checked: false },
+    { id: "itemQuarter_4", source: "itemQuarter", choice: "4", checked: false },
+    ...blank("txtDueDateMonth", "txtDueDateDay", "txtDueDateYear"),
+    ...values("0", "txtNoOfSheets"),
+    { id: "txtATCCode", fallback: "" },
+    select("itemYearEndMonth", "", { "00": "", ...labeledPrintMonths }),
+    ...blank(
+      "txtYearEnded", "txtReturnPeriodMonth", "txtReturnPeriodDay", "txtReturnPeriodYear",
+    ),
+    { id: "txtTaxTypeCode", fallback: "" },
+    ...blank("txtTIN1", "txtTIN2", "txtTIN3", "txtBranchCode"),
+    { id: "rdoSelect", key: "frm0605:txtRDOCode" },
+    ...choices("txtClassification", {
+      "txtClassification:_1": "I", "txtClassification:_2": "N",
+    }),
+    ...blank("txtLineBus", "txtTaxPayerName", "txtTelNum", "txtAddress", "txtZipCode"),
+    {
+      id: "frm0605:itemModeOfPayment:_1", source: "frm0605:itemModeOfPayment", choice: "1",
+      checked: false,
+    },
+    ...blank("txtNumOfInstallment"),
+    ...choices("itemModeOfPayment", {
+      "itemModeOfPayment:_2": "2", "itemModeOfPayment:_3": "3",
+    }),
+    ...choices("itemMannerOfPayment", {
+      "itemMannerOfPayment:_1": "1", "itemMannerOfPayment:_2": "5",
+      "itemMannerOfPayment:_3": "2", "itemMannerOfPayment:_4": "3",
+      "itemMannerOfPayment:_5": "4",
+    }),
+    ...blank("txtOthersName"),
+    ...choices("itemMannerOfPayment", {
+      "itemMannerOfPaymentB:_1": "6", "itemMannerOfPaymentB:_2": "7",
+    }),
+    ...zeroAmounts("txtTax19", "txtTax20A", "txtTax20B", "txtTax20C", "txtTax20D", "txtTax21"),
+    ...choices("itemApprovedYN", { "itemApprovedYN:_1": "Y", "itemApprovedYN:_2": "N" }),
+  ];
 </script>
 
 <script lang="ts">
