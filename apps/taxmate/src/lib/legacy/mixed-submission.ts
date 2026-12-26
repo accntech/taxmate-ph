@@ -1,19 +1,11 @@
 import { formatSubmissionRecord } from './submission-envelope';
 import { mixedHasActivities } from '#lib/forms/corporate-income/mixed/attachments.ts';
-import definitions from './mixed-submission-controls.json';
+import definitions, { type Control, type Detail } from './mixed-submission-controls';
 
 type Values = Record<string, string>;
 type MixedCode = keyof typeof definitions;
-type Control = [id: string, fallback?: string | boolean, modeOrGroup?: string, sourceOrChoice?: string];
-type Detail = ['@rows', counter: string, controls: Control[], editableColumns: number, subtotalIds?: string[]];
-type Spec = {
-	separator: string;
-	records: (Control | Detail)[];
-	clonedControls: (Control | Detail)[];
-};
 
 const prefix = 'frm1702MX:';
-const data = definitions as unknown as Record<MixedCode, Spec>;
 const emailField = prefix + 'txtPg1Pt1I12Email';
 const yearField = prefix + 'txtPg1I2YearEnd';
 const monthField = prefix + 'ddlPg1I2Date';
@@ -57,7 +49,7 @@ export function serializeMixedSubmission(code: string, values: Values):
 	const special = active ? count(values[prefix + 'totalSPAttach']) : 0;
 	if (exempt === undefined || special === undefined) return;
 
-	const template = data[code];
+	const template = definitions[code];
 	const current: Values = {
 		...values,
 		[yearField]: year,

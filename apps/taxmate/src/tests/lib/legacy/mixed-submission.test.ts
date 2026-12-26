@@ -6,6 +6,19 @@ const values = (input: Record<string, string>) => Object.fromEntries(Object.entr
 const record = (name: string, value: string | boolean) => `<div>${field(name)}=${value}${field(name)}=</div>`;
 
 describe('mixed corporate RDO submissions', () => {
+	it('emits all 20 Schedule 12 rows in order, including blank rows and the final TIN segment', () => {
+		const xml = serializeMixedSubmission('1702MX', values({
+			ddlPg1I2Date: '12', txtPg1I2YearEnd: '2017',
+			txtPg8Sc12I1C1: 'First', txtPg8Sc12I20C2tin4: '00001', txtPg8Sc12I20C4: '1,200'
+		}))!.xml;
+		const names = Array.from(xml.matchAll(/<div>frm1702MX:txtPg8Sc12I(\d+)C1=/g), match => Number(match[1]));
+		expect(names).toEqual(Array.from({ length: 20 }, (_, index) => index + 1));
+		expect(xml).toContain(record('txtPg8Sc12I1C1', 'FIRST'));
+		expect(xml).toContain(record('txtPg8Sc12I19C1', ''));
+		expect(xml).toContain(record('txtPg8Sc12I20C2tin4', '00001'));
+		expect(xml).toContain(record('txtPg8Sc12I20C4', '1200'));
+	});
+
 	it.each([
 		['1702MX', '0925'],
 		['1702MXv2018', '0925V1'],

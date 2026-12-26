@@ -1,18 +1,9 @@
 import { formatSubmissionRecord } from './submission-envelope';
-import individualControls from './individual-submission-controls.json';
+import specs, { type Control } from './individual-submission-controls';
 
 type Values = Record<string, string>;
-type Control = readonly [
-	id: string,
-	mode?: string | Control[],
-	fallback?: string,
-	source?: string,
-	choice?: string
-];
-type Spec = { separator: string; footer: string; controls: Control[] };
 type IndividualSubmission = { xml: string; returnPeriod: string; formCode: string };
 
-const specs = individualControls as unknown as Record<string, Spec>;
 const legacyDialogText = new Set([
 	'ebirOnlineConfirmUsername', 'ebirOnlineUsername', 'ebirOnlineSecret', 'driveSelectTPExport'
 ]);
