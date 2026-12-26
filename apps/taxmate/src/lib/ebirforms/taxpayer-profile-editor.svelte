@@ -584,7 +584,7 @@
 		container: taxpayer-workspace / inline-size;
 		overflow: clip;
 		border: 1px solid var(--border-soft);
-		border-radius: 14px;
+		border-radius: var(--radius-2xl);
 		background: var(--bg-elev);
 	}
 	.editor-heading {

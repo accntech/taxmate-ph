@@ -1424,23 +1424,25 @@
 		opacity: .65;
 	}
 	.settings-switch-track {
-		display: grid;
-		align-items: center;
-		box-sizing: border-box;
+		--switch-thumb-size: 1.125rem;
+		--switch-thumb-inset: .1875rem;
+		position: relative;
 		inline-size: 100%;
-		block-size: 1.5rem;
-		padding-inline: .1875rem;
+		block-size: calc(var(--switch-thumb-size) + 2 * var(--switch-thumb-inset));
 		border-radius: 999px;
 		background: var(--bg-elev-2);
 		box-shadow: inset 0 0 0 1px var(--fg-subtle);
 		transition: background-color 150ms ease;
 	}
 	.settings-switch-track :global(.settings-switch-thumb) {
-		inline-size: 1.125rem;
-		block-size: 1.125rem;
+		position: absolute;
+		inset-block-start: var(--switch-thumb-inset);
+		inset-inline-start: var(--switch-thumb-inset);
+		inline-size: var(--switch-thumb-size);
+		block-size: var(--switch-thumb-size);
 		border-radius: 50%;
 		background: var(--fg-muted);
-		transition: transform 150ms ease, background-color 150ms ease;
+		transition: inset-inline-start 150ms ease, background-color 150ms ease;
 	}
 	:global(.settings-switch[aria-checked='true']) .settings-switch-track {
 		background: var(--accent);
@@ -1448,7 +1450,7 @@
 	}
 	:global(.settings-switch[aria-checked='true']) .settings-switch-track :global(.settings-switch-thumb) {
 		background: var(--accent-fg);
-		transform: translateX(1.25rem);
+		inset-inline-start: calc(100% - var(--switch-thumb-size) - var(--switch-thumb-inset));
 	}
 	:global(.settings-switch):focus-visible {
 		outline: none;
@@ -1513,7 +1515,7 @@
 		position: relative;
 		min-width: 0;
 		border: 1px solid var(--border);
-		border-radius: .625rem;
+		border-radius: var(--radius-panel);
 		background: var(--bg-input);
 		cursor: pointer;
 	}
@@ -1549,7 +1551,7 @@
 		height: 7rem;
 		overflow: hidden;
 		border: 1px solid var(--preview-border);
-		border-radius: .375rem;
+		border-radius: var(--radius-md);
 		background: var(--preview-bg);
 	}
 	.preview-rail { display: flex; flex-direction: column; gap: .5rem; padding: .75rem .5rem; background: var(--preview-rail); border-right: 1px solid var(--preview-border); }

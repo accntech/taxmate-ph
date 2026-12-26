@@ -1,5 +1,39 @@
 import { expect, test } from '@playwright/test';
 
+test('appearance cards use squircle corners while switches stay round', async ({ page }) => {
+	await page.goto('/settings');
+	test.skip(!await page.evaluate(() => CSS.supports('corner-shape', 'squircle')), 'Requires corner-shape');
+	const card = page.locator('.mode-option').first();
+	const toggle = page.getByRole('switch', { name: 'Display saved text in uppercase' });
+	await expect(card).toHaveCSS('corner-shape', /^(squircle|superellipse\(2\))$/);
+	await expect(card).toHaveCSS('border-radius', '30px');
+	for (const part of ['.settings-switch-track', '[data-slot="switch-thumb"]']) {
+		await expect(toggle.locator(part)).toHaveCSS('corner-shape', /^(round|superellipse\(1\))$/);
+	}
+	await page.emulateMedia({ media: 'print' });
+	await expect(card).toHaveCSS('corner-shape', /^(round|superellipse\(1\))$/);
+});
+
+test('settings switch thumb has equal insets at both ends', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/settings');
+	const toggle = page.getByRole('switch', { name: 'Display saved text in uppercase' });
+	const track = toggle.locator('.settings-switch-track');
+	for (const checked of [true, false]) {
+		if (!checked) await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-checked', String(checked));
+		const gaps = await track.evaluate((element, checked) => {
+			const track = element.getBoundingClientRect();
+			const thumb = element.querySelector('[data-slot="switch-thumb"]')!.getBoundingClientRect();
+			return [thumb.top - track.top, track.bottom - thumb.bottom,
+				checked ? track.right - thumb.right : thumb.left - track.left];
+		}, checked);
+		expect(gaps[0]).toBeGreaterThan(0);
+		expect(gaps[1]).toBeCloseTo(gaps[0], 1);
+		expect(gaps[2]).toBeCloseTo(gaps[0], 1);
+	}
+});
+
 for (const width of [320, 768, 1280]) {
 	test(`appearance uses preview cards and accessible mode controls at ${width}px`, async ({ page }, testInfo) => {
 		await page.setViewportSize({ width, height: 1000 });

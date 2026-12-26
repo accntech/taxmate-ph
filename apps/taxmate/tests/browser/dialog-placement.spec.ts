@@ -80,7 +80,8 @@ for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
 		const fill = theme === 'dark' ? 'rgba(245, 95, 121, 0.1)' : 'rgba(255, 60, 53, 0.1)';
 		const hover = theme === 'dark' ? 'rgba(245, 95, 121, 0.14)' : 'rgba(255, 60, 53, 0.14)';
 		await expect(menuAction).toHaveCSS('background-color', fill);
-		await expect(menuAction).toHaveCSS('border-radius', '7.5px');
+		const supportsSquircle = await page.evaluate(() => CSS.supports('corner-shape', 'squircle'));
+		await expect(menuAction).toHaveCSS('border-radius', supportsSquircle ? '15px' : '7.5px');
 		await menuAction.hover();
 		await expect(menuAction).toHaveCSS('background-color', hover);
 		await menuAction.click();

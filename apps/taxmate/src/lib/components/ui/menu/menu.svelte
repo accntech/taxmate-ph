@@ -385,7 +385,7 @@
     z-index: 50;
     display: block;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-menu, var(--radius-panel));
     padding: 0.25rem;
     background: var(--bg-elev);
     color: var(--fg);
@@ -446,7 +446,7 @@
       z-index: 80;
       max-height: 60vh;
       overflow-y: auto;
-      border-radius: 0.75rem;
+      border-radius: var(--radius-menu, var(--radius-xl));
     }
   }
   @media (prefers-reduced-motion: reduce) {
