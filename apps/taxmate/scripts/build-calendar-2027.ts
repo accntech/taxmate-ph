@@ -1,7 +1,7 @@
 // Build the 2027 GitHub asset separately from TaxMate. Never roll it forward
 // by changing the year or use it to overwrite a subsequent BIR calendar.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { DEADLINE_NOTE, DEADLINE_RULE_URL, parseCalendar, type TaxDeadline } from '../src/lib/tax-calendar/index.ts';
+import { DEADLINE_NOTE, DEADLINE_RULE_URL, parseCalendar, type TaxDeadline } from '../src/lib/tax-calendar/index';
 
 const sources = {
 	'Proclamation 1427': 'https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/7/102791',
