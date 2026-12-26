@@ -7,7 +7,7 @@
 	import RecordTable from '#lib/ebirforms/record-table.svelte';
 	import { styles } from '#lib/ebirforms/taxpayer-directory.styles.ts';
 	import { cachedDirectory, refreshDirectory, type Directory } from '#lib/tamp/cache.ts';
-	import { publicationDate, searchNames, statusLabel } from '#lib/tamp/directory.ts';
+	import { createNameSearch, publicationDate, statusLabel } from '#lib/tamp/directory.ts';
 	import { getFuzzyMatchParts } from '#lib/tamp/fuzzy-search.ts';
 
 	const phone = new MediaQuery('(width < 48rem)');
@@ -28,6 +28,7 @@
 		statusColumn
 	];
 	let directory = $state.raw<Directory>();
+	const searchNames = createNameSearch();
 	let refreshing = false;
 	let timer: ReturnType<typeof setTimeout>;
 	let error = $state('');

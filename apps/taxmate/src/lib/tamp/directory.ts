@@ -1,5 +1,5 @@
 import type { RecordRow } from '#lib/ebirforms/record-table.svelte';
-import { fuzzyMatch } from './fuzzy-search';
+import { scoreLowercaseName } from './fuzzy-search';
 
 const types = ['Individual', 'Non-Individual'];
 const states = ['added', 'existing', 'removed'];
@@ -24,7 +24,7 @@ export function parseDirectory(bytes: ArrayBuffer) {
 		const { name, rdo, type, date, state } = record ?? {};
 		if (typeof name !== 'string' || !name.trim() || typeof rdo !== 'string' || !rdo.trim() ||
 			!types.includes(type) || !states.includes(state) || typeof date !== 'string' ||
-			!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date) {
+			(!publications.has(date) && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date))) {
 			throw new Error('Invalid taxpayer record');
 		}
 		rdos.add(rdo);
@@ -45,15 +45,43 @@ export function parseDirectory(bytes: ArrayBuffer) {
 	return { rows, filters, latest: dates[0] };
 }
 
-// Accountech scores a match by the number of skipped letters. Keep alphabetical
-// order within each score without copying or sorting hundreds of thousands of rows.
-export function searchNames(rows: RecordRow[], query: string) {
-	const term = query.trim();
-	if (!term) return rows;
-	const matches: RecordRow[][] = [];
-	for (const row of rows) {
-		const score = fuzzyMatch(term, String(row.name));
-		if (score >= 0) (matches[score] ??= []).push(row);
-	}
-	return matches.flat();
+// Each directory release replaces the rows array. Keep only this page's last search.
+export function createNameSearch() {
+	let source: RecordRow[] | undefined;
+	let names: string[] = [];
+	let previous = '';
+	let candidates: number[] = [];
+	let results: RecordRow[] = [];
+
+	return (rows: RecordRow[], query: string) => {
+		const term = query.trim().toLowerCase();
+		if (rows !== source) {
+			source = rows;
+			names = [];
+			previous = '';
+			candidates = [];
+			results = [];
+		}
+		if (!term) return rows;
+		if (term === previous) return results;
+		if (!names.length) names = rows.map(row => String(row.name).toLowerCase());
+
+		// Extending a subsequence can only eliminate candidates. Keep them in source
+		// order because names with different scores can tie on the next keystroke.
+		const narrow = previous !== '' && term.startsWith(previous);
+		const count = narrow ? candidates.length : rows.length;
+		const next: number[] = [];
+		const buckets: RecordRow[][] = [];
+		for (let i = 0; i < count; i++) {
+			const index = narrow ? candidates[i] : i;
+			const score = scoreLowercaseName(term, names[index]);
+			if (score < 0) continue;
+			next.push(index);
+			(buckets[score] ??= []).push(rows[index]);
+		}
+		previous = term;
+		candidates = next;
+		results = buckets.flat();
+		return results;
+	};
 }

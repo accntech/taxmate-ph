@@ -1,28 +1,21 @@
 export type FuzzyMatchPart = { text: string; matched: boolean; start: number };
 
 // Collect positions only when rendering highlights, not while scoring the full directory.
-export function fuzzyMatch(query: string, target: string, matchedIndices?: number[]): number {
-	const q = query.toLowerCase();
-	const t = target.toLowerCase();
-	let qi = 0;
-	let score = 0;
-	let lastMatchIndex = -1;
-
-	for (let ti = 0; ti < t.length && qi < q.length; ti++) {
-		if (t[ti] === q[qi]) {
-			score += ti === lastMatchIndex + 1 ? 0 : ti - (lastMatchIndex + 1);
-			lastMatchIndex = ti;
-			matchedIndices?.push(ti);
-			qi++;
-		}
+export function scoreLowercaseName(query: string, target: string, matchedIndices?: number[]): number {
+	let cursor = 0;
+	for (let i = 0; i < query.length; i++) {
+		const index = target.indexOf(query[i], cursor);
+		if (index < 0) return -1;
+		matchedIndices?.push(index);
+		cursor = index + 1;
 	}
-
-	return qi === q.length ? score : -1;
+	// The score counts skipped characters before and between the matched letters.
+	return cursor - query.length;
 }
 
 export function getFuzzyMatchParts(query: string, target: string): FuzzyMatchPart[] {
 	const indices: number[] = [];
-	if (!query || fuzzyMatch(query, target, indices) < 0) {
+	if (!query || scoreLowercaseName(query.toLowerCase(), target.toLowerCase(), indices) < 0) {
 		return [{ text: target, matched: false, start: 0 }];
 	}
 
