@@ -238,9 +238,16 @@ function mergeBrowserWorkingReturns(current: CreatedReturnsData, data: CreatedRe
   merged.set(event.id, event);
   updated.add(event.workingCopyId);
  }
+ let incomingById: Map<string, CreatedReturn> | undefined;
  for (const record of current.returns) {
   if (!locked || !record.submissionChannel || !record.submittedAt || updated.has(record.id)) continue;
-  const next = data.returns.find(item => item.id === record.id);
+  if (!incomingById) {
+   incomingById = new Map();
+   for (const item of data.returns) {
+    if (!incomingById.has(item.id)) incomingById.set(item.id, item);
+   }
+  }
+  const next = incomingById.get(record.id);
   if (!next || next.submissionChannel !== record.submissionChannel || next.submittedAt !== record.submittedAt) {
    throw new Error('A filing was recorded in another window. Reload saved forms before saving changes.');
   }

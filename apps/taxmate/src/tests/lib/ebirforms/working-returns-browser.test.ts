@@ -35,6 +35,18 @@ it('waits for the browser lock before reading the latest revision and preserves 
 	expect(setItem).toHaveBeenCalledTimes(1);
 });
 
+it('checks every locked filing by ID when saving reordered working copies', async () => {
+	const second = { ...filed, id: 'another', submittedAt: 11 };
+	const setItem = storage({ ...data, returns: [filed, second] });
+	vi.stubGlobal('window', {});
+	vi.stubGlobal('navigator', { locks: { request: async (_name: string, write: () => void) => write() } });
+	await saveBrowserWorkingReturns({ ...data, returns: [second, filed] });
+	for (const returns of [[second], [second, draft, filed], [filed, { ...second, submittedAt: 12 }]]) {
+		await expect(saveBrowserWorkingReturns({ ...data, returns })).rejects.toThrow('A filing was recorded');
+	}
+	expect(setItem).toHaveBeenCalledTimes(1);
+});
+
 it('keeps receipt history, rejects conflicting retries and leaves concurrent return edits intact', async () => {
 	const native: CreatedReturn = { ...draft, status: 'Submitted', submittedAt: 10, submissionHistoryId: 'history' };
 	const before = { ...data, returns: [native], archivedTaxpayerIds: ['archived'] };
