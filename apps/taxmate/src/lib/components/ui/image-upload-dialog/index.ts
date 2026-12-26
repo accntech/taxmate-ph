@@ -1,4 +1,3 @@
-export { default as ImageUploadDialog } from "./image-upload-dialog.svelte";
 export { uploadToCloudinary } from "./cloudinary-upload";
 export { isUploadAbort, uploadErrorMessage } from "./helpers";
 export {

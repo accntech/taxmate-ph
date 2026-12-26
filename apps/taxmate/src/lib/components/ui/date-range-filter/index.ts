@@ -1,4 +1,3 @@
-export { default as DateRangeFilter } from "./date-range-filter.svelte";
 export {
   DATE_PRESETS,
   dateRangeChipValue,

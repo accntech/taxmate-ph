@@ -1,4 +1,3 @@
-export { default as TopbarShortcuts } from "./topbar-shortcuts.svelte";
 export {
   clearTopbarShortcutsContent,
   isShortcutHidden,

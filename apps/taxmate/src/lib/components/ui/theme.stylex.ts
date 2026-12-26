@@ -8,7 +8,6 @@ export const host = stylex.defineConsts({
   animateRowInName: "var(--animate-row-in-name)",
   animateSpinRingName: "var(--animate-spin-ring-name)",
   animateBreatheName: "var(--animate-breathe-name)",
-  animateBulkBarInName: "var(--animate-bulk-bar-in-name)",
   borderStyle: "var(--sx-border-style)",
   animateStepInName: "var(--animate-step-in-name)",
   animateShimmerName: "var(--animate-shimmer-name)",
@@ -19,6 +18,5 @@ export const host = stylex.defineConsts({
   animatePendingRevealName: "var(--animate-pending-reveal-name)",
   animateSpinName: "var(--animate-spin-name)",
   animateAvSpinName: "var(--animate-av-spin-name)",
-  animateFloatYName: "var(--animate-float-y-name)",
   animatePingName: "var(--animate-ping-name)",
 });

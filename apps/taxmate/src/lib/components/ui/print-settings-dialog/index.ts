@@ -1,4 +1,3 @@
-export { default as PrintSettingsDialog } from "./print-settings-dialog.svelte";
 export {
   DEFAULT_PRINT_SETTINGS,
   MARGINS,

@@ -10,7 +10,6 @@ Use public component entry points for direct library use:
 
 ```ts
 import { DateInput, BaseDateInput } from '#lib/components/ui/date-input/index.ts';
-import { FormSection } from '#lib/components/ui/form-section/index.ts';
 import { lockBodyScroll } from '#lib/components/ui/utils/body-scroll-lock.ts';
 ```
 
@@ -46,7 +45,6 @@ their layer order.
 
 Use style-specific Solar Icons v2 imports such as
 `@solar-icons/svelte/linear/check`.
-`sveltekit-superforms` is an explicit runtime/type dependency for the reusable `super-form` component.
 
 ## Local compatibility changes
 
