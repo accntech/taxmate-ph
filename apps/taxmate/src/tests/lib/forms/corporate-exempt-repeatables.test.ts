@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import rawPages from "#lib/forms/corporate-income/exempt/1702ex-pages.json";
+import pages from "#lib/forms/corporate-income/exempt/1702ex-pages.ts";
 import type { CorporatePage } from "#lib/forms/corporate-income/types.ts";
 import {
   exemptRepeatablePages,
@@ -10,7 +10,6 @@ import {
   exemptAdditionalFinalTax,
   exemptAdditionalExemptIncome,
 } from "#lib/forms/corporate-income/exempt/repeatables.ts";
-const pages = rawPages as CorporatePage[];
 const p = "frm1702EX:";
 const fields = (pages: CorporatePage[]) =>
   pages.flatMap((page) =>

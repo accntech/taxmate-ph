@@ -1,7 +1,8 @@
 import * as Effect from 'effect/Effect';
 
 import { runPromisePreservingError } from '#lib/effect/run-promise.ts';
-import { paperRenderer, type PaperLayout } from './paper-layout';
+import { paperRenderer } from './paper-layout';
+import { expandPaper, type PaperSource } from './paper-patterns';
 
 type PrintTemplateKind = 'paper' | 'packaged-paper' | 'individual-paper' | 'corporate-paper';
 type PrintTemplateFailure = {
@@ -12,19 +13,20 @@ type PrintTemplateFailure = {
 };
 
 export function loadPrintTemplateEffect(
-	load: () => Promise<PaperLayout>,
+	load: () => Promise<PaperSource>,
 	kind: PrintTemplateKind,
-	code: string
+	code: string,
+	create = false
 ): Effect.Effect<DocumentFragment, PrintTemplateFailure> {
 	return Effect.tryPromise({
 		try: async () => {
-			const layout = await load();
+			const layout = expandPaper(await load(), create);
 			return paperRenderer(layout)(layout.sheets);
 		},
 		catch: cause => ({ _tag: 'PrintTemplateFailure', kind, code, cause })
 	});
 }
 
-export function loadPrintTemplate(load: () => Promise<PaperLayout>, kind: PrintTemplateKind, code: string) {
-	return runPromisePreservingError(Effect.mapError(loadPrintTemplateEffect(load, kind, code), failure => failure.cause));
+export function loadPrintTemplate(load: () => Promise<PaperSource>, kind: PrintTemplateKind, code: string, create = false) {
+	return runPromisePreservingError(Effect.mapError(loadPrintTemplateEffect(load, kind, code, create), failure => failure.cause));
 }

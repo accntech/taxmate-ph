@@ -1,4 +1,4 @@
-import templates from '../printing/templates/fields.json';
+import templates from '../printing/templates/fields.ts';
 
 type Values = Record<string, string>;
 const regimes = ['Exempt', 'Special Rate'] as const;

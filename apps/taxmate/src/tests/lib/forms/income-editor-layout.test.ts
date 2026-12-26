@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getIndividualIncomeForm } from '#lib/forms/individual-income/index.ts';
 import { incomeEditorFields, incomeEditorRows } from '#lib/forms/individual-income/editor/editor-layout.ts';
+import { expandPaper } from '#lib/forms/shared/paper-patterns.ts';
 import paper1700 from '#lib/forms/individual-income/printing/layouts/form-1700.json?raw';
 
 const fields = (code: string) => incomeEditorFields(getIndividualIncomeForm(code)!);
@@ -108,7 +109,8 @@ describe('income editor item rows', () => {
 
 	it('allows the legacy Form 1700 PDF to print an empty share type', () => {
 		const choices = new Map<string, number>();
-		const paper = JSON.parse(paper1700, (_, entry) => {
+		const paper = expandPaper(JSON.parse(paper1700));
+		JSON.stringify(paper, (_, entry) => {
 			if (entry?.field === 'choice') choices.set(entry.id, entry.choices);
 			return entry;
 		});

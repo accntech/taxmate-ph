@@ -1,4 +1,4 @@
-import type { PaperLayout } from '../../shared/paper-layout';
+import type { PaperSource } from '../../shared/paper-patterns';
 import { loadPrintTemplate } from '../../shared/print-template';
 import { formatPrintAmount, formatPrintPaymentAmount } from '#lib/printing/print-amount.ts';
 import type { IncomeForm } from '..';
@@ -13,7 +13,7 @@ import sourceStyles from './templates/source-layout.css?raw';
 import paginationStyles from '../../shared/withholding-print.css?raw';
 import paperStyles from './paper.css?raw';
 
-const templates = import.meta.glob<PaperLayout>('./layouts/form-*.json', { import: 'default' });
+const templates = import.meta.glob<PaperSource>('./layouts/form-*.json', { import: 'default' });
 
 export const legacy1700PrintStyles = `${paginationStyles}\n${paperStyles}\n${branchCodeStyles}`;
 export const individualIncomePaperStyles = `${sourceStyles}\n${legacy1700PrintStyles}`;

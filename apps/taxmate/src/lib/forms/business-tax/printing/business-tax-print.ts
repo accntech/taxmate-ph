@@ -1,4 +1,4 @@
-import type { PaperLayout } from '../../shared/paper-layout';
+import type { PaperSource } from '../../shared/paper-patterns';
 import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { businessTaxDisplayValue, businessTaxFields, businessTaxSectionFields, businessTaxSectionRows } from '..';
 import { currentStockTaxFrom, isManualStockReturn, stockExchangeDetails, stockRate } from '../percentage/percentage-stock';
@@ -9,7 +9,7 @@ import { loadPrintTemplate } from './print-template';
 import { expandRevisedVatSchedules } from './vat-revised-print';
 export { paginateRevisedVatSchedules } from './vat-revised-print';
 
-const templates = import.meta.glob<PaperLayout>('./print-layouts/*.json', { import: 'default' });
+const templates = import.meta.glob<PaperSource>('./print-layouts/*.json', { import: 'default' });
 const revisionStyles = import.meta.glob<string>('./*-print-layout.css', { query: '?raw', import: 'default', eager: true });
 export const businessTaxPrintStyles = [paginationStyles, sourceStyles, ...Object.values(revisionStyles)].join('\n');
 

@@ -1,4 +1,4 @@
-import type { PaperLayout } from '../../shared/paper-layout';
+import type { PaperSource } from '../../shared/paper-patterns';
 import { realPropertyPaper } from './real-property-print';
 import propertyStyles from './real-property-print.css?raw';
 import type { PrintPaperSize } from '#lib/printing/profiles.ts';
@@ -19,7 +19,7 @@ import transferFields from '../packaged-data/packaged-transfer-fields.json';
 import packagedStyles from './packaged-tax-print.css?raw';
 import imageStyles from './packaged-image-print.css?raw';
 
-const templates = import.meta.glob<PaperLayout>('./packaged-print-layouts/*.json', { import: 'default' });
+const templates = import.meta.glob<PaperSource>('./packaged-print-layouts/*.json', { import: 'default' });
 const aliasesByForm: Record<string, Record<string, string | string[]>> = {
 	...capitalFields, ...exciseFields, ...transferFields
 };

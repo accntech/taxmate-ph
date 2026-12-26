@@ -1,4 +1,5 @@
-import { paperRenderer, type SchedulePaper } from '../../shared/paper-layout';
+import { paperRenderer } from '../../shared/paper-layout';
+import { expandSchedule, type ScheduleSource } from '../../shared/paper-patterns';
 import type { BusinessTaxField, BusinessTaxSection, Values } from '../types';
 import { moneyValue } from '../types';
 import { alignPackagedSchedule } from './packaged-schedule-grid';
@@ -8,12 +9,12 @@ type PrintValue = (field: BusinessTaxField) => HTMLElement;
 
 export type ScheduleTemplates = Map<string, DocumentFragment[]>;
 
-const schedules = import.meta.glob<SchedulePaper>('./packaged-schedule-layouts/*.json', { import: 'default' });
+const schedules = import.meta.glob<ScheduleSource>('./packaged-schedule-layouts/*.json', { import: 'default' });
 
 export async function loadScheduleTemplates(code: string): Promise<ScheduleTemplates> {
 	const load = schedules[`./packaged-schedule-layouts/${code.toLowerCase()}.json`];
 	if (!load) return new Map();
-	const layout = await load();
+	const layout = expandSchedule(await load());
 	const render = paperRenderer(layout);
 	const templates: ScheduleTemplates = new Map();
 	for (const { section, index, content } of layout.bands) {

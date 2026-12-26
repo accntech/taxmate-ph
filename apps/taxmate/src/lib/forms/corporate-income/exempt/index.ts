@@ -1,9 +1,9 @@
 import { philippineCalendarDate } from '../../shared/filing-calendar';
 import { corporateDateIso } from '../dates';
 import type { CorporateField, CorporateForm, CorporatePage, CorporateValues } from '../types';
-import legacyPages from './1702ex-pages.json';
-import revisedPages from './1702exv2018-pages.json';
-import createPages from './1702exv2018c-pages.json';
+import legacyPages from './1702ex-pages';
+import revisedPages from './1702exv2018-pages';
+import createPages from './1702exv2018c-pages';
 import { legacyScheduleTotals } from './schedule-totals';
 import { normalizeLegacyExemptIdentification, validateLegacyExemptIdentification } from './identification';
 export { legacyExemptIdentificationFields, legacyExemptIdentificationPatch } from './identification';
@@ -372,7 +372,7 @@ export const exemptForms: CorporateForm[] = [
 ].map(({ code, revision, data }) => {
 	const legacy = code === '1702EX';
 	const create = code.endsWith('C');
-	const fixedPages = fieldsForRevision(data as CorporatePage[], legacy, create);
+	const fixedPages = fieldsForRevision(data, legacy, create);
 	const pages = legacy ? exemptRepeatablePages(fixedPages) : fixedPages;
 	return {
 		code, revision, title: 'Annual Income Tax Return for Exempt Corporations, Partnerships and Other Non-Individual Taxpayers',

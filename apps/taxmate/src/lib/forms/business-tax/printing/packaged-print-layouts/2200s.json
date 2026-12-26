@@ -1,5 +1,14 @@
 {
-  "styles":[
+  "patterns": {
+    "block1": {"role":"block","style":{"slot":"style"},"content":[{"role":"inline","id":{"slot":"id"},"classes":"smallBold","text":{"slot":"text"}}]},
+    "block2": {"role":"block","content":[" ",{"role":"block","style":{"slot":"style"},"content":[{"role":"inline","id":{"slot":"id"},"classes":"smallBold","style":14,"text":{"slot":"text"}}]}," "]},
+    "block3": {"role":"block","content":[
+      " ",{"role":"block","style":{"slot":"style"},"content":[{"role":"inline","id":{"slot":"id"},"classes":"smallBold","style":{"slot":"style2"},"text":{"slot":"text"}}]}," ",
+      {"role":"block","style":{"slot":"style3"},"content":[{"role":"inline","id":{"slot":"id2"},"classes":"smallBold","style":{"slot":"style4"},"text":{"slot":"text2"}}]}," "
+    ]},
+    "block4": {"role":"block","style":{"slot":"style"},"content":[{"role":"inline","id":{"slot":"id"},"classes":"smallBold","style":{"slot":"style2"},"text":{"slot":"text"}}]}
+  },
+  "styles": [
     "left: 25px; top: 17px;",
     "position: absolute; background-color: white; top: -17px; left: -25px; width: 850px; height: 1300px; margin: 0px; padding: 0px;",
     "float: left; position: absolute; left: 147px; top: 135px; letter-spacing: 8px;",
@@ -103,362 +112,134 @@
     "float: left; position: absolute; left: 651px; top: 14px; width: 118px; text-align: right; height: 11px;",
     "float: left; position: absolute; left: 652px; top: 61px; width: 117px; text-align: right; height: 16px;"
   ],
-  "choices":[],
-  "sheets":[
-    {
-      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"image","sourcePage":"1"},
-      "content":[
-        {
-          "role":"block","id":"formPaper",
-          "content":[
-            {
-              "role":"block","classes":"packaged-image-coordinate-layer","style":0,"bind":{"packageRoot":"PrintMainContent"},
-              "content":[
-                " ",
-                {"style":1,"art":"/forms/excise/2200s/for-printing-2200-s-pg1.png","alt":""},
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":2,"content":[{"role":"inline","id":"txtMonth1","classes":"smallBold","text":"01"}]},
-                    " ",
-                    {"role":"block","style":3,"content":[{"role":"inline","id":"txtDate","classes":"smallBold","text":"01"}]},
-                    " ",
-                    {"role":"block","style":4,"content":[{"role":"inline","id":"txtForYr","classes":"smallBold","text":"2018"}]},
-                    " ",
-                    {"role":"block","style":5,"content":[{"role":"inline","id":"amendedRtn_1","classes":"smallBold","text":"X"}]},
-                    " ",
-                    {"role":"block","style":6,"content":[{"role":"inline","id":"amendedRtn_2","classes":"smallBold","text":"X"}]},
-                    " ",
-                    {"role":"block","style":7,"content":[{"role":"inline","id":"txtSheets","classes":"smallBold","text":"12"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":8,"content":[{"role":"inline","id":"txtTIN1","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":9,"content":[{"role":"inline","id":"txtTIN2","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":10,"content":[{"role":"inline","id":"txtTIN3","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":11,"content":[{"role":"inline","id":"txtBranchCode","classes":"smallBold","text":"0000"}]},
-                    " ",
-                    {"role":"block","style":12,"content":[{"role":"inline","id":"txtRDOCode","classes":"smallBold","text":"456"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {"role":"block","content":[" ",{"role":"block","style":13,"content":[{"role":"inline","id":"taxpayerName","classes":"smallBold","style":14,"text":"ACE DELA CRUZ"}]}," "]},
-                " ",
-                {"role":"block","content":[" ",{"role":"block","style":15,"content":[{"role":"inline","id":"txtAddress","classes":"smallBold","style":14,"text":"ACE DELA CRUZ"}]}," "]},
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":16,"content":[{"role":"inline","id":"txtAddress2","classes":"smallBold","style":14,"text":"ACD EDKASL"}]},
-                    " ",
-                    {"role":"block","style":17,"content":[{"role":"inline","id":"txtZipCode","classes":"smallBold","style":18,"text":"1234"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":19,"content":[{"role":"inline","id":"txtTelNum","classes":"smallBold","style":14,"text":"09183751314"}]},
-                    " ",
-                    {"role":"block","style":20,"content":[{"role":"inline","id":"txtLineBus","classes":"smallBold","style":14,"text":"MAIN LINE OF BUSINESS"}]},
-                    " ",
-                    {"role":"block","style":21,"content":[{"role":"inline","id":"txtPSIC","classes":"smallBold","style":18,"text":"101158"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {"role":"block","content":[" ",{"role":"block","style":22,"content":[{"role":"inline","id":"txtEmailAddress","classes":"smallBold","style":14,"text":"sampleEmail@yahoo.com.ph"}]}," "]},
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":23,"content":[{"role":"inline","id":"optRegion","classes":"smallBold","style":24,"text":"REGION 1"}]},
-                    " ",
-                    {"role":"block","style":25,"content":[{"role":"inline","id":"optProvince","classes":"smallBold","style":14,"text":"SAMPLE PROVINCE"}]},
-                    " ",
-                    {"role":"block","style":26,"content":[{"role":"inline","id":"optCity","classes":"smallBold","style":14,"text":"SAMPLE CITY"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":27,"content":[{"role":"inline","id":"optRegion1","classes":"smallBold","style":24,"text":"REGION 1"}]},
-                    " ",
-                    {"role":"block","style":28,"content":[{"role":"inline","id":"optProvince1","classes":"smallBold","style":14,"text":"SAMPLE PROVINCE"}]},
-                    " ",
-                    {"role":"block","style":29,"content":[{"role":"inline","id":"optCity1","classes":"smallBold","style":14,"text":"SAMPLE CITY"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":30,"content":[{"role":"inline","id":"optTreaty_1","classes":"smallBold","style":31,"text":"X"}]},
-                    " ",
-                    {"role":"block","style":32,"content":[{"role":"inline","id":"optTreaty_2","classes":"smallBold","style":31,"text":"X"}]},
-                    " ",
-                    {"role":"block","style":33,"content":[{"role":"inline","id":"lstTaxTreaty","classes":"smallBold","style":14,"text":"PLEASE SPECIFY"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":34,"content":[{"role":"inline","id":"chkPymntManner_1","classes":"smallBold","style":31,"text":"X"}]},
-                    " ",
-                    {"role":"block","style":35,"content":[{"role":"inline","id":"chkPymntManner_2","classes":"smallBold","style":31,"text":"X"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":36,"content":[{"role":"inline","id":"chkPymntManner_3","classes":"smallBold","style":31,"text":"X"}]},
-                    " ",
-                    {"role":"block","style":37,"content":[{"role":"inline","id":"txtOthMannerofPymnt","classes":"smallBold","style":14,"text":"PLEASE SPECIFY"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block",
-                  "content":[
-                    " ",
-                    {"role":"block","style":38,"content":[{"role":"inline","id":"txtTax16","classes":"smallBold","style":24,"text":"1234567891"}]},
-                    " ",
-                    {"role":"block","style":39,"content":[{"role":"inline","id":"txtTax17A","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":40,"content":[{"role":"inline","id":"txtTax17B","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":41,"content":[{"role":"inline","id":"txtTax17C","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":42,"content":[{"role":"inline","id":"txtTax18","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":43,"content":[{"role":"inline","id":"txtTax19","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":44,"content":[{"role":"inline","id":"txtTax20","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":45,"content":[{"role":"inline","id":"txtTax21A","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":46,"content":[{"role":"inline","id":"txtTax21B","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":47,"content":[{"role":"inline","id":"txtTax21C","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":48,"content":[{"role":"inline","id":"txtTax21D","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":49,"content":[{"role":"inline","id":"txtTax22","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":50,"content":[{"role":"inline","id":"txtTax23A","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":51,"content":[{"role":"inline","id":"txtTax23B","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":52,"content":[{"role":"inline","id":"txtTax23C","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":53,"content":[{"role":"inline","id":"txtTax24","classes":"smallBold","style":24,"text":"1234567890"}]},
-                    " ",
-                    {"role":"block","style":54,"content":[{"role":"inline","id":"txtTax16_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":55,"content":[{"role":"inline","id":"txtTax17A_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":56,"content":[{"role":"inline","id":"txtTax17B_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":57,"content":[{"role":"inline","id":"txtTax17C_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":58,"content":[{"role":"inline","id":"txtTax18_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":59,"content":[{"role":"inline","id":"txtTax19_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":60,"content":[{"role":"inline","id":"txtTax20_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":61,"content":[{"role":"inline","id":"txtTax21A_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":62,"content":[{"role":"inline","id":"txtTax21B_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":63,"content":[{"role":"inline","id":"txtTax21C_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":64,"content":[{"role":"inline","id":"txtTax21D_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":65,"content":[{"role":"inline","id":"txtTax22_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":66,"content":[{"role":"inline","id":"txtTax23A_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":67,"content":[{"role":"inline","id":"txtTax23B_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":68,"content":[{"role":"inline","id":"txtTax23C_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " ",
-                    {"role":"block","style":69,"content":[{"role":"inline","id":"txtTax24_2","classes":"smallBold","style":24,"text":"00"}]},
-                    " "
-                  ]
-                },
-                " "
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"image-schedule","sourcePage":"2"},
-      "content":[
-        {
-          "role":"block","id":"formPaper",
-          "content":[
-            {
-              "role":"block","classes":"packaged-image-coordinate-layer","style":70,"bind":{"packageRoot":"PrintmodalSched1"},
-              "content":[
-                " ",
-                {"style":71,"art":"/forms/excise/2200s/for-printing-2200-s-pg2.png","alt":""},
-                " ",
-                {
-                  "role":"block","style":72,
-                  "content":[
-                    " ",
-                    {"role":"block","style":73,"content":[{"role":"inline","id":"txtSched1TIN1","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":74,"content":[{"role":"inline","id":"txtSched1TIN2","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":75,"content":[{"role":"inline","id":"txtSched1TIN3","classes":"smallBold","text":"123"}]},
-                    " ",
-                    {"role":"block","style":76,"content":[{"role":"inline","id":"txtSched1BranchCode","classes":"smallBold","text":"0000"}]},
-                    " ",
-                    {"role":"block","style":77,"content":[{"role":"inline","id":"txtSched1TaxpayerName","classes":"smallBold","style":14,"text":"ACE DELA CRUZ"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block","style":78,
-                  "content":[
-                    " ",
-                    {"role":"block","style":79,"content":[{"role":"inline","id":"txtSalesValue0","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":81,"content":[{"role":"inline","id":"txtSalesValue1","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":82,"content":[{"role":"inline","id":"txtSalesValue2","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":83,"content":[{"role":"inline","id":"txtSalesValue3","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":84,"content":[{"role":"inline","id":"txtSalesValue4","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":85,"content":[{"role":"inline","id":"txtSalesValue5","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":86,"content":[{"role":"inline","id":"txtSalesValue6","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":87,"content":[{"role":"inline","id":"txtSalesValue7","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":88,"content":[{"role":"inline","id":"txtSalesValue8","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":89,"content":[{"role":"inline","id":"txtSalesValue9","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block","style":90,
-                  "content":[
-                    " ",
-                    {"role":"block","style":79,"content":[{"role":"inline","id":"txtVolumeRemovals0","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":81,"content":[{"role":"inline","id":"txtVolumeRemovals1","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":82,"content":[{"role":"inline","id":"txtVolumeRemovals2","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":83,"content":[{"role":"inline","id":"txtVolumeRemovals3","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":84,"content":[{"role":"inline","id":"txtVolumeRemovals4","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":85,"content":[{"role":"inline","id":"txtVolumeRemovals5","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":86,"content":[{"role":"inline","id":"txtVolumeRemovals6","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":87,"content":[{"role":"inline","id":"txtVolumeRemovals7","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":88,"content":[{"role":"inline","id":"txtVolumeRemovals8","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":89,"content":[{"role":"inline","id":"txtVolumeRemovals9","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block","style":91,
-                  "content":[
-                    " ",
-                    {"role":"block","style":79,"content":[{"role":"inline","id":"txtBasicTaxDue0","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":81,"content":[{"role":"inline","id":"txtBasicTaxDue1","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":82,"content":[{"role":"inline","id":"txtBasicTaxDue2","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":83,"content":[{"role":"inline","id":"txtBasicTaxDue3","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":84,"content":[{"role":"inline","id":"txtBasicTaxDue4","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":85,"content":[{"role":"inline","id":"txtBasicTaxDue5","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":86,"content":[{"role":"inline","id":"txtBasicTaxDue6","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":87,"content":[{"role":"inline","id":"txtBasicTaxDue7","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":88,"content":[{"role":"inline","id":"txtBasicTaxDue8","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " ",
-                    {"role":"block","style":89,"content":[{"role":"inline","id":"txtBasicTaxDue9","classes":"smallBold","style":80,"text":"99,999,999,999.00"}]},
-                    " "
-                  ]
-                },
-                " ",
-                {
-                  "role":"block","style":92,
-                  "content":[
-                    " ",
-                    {"role":"block","style":93,"content":[{"role":"inline","id":"txtsched1Atc0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":95,"content":[{"role":"inline","id":"txtsched1Desc0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":96,"content":[{"role":"inline","id":"txtsched1TaxBracket0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":97,"content":[{"role":"inline","id":"txtsched1AppTaxRate0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":98,"content":[{"role":"inline","id":"txtsched1SalesValue0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":99,"content":[{"role":"inline","id":"txtsched1VolumeRemovals0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":100,"content":[{"role":"inline","id":"txtsched1BasicTaxDue0","classes":"smallBold","style":94,"text":"000"}]},
-                    " ",
-                    {"role":"block","style":101,"content":[{"role":"inline","id":"totalTaxDue","classes":"smallBold","style":94,"text":"000"}]},
-                    " "
-                  ]
-                },
-                " "
-              ]
-            }
-          ]
-        }
-      ]
-    }
+  "choices": [],
+  "sheets": [
+    {"role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"image","sourcePage":"1"},
+      "content":[{"role":"block","id":"formPaper","content":[{"role":"block","classes":"packaged-image-coordinate-layer","style":0,"bind":{"packageRoot":"PrintMainContent"},"content":[
+          " ",{"style":1,"art":"/forms/excise/2200s/for-printing-2200-s-pg1.png","alt":""}," ",
+          {"role":"block","content":[
+            " ",{"use":"block1","style":2,"id":"txtMonth1","text":"01"}," ",{"use":"block1","style":3,"id":"txtDate","text":"01"}," ",{"use":"block1","style":4,"id":"txtForYr","text":"2018"}," ",
+            {"use":"block1","style":5,"id":"amendedRtn_1","text":"X"}," ",{"use":"block1","style":6,"id":"amendedRtn_2","text":"X"}," ",{"use":"block1","style":7,"id":"txtSheets","text":"12"}," "
+          ]}," ",
+          {"role":"block","content":[
+            " ",{"use":"block1","style":8,"id":"txtTIN1","text":"123"}," ",{"use":"block1","style":9,"id":"txtTIN2","text":"123"}," ",{"use":"block1","style":10,"id":"txtTIN3","text":"123"}," ",
+            {"use":"block1","style":11,"id":"txtBranchCode","text":"0000"}," ",{"use":"block1","style":12,"id":"txtRDOCode","text":"456"}," "
+          ]}," ",
+          {"use":"block2","style":13,"id":"taxpayerName","text":"ACE DELA CRUZ"}," ",
+          {"use":"block2","style":15,"id":"txtAddress","text":"ACE DELA CRUZ"}," ",
+          {"use":"block3","style":16,"id":"txtAddress2","style2":14,"text":"ACD EDKASL","style3":17,"id2":"txtZipCode","style4":18,"text2":"1234"}," ",
+          {"role":"block","content":[
+            " ",{"use":"block4","style":19,"id":"txtTelNum","style2":14,"text":"09183751314"}," ",
+            {"use":"block4","style":20,"id":"txtLineBus","style2":14,"text":"MAIN LINE OF BUSINESS"}," ",
+            {"use":"block4","style":21,"id":"txtPSIC","style2":18,"text":"101158"}," "
+          ]}," ",
+          {"use":"block2","style":22,"id":"txtEmailAddress","text":"sampleEmail@yahoo.com.ph"}," ",
+          {"role":"block","content":[
+            " ",{"use":"block4","style":23,"id":"optRegion","style2":24,"text":"REGION 1"}," ",
+            {"use":"block4","style":25,"id":"optProvince","style2":14,"text":"SAMPLE PROVINCE"}," ",
+            {"use":"block4","style":26,"id":"optCity","style2":14,"text":"SAMPLE CITY"}," "
+          ]}," ",
+          {"role":"block","content":[
+            " ",{"use":"block4","style":27,"id":"optRegion1","style2":24,"text":"REGION 1"}," ",
+            {"use":"block4","style":28,"id":"optProvince1","style2":14,"text":"SAMPLE PROVINCE"}," ",
+            {"use":"block4","style":29,"id":"optCity1","style2":14,"text":"SAMPLE CITY"}," "
+          ]}," ",
+          {"role":"block","content":[
+            " ",{"use":"block4","style":30,"id":"optTreaty_1","style2":31,"text":"X"}," ",
+            {"use":"block4","style":32,"id":"optTreaty_2","style2":31,"text":"X"}," ",
+            {"use":"block4","style":33,"id":"lstTaxTreaty","style2":14,"text":"PLEASE SPECIFY"}," "
+          ]}," ",
+          {"use":"block3","style":34,"id":"chkPymntManner_1","style2":31,"text":"X","style3":35,"id2":"chkPymntManner_2","style4":31,"text2":"X"}," ",
+          {"use":"block3","style":36,"id":"chkPymntManner_3","style2":31,"text":"X","style3":37,"id2":"txtOthMannerofPymnt","style4":14,"text2":"PLEASE SPECIFY"}," ",
+          {"role":"block","content":[
+            " ",{"use":"block4","style":38,"id":"txtTax16","style2":24,"text":"1234567891"}," ",
+            {"use":"block4","style":39,"id":"txtTax17A","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":40,"id":"txtTax17B","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":41,"id":"txtTax17C","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":42,"id":"txtTax18","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":43,"id":"txtTax19","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":44,"id":"txtTax20","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":45,"id":"txtTax21A","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":46,"id":"txtTax21B","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":47,"id":"txtTax21C","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":48,"id":"txtTax21D","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":49,"id":"txtTax22","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":50,"id":"txtTax23A","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":51,"id":"txtTax23B","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":52,"id":"txtTax23C","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":53,"id":"txtTax24","style2":24,"text":"1234567890"}," ",
+            {"use":"block4","style":54,"id":"txtTax16_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":55,"id":"txtTax17A_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":56,"id":"txtTax17B_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":57,"id":"txtTax17C_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":58,"id":"txtTax18_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":59,"id":"txtTax19_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":60,"id":"txtTax20_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":61,"id":"txtTax21A_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":62,"id":"txtTax21B_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":63,"id":"txtTax21C_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":64,"id":"txtTax21D_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":65,"id":"txtTax22_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":66,"id":"txtTax23A_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":67,"id":"txtTax23B_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":68,"id":"txtTax23C_2","style2":24,"text":"00"}," ",
+            {"use":"block4","style":69,"id":"txtTax24_2","style2":24,"text":"00"}," "
+          ]}," "
+        ]}]}]},
+    {"role":"section","classes":"withholding-print-page-content packaged-print-page","bind":{"packagePage":"image-schedule","sourcePage":"2"},
+      "content":[{"role":"block","id":"formPaper","content":[{"role":"block","classes":"packaged-image-coordinate-layer","style":70,"bind":{"packageRoot":"PrintmodalSched1"},"content":[
+          " ",{"style":71,"art":"/forms/excise/2200s/for-printing-2200-s-pg2.png","alt":""}," ",
+          {"role":"block","style":72,"content":[
+            " ",{"use":"block1","style":73,"id":"txtSched1TIN1","text":"123"}," ",{"use":"block1","style":74,"id":"txtSched1TIN2","text":"123"}," ",{"use":"block1","style":75,"id":"txtSched1TIN3","text":"123"}," ",
+            {"use":"block1","style":76,"id":"txtSched1BranchCode","text":"0000"}," ",
+            {"use":"block4","style":77,"id":"txtSched1TaxpayerName","style2":14,"text":"ACE DELA CRUZ"}," "
+          ]}," ",
+          {"role":"block","style":78,"content":[
+            " ",{"use":"block4","style":79,"id":"txtSalesValue0","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":81,"id":"txtSalesValue1","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":82,"id":"txtSalesValue2","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":83,"id":"txtSalesValue3","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":84,"id":"txtSalesValue4","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":85,"id":"txtSalesValue5","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":86,"id":"txtSalesValue6","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":87,"id":"txtSalesValue7","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":88,"id":"txtSalesValue8","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":89,"id":"txtSalesValue9","style2":80,"text":"99,999,999,999.00"}," "
+          ]}," ",
+          {"role":"block","style":90,"content":[
+            " ",{"use":"block4","style":79,"id":"txtVolumeRemovals0","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":81,"id":"txtVolumeRemovals1","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":82,"id":"txtVolumeRemovals2","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":83,"id":"txtVolumeRemovals3","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":84,"id":"txtVolumeRemovals4","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":85,"id":"txtVolumeRemovals5","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":86,"id":"txtVolumeRemovals6","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":87,"id":"txtVolumeRemovals7","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":88,"id":"txtVolumeRemovals8","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":89,"id":"txtVolumeRemovals9","style2":80,"text":"99,999,999,999.00"}," "
+          ]}," ",
+          {"role":"block","style":91,"content":[
+            " ",{"use":"block4","style":79,"id":"txtBasicTaxDue0","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":81,"id":"txtBasicTaxDue1","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":82,"id":"txtBasicTaxDue2","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":83,"id":"txtBasicTaxDue3","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":84,"id":"txtBasicTaxDue4","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":85,"id":"txtBasicTaxDue5","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":86,"id":"txtBasicTaxDue6","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":87,"id":"txtBasicTaxDue7","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":88,"id":"txtBasicTaxDue8","style2":80,"text":"99,999,999,999.00"}," ",
+            {"use":"block4","style":89,"id":"txtBasicTaxDue9","style2":80,"text":"99,999,999,999.00"}," "
+          ]}," ",
+          {"role":"block","style":92,"content":[
+            " ",{"use":"block4","style":93,"id":"txtsched1Atc0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":95,"id":"txtsched1Desc0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":96,"id":"txtsched1TaxBracket0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":97,"id":"txtsched1AppTaxRate0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":98,"id":"txtsched1SalesValue0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":99,"id":"txtsched1VolumeRemovals0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":100,"id":"txtsched1BasicTaxDue0","style2":94,"text":"000"}," ",
+            {"use":"block4","style":101,"id":"totalTaxDue","style2":94,"text":"000"}," "
+          ]}," "
+        ]}]}]}
   ]
 }

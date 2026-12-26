@@ -1,4 +1,4 @@
-import legacyTemplates from '../printing/templates/fields.json';
+import legacyTemplates from '../printing/templates/fields.ts';
 import { revisedActivityFieldId, revisedActivityRegime, revisedActivityRegimeApplies, revisedActivitySlots, usesRevisedActivityAttachments } from './annual-2018-activities';
 import { juneActivityFilerApplies, juneActivityRegimeId, juneActivitySlots, junePreferredActivity } from './annual-june-activities';
 

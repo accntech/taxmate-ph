@@ -32,7 +32,7 @@ The outstanding tables and rules are [0605 tax types](../src/lib/forms/form-0605
 
 ## Individual income tax
 
-The [BIR revision index](https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%2055-2021%20Annex%20A.pdf) identifies several historical editions. The eight revisions in [individual-income field metadata](../src/lib/forms/individual-income/printing/templates/fields.json) still require a field-by-field comparison. Taxpayer and spouse ownership, attachment rows and carryovers should be checked against the edition that produced the saved return. Rate periods may change within the lifetime of a printed revision.
+The [BIR revision index](https://bir-cdn.bir.gov.ph/local/pdf/RMC%20No.%2055-2021%20Annex%20A.pdf) identifies several historical editions. The eight revisions in [individual-income field metadata](../src/lib/forms/individual-income/printing/templates/fields.ts) still require a field-by-field comparison. Taxpayer and spouse ownership, attachment rows and carryovers should be checked against the edition that produced the saved return. Rate periods may change within the lifetime of a printed revision.
 
 | Printed revision | Source and scope |
 | --- | --- |
@@ -64,6 +64,10 @@ Files awaiting independent reconstruction include the page metadata in [exempt](
 The [paper renderer](../src/lib/forms/shared/paper-layout.ts) builds print fragments from grid tracks, row and column spans, text, artwork references, controls and field bindings. The 55 migrated revisions use the [individual income](../src/lib/forms/individual-income/printing/layouts/), [corporate income](../src/lib/forms/corporate-income/printing/layouts/), [VAT and percentage](../src/lib/forms/business-tax/printing/print-layouts/) and [other business tax](../src/lib/forms/business-tax/printing/packaged-print-layouts/) layouts. The two legacy OCR layers and [24 schedule layouts](../src/lib/forms/business-tax/printing/packaged-schedule-layouts/) use the same renderer. The 24 payment and withholding revisions already use components.
 
 These data files were derived from TaxMate's former HTML print surfaces, including layouts originally adapted from eBIRForms. They retain grid structure, wording, visual styles, identifiers, bindings and references to existing artwork. Removing the HTML files and import tools changes the rendering dependency. It does not establish independent authorship or permission to redistribute the underlying material. Form 1706 has a separate public-form implementation described below.
+
+The [pattern reader](../src/lib/forms/shared/paper-patterns.ts) expands repeated rows and fields before rendering. Each layout defines its own `patterns`. An entry such as `{"use":"text1","id":"txtYear"}` supplies the value for every `{"slot":"id"}` in that pattern. Change the entry to adjust one field or the pattern to adjust all its uses. The [corporate layout map](../src/lib/forms/corporate-income/printing/paper-source.ts) pairs four editions with their earlier layouts. Their `create` sections keep the revised sheets and any revised choices separate.
+
+For June 2013 Forms 1700 and 1701, the base pages supply the ordered controls for the OCR artwork. Edit the `-ocr.json` file for visible positioning on those pages. The 1701 activity attachments still use their full layouts in `form-1701.json`.
 
 For a layout change, edit the corresponding revision's data, preserving field identifiers and the local style and choice indexes. Check the printed return at all four paper sizes, including a populated schedule when applicable. The export step still serializes the assembled print surface for the browser PDF engine.
 

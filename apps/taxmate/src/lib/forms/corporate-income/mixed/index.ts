@@ -80,7 +80,7 @@ const columns = {
 };
 
 function pagesFor(code: MixedCode): CorporatePage[] {
-  const pages = structuredClone(mixedSourceData[code].pages) as CorporatePage[];
+  const pages = structuredClone(mixedSourceData[code].pages);
   const labels: Record<string, string> = code === "1702MX" ? fieldLabels : {
     ...fieldLabels,
     txtPg1Pt1I8: "10 Date of incorporation (MM/DD/YYYY)",

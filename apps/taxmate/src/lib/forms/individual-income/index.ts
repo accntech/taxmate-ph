@@ -15,7 +15,7 @@ import { incomeEditorFields } from './editor/editor-layout';
 import { annual1701AFilerRate, calculate1701A, calculate1701MS, shortAnnualFieldApplies, validate1701A, validate1701MS } from './short-returns/annual-short';
 import { annual1701ABaseDetailFields, exportAnnual1701ADetails } from './short-returns/annual-1701a-income-detail';
 import { incomeIncludesSpouse, incomePersonalValues, incomeProfileFieldList, incomeSpouseFieldIds, incomeTaxpayerTypeValues, legacy1701ProfileIds } from './profile-fields';
-import importedFields from './printing/templates/fields.json';
+import importedFields from './printing/templates/fields.ts';
 
 type Values = Record<string, string>;
 type ProfileKey = keyof TaxpayerProfile;

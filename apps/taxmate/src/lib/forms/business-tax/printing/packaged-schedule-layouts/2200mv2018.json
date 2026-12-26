@@ -1,5 +1,25 @@
 {
-  "styles":[
+  "patterns": {
+    "cell1": {"style":0,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"ATC"}," "]},
+    "cell2": {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":{"slot":"text"}}," "]},
+    "cell4": {"style":{"slot":"style"},"align":"center","content":[
+      " ",{"role":"inline","classes":"smallBold","text":{"slot":"text"}}," ",
+      {"style":8,"grid":[{"rows":[{"cells":[
+            {"style":{"slot":"style3"},"align":"center","content":[" ",{"classes":"RowSubTable, tblForm","style":{"slot":"style4"},"grid":[{"rows":[
+                  {"cells":[{"style":{"slot":"style5"},"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":{"slot":"text2"}}," "]}]},
+                  {"cells":[{"content":[" ",{"grid":[{"rows":[{"cells":[
+                            {"style":9,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Taxable ",{"role":"break"},{"slot":"text4"}]}," "]},
+                            {"style":11,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Exempt ",{"role":"break"},{"slot":"text6"}]}," "]}
+                          ]}]}]}," "]}]}
+                ]}]}," "]},
+            {"style":12,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Rate ",{"role":"break"},{"slot":"text8"}]}," "]},
+            {"style":13,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Due ",{"role":"break"},{"slot":"text10"}]}," "]}
+          ]}]}]}," "
+    ]},
+    "inline1": {"role":"inline","classes":"small","content":["Non-metallic minerals ",{"role":"break"}," and quarry resources "]},
+    "cell5": {"style":{"slot":"style"},"bind":{"packageColumn":{"slot":"packageColumn"}},"content":[" ",{"field":"text","id":{"slot":"id"},"style":15,"name":true}," "]}
+  },
+  "styles": [
     "width: 5%;",
     "width: 10%;",
     "width: 8%;",
@@ -29,326 +49,63 @@
     "width: 15%;",
     "width: 100%; text-align: center; font-size: 8pt;"
   ],
-  "choices":[],
-  "bands":[
-    {
-      "section":"Schedule 1 — Mineral removals","index":0,
-      "content":[
-        {
-          "width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {
-                  "cells":[
-                    {"style":0,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"ATC"}," "]},
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Description"}," "]},
-                    {"style":2,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Place of Removal"}," "]},
-                    {
-                      "style":3,"align":"center",
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"smallBold","content":["Volume of Mineral ",{"role":"break"}," Removed/Imported ",{"role":"break"}," (MT) "]},
-                        " ",
-                        {
-                          "classes":"RowSubTable, tblForm","style":4,
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {"style":5,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Taxable ",{"role":"break"}," (A)"]}," "]},
-                                    {"style":6,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Exempt ",{"role":"break"}," (B)"]}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    },
-                    {
-                      "style":7,"align":"center",
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"smallBold","text":"LOCALLY EXTRACTED"},
-                        " ",
-                        {
-                          "style":8,
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {
-                                      "style":9,"align":"center",
-                                      "content":[
-                                        " ",
-                                        {
-                                          "classes":"RowSubTable, tblForm","style":4,
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {"cells":[{"style":10,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Actual/Fair Market Value"}," "]}]},
-                                                {
-                                                  "cells":[
-                                                    {
-                                                      "content":[
-                                                        " ",
-                                                        {
-                                                          "grid":[
-                                                            {
-                                                              "rows":[
-                                                                {
-                                                                  "cells":[
-                                                                    {"style":9,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Taxable ",{"role":"break"}," (C)"]}," "]},
-                                                                    {"style":11,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Exempt ",{"role":"break"}," (D)"]}," "]}
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        " "
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {"style":12,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Rate ",{"role":"break"}," (E)"]}," "]},
-                                    {"style":13,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Due ",{"role":"break"}," (F)"]}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {
-                      "align":"center","bind":{"packageColumn":"0"},
-                      "content":[" ",{"role":"inline","classes":"small","text":"XM020"}," ",{"role":"inline","style":14,"content":[{"field":"text","id":"frm2200M:txtSched1ATC4","style":15,"align":"middle","name":true,"value":"XM020"}]}," "]
-                    },
-                    {
-                      "bind":{"packageColumn":"1"},
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"small","content":["Non-metallic minerals ",{"role":"break"}," and quarry resources "]},
-                        " ",
-                        {"role":"inline","style":14,"content":[{"field":"text","id":"frm2200M:txtSched1Description4","style":15,"align":"middle","name":true,"value":"Non-metallic minerals and quarry resources"}]},
-                        " "
-                      ]
-                    },
-                    {"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_PlaceOfRemoval4","style":16,"align":"middle","name":true}," "]},
-                    {
-                      "content":[
-                        " ",
-                        {
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {"style":17,"bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_VOMRITaxableA4","style":15,"name":true}," "]},
-                                    {"style":17,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_VOMRIExemptB4","style":15,"name":true}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    },
-                    {
-                      "style":7,
-                      "content":[
-                        " ",
-                        {
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {"style":17,"bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_LocallyExtractedRateC4","style":15,"name":true}," "]},
-                                    {"style":17,"bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_LocallyExtractedRateD4","style":15,"name":true}," "]},
-                                    {"style":18,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_LocallyExtractedTaxRateE4","style":15,"name":true,"value":"4%"}," "]},
-                                    {"style":17,"bind":{"packageColumn":"8"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_LocallyExtractedTaxDueF4","style":15,"name":true}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "section":"Schedule 1 — Mineral removals","index":1,
-      "content":[
-        {
-          "id":"sched1TableCont","width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {
-                  "cells":[
-                    {"style":0,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"ATC"}," "]},
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Description"}," "]},
-                    {
-                      "style":19,"align":"center",
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"smallBold","text":"IMPORTED"},
-                        " ",
-                        {
-                          "style":8,
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {
-                                      "style":11,"align":"center",
-                                      "content":[
-                                        " ",
-                                        {
-                                          "classes":"RowSubTable, tblForm","style":20,
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {"cells":[{"style":21,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Value Used by BOC in Determining Tariff and Customs Duties, Net of Excise Tax and VAT"}," "]}]},
-                                                {
-                                                  "cells":[
-                                                    {
-                                                      "content":[
-                                                        " ",
-                                                        {
-                                                          "grid":[
-                                                            {
-                                                              "rows":[
-                                                                {
-                                                                  "cells":[
-                                                                    {"style":9,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Taxable ",{"role":"break"}," (G)"]}," "]},
-                                                                    {"style":11,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Exempt ",{"role":"break"}," (H)"]}," "]}
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        " "
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {"style":12,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Rate ",{"role":"break"}," (I)"]}," "]},
-                                    {"style":13,"content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Due ",{"role":"break"}," (J)"]}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    },
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Due Adjustment per Final Value ",{"role":"break"}," (K)"]}," "]},
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Total Tax Due"}," "]}
-                  ]
-                }
-              ]
-            },
-            {
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"align":"center","bind":{"packageColumn":"0"},"content":[" ",{"role":"inline","classes":"small","text":"XM020"}," "]},
-                    {"bind":{"packageColumn":"1"},"content":[" ",{"role":"inline","classes":"small","content":["Non-metallic minerals ",{"role":"break"}," and quarry resources "]}," "]},
-                    {
-                      "style":19,
-                      "content":[
-                        " ",
-                        {
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {"style":22,"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_ImportedTaxableG4","style":15,"name":true}," "]},
-                                    {"style":22,"bind":{"packageColumn":"3"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_ImportedExemptH4","style":15,"name":true}," "]},
-                                    {"style":2,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_ImportedTaxRate4","style":15,"name":true,"value":"4%"}," "]},
-                                    {"style":22,"bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_ImportedTaxDue4","style":15,"name":true}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    },
-                    {"style":1,"bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_TaxDueAdjustment4","style":15,"name":true}," "]},
-                    {"style":1,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_TotalTaxDue4","style":15,"name":true}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":23,"bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "cells":[
-                    {"style":24,"content":[" ",{"role":"inline","classes":"smallBold","text":"TOTAL EXCISE TAX DUE "}," ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}," "]},
-                    {"style":25,"text":" "},
-                    {"style":26,"bind":{"packageTotal":"7","packageTotalField":"frm2200M:TotalExciseTaxDue"},"content":[" ",{"field":"text","id":"frm2200M:TotalExciseTaxDue","style":27,"name":true}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
+  "choices": [],
+  "bands": [
+    {"section":"Schedule 1 — Mineral removals","index":0,"content":[{"width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},"grid":[
+        {"part":"head","rows":[{"cells":[
+            {"use":"cell1"},{"use":"cell2","text":"Description"},
+            {"style":2,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","text":"Place of Removal"}," "]},
+            {"style":3,"align":"center","content":[
+              " ",{"role":"inline","classes":"smallBold","content":["Volume of Mineral ",{"role":"break"}," Removed/Imported ",{"role":"break"}," (MT) "]}," ",
+              {"classes":"RowSubTable, tblForm","style":4,"grid":[{"rows":[{"cells":[
+                    {"style":5,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Taxable ",{"role":"break"}," (A)"]}," "]},
+                    {"style":6,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Exempt ",{"role":"break"}," (B)"]}," "]}
+                  ]}]}]}," "
+            ]},
+            {"use":"cell4","style":7,"text":"LOCALLY EXTRACTED","style3":9,"style4":4,"style5":10,"text2":"Actual/Fair Market Value","text4":" (C)","text6":" (D)","text8":" (E)","text10":" (F)"}
+          ]}]},
+        {"rows":[{"bind":{"packageRow":""},"cells":[
+            {"align":"center","bind":{"packageColumn":"0"},
+              "content":[" ",{"role":"inline","classes":"small","text":"XM020"}," ",{"role":"inline","style":14,"content":[{"field":"text","id":"frm2200M:txtSched1ATC4","style":15,"align":"middle","name":true,"value":"XM020"}]}," "]},
+            {"bind":{"packageColumn":"1"},"content":[
+              " ",{"use":"inline1"}," ",
+              {"role":"inline","style":14,"content":[{"field":"text","id":"frm2200M:txtSched1Description4","style":15,"align":"middle","name":true,"value":"Non-metallic minerals and quarry resources"}]}," "
+            ]},
+            {"bind":{"packageColumn":"2"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_PlaceOfRemoval4","style":16,"align":"middle","name":true}," "]},
+            {"content":[" ",{"grid":[{"rows":[{"cells":[{"use":"cell5","style":17,"packageColumn":"3","id":"frm2200M:txtSched1_VOMRITaxableA4"},{"use":"cell5","style":17,"packageColumn":"4","id":"frm2200M:txtSched1_VOMRIExemptB4"}]}]}]}," "]},
+            {"style":7,"content":[" ",{"grid":[{"rows":[{"cells":[
+                    {"use":"cell5","style":17,"packageColumn":"5","id":"frm2200M:txtSched1_LocallyExtractedRateC4"},
+                    {"use":"cell5","style":17,"packageColumn":"6","id":"frm2200M:txtSched1_LocallyExtractedRateD4"},
+                    {"style":18,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_LocallyExtractedTaxRateE4","style":15,"name":true,"value":"4%"}," "]},
+                    {"use":"cell5","style":17,"packageColumn":"8","id":"frm2200M:txtSched1_LocallyExtractedTaxDueF4"}
+                  ]}]}]}," "]}
+          ]}]}
+      ]}]},
+    {"section":"Schedule 1 — Mineral removals","index":1,"content":[
+      {"id":"sched1TableCont","width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},"grid":[
+        {"part":"head","rows":[{"cells":[
+            {"use":"cell1"},{"use":"cell2","text":"Description"},
+            {"use":"cell4","style":19,"text":"IMPORTED","style3":11,"style4":20,"style5":21,"text2":"Value Used by BOC in Determining Tariff and Customs Duties, Net of Excise Tax and VAT","text4":" (G)","text6":" (H)",
+              "text8":" (I)","text10":" (J)"},
+            {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold","content":["Tax Due Adjustment per Final Value ",{"role":"break"}," (K)"]}," "]},{"use":"cell2","text":"Total Tax Due"}
+          ]}]},
+        {"rows":[{"bind":{"packageRow":""},"cells":[
+            {"align":"center","bind":{"packageColumn":"0"},"content":[" ",{"role":"inline","classes":"small","text":"XM020"}," "]},
+            {"bind":{"packageColumn":"1"},"content":[" ",{"use":"inline1"}," "]},
+            {"style":19,"content":[" ",{"grid":[{"rows":[{"cells":[
+                    {"use":"cell5","style":22,"packageColumn":"2","id":"frm2200M:txtSched1_ImportedTaxableG4"},
+                    {"use":"cell5","style":22,"packageColumn":"3","id":"frm2200M:txtSched1_ImportedExemptH4"},
+                    {"style":2,"bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_ImportedTaxRate4","style":15,"name":true,"value":"4%"}," "]},
+                    {"use":"cell5","style":22,"packageColumn":"5","id":"frm2200M:txtSched1_ImportedTaxDue4"}
+                  ]}]}]}," "]},
+            {"style":1,"bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_TaxDueAdjustment4","style":15,"name":true}," "]},
+            {"style":1,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200M:txtSched1_TotalTaxDue4","style":15,"name":true}," "]}
+          ]}]}
+      ]},
+      {"style":23,"bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"cells":[
+            {"style":24,"content":[" ",{"role":"inline","classes":"smallBold","text":"TOTAL EXCISE TAX DUE "}," ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}," "]},{"style":25,"text":" "},
+            {"style":26,"bind":{"packageTotal":"7","packageTotalField":"frm2200M:TotalExciseTaxDue"},"content":[" ",{"field":"text","id":"frm2200M:TotalExciseTaxDue","style":27,"name":true}," "]}
+          ]}]}]}
+    ]}
   ]
 }

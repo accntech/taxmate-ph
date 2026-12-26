@@ -1,316 +1,141 @@
 {
-  "styles":["position: static; width: 100%;","text-align: right;","background-color: rgb(220, 220, 220); text-align: right;","position: static;","width: 98%;"],"choices":[],
-  "bands":[
-    {
-      "section":"Schedule 1 – Real properties excluding the family home","index":0,
-      "content":[
-        {
-          "id":"tblSched1","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":"","packageSourceColumnWidths":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {"classes":"modalColumnHeader","cells":[{"width":"76%","across":8,"text":" "},{"width":"24%","align":"center","across":2,"content":[{"role":"bold","text":"FMV whichever is higher"}]}]},
-                {
-                  "classes":"modalColumnHeader",
-                  "cells":[
-                    {"width":"2%","text":" "},
-                    {"width":"7.5%","align":"center","content":[{"role":"bold","content":["OCT/TCT",{"role":"break"},"CCT No."]}]},
-                    {"width":"10.5%","align":"center","content":[{"role":"bold","content":["Tax",{"role":"break"},"Declaration",{"role":"break"},"No. (TD)"]}]},
-                    {"width":"19%","align":"center","content":[{"role":"bold","text":" LOCATION "}]},
-                    {"width":"7%","align":"center","content":[{"role":"bold","text":" CLASS "}]},
-                    {"width":"7%","align":"center","content":[{"role":"bold","text":" AREA "}]},
-                    {"width":"11.5%","align":"center","content":[{"role":"bold","content":["Zonal Value",{"role":"break"},"(ZV)",{"role":"break"},"FMV per BIR"]}]},
-                    {"width":"11.5%","align":"center","content":[{"role":"bold","content":["Fair Market",{"role":"break"},"Value (FMV)",{"role":"break"},"per TD"]}]},
-                    {"width":"12%","align":"center","content":[{"role":"bold","text":"CONJUGAL"}]},
-                    {"width":"12%","align":"center","content":[{"role":"bold","text":"EXCLUSIVE"}]}
-                  ]
-                }
-              ]
-            },
-            {
-              "id":"tbodyllistSched1",
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"width":"2%","align":"center","text":" "},
-                    {"width":"7.5%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtOCTSched1","size":"4","value":""}," "]},
-                    {"width":"10.5%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched1TaxDeclaration","size":"10","value":""}," "]},
-                    {"width":"19%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSched1Location","size":"18","value":""}," "]},
-                    {"width":"7%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtClass","size":"12","value":""}," "]},
-                    {"width":"7%","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"txtArea","style":1,"size":"12","value":""}," "]},
-                    {"width":"11.5%","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"txtZV","style":1,"size":"15","value":""}," "]},
-                    {"width":"11.5%","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"txtFMV","style":1,"size":"15","value":""}," "]},
-                    {"width":"12%","bind":{"packageColumn":"7"},"content":[{"field":"text","id":"txtFMVConjugal","style":1,"size":"15","value":""}," "]},
-                    {"width":"12%","bind":{"packageColumn":"8"},"content":[{"field":"text","id":"txtFMVExclusive","style":1,"size":"15","value":""}," "]}
-                  ]
-                }
-              ]
-            },
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "cells":[
-                    {"classes":"modalHeader","align":"right","across":8,"text":"TOTAL  "},
-                    {"width":"12%","align":"center","bind":{"packageTotal":"7","packageTotalField":"frm1801:totalSch1AmountConj"},"content":[{"field":"text","id":"frm1801:totalSch1AmountConj","style":2,"size":"15","value":"0.00"}]},
-                    {"width":"12%","align":"center","bind":{"packageTotal":"8","packageTotalField":"frm1801:totalSch1AmountExc"},"content":[{"field":"text","id":"frm1801:totalSch1AmountExc","style":2,"size":"15","value":"0.00"}]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "section":"Schedule 1 – Family home","index":0,
-      "content":[
-        {
-          "id":"tblSched1X","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {
-                  "classes":"modalColumnHeader",
-                  "cells":[
-                    {"width":"2%","text":" "},
-                    {"width":"3%","content":[{"role":"bold","content":[" OCT/TCT ",{"role":"break"},"CCT No."]}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","content":["Tax Declaration No. ",{"role":"break"},"(TD)"]}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":" LOCATION "}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","text":" CLASS "}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","text":" AREA "}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","content":["Zonal Value (ZV)",{"role":"break"}," FMV per BIR"]}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","content":["Fair Market Value ",{"role":"break"},"(FMV) per TD"]}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":"CONJUGAL"}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":"EXCLUSIVE"}]}
-                  ]
-                }
-              ]
-            },
-            {
-              "id":"tbodyllistSched1X",
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"width":"2%","align":"center","text":" "},
-                    {"width":"3%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtOCTSched1X","size":"4","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched1XTaxDeclaration","size":"10","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSched1XLocation","size":"18","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtClassX","size":"12","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"txtAreaX","style":1,"size":"12","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"txtZVX","style":1,"size":"15","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"6"},"content":[{"field":"text","id":"txtFMVX","style":1,"size":"15","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"7"},"content":[{"field":"text","id":"txtFMVConjugalX","style":1,"size":"15","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"8"},"content":[{"field":"text","id":"txtFMVExclusiveX","style":1,"size":"15","value":""}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "height":"30","vertical":"middle",
-                  "cells":[
-                    {"width":"2%","text":" "},
-                    {"classes":"modalHeader","align":"right","across":7,"text":"TOTAL  "},
-                    {"width":"15%","align":"center","bind":{"packageTotal":"7","packageTotalField":"frm1801:totalSch1XAmountConj"},"content":[{"field":"text","id":"frm1801:totalSch1XAmountConj","style":2,"size":"15","value":"0.00"},"    "]},
-                    {"width":"15%","align":"center","bind":{"packageTotal":"8","packageTotalField":"frm1801:totalSch1XAmountExc"},"content":[{"field":"text","id":"frm1801:totalSch1XAmountExc","style":2,"size":"15","value":"0.00"},"    "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "section":"Schedule 2 – Shares of stock","index":0,
-      "content":[
-        {
-          "id":"tblSched2","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {"classes":"modalColumnHeader","cells":[{"width":"70%","across":5,"text":" "},{"width":"30%","align":"center","across":2,"content":[{"role":"bold","text":"Total Fair Market Value"}]}]},
-                {
-                  "classes":"modalColumnHeader",
-                  "cells":[
-                    {"width":"5%","text":" "},
-                    {"width":"25%","content":[{"role":"bold","text":" Name of Corp."}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":"Stock Cert. No."}]},
-                    {"width":"10%","align":"center","content":[{"role":"bold","content":["No. of ",{"role":"break"}," Shares"]}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","content":["Fair Market Value ",{"role":"break"}," per Share"]}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":"CONJUGAL"}]},
-                    {"width":"15%","align":"center","content":[{"role":"bold","text":"EXCLUSIVE"}]}
-                  ]
-                }
-              ]
-            },
-            {
-              "id":"tbodyllistSched2",
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"width":"5%","align":"center","text":" "},
-                    {"width":"25%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtNameCorp","size":"44","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtStockCert","style":1,"size":"20","value":""}," "]},
-                    {"width":"10%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtShares","style":1,"size":"10","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtFMVS","style":1,"size":"15","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"4"},"content":[{"field":"text","id":"txtFMVConjugal2","style":1,"size":"18","value":""}," "]},
-                    {"width":"15%","bind":{"packageColumn":"5"},"content":[{"field":"text","id":"txtFMVExclusive2","style":1,"size":"18","value":""}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "height":"30","vertical":"middle",
-                  "cells":[
-                    {"width":"5%","text":" "},
-                    {"classes":"modalHeader","align":"right","across":4,"text":"TOTAL  "},
-                    {"width":"15%","align":"center","bind":{"packageTotal":"4","packageTotalField":"frm1801:totalSch2AmountConj"},"content":[{"field":"text","id":"frm1801:totalSch2AmountConj","style":2,"size":"18","value":"0.00"},"    "]},
-                    {"width":"15%","align":"center","bind":{"packageTotal":"5","packageTotalField":"frm1801:totalSch2AmountExc"},"content":[{"field":"text","id":"frm1801:totalSch2AmountExc","style":2,"size":"18","value":"0.00"},"    "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "section":"Schedule 3 – Other personal properties","index":0,
-      "content":[
-        {
-          "id":"tblSched3","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {"classes":"modalColumnHeader","cells":[{"width":"60%","across":2,"text":" "},{"width":"40%","align":"center","across":2,"content":[{"role":"bold","text":"Fair Market Value"}]}]},
-                {
-                  "classes":"modalColumnHeader",
-                  "cells":[
-                    {"width":"5%","text":" "},
-                    {"width":"55%","content":[{"role":"bold","text":" Particulars"}]},
-                    {"width":"20%","align":"center","content":[{"role":"bold","text":"Exclusive"}]},
-                    {"width":"20%","align":"center","content":[{"role":"bold","text":"Conjugal/Communal"}]}
-                  ]
-                }
-              ]
-            },
-            {
-              "id":"tbodyllistSched3",
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"width":"5%","align":"center","text":" "},
-                    {"width":"55%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtParticulars","size":"100","value":""}," "]},
-                    {"width":"20%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtFMVExclusive3","style":1,"size":"20","value":""}," "]},
-                    {"width":"20%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtFMVConjugal3","style":1,"size":"20","value":""}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "height":"30","vertical":"middle",
-                  "cells":[
-                    {"width":"5%","text":" "},
-                    {"classes":"modalHeader","width":"55%","align":"right","text":"TOTAL  "},
-                    {"width":"20%","align":"center","bind":{"packageTotal":"1","packageTotalField":"frm1801:totalSch3AmountExc"},"content":[{"field":"text","id":"frm1801:totalSch3AmountExc","style":2,"size":"20","value":"0.00"}]},
-                    {"width":"20%","align":"center","bind":{"packageTotal":"2","packageTotalField":"frm1801:totalSch3AmountConj"},"content":[{"field":"text","id":"frm1801:totalSch3AmountConj","style":2,"size":"20","value":"0.00"}]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "section":"Schedule 4 – Taxable transfers","index":0,
-      "content":[
-        {
-          "id":"tblSched4","style":3,"width":"98%","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {"classes":"modalColumnHeader","cells":[{"width":"60%","across":2,"text":" "},{"width":"40%","align":"center","across":2,"content":[{"role":"bold","text":"Fair Market Value"}]}]},
-                {
-                  "classes":"modalColumnHeader",
-                  "cells":[
-                    {"width":"5%","text":" "},
-                    {"width":"55%","content":[{"role":"bold","text":" Particulars"}]},
-                    {"width":"20%","align":"center","content":[{"role":"bold","text":"Exclusive"}]},
-                    {"width":"20%","align":"center","content":[{"role":"bold","text":"Conjugal/Communal"}]}
-                  ]
-                }
-              ]
-            },
-            {
-              "id":"tbodyllistSched4",
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {"width":"5%","align":"center","text":" "},
-                    {"width":"55%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":"txtParticulars4","size":"100","value":""}," "]},
-                    {"width":"20%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtFMVExclusive4","style":1,"size":"20","value":""}," "]},
-                    {"width":"20%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtFMVConjugal4","style":1,"size":"20","value":""}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":4,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "height":"30","vertical":"middle",
-                  "cells":[
-                    {"classes":"modalHeader","width":"60%","align":"right","across":2,"text":"TOTAL  "},
-                    {"width":"20%","bind":{"packageTotal":"1","packageTotalField":"frm1801:totalSch4AmountExc"},"content":[{"field":"text","id":"frm1801:totalSch4AmountExc","style":2,"size":"20","value":"0.00"}]},
-                    {"width":"20%","bind":{"packageTotal":"2","packageTotalField":"frm1801:totalSch4AmountConj"},"content":[{"field":"text","id":"frm1801:totalSch4AmountConj","style":2,"size":"20","value":"0.00"}]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
+  "patterns": {
+    "cell1": {"width":{"slot":"width"},"align":"center","across":2,"content":[{"role":"bold","text":{"slot":"text"}}]},
+    "cell2": {"width":{"slot":"width"},"align":"center","content":[{"role":"bold","content":[{"slot":"text"},{"role":"break"},{"slot":"text2"}]}]},
+    "cell3": {"width":{"slot":"width"},"align":"center","content":[{"role":"bold","text":{"slot":"text"}}]},
+    "cell4": {"width":{"slot":"width"},"bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":{"slot":"id"},"size":{"slot":"size"},"value":""}," "]},
+    "cell5": {"width":{"slot":"width"},"bind":{"packageColumn":{"slot":"packageColumn"}},"content":[{"field":"text","id":{"slot":"id"},"style":1,"size":{"slot":"size"},"value":""}," "]},
+    "text1": {"field":"text","id":{"slot":"id"},"style":2,"size":{"slot":"size"},"value":"0.00"},
+    "text2": {"field":"text","id":{"slot":"id"},"style":1,"size":{"slot":"size"},"value":""},
+    "body1": {"part":"head","rows":[
+      {"classes":"modalColumnHeader","cells":[{"width":"60%","across":2,"text":" "},{"width":"40%","align":"center","across":2,"content":[{"role":"bold","text":"Fair Market Value"}]}]},
+      {"classes":"modalColumnHeader","cells":[
+        {"width":"5%","text":" "},
+        {"width":"55%","content":[{"role":"bold","text":" Particulars"}]},
+        {"width":"20%","align":"center","content":[{"role":"bold","text":"Exclusive"}]},
+        {"width":"20%","align":"center","content":[{"role":"bold","text":"Conjugal/Communal"}]}
+      ]}
+    ]},
+    "body2": {"id":{"slot":"id"},"rows":[{"bind":{"packageRow":""},"cells":[
+        {"width":"5%","align":"center","text":" "},
+        {"width":"55%","bind":{"packageColumn":"0"},"content":[" ",{"field":"text","id":{"slot":"id2"},"size":"100","value":""}," "]},
+        {"width":"20%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":{"slot":"id3"},"style":1,"size":"20","value":""}," "]},
+        {"width":"20%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":{"slot":"id4"},"style":1,"size":"20","value":""}," "]}
+      ]}]}
+  },
+  "styles": [
+    "position: static; width: 100%;",
+    "text-align: right;",
+    "background-color: rgb(220, 220, 220); text-align: right;",
+    "position: static;",
+    "width: 98%;"
+  ],
+  "choices": [],
+  "bands": [
+    {"section":"Schedule 1 – Real properties excluding the family home","index":0,
+      "content":[{"id":"tblSched1","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageFooter":"","packageHeader":"","packageTable":"","packageSourceColumnWidths":""},"grid":[
+        {"part":"head","rows":[
+          {"classes":"modalColumnHeader","cells":[{"width":"76%","across":8,"text":" "},{"use":"cell1","width":"24%","text":"FMV whichever is higher"}]},
+          {"classes":"modalColumnHeader","cells":[
+            {"width":"2%","text":" "},
+            {"use":"cell2","width":"7.5%","text":"OCT/TCT","text2":"CCT No."},
+            {"width":"10.5%","align":"center","content":[{"role":"bold","content":["Tax",{"role":"break"},"Declaration",{"role":"break"},"No. (TD)"]}]},{"use":"cell3","width":"19%","text":" LOCATION "},
+            {"use":"cell3","width":"7%","text":" CLASS "},{"use":"cell3","width":"7%","text":" AREA "},
+            {"width":"11.5%","align":"center","content":[{"role":"bold","content":["Zonal Value",{"role":"break"},"(ZV)",{"role":"break"},"FMV per BIR"]}]},
+            {"width":"11.5%","align":"center","content":[{"role":"bold","content":["Fair Market",{"role":"break"},"Value (FMV)",{"role":"break"},"per TD"]}]},{"use":"cell3","width":"12%","text":"CONJUGAL"},
+            {"use":"cell3","width":"12%","text":"EXCLUSIVE"}
+          ]}
+        ]},
+        {"id":"tbodyllistSched1","rows":[{"bind":{"packageRow":""},"cells":[
+            {"width":"2%","align":"center","text":" "},{"use":"cell4","width":"7.5%","id":"txtOCTSched1","size":"4"},
+            {"width":"10.5%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched1TaxDeclaration","size":"10","value":""}," "]},
+            {"width":"19%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSched1Location","size":"18","value":""}," "]},
+            {"width":"7%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtClass","size":"12","value":""}," "]},
+            {"use":"cell5","width":"7%","packageColumn":"4","id":"txtArea","size":"12"},
+            {"use":"cell5","width":"11.5%","packageColumn":"5","id":"txtZV","size":"15"},
+            {"use":"cell5","width":"11.5%","packageColumn":"6","id":"txtFMV","size":"15"},
+            {"use":"cell5","width":"12%","packageColumn":"7","id":"txtFMVConjugal","size":"15"},
+            {"use":"cell5","width":"12%","packageColumn":"8","id":"txtFMVExclusive","size":"15"}
+          ]}]},
+        {"part":"foot","rows":[{"cells":[
+            {"classes":"modalHeader","align":"right","across":8,"text":"TOTAL  "},
+            {"width":"12%","align":"center","bind":{"packageTotal":"7","packageTotalField":"frm1801:totalSch1AmountConj"},"content":[{"use":"text1","id":"frm1801:totalSch1AmountConj","size":"15"}]},
+            {"width":"12%","align":"center","bind":{"packageTotal":"8","packageTotalField":"frm1801:totalSch1AmountExc"},"content":[{"use":"text1","id":"frm1801:totalSch1AmountExc","size":"15"}]}
+          ]}]}
+      ]}]},
+    {"section":"Schedule 1 – Family home","index":0,"content":[
+      {"id":"tblSched1X","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},"grid":[
+        {"part":"head","rows":[{"classes":"modalColumnHeader","cells":[
+            {"width":"2%","text":" "},
+            {"width":"3%","content":[{"role":"bold","content":[" OCT/TCT ",{"role":"break"},"CCT No."]}]},
+            {"use":"cell2","width":"10%","text":"Tax Declaration No. ","text2":"(TD)"},{"use":"cell3","width":"15%","text":" LOCATION "},{"use":"cell3","width":"10%","text":" CLASS "},
+            {"use":"cell3","width":"10%","text":" AREA "},
+            {"use":"cell2","width":"10%","text":"Zonal Value (ZV)","text2":" FMV per BIR"},
+            {"use":"cell2","width":"10%","text":"Fair Market Value ","text2":"(FMV) per TD"},{"use":"cell3","width":"15%","text":"CONJUGAL"},{"use":"cell3","width":"15%","text":"EXCLUSIVE"}
+          ]}]},
+        {"id":"tbodyllistSched1X","rows":[{"bind":{"packageRow":""},"cells":[
+            {"width":"2%","align":"center","text":" "},{"use":"cell4","width":"3%","id":"txtOCTSched1X","size":"4"},
+            {"width":"10%","bind":{"packageColumn":"1"},"content":[{"field":"text","id":"txtSched1XTaxDeclaration","size":"10","value":""}," "]},
+            {"width":"15%","bind":{"packageColumn":"2"},"content":[{"field":"text","id":"txtSched1XLocation","size":"18","value":""}," "]},
+            {"width":"10%","bind":{"packageColumn":"3"},"content":[{"field":"text","id":"txtClassX","size":"12","value":""}," "]},
+            {"use":"cell5","width":"10%","packageColumn":"4","id":"txtAreaX","size":"12"},
+            {"use":"cell5","width":"10%","packageColumn":"5","id":"txtZVX","size":"15"},
+            {"use":"cell5","width":"10%","packageColumn":"6","id":"txtFMVX","size":"15"},
+            {"use":"cell5","width":"15%","packageColumn":"7","id":"txtFMVConjugalX","size":"15"},
+            {"use":"cell5","width":"15%","packageColumn":"8","id":"txtFMVExclusiveX","size":"15"}
+          ]}]}
+      ]},
+      {"style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"height":"30","vertical":"middle","cells":[
+            {"width":"2%","text":" "},
+            {"classes":"modalHeader","align":"right","across":7,"text":"TOTAL  "},
+            {"width":"15%","align":"center","bind":{"packageTotal":"7","packageTotalField":"frm1801:totalSch1XAmountConj"},"content":[{"use":"text1","id":"frm1801:totalSch1XAmountConj","size":"15"},"    "]},
+            {"width":"15%","align":"center","bind":{"packageTotal":"8","packageTotalField":"frm1801:totalSch1XAmountExc"},"content":[{"use":"text1","id":"frm1801:totalSch1XAmountExc","size":"15"},"    "]}
+          ]}]}]}
+    ]},
+    {"section":"Schedule 2 – Shares of stock","index":0,"content":[
+      {"id":"tblSched2","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},"grid":[
+        {"part":"head","rows":[
+          {"classes":"modalColumnHeader","cells":[{"width":"70%","across":5,"text":" "},{"use":"cell1","width":"30%","text":"Total Fair Market Value"}]},
+          {"classes":"modalColumnHeader","cells":[
+            {"width":"5%","text":" "},
+            {"width":"25%","content":[{"role":"bold","text":" Name of Corp."}]},{"use":"cell3","width":"15%","text":"Stock Cert. No."},{"use":"cell2","width":"10%","text":"No. of ","text2":" Shares"},
+            {"use":"cell2","width":"15%","text":"Fair Market Value ","text2":" per Share"},{"use":"cell3","width":"15%","text":"CONJUGAL"},{"use":"cell3","width":"15%","text":"EXCLUSIVE"}
+          ]}
+        ]},
+        {"id":"tbodyllistSched2","rows":[{"bind":{"packageRow":""},"cells":[
+            {"width":"5%","align":"center","text":" "},{"use":"cell4","width":"25%","id":"txtNameCorp","size":"44"},
+            {"width":"15%","bind":{"packageColumn":"1"},"content":[{"use":"text2","id":"txtStockCert","size":"20"}," "]},
+            {"width":"10%","bind":{"packageColumn":"2"},"content":[{"use":"text2","id":"txtShares","size":"10"}," "]},
+            {"use":"cell5","width":"15%","packageColumn":"3","id":"txtFMVS","size":"15"},
+            {"use":"cell5","width":"15%","packageColumn":"4","id":"txtFMVConjugal2","size":"18"},
+            {"use":"cell5","width":"15%","packageColumn":"5","id":"txtFMVExclusive2","size":"18"}
+          ]}]}
+      ]},
+      {"style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"height":"30","vertical":"middle","cells":[
+            {"width":"5%","text":" "},
+            {"classes":"modalHeader","align":"right","across":4,"text":"TOTAL  "},
+            {"width":"15%","align":"center","bind":{"packageTotal":"4","packageTotalField":"frm1801:totalSch2AmountConj"},"content":[{"use":"text1","id":"frm1801:totalSch2AmountConj","size":"18"},"    "]},
+            {"width":"15%","align":"center","bind":{"packageTotal":"5","packageTotalField":"frm1801:totalSch2AmountExc"},"content":[{"use":"text1","id":"frm1801:totalSch2AmountExc","size":"18"},"    "]}
+          ]}]}]}
+    ]},
+    {"section":"Schedule 3 – Other personal properties","index":0,"content":[
+      {"id":"tblSched3","style":0,"border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+        "grid":[{"use":"body1"},{"use":"body2","id":"tbodyllistSched3","id2":"txtParticulars","id3":"txtFMVExclusive3","id4":"txtFMVConjugal3"}]},
+      {"style":0,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"height":"30","vertical":"middle","cells":[
+            {"width":"5%","text":" "},
+            {"classes":"modalHeader","width":"55%","align":"right","text":"TOTAL  "},
+            {"width":"20%","align":"center","bind":{"packageTotal":"1","packageTotalField":"frm1801:totalSch3AmountExc"},"content":[{"use":"text1","id":"frm1801:totalSch3AmountExc","size":"20"}]},
+            {"width":"20%","align":"center","bind":{"packageTotal":"2","packageTotalField":"frm1801:totalSch3AmountConj"},"content":[{"use":"text1","id":"frm1801:totalSch3AmountConj","size":"20"}]}
+          ]}]}]}
+    ]},
+    {"section":"Schedule 4 – Taxable transfers","index":0,"content":[
+      {"id":"tblSched4","style":3,"width":"98%","border":"1","padding":"0","spacing":"0","bind":{"packageHeader":"","packageTable":""},
+        "grid":[{"use":"body1"},{"use":"body2","id":"tbodyllistSched4","id2":"txtParticulars4","id3":"txtFMVExclusive4","id4":"txtFMVConjugal4"}]},
+      {"style":4,"align":"center","border":"1","padding":"0","spacing":"0","bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"height":"30","vertical":"middle","cells":[
+            {"classes":"modalHeader","width":"60%","align":"right","across":2,"text":"TOTAL  "},
+            {"width":"20%","bind":{"packageTotal":"1","packageTotalField":"frm1801:totalSch4AmountExc"},"content":[{"use":"text1","id":"frm1801:totalSch4AmountExc","size":"20"}]},
+            {"width":"20%","bind":{"packageTotal":"2","packageTotalField":"frm1801:totalSch4AmountConj"},"content":[{"use":"text1","id":"frm1801:totalSch4AmountConj","size":"20"}]}
+          ]}]}]}
+    ]}
   ]
 }

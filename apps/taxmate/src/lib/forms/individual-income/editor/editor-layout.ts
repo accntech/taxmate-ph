@@ -6,7 +6,7 @@ import { legacy1701Filing } from '../form-1701/annual';
 import { june1701Payments, june1701PaymentSection } from '../form-1701/annual-1701-payment';
 import { revisedIncomeFieldKind, revisedIncomeScheduleLayout } from './revised-income-layout';
 import { overpaymentOptions1701MS } from '../short-returns/form-1701ms-overpayment';
-import fieldData from '../printing/templates/fields.json';
+import fieldData from '../printing/templates/fields.ts';
 
 export type IncomeEditorField = {
 	id: string;

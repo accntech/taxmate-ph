@@ -1,4 +1,5 @@
-import type { PaperLayout } from '../../shared/paper-layout';
+import type { PaperSource } from '../../shared/paper-patterns';
+import { corporatePaperSource } from './paper-source';
 import { fillFourBranchCodeBoxes } from '#lib/printing/branch-code-boxes.ts';
 import { formatPrintAmount, formatPrintPaymentAmount, isPaymentDetailsSection } from '#lib/printing/print-amount.ts';
 import { corporateAttachmentInstances, corporateFields } from '..';
@@ -12,7 +13,7 @@ import sharedPrintStyles from '../../shared/withholding-print.css?raw';
 import sourceStyles from '../../individual-income/printing/templates/source-layout.css?raw';
 import printStyles from './paper.css?raw';
 
-const templates = import.meta.glob<PaperLayout>('./layouts/form-*.json', { import: 'default' });
+const templates = import.meta.glob<PaperSource>('./layouts/form-*.json', { import: 'default' });
 export const corporatePaperStyles = `${sharedPrintStyles}\n${sourceStyles}\n${printStyles}\n${branchCodeStyles}`;
 
 /** Fill unused Legal height with roomier schedule rows at the already fitted form width. */
@@ -80,9 +81,10 @@ function appendContinuation(surface: HTMLElement, section: CorporateSection, val
 }
 
 export async function renderCorporatePaper(surface: HTMLElement, form: CorporateForm, values: CorporateValues): Promise<void> {
-	const load = templates[`./layouts/form-${form.code.toLowerCase()}.json`];
+	const { file, create } = corporatePaperSource(form.code);
+	const load = templates[file];
 	if (!load) throw new Error(`No printable layout is available for ${form.code}.`);
-	const template = await loadPrintTemplate(load, 'corporate-paper', form.code);
+	const template = await loadPrintTemplate(load, 'corporate-paper', form.code, create);
 	const fields = corporateFields(form);
 	const paymentFields = new Set(form.pages.flatMap(page => page.sections
 		.filter(section => isPaymentDetailsSection(section.title))

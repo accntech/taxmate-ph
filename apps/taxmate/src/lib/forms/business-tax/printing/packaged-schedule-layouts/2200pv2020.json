@@ -1,5 +1,12 @@
 {
-  "styles":[
+  "patterns": {
+    "inline1": {"role":"inline","classes":"smallBold sched1Txt","text":{"slot":"text"}},
+    "cell1": {"style":{"slot":"style"},"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":{"slot":"text"}}," "]},
+    "cell2": {"style":{"slot":"style"},"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":[{"slot":"text"},{"role":"break"},{"slot":"text2"},{"role":"break"},{"slot":"text3"}]}," "]},
+    "inline2": {"role":"inline","classes":"schedule1FieldMask","style":13,"content":[{"field":"text","id":{"slot":"id"},"style":14,"align":"middle","name":true,"value":{"slot":"value"}}]},
+    "cell3": {"style":{"slot":"style"},"bind":{"packageColumn":{"slot":"packageColumn"}},"content":[" ",{"field":"text","id":{"slot":"id"},"style":14,"align":"middle","name":true,"value":""}," "]}
+  },
+  "styles": [
     "width: 6%;",
     "width: 7%;",
     "width: 5%;",
@@ -26,242 +33,61 @@
     "width: 9%;",
     "width: 90%; text-align: center; font-size: 8pt;"
   ],
-  "choices":[],
-  "bands":[
-    {
-      "section":"Schedule 1 — Petroleum removals","index":0,
-      "content":[
-        {
-          "id":"frm2200P:sched1Table","width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},
-          "grid":[
-            {
-              "part":"head",
-              "rows":[
-                {
-                  "cells":[
-                    {"style":0,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"ATC"}," "]},
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Description"}," "]},
-                    {"style":2,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Tax Bracket/Unit of Measure"}," "]},
-                    {"style":3,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Aplicable ",{"role":"break"}," Rate"]}," "]},
-                    {"style":1,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Place of Removal"}," "]},
-                    {
-                      "style":4,"align":"center",
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"smallBold sched1Txt","text":" Tax Base (Volume of Removals)"},
-                        " ",
-                        {
-                          "classes":"RowSubTable, tblForm","style":5,
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {
-                                      "style":6,"align":"center",
-                                      "content":[
-                                        " ",
-                                        {"role":"inline","classes":"smallBold sched1Txt","text":"Taxable"},
-                                        " ",
-                                        {
-                                          "classes":"RowSubTable, tblForm","style":5,
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {
-                                                  "cells":[
-                                                    {"style":7,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Locally ",{"role":"break"}," Manufactured/",{"role":"break"},"Produced"]}," "]},
-                                                    {"style":8,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Imported"}," "]}
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {"style":9,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Total ",{"role":"break"}," Taxable ",{"role":"break"}," Removals"]}," "]},
-                                    {
-                                      "style":7,"align":"center",
-                                      "content":[
-                                        " ",
-                                        {"role":"inline","classes":"smallBold sched1Txt","text":"Tax - Paid/Exempt/Conditional Tax Free"},
-                                        " ",
-                                        {
-                                          "classes":"RowSubTable, tblForm","style":5,
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {
-                                                  "cells":[
-                                                    {"style":10,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Tax - Paid Imported Stocks "}," "]},
-                                                    {"style":10,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Under Bond "}," "]},
-                                                    {"style":10,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Exports"}," "]},
-                                                    {"style":11,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","text":"Others (under Special Law or International Agreement)"}," "]}
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {
-                                      "style":9,"align":"center",
-                                      "content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Total Tax-",{"role":"break"},"Paid/",{"role":"break"},"Exempt/",{"role":"break"},"Conditional",{"role":"break"}," Tax-Free",{"role":"break"}," removals"]}," "]
-                                    },
-                                    {"style":12,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Basic ",{"role":"break"}," Excise ",{"role":"break"}," Tax Due"]}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "rows":[
-                {
-                  "bind":{"packageRow":""},
-                  "cells":[
-                    {
-                      "style":0,"align":"center","bind":{"packageColumn":"0"},
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"small sched1Txt","text":"XP010"},
-                        " ",
-                        {"role":"inline","classes":"schedule1FieldMask","style":13,"content":[{"field":"text","id":"frm2200P:txtSched1ATC1","style":14,"align":"middle","name":true,"value":"XP010"}]},
-                        " "
-                      ]
-                    },
-                    {
-                      "style":1,"bind":{"packageColumn":"1"},
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"small","style":15,"text":"Lubricating Oils "},
-                        " ",
-                        {"role":"inline","classes":"schedule1FieldMask","style":13,"content":[{"field":"text","id":"frm2200P:txtSched1Description1","style":14,"align":"middle","name":true,"value":"Lubricating Oils"}]},
-                        " "
-                      ]
-                    },
-                    {
-                      "style":2,"align":"center","bind":{"packageColumn":"2"},
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"smallBold sched1Txt","text":" Per Liter "},
-                        " ",
-                        {"role":"inline","classes":"schedule1FieldMask","style":13,"content":[{"field":"text","id":"frm2200P:txtSched1UnitOfMeasure1","style":14,"align":"middle","name":true,"value":"Per Liter"}]},
-                        " "
-                      ]
-                    },
-                    {
-                      "style":3,"align":"center","bind":{"packageColumn":"3"},
-                      "content":[
-                        " ",
-                        {"role":"inline","classes":"small sched1Txt","text":" P10.00 "},
-                        " ",
-                        {"role":"inline","classes":"schedule1FieldMask","style":13,"content":[{"field":"text","id":"frm2200P:txtSched1ApplicableRate1","style":14,"align":"middle","name":true,"value":"10.00"}]},
-                        " "
-                      ]
-                    },
-                    {"style":1,"align":"center","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1PlaceOfRemoval1","style":14,"align":"middle","name":true,"value":""}," "]},
-                    {
-                      "style":4,
-                      "content":[
-                        " ",
-                        {
-                          "grid":[
-                            {
-                              "rows":[
-                                {
-                                  "cells":[
-                                    {
-                                      "style":16,
-                                      "content":[
-                                        " ",
-                                        {
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {
-                                                  "cells":[
-                                                    {"style":17,"bind":{"packageColumn":"5"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1LocalManuProd1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                                    {"style":17,"bind":{"packageColumn":"6"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1Imported1","style":14,"align":"middle","name":true,"value":""}," "]}
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {"style":18,"bind":{"packageColumn":"7"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1TotTaxRemovals1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                    {
-                                      "style":17,
-                                      "content":[
-                                        " ",
-                                        {
-                                          "grid":[
-                                            {
-                                              "rows":[
-                                                {
-                                                  "cells":[
-                                                    {"style":19,"bind":{"packageColumn":"8"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1TaxPaidImported1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                                    {"style":19,"bind":{"packageColumn":"9"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1UnderBond1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                                    {"style":19,"bind":{"packageColumn":"10"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1Exports1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                                    {"style":19,"bind":{"packageColumn":"11"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1Others1","style":14,"align":"middle","name":true,"value":""}," "]}
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        " "
-                                      ]
-                                    },
-                                    {"style":18,"bind":{"packageColumn":"12"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1TotTaxPaid1","style":14,"align":"middle","name":true,"value":""}," "]},
-                                    {"style":18,"bind":{"packageColumn":"13"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1BasicExciseTaxDue1","style":14,"align":"middle","name":true,"value":""}," "]}
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        " "
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "style":20,"bind":{"packageFooter":""},
-          "grid":[
-            {
-              "part":"foot",
-              "rows":[
-                {
-                  "cells":[
-                    {"style":21,"content":[" ",{"role":"inline","classes":"smallBold","text":"TOTAL TAX DUE "}," ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}," "]},
-                    {"style":22,"text":" "},
-                    {"style":23,"bind":{"packageTotal":"13","packageTotalField":"frm2200P:txtSched1TotalTaxDue"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1TotalTaxDue","style":24,"name":true}," "]}
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
+  "choices": [],
+  "bands": [{"section":"Schedule 1 — Petroleum removals","index":0,"content":[
+      {"id":"frm2200P:sched1Table","width":"730","border":"1","bind":{"packageHeader":"","packageTable":""},"grid":[
+        {"part":"head","rows":[{"cells":[
+            {"style":0,"align":"center","content":[" ",{"use":"inline1","text":"ATC"}," "]},
+            {"style":1,"align":"center","content":[" ",{"use":"inline1","text":"Description"}," "]},{"use":"cell1","style":2,"text":"Tax Bracket/Unit of Measure"},
+            {"style":3,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt","content":["Aplicable ",{"role":"break"}," Rate"]}," "]},
+            {"style":1,"align":"center","content":[" ",{"use":"inline1","text":"Place of Removal"}," "]},
+            {"style":4,"align":"center","content":[
+              " ",{"use":"inline1","text":" Tax Base (Volume of Removals)"}," ",
+              {"classes":"RowSubTable, tblForm","style":5,"grid":[{"rows":[{"cells":[
+                    {"style":6,"align":"center","content":[
+                      " ",{"use":"inline1","text":"Taxable"}," ",
+                      {"classes":"RowSubTable, tblForm","style":5,"grid":[{"rows":[{"cells":[{"use":"cell2","style":7,"text":"Locally ","text2":" Manufactured/","text3":"Produced"},{"use":"cell1","style":8,"text":"Imported"}]}]}]}," "
+                    ]},
+                    {"use":"cell2","style":9,"text":"Total ","text2":" Taxable ","text3":" Removals"},
+                    {"style":7,"align":"center","content":[
+                      " ",{"use":"inline1","text":"Tax - Paid/Exempt/Conditional Tax Free"}," ",
+                      {"classes":"RowSubTable, tblForm","style":5,"grid":[{"rows":[{"cells":[
+                            {"use":"cell1","style":10,"text":"Tax - Paid Imported Stocks "},{"use":"cell1","style":10,"text":"Under Bond "},{"use":"cell1","style":10,"text":"Exports"},
+                            {"use":"cell1","style":11,"text":"Others (under Special Law or International Agreement)"}
+                          ]}]}]}," "
+                    ]},
+                    {"style":9,"align":"center","content":[" ",{"role":"inline","classes":"smallBold sched1Txt",
+                        "content":["Total Tax-",{"role":"break"},"Paid/",{"role":"break"},"Exempt/",{"role":"break"},"Conditional",{"role":"break"}," Tax-Free",{"role":"break"}," removals"]}," "]},
+                    {"use":"cell2","style":12,"text":"Basic ","text2":" Excise ","text3":" Tax Due"}
+                  ]}]}]}," "
+            ]}
+          ]}]},
+        {"rows":[{"bind":{"packageRow":""},"cells":[
+            {"style":0,"align":"center","bind":{"packageColumn":"0"},"content":[" ",{"role":"inline","classes":"small sched1Txt","text":"XP010"}," ",{"use":"inline2","id":"frm2200P:txtSched1ATC1","value":"XP010"}," "]},
+            {"style":1,"bind":{"packageColumn":"1"},
+              "content":[" ",{"role":"inline","classes":"small","style":15,"text":"Lubricating Oils "}," ",{"use":"inline2","id":"frm2200P:txtSched1Description1","value":"Lubricating Oils"}," "]},
+            {"style":2,"align":"center","bind":{"packageColumn":"2"},"content":[" ",{"use":"inline1","text":" Per Liter "}," ",{"use":"inline2","id":"frm2200P:txtSched1UnitOfMeasure1","value":"Per Liter"}," "]},
+            {"style":3,"align":"center","bind":{"packageColumn":"3"},
+              "content":[" ",{"role":"inline","classes":"small sched1Txt","text":" P10.00 "}," ",{"use":"inline2","id":"frm2200P:txtSched1ApplicableRate1","value":"10.00"}," "]},
+            {"style":1,"align":"center","bind":{"packageColumn":"4"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1PlaceOfRemoval1","style":14,"align":"middle","name":true,"value":""}," "]},
+            {"style":4,"content":[" ",{"grid":[{"rows":[{"cells":[
+                    {"style":16,
+                      "content":[" ",{"grid":[{"rows":[{"cells":[{"use":"cell3","style":17,"packageColumn":"5","id":"frm2200P:txtSched1LocalManuProd1"},{"use":"cell3","style":17,"packageColumn":"6","id":"frm2200P:txtSched1Imported1"}]}]}]}," "]},
+                    {"use":"cell3","style":18,"packageColumn":"7","id":"frm2200P:txtSched1TotTaxRemovals1"},
+                    {"style":17,"content":[" ",{"grid":[{"rows":[{"cells":[
+                            {"use":"cell3","style":19,"packageColumn":"8","id":"frm2200P:txtSched1TaxPaidImported1"},
+                            {"use":"cell3","style":19,"packageColumn":"9","id":"frm2200P:txtSched1UnderBond1"},
+                            {"use":"cell3","style":19,"packageColumn":"10","id":"frm2200P:txtSched1Exports1"},
+                            {"use":"cell3","style":19,"packageColumn":"11","id":"frm2200P:txtSched1Others1"}
+                          ]}]}]}," "]},
+                    {"use":"cell3","style":18,"packageColumn":"12","id":"frm2200P:txtSched1TotTaxPaid1"},
+                    {"use":"cell3","style":18,"packageColumn":"13","id":"frm2200P:txtSched1BasicExciseTaxDue1"}
+                  ]}]}]}," "]}
+          ]}]}
+      ]},
+      {"style":20,"bind":{"packageFooter":""},"grid":[{"part":"foot","rows":[{"cells":[
+            {"style":21,"content":[" ",{"role":"inline","classes":"smallBold","text":"TOTAL TAX DUE "}," ",{"role":"reference","classes":"xsmallItalic","text":"(To Part III, Item 16)"}," "]},{"style":22,"text":" "},
+            {"style":23,"bind":{"packageTotal":"13","packageTotalField":"frm2200P:txtSched1TotalTaxDue"},"content":[" ",{"field":"text","id":"frm2200P:txtSched1TotalTaxDue","style":24,"name":true}," "]}
+          ]}]}]}
+    ]}]
 }

@@ -1,9 +1,9 @@
 import { normalizeLegacyExemptIdentification } from '../exempt/identification';
 import { legacyMixedIdentificationFields } from './identification';
 import { calculateRevisedNolco } from "./nolco";
-import legacy from "./1702mx.json";
-import revised from "./1702mxv2018.json";
-import create from "./1702mxv2018c.json";
+import legacy from "./1702mx";
+import revised from "./1702mxv2018";
+import create from "./1702mxv2018c";
 import type { CorporateValues } from "../types";
 import { rollupMixedDetails } from "./repeatables";
 import {

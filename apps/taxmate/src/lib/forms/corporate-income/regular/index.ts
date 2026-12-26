@@ -1,9 +1,9 @@
 import { normalizeLegacyExemptIdentification } from '../exempt/identification';
 import { legacyRegularIdentificationFields } from './identification';
-import type { CorporateForm, CorporatePage, CorporateValues } from '../types';
-import legacyPages from './1702rt.json';
-import revisedPages from './1702rtv2018.json';
-import createPages from './1702rtv2018c.json';
+import type { CorporateForm, CorporateValues } from '../types';
+import legacyPages from './1702rt';
+import revisedPages from './1702rtv2018';
+import createPages from './1702rtv2018c';
 import { calculateRegular, regularField, regularUsesManualRates, regularUsesOsd } from './calculations';
 import { validateRegular } from './validation';
 import { expandSupplementalPages, supplementalAdditionalExempt, supplementalAdditionalTax, supplementalContinuations, supplementalCountPages, validateSupplementalDetails } from './supplemental';
@@ -25,7 +25,7 @@ const revisions = [
 
 export const regularForms: CorporateForm[] = revisions.map(({ code, revision, pages }) => {
  const legacy = code === '1702RT';
- const fixedPages = regularRepeatablePages(code, pages as CorporatePage[]);
+ const fixedPages = regularRepeatablePages(code, pages);
  const editorPages = legacy ? supplementalCountPages(fixedPages) : fixedPages;
  const expandedPages = (values: CorporateValues) => {
   const expanded = expandRegularPages(code, editorPages, values);

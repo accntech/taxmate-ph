@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { corporatePaperSource } from "#lib/forms/corporate-income/printing/paper-source.ts";
+import { expandPaper } from "#lib/forms/shared/paper-patterns.ts";
 import { quarterlyForms } from "#lib/forms/corporate-income/quarterly/index.ts";
 import { validateReturnValues } from "#lib/forms/form-runtime.ts";
 const p = "frm1702q:";
@@ -156,20 +158,22 @@ describe("quarterly source printing", () => {
     ["1702qv2018c", 4],
   ] as const) {
     it(`retains ${code} source pages and removes active source behavior`, () => {
+      const { file, create } = corporatePaperSource(code);
       const template = readFileSync(
         new URL(
-          `../../../lib/forms/corporate-income/printing/layouts/form-${code}.json`,
+          `../../../lib/forms/corporate-income/printing/${file}`,
           import.meta.url,
         ),
         "utf8",
       );
       const fields = new Set<string>();
-      const paper = JSON.parse(template, (_, entry) => {
+      const paper = expandPaper(JSON.parse(template), create);
+      JSON.stringify(paper, (_, entry) => {
         if (entry?.bind?.corporateField) fields.add(entry.bind.corporateField);
         return entry;
       });
       expect(paper.sheets).toHaveLength(pages);
-      for (const sheet of paper.sheets) expect(sheet.bind.sourcePage).toBeTruthy();
+      for (const sheet of paper.sheets) expect(typeof sheet !== "string" && sheet.bind?.sourcePage).toBeTruthy();
       expect(template).not.toMatch(
         /<script|"(?:onclick|onblur|onchange|onkeypress)"|https?:\/\/|"field":\s*"(?:hidden|button|password)"/i,
       );
