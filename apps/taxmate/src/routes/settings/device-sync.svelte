@@ -263,7 +263,7 @@
 		<details>
 			<summary>What syncs</summary>
 			<p class="muted">Taxpayer profiles, filing checklists, supported saved drafts, unfiled final returns and their saved versions, including archive and deletion history.</p>
-			<p class="muted">Filing status and history, validated filing XML, payment records and corrections, manual TIN Library entries and supported VAT Relief listings also sync. Alphalist data, passwords and app settings stay on this device.</p>
+			<p class="muted">Filing status and history, review outcomes and evidence references, validated filing XML, payment records and corrections, manual TIN Library entries and supported VAT Relief listings also sync. Alphalist data, passwords and app settings stay on this device.</p>
 		</details>
 	</div>
 {/snippet}

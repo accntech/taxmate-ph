@@ -8,7 +8,7 @@ use std::{
 };
 
 const PROLOGUE: &[u8] =
-    b"taxmate/ebir/profiles-drafts-finals-archive-history-xml-receipts-tin-relief-checklists/v4";
+    b"taxmate/ebir/profiles-drafts-finals-archive-history-xml-receipts-tin-relief-checklists-filing-reviews/v5";
 const BAD_PEER: &str = "The other device could not be verified. Start pairing again.";
 pub(super) const LOST: &str = "The device disconnected or stopped responding.";
 pub(super) const ENDED: &str = "The other device ended sync.";

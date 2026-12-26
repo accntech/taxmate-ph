@@ -896,3 +896,76 @@ test('a pending merge retries after transient failures and stops once saved', as
 	await expect.poll(() => page.evaluate(() => Reflect.get(window, 'mergeComplete'))).toBe(true);
 	expect(await page.evaluate(() => Reflect.get(window, 'mergeAttempts'))).toBe(3);
 });
+
+for (const [width, theme, outcome] of [[390, 'dark', 'not_filed'], [1366, 'light', 'filed']] as const) {
+	test(`reviews synced filing attempts without submitting at ${width}px`, async ({ page }, info) => {
+		await page.setViewportSize({ width, height: 844 });
+		await seedWorkspace(page, theme, 'loaded', {}, undefined, { uiAgent: true });
+		await page.goto('/settings');
+		await page.evaluate(() => {
+			const native = Reflect.get(window, '__TAURI_INTERNALS__');
+			const invoke = native.invoke;
+			const calls: unknown[] = [];
+			Reflect.set(window, 'filingCalls', calls);
+			let saved = false;
+			native.invoke = (command: string, args: { action?: string }) => {
+				if (command === 'device_sync') return Promise.resolve({ phase: 'idle', peers: [], trusted: [] });
+				if (command === 'submit_return') calls.push(command);
+				if (command !== 'device_sync_records') return invoke(command, args);
+				if (args.action === 'resolve') {
+					calls.push(args);
+					if (calls.length === 1) return Promise.reject('The device is busy. Try again.');
+					saved = true;
+					Reflect.get(window, 'emitSyncChange')();
+				}
+				const attempt = { identity: '001234563:00008:1601EQ:2026Q2', decisions: [], confirmed: false, remoteReservation: false };
+				return Promise.resolve({
+					connected: false, synced: false, profiles: 1, drafts: 1, skipped: 0, sent: 0, received: 0,
+					pending: Number(saved), jobs: [], warn: false, revision: Number(saved),
+					reviews: saved ? [] : [{
+						id: 'attempts', keys: ['draft:review-return'], title: '00123456300008 · 1601EQ · 2026Q2',
+						kind: 'filing', left: '', right: '', fields: [], canMerge: false, canSplit: false,
+						attempts: args.action === 'review' ? [
+							{ ...attempt, attempt: 'ab1234567890', states: ['reserved', 'failed_before_send'], pending: false },
+							{ ...attempt, attempt: 'cd1234567890', recordedAt: 1794441600000, states: ['reserved', 'uncertain'], pending: true }
+						] : []
+					}]
+				});
+			};
+			Reflect.get(window, 'emitSyncChange')();
+		});
+		await page.getByRole('button', { name: 'Sync devices', exact: true }).click();
+		await page.getByText('Sync activity', { exact: true }).click();
+		const open = page.getByRole('button', { name: /Review 00123456300008/ });
+		await open.click();
+		const dialog = page.getByRole('dialog', { name: 'Review filing evidence' });
+		await expect(dialog).toContainText('Failed before sending');
+		await expect(dialog).toContainText('Delivery uncertain');
+		await expect(dialog).toContainText(/Started .*2026.*PHT/);
+		const save = dialog.getByRole('button', { name: 'Save review' });
+		const reference = dialog.getByRole('textbox', { name: 'Evidence reference' });
+		await expect(save).toBeDisabled();
+		await reference.fill('Discard me');
+		await dialog.getByRole('button', { name: 'Review later' }).click();
+		await open.click();
+		await expect(reference).toHaveValue('');
+		await dialog.getByRole('radio', { name: 'Filed', exact: true }).focus();
+		await page.keyboard.press('Space');
+		if (outcome === 'not_filed') await page.keyboard.press('ArrowRight');
+		await reference.fill('   ');
+		await expect(save).toBeDisabled();
+		await reference.fill('  channel log 42  ');
+		await expect(save).toBeEnabled();
+		await expect.poll(() => dialog.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+		expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+		await page.screenshot({ path: info.outputPath('filing-review.png'), animations: 'disabled' });
+		await save.click();
+		await expect(dialog).toContainText('Try again.');
+		await expect(reference).toHaveValue('  channel log 42  ');
+		await save.click();
+		await expect(dialog).toBeHidden();
+		await expect(open).toBeHidden();
+		const request = { action: 'resolve', id: 'attempts', choices: { $action: 'filing', '1': outcome, reference: 'channel log 42' } };
+		expect(await page.evaluate(() => Reflect.get(window, 'filingCalls'))).toEqual([request, request]);
+	});
+}

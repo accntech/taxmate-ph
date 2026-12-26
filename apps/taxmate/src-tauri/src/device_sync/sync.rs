@@ -371,7 +371,8 @@ fn rebuild(db: &Connection, g: &mut Graph) -> Result<(), String> {
             2
         }
     });
-    let holds = filing::holds(g);
+    let mut attempts = filing::attempts(g);
+    filing::reconcile_local(db, &mut attempts)?;
     // The survivor sorts first by canonical key. Keep its source intact if
     // a filing or profile dependency prevented applying the merged result.
     let mut applied = std::collections::BTreeSet::new();
@@ -387,17 +388,12 @@ fn rebuild(db: &Connection, g: &mut Graph) -> Result<(), String> {
             .get(&key)
             .is_some_and(|(id, f)| *id == head && *f == hash(&value));
         if !value.is_null() && key.starts_with("draft:") {
-            if let Some(reason) = filing::reason(&holds, &key, &value) {
-                let hold = Review::hold(
-                    &key,
-                    reason,
-                    json!([
-                        value["taxpayerId"],
-                        value["formCode"],
-                        value["returnPeriod"]
-                    ]),
-                );
-                plan.reviews.insert(hold.id.clone(), hold);
+            if let Some(hold) = filing::review(&attempts, &key, &value) {
+                // Acknowledging a filing clears the warning, but never permits
+                // a synced draft to replace a filed return.
+                if filing::pending(&hold) {
+                    plan.reviews.insert(hold.id.clone(), hold);
+                }
                 continue;
             }
             let owner = format!("profile:{}", value["taxpayerId"].as_str().ok_or(INVALID)?);
@@ -511,7 +507,24 @@ pub(super) fn decide(
 ) -> Result<(), String> {
     let mut g = load(db)?;
     let plan = plan_with_choices(db, &g)?;
-    let nodes = if action == "project" {
+    let nodes = if action == "resolve" && choices["$action"] == "filing" {
+        let body: String = db
+            .query_row("SELECT body FROM sync_inbox WHERE id=?1", [id], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(sql)?
+            .ok_or(STALE)?;
+        let review: Review = serde_json::from_str(&body).map_err(|_| INVALID)?;
+        let key = review.keys.first().ok_or(STALE)?;
+        let (_, draft) = plan.targets.get(key).ok_or(STALE)?;
+        let mut attempts = filing::attempts(&g);
+        filing::reconcile_local(db, &mut attempts)?;
+        let current = filing::review(&attempts, key, draft)
+            .filter(|r| r.id == id)
+            .ok_or(STALE)?;
+        filing::resolve(&current, choices)?
+    } else if action == "project" {
         let mut job = plan.jobs.get(id).ok_or(STALE)?.clone();
         job.project(value)?;
         vec![job]
@@ -581,7 +594,9 @@ pub(super) fn summary(
             s.ui.clone(),
         )
     };
-    let _lease = app_data::lease(root, false)?;
+    // An unanswered local reservation may still be sending under a shared lease.
+    let reviewing = action == "resolve" && choices["$action"] == "filing";
+    let _lease = app_data::lease(root, reviewing)?;
     let mut db = app_data::open_database(root)?;
     // Commit notifications can precede SQLite releasing the write lock. Wait
     // for that writer before reading, even for offline and first-sync saves.
@@ -599,7 +614,13 @@ pub(super) fn summary(
     let mut last = None::<i64>;
     let mut shared = false;
     if active {
-        if matches!(action, "resolve" | "project")
+        // Upgrade cached warnings from builds that did not include attempts,
+        // including when the user opens Settings while disconnected.
+        let legacy = action == "summary" && db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sync_inbox WHERE json_extract(body,'$.kind')='filing'
+             AND json_type(body,'$.attempts') IS NULL)", [], |r| r.get::<_,bool>(0)).map_err(sql)?;
+        if legacy
+            || matches!(action, "resolve" | "project")
             || db
                 .query_row("SELECT EXISTS(SELECT 1 FROM sync_dirty)", [], |r| {
                     r.get::<_, bool>(0)
@@ -609,6 +630,10 @@ pub(super) fn summary(
             let tx = db
                 .transaction_with_behavior(TransactionBehavior::Immediate)
                 .map_err(sql)?;
+            if legacy {
+                tx.execute("INSERT OR IGNORE INTO sync_dirty VALUES(2)", [])
+                    .map_err(sql)?;
+            }
             flush(&tx)?;
             if matches!(action, "resolve" | "project") {
                 decide(&tx, action, id, choices, value)?;
@@ -630,6 +655,9 @@ pub(super) fn summary(
         for item in q.query_map([], |r| r.get::<_, String>(0)).map_err(sql)? {
             let mut review: Review =
                 serde_json::from_str(&item.map_err(sql)?).map_err(|_| INVALID)?;
+            if action != "review" || review.id != id {
+                review.attempts.clear();
+            }
             if action == "summary" || action == "filing" {
                 review.fields.clear();
                 review.proposal = Value::Null;

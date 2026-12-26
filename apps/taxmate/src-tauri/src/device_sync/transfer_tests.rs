@@ -857,3 +857,216 @@ fn equivalent_join_preserves_a_pending_manual_merge() {
     assert_eq!(d.read(key), agreed);
     assert!(d.empty());
 }
+
+const FILING: &str = "123456789:00000:1601EQ:2025Q1";
+
+fn add_attempt(device: &Device, id: &str, state: &str) {
+    device
+        .db()
+        .execute(
+            "INSERT INTO filing_attempts VALUES(?1,?2,?3,'form',0)",
+            [id, state, FILING],
+        )
+        .unwrap();
+}
+
+fn review_filing(device: &Device, id: &str, choices: Value) -> Result<Value, String> {
+    sync::summary(
+        device.root.path(),
+        &device.service,
+        "resolve",
+        id,
+        &choices,
+        &Value::Null,
+    )
+}
+
+fn filing_guard(device: &Device) -> Result<(), String> {
+    let request = serde_json::from_value(json!({"xml":"","returnFilename":"12345678900000-1601EQ-2025Q1.xml","formCode":"1601EQ","tin":"123456789","email":"","mode":"dry_run","fetchDispatcher":false})).unwrap();
+    crate::device_sync::filing::guard(&device.db(), &request, FILING, false)
+}
+
+#[test]
+fn sync_filing_review_round_trips_without_dispatching_or_rewriting_history() {
+    for outcome in ["filed", "not_filed"] {
+        let (a, b) = (Device::new(), Device::new());
+        a.seed();
+        a.init();
+        b.init();
+        exchange(&a, &b);
+        add_attempt(&a, "first", "reserved");
+        add_attempt(&a, "first", "uncertain");
+        exchange(&a, &b);
+        let id = b.review();
+        let detail = sync::summary(
+            b.root.path(),
+            &b.service,
+            "review",
+            &id,
+            &Value::Null,
+            &Value::Null,
+        )
+        .unwrap();
+        let review = &detail["reviews"][0];
+        assert_eq!(
+            review["attempts"][0]["states"],
+            json!(["reserved", "uncertain"])
+        );
+        assert_eq!(review["attempts"][0]["identity"], FILING);
+        assert!(filing_guard(&b).is_err());
+        assert!(review_filing(
+            &b,
+            &id,
+            json!({"$action":"filing","0":outcome,"reference":"   "})
+        )
+        .is_err());
+        let choices = json!({"$action":"filing","0":outcome,"reference":"  channel log 42  "});
+        review_filing(&b, &id, choices.clone()).unwrap();
+        assert!(review_filing(&b, &id, choices).is_err());
+        assert!(b.empty());
+        exchange(&a, &b);
+        a.init();
+        b.init();
+        assert_eq!(exchange(&a, &b), 0);
+        for device in [&a, &b] {
+            assert!(device.empty());
+            assert_eq!(filing_guard(device).is_err(), outcome == "filed");
+            let db = device.db();
+            assert_eq!(db.query_row("SELECT count(*) FROM sync_log WHERE json_extract(body,'$.value.reference')='channel log 42'",[],|r|r.get::<_,u32>(0)).unwrap(),1);
+            assert_eq!(
+                db.query_row("SELECT count(*) FROM filing_history", [], |r| r
+                    .get::<_, u32>(0))
+                    .unwrap(),
+                0
+            );
+        }
+        let states: String = a.db().query_row("SELECT group_concat(state,',') FROM (SELECT state FROM filing_attempts WHERE id='first' ORDER BY rowid)",[],|r|r.get(0)).unwrap();
+        assert_eq!(states, format!("reserved,uncertain,review_{outcome}"));
+        assert_eq!(
+            b.db()
+                .query_row("SELECT count(*) FROM filing_attempts", [], |r| r
+                    .get::<_, u32>(0))
+                .unwrap(),
+            0
+        );
+        add_attempt(&a, "second", "reserved");
+        exchange(&a, &b);
+        assert!(!b.empty());
+        assert!(filing_guard(&b).is_err());
+    }
+}
+
+#[test]
+fn sync_filing_review_rejects_stale_or_contradictory_outcomes() {
+    let (a, b) = (Device::new(), Device::new());
+    a.seed();
+    a.init();
+    b.init();
+    add_attempt(&a, "first", "reserved");
+    exchange(&a, &b);
+    let old = b.review();
+    let negative = json!({"$action":"filing","0":"not_filed","reference":"check"});
+    assert!(review_filing(&b, &old, negative.clone()).is_err());
+    add_attempt(&a, "first", "uncertain");
+    exchange(&a, &b);
+    assert!(review_filing(&b, &old, negative.clone()).is_err());
+    review_filing(&b, &b.review(), negative.clone()).unwrap();
+    add_attempt(&a, "first", "uploaded");
+    exchange(&a, &b);
+    assert!(filing_guard(&b).is_err());
+    assert!(review_filing(&b, &b.review(), negative).is_err());
+    review_filing(
+        &b,
+        &b.review(),
+        json!({"$action":"filing","0":"filed","reference":"receipt"}),
+    )
+    .unwrap();
+    exchange(&a, &b);
+    assert!(a.empty() && b.empty());
+    assert!(filing_guard(&a).is_err());
+}
+
+#[test]
+fn sync_filing_review_preserves_concurrent_decisions_and_requires_confirmation() {
+    let (a, b) = (Device::new(), Device::new());
+    a.seed();
+    a.init();
+    b.init();
+    let attempt = crate::return_history::unique_id();
+    add_attempt(&a, &attempt, "reserved");
+    add_attempt(&a, &attempt, "uncertain");
+    exchange(&a, &b);
+    let initial = b.review();
+    let detail = sync::summary(
+        b.root.path(),
+        &b.service,
+        "review",
+        &initial,
+        &Value::Null,
+        &Value::Null,
+    )
+    .unwrap();
+    assert!(detail["reviews"][0]["attempts"][0]["recordedAt"].is_u64());
+    let filed = json!({"$action":"filing","0":"filed","reference":"receipt"});
+    let negative = json!({"$action":"filing","0":"not_filed","reference":"channel log"});
+    review_filing(&a, &a.review(), filed.clone()).unwrap();
+    review_filing(&b, &initial, negative.clone()).unwrap();
+    exchange(&a, &b);
+    assert!(filing_guard(&a).is_err() && filing_guard(&b).is_err());
+    let conflict = b.review();
+    let detail = sync::summary(
+        b.root.path(),
+        &b.service,
+        "review",
+        &conflict,
+        &Value::Null,
+        &Value::Null,
+    )
+    .unwrap();
+    assert_eq!(
+        detail["reviews"][0]["attempts"][0]["decisions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(review_filing(&b, &conflict, negative).is_err());
+    review_filing(&b, &conflict, filed).unwrap();
+    exchange(&a, &b);
+    assert!(a.empty() && b.empty());
+    assert!(filing_guard(&a).is_err() && filing_guard(&b).is_err());
+}
+
+#[test]
+fn sync_filing_review_upgrades_cached_warnings_and_excludes_active_sends() {
+    let a = Device::new();
+    a.seed();
+    a.init();
+    add_attempt(&a, "local", "reserved");
+    sync::flush(&a.db()).unwrap();
+    a.db()
+        .execute(
+            "UPDATE sync_inbox SET body=json_remove(body,'$.attempts')",
+            [],
+        )
+        .unwrap();
+    let summary = sync::summary(
+        a.root.path(),
+        &a.service,
+        "summary",
+        "",
+        &Value::Null,
+        &Value::Null,
+    )
+    .unwrap();
+    assert_eq!(summary["reviews"][0]["attempts"], json!([]));
+    let id = a.review();
+    let choices = json!({"$action":"filing","0":"not_filed","reference":"log"});
+    let sending = app_data::lease(a.root.path(), false).unwrap();
+    assert!(review_filing(&a, &id, choices.clone()).is_err());
+    assert!(filing_guard(&a).is_err());
+    drop(sending);
+    review_filing(&a, &id, choices).unwrap();
+    assert!(a.empty());
+    assert!(filing_guard(&a).is_ok());
+}

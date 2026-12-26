@@ -89,7 +89,19 @@ export type SyncReviewField = {
 	right?: unknown;
 };
 
+export type SyncFilingAttempt = {
+	identity: string;
+	attempt: string;
+	recordedAt?: number | null;
+	states: string[];
+	decisions: { state: string; reference: string }[];
+	confirmed: boolean;
+	pending: boolean;
+	remoteReservation: boolean;
+};
+
 export type SyncReview = {
+	attempts?: SyncFilingAttempt[];
 	id: string;
 	keys: string[];
 	title: string;

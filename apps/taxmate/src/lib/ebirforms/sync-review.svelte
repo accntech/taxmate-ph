@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Dialog } from '#lib/components/ui/index.ts';
+	import { Button, Dialog, Input } from '#lib/components/ui/index.ts';
 	import { RadioGroup } from '#lib/components/ui/radio-group/index.ts';
 	import { ErrorState } from '#lib/components/ui/error-state/index.ts';
 	import { syncRecords, type SyncReview } from '#lib/tauri/device-sync.ts';
@@ -14,6 +14,19 @@
 	let error = $state('');
 	let listError = $state('');
 	let confirmingDeletion = $state(false);
+	const attempts = $derived(selected?.kind === 'filing' ? selected.attempts ?? [] : []);
+	const canReview = $derived(attempts.some(attempt => attempt.pending && !attempt.remoteReservation));
+	const recordedTime = new Intl.DateTimeFormat('en-PH', {
+		dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Manila'
+	});
+	const filingReady = $derived(canReview && choices.reference?.trim() &&
+		attempts.every((attempt, index) => !attempt.pending || attempt.remoteReservation || choices[index]));
+	const outcomes = [{ value: 'filed', label: 'Filed' }, { value: 'not_filed', label: 'Not filed' }];
+	const statuses: Record<string, string> = {
+		reserved: 'Submission started', uncertain: 'Delivery uncertain', failed_before_send: 'Failed before sending',
+		uploaded: 'Uploaded', history: 'In filing history', external: 'Filed outside TaxMate',
+		review_filed: 'Reviewed as filed', review_not_filed: 'Reviewed as not filed'
+	};
 	const recordName = $derived(selected?.keys[0]?.startsWith('draft:') ? 'draft' : 'record');
 	const mergeReady = $derived(Boolean(selected?.fields.every(field => choices[field.path])));
 	const formatMoney = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
@@ -61,6 +74,7 @@
 			const data = await syncRecords('review', review.id);
 			const detail = data.reviews.find(item => item.id === review.id);
 			if (!detail) throw new Error('This conflict has changed. Open its latest review to continue.');
+			if (detail.attempts?.length) choices = { reference: '' };
 			selected = detail;
 		} catch (cause) {
 			listError = formatNativeError(cause);
@@ -84,7 +98,9 @@
 		busy = true;
 		error = '';
 		try {
-			const result = await syncRecords('resolve', selected.id, { ...choices, $action: action });
+			const resolution: Record<string, string> = { ...choices, $action: action };
+			if (action === 'filing') resolution.reference = choices.reference.trim();
+			const result = await syncRecords('resolve', selected.id, resolution);
 			if (result.error) throw new Error(result.error);
 			selected = null;
 			confirmingDeletion = false;
@@ -119,7 +135,7 @@
 	closedByEscape={!busy}
 	closedByBackdrop={!busy}
 	size="lg"
-	title={selected?.kind === 'match' ? 'Review possible matching returns' : 'Review sync conflict'}
+	title={attempts.length ? 'Review filing evidence' : selected?.kind === 'match' ? 'Review possible matching returns' : 'Review sync conflict'}
 	description={selected?.title}
 >
 	{#if selected}
@@ -128,8 +144,41 @@
 			{#if confirmingDeletion}
 				<p>Deleting the {recordName} discards the working edits on both devices. Recorded filing history is preserved.</p>
 			{:else}
-				{#if selected.kind === 'filing'}
-					<p>Review the recorded attempts before filing this return again.</p>
+				{#if attempts.length}
+					<p>Compare each attempt with your filing records. Saving a review syncs your decision and evidence reference. It does not submit a return.</p>
+					{#each attempts as attempt, index (attempt.identity + '/' + attempt.attempt)}
+						<div class="review-field">
+							<div>
+								<strong>Attempt {index + 1} · {attempt.attempt.slice(0, 12)}</strong>
+								{#if attempt.recordedAt}
+									<p>{attempt.states.includes('reserved') ? 'Started' : 'Recorded'} {recordedTime.format(attempt.recordedAt)} (PHT)</p>
+								{/if}
+								<small>{attempt.identity.split(':').join(' · ')}</small>
+							</div>
+							<p>{attempt.states.map(state => statuses[state] ?? state).join(' · ')}</p>
+							{#each attempt.decisions as decision, position (position)}
+								<p>{statuses[decision.state]} · {decision.reference}</p>
+							{/each}
+							{#if attempt.remoteReservation}
+								<p>Wait for the sending device to finish or review the attempt there.</p>
+							{:else if attempt.pending}
+								<RadioGroup
+									label={attempts.length === 1 ? 'Filing outcome' : `Outcome for attempt ${index + 1}`}
+									options={attempt.confirmed ? outcomes.slice(0, 1) : outcomes}
+									help={attempt.confirmed ? 'A filing is already recorded. Choose Review later if you cannot confirm it.' : ''}
+									value={choices[index] ?? ''}
+									onchange={(value) => { choices[index] = value; }}
+									disabled={busy}
+									required
+								/>
+							{/if}
+						</div>
+					{/each}
+					{#if canReview}
+						<Input label="Evidence reference" bind:value={choices.reference} maxlength={240} disabled={busy} required />
+					{/if}
+				{:else if selected.kind === 'filing'}
+					<p>Check the protected record and filing history before making changes.</p>
 				{:else if selected.kind === 'dependency'}
 					<p>Resolve the related profile or workspace record first. TaxMate will check again when you save or reconnect.</p>
 				{:else if selected.kind === 'delete'}
@@ -179,7 +228,11 @@
 		{#if selected}
 			<div class="review-actions" data-agent-hidden>
 				<Button variant="secondary" disabled={busy} onclick={close}>Review later</Button>
-				{#if selected.kind === 'delete'}
+				{#if canReview}
+					<Button disabled={busy || !filingReady} onclick={(event) => resolve(event, 'filing')}>
+						{busy ? 'Saving…' : 'Save review'}
+					</Button>
+				{:else if selected.kind === 'delete'}
 					{#if confirmingDeletion}
 						<Button variant="secondary" disabled={busy} onclick={() => { confirmingDeletion = false; }}>Back</Button>
 						<Button variant="danger" disabled={busy} onclick={(event) => resolve(event, 'delete')}>Delete {recordName}</Button>

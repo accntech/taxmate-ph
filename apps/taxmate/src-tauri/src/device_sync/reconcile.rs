@@ -102,6 +102,8 @@ pub(super) struct Review {
     pub left: String,
     pub right: String,
     pub fields: Vec<Field>,
+    #[serde(default)]
+    pub attempts: Vec<filing::Attempt>,
     pub can_merge: bool,
     pub can_split: bool,
     #[serde(skip)]
@@ -126,6 +128,7 @@ impl Review {
             kind: "filing".into(),
             left: "Saved record".into(),
             right: "Filing status".into(),
+            attempts: vec![],
             fields: vec![Field {
                 path: "Status".into(),
                 base: None,
@@ -680,6 +683,7 @@ impl Graph {
             left: label(a, "1"),
             right: label(b, "2"),
             fields,
+            attempts: vec![],
             can_merge,
             can_split: pair
                 || (keys[0].starts_with("draft:") && !deleted && !profile && base.is_none()),

@@ -12,7 +12,7 @@ use std::{
 };
 
 const SERVICE: &str = "_taxmate-pair._tcp.local.";
-const VERSION: &str = "4";
+const VERSION: &str = "5";
 const MAX_PEERS: usize = 64;
 
 const PEER_LIFETIME: Duration = Duration::from_secs(135);
