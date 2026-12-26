@@ -84,18 +84,15 @@
     justify-content: space-between;
     gap: 0.5rem;
     border: 1px solid transparent;
-    border-radius: 0.25rem;
     padding: 0.375rem 0.625rem;
     text-align: left;
     font-size: 12.5px;
     cursor: pointer;
     outline: none;
     transition:
+      background-color 160ms var(--ease-ui),
       border-color 160ms var(--ease-ui),
       box-shadow 160ms var(--ease-ui);
-  }
-  .option:hover {
-    background: var(--bg-hover);
   }
   .option:focus-visible {
     border-color: color-mix(in oklch, var(--accent) 60%, var(--border));

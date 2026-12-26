@@ -381,16 +381,48 @@
     flex: none;
   }
   .menu-panel {
+    --menu-panel-radius: var(--radius-menu, var(--radius-panel));
+    --menu-panel-padding: 0.25rem;
+    --menu-row-edge-radius: max(0.25rem, calc(var(--menu-panel-radius) - var(--menu-panel-padding) - 1px));
     position: absolute;
     z-index: 50;
     display: block;
     border: 1px solid var(--border);
-    border-radius: var(--radius-menu, var(--radius-panel));
-    padding: 0.25rem;
+    border-radius: var(--menu-panel-radius);
+    padding: var(--menu-panel-padding);
     background: var(--bg-elev);
     color: var(--fg);
     box-shadow: 0 18px 48px rgba(20, 22, 30, 0.1);
     max-width: calc(100vw - 16px);
+  }
+  .menu-panel :global([data-menu-heading]) {
+    padding: 0.375rem 0.625rem 0.125rem;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--fg-subtle);
+  }
+  .menu-panel :global(:is([role^="menuitem"], [data-menu-row])) {
+    border-radius: 0.25rem;
+  }
+  /* A radio or action group can occupy the whole panel. */
+  .menu-panel > :global(:is([role^="menuitem"], [data-menu-row]):first-child),
+  .menu-panel > :global(:only-child > :is([role^="menuitem"], [data-menu-row]):first-child) {
+    border-start-start-radius: var(--menu-row-edge-radius);
+    border-start-end-radius: var(--menu-row-edge-radius);
+  }
+  .menu-panel > :global(:is([role^="menuitem"], [data-menu-row]):last-child),
+  .menu-panel > :global(:only-child > :is([role^="menuitem"], [data-menu-row]):last-child) {
+    border-end-start-radius: var(--menu-row-edge-radius);
+    border-end-end-radius: var(--menu-row-edge-radius);
+  }
+  .menu-panel :global(:is([role="menuitemcheckbox"], [role="menuitemradio"], [role="menuitem"][data-button-variant="ghost"], [data-menu-row]):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible)) {
+    background-color: var(--bg-elev-2);
+  }
+  .menu-panel :global([role="menuitem"][data-button-variant="destructive-soft"]) {
+    background-color: transparent;
+  }
+  .menu-panel :global([role="menuitem"][data-button-variant="destructive-soft"]:is(:hover, :focus-visible)) {
+    background-color: var(--destructive-button-hover-bg);
   }
   .sdk-menu-panel {
     opacity: 1;
@@ -437,6 +469,7 @@
       background: rgb(0 0 0 / 0.4);
     }
     .menu-panel[data-mobile-sheet="true"] {
+      --menu-panel-radius: var(--radius-menu, var(--radius-xl));
       position: fixed;
       inset-inline: 0.75rem;
       top: auto;
@@ -446,7 +479,6 @@
       z-index: 80;
       max-height: 60vh;
       overflow-y: auto;
-      border-radius: var(--radius-menu, var(--radius-xl));
     }
   }
   @media (prefers-reduced-motion: reduce) {

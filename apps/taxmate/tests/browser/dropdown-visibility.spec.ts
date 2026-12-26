@@ -52,6 +52,34 @@ test('columns stays open during scrolling while the trigger is visible', async (
   await expect(trigger).toBeFocused();
 });
 
+test('table menu highlights follow the panel corners', async ({ page }) => {
+  await page.goto(`/ebirforms/taxpayers/${taxpayerId}/forms`);
+  const columns = page.getByRole('button', { name: 'Columns', exact: true });
+  await columns.press('Enter');
+  const chooser = page.getByRole('menu', { name: 'Columns', exact: true });
+  const columnItems = chooser.getByRole('menuitemcheckbox');
+  await expect(columnItems.first()).toHaveAttribute('aria-disabled', 'true');
+  await expect(columnItems.first()).toHaveCSS('border-radius', '3.75px');
+  const edgeRadius = await chooser.evaluate(panel => {
+    const { borderTopLeftRadius, paddingTop, borderTopWidth } = getComputedStyle(panel);
+    return Math.max(3.75, parseFloat(borderTopLeftRadius) - parseFloat(paddingTop) - parseFloat(borderTopWidth)) + 'px';
+  });
+  await expect(columnItems.last()).toHaveCSS('border-top-left-radius', '3.75px');
+  await expect(columnItems.last()).toHaveCSS('border-bottom-left-radius', edgeRadius);
+  await page.keyboard.press('End');
+  await expect(columnItems.last()).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(columnItems.last()).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Escape');
+  await expect(columns).toBeFocused();
+
+  await page.getByRole('button', { name: 'Rows per page', exact: true }).press('Enter');
+  const sizes = page.getByRole('menu', { name: 'Rows per page', exact: true }).getByRole('menuitemradio');
+  await expect(sizes.first()).toHaveCSS('border-top-left-radius', edgeRadius);
+  await expect(sizes.nth(1)).toHaveCSS('border-radius', '3.75px');
+  await expect(sizes.last()).toHaveCSS('border-bottom-left-radius', edgeRadius);
+});
+
 test('select dismisses after its trigger leaves the viewport', async ({ page }) => {
   await openDesignSystemFixture(page);
   const trigger = page.getByRole('combobox', { name: 'Filing period' });

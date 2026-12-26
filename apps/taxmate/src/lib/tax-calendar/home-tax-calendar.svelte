@@ -210,6 +210,7 @@
 			{#snippet leading()}<Magnifier size={16} color="currentColor" aria-hidden="true" />{/snippet}
 		</Input>
 		<FilterMenu
+			compact
 			descriptors={filters}
 			values={{ year: String(year), action: selectedActions }}
 			label={selectedActions.length ? `Filters (${selectedActions.length})` : 'Filters'}

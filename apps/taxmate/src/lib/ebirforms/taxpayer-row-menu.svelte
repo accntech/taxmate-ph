@@ -115,7 +115,6 @@
     font-size: 12.5px;
   }
   :global(.taxpayer-action[data-button-variant="ghost"]) {
-    border-radius: 0.25rem;
     font-weight: 400;
   }
   .action-separator { height: 1px; margin: 0.25rem 0; background: var(--border-soft); }

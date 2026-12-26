@@ -22,6 +22,7 @@
     label = "Add filter",
     iconOnly = false,
     rootLabel = "Add filter",
+    compact = false,
     searchableRoot = false,
     align = "left",
     mobileSheet = true,
@@ -35,6 +36,7 @@
     label?: string;
     iconOnly?: boolean;
     rootLabel?: string;
+    compact?: boolean;
     searchableRoot?: boolean;
     align?: "left" | "right";
     mobileSheet?: boolean;
@@ -141,7 +143,7 @@
   panelRole="dialog"
   {align}
   {mobileSheet}
-  panelClass="taxmate-filter-panel"
+  panelClass={compact ? "taxmate-filter-panel taxmate-filter-compact" : "taxmate-filter-panel"}
   triggerClass="taxmate-filter-trigger"
   onopenchange={setOpen}
 >
@@ -154,7 +156,7 @@
   {#snippet content({ close })}
     <span class="accent-edge" aria-hidden="true"></span>
     {#if activeFilterId === null}
-      <div class="root-header">{rootLabel}</div>
+      <div class="root-header" data-menu-heading>{rootLabel}</div>
       {#if searchableRoot}
         {@render searchField("Search filters")}
       {/if}
@@ -163,6 +165,7 @@
           {@attach rememberRootButton(descriptor.id)}
           type="button"
           class="root-item"
+          data-menu-row
           onclick={() => openFilter(descriptor.id)}
         >
           {#if descriptor.icon}<span
@@ -259,6 +262,10 @@
       width: 18rem;
       max-height: calc(50dvh - 2rem);
     }
+    :global(.menu-panel.taxmate-filter-panel.taxmate-filter-compact) {
+      width: 11.5rem;
+      min-width: 0;
+    }
   }
   :global(.taxmate-filter-trigger) {
     height: 1.875rem;
@@ -286,19 +293,16 @@
   .accent-edge {
     display: none;
   }
-  .root-header,
   .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
     padding: 0.5rem 0.625rem 0.25rem;
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.06em;
     color: var(--fg-subtle);
     text-transform: uppercase;
-  }
-  .section-header {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
   }
   .root-item,
   .option {
@@ -307,7 +311,6 @@
     align-items: center;
     gap: 0.5rem;
     border: 1px solid transparent;
-    border-radius: 0.25rem;
     padding: 0.375rem 0.625rem;
     text-align: left;
     font-size: 12.5px;
@@ -321,12 +324,15 @@
       box-shadow 160ms var(--ease-ui);
   }
   .option {
+    border-radius: 0.25rem;
     margin-block: 0.125rem;
   }
-  .root-item:hover,
   .option:hover,
   .selected {
     background: var(--bg-hover);
+  }
+  :global(.taxmate-filter-compact) .option:not(.selected):is(:hover, :focus-visible) {
+    background: var(--bg-elev-2);
   }
   .root-item:focus-visible,
   .option:focus-visible,
@@ -448,7 +454,7 @@
       width: auto;
       min-width: 0;
       max-width: none;
-      padding: 0.5rem;
+      --menu-panel-padding: 0.5rem;
     }
     :global(.taxmate-filter-trigger) {
       height: 2rem;
@@ -467,7 +473,7 @@
       border-radius: 999px;
       background: var(--border);
     }
-    .root-header {
+    .root-header[data-menu-heading] {
       padding: 0.25rem 0.5rem 0.5rem;
       font-size: 11.5px;
     }

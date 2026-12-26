@@ -47,7 +47,7 @@
       ><Icon icon={glyphs.columns} /></span
     >{/snippet}
   {#snippet content()}
-    <div class="heading">Columns</div>
+    <div data-menu-heading>Columns</div>
     {#each items as item (item.key)}
       <MenuCheckboxItem value={item.key} checked={isShown(item)} disabled={item.fixed} onCheckedChange={() => toggle(item)} class="option">
         {#snippet render({ props })}
@@ -77,32 +77,21 @@
     width: 1rem;
     height: 1rem;
   }
-  .heading {
-    padding: 0.375rem 0.625rem;
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--fg-subtle);
-    text-transform: uppercase;
-  }
   .option {
     display: flex;
     width: 100%;
     align-items: center;
     gap: 0.5rem;
     border: 1px solid transparent;
-    border-radius: 3px;
     padding: 0.375rem 0.625rem;
     text-align: left;
     font-size: 12.5px;
     color: var(--fg);
     cursor: pointer;
     transition:
+      background-color 150ms,
       border-color 150ms,
       box-shadow 150ms;
-  }
-  .option:hover {
-    background: var(--bg-hover);
   }
   .option:focus-visible {
     outline: none;

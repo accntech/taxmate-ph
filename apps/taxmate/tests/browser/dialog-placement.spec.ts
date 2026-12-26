@@ -77,22 +77,33 @@ for (const [theme, width] of [['dark', 1440], ['light', 390]] as const) {
 		}
 		expect(previousBottom).toBeLessThanOrEqual(panel.y + panel.height);
 		const menuAction = menu.getByRole('menuitem', { name: 'Delete', exact: true });
-		const fill = theme === 'dark' ? 'rgba(245, 95, 121, 0.1)' : 'rgba(255, 60, 53, 0.1)';
-		const hover = theme === 'dark' ? 'rgba(245, 95, 121, 0.14)' : 'rgba(255, 60, 53, 0.14)';
-		await expect(menuAction).toHaveCSS('background-color', fill);
-		const supportsSquircle = await page.evaluate(() => CSS.supports('corner-shape', 'squircle'));
-		await expect(menuAction).toHaveCSS('border-radius', supportsSquircle ? '15px' : '7.5px');
+		const colors = theme === 'dark'
+			? { text: 'rgb(255, 103, 100)', fill: 'rgba(245, 95, 121, 0.1)', hover: 'rgba(245, 95, 121, 0.14)' }
+			: { text: 'rgb(224, 46, 42)', fill: 'rgba(255, 60, 53, 0.1)', hover: 'rgba(255, 60, 53, 0.14)' };
+		await expect(menuAction).toHaveCSS('color', colors.text);
+		await expect(menuAction).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		const edgeRadius = await menu.evaluate(element => {
+			const { borderTopLeftRadius, paddingTop, borderTopWidth } = getComputedStyle(element);
+			return Math.max(3.75, parseFloat(borderTopLeftRadius) - parseFloat(paddingTop) - parseFloat(borderTopWidth)) + 'px';
+		});
+		const firstAction = menu.getByRole('menuitem', { name: 'Open', exact: true });
+		await expect(firstAction).toHaveCSS('border-top-left-radius', edgeRadius);
+		await expect(firstAction).toHaveCSS('border-bottom-left-radius', '3.75px');
+		await expect(menuAction).toHaveCSS('border-top-left-radius', '3.75px');
+		await expect(menuAction).toHaveCSS('border-bottom-left-radius', edgeRadius);
 		await menuAction.hover();
-		await expect(menuAction).toHaveCSS('background-color', hover);
+		await expect(menuAction).toHaveCSS('background-color', colors.hover);
+		await page.mouse.move(0, 0);
+		await expect(menuAction).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await page.keyboard.press('End');
+		await expect(menuAction).toBeFocused();
+		await expect(menuAction).toHaveCSS('background-color', colors.hover);
 		await menuAction.click();
 
 		const dialog = page.getByRole('dialog', { name: 'Delete taxpayer?' });
 		const cancel = dialog.getByRole('button', { name: 'Cancel' });
 		await expect(cancel).toBeInViewport({ ratio: 1 });
 		const destructive = dialog.getByRole('button', { name: 'Delete taxpayer', exact: true });
-		const colors = theme === 'dark'
-			? { text: 'rgb(255, 103, 100)', fill: 'rgba(245, 95, 121, 0.1)', hover: 'rgba(245, 95, 121, 0.14)' }
-			: { text: 'rgb(224, 46, 42)', fill: 'rgba(255, 60, 53, 0.1)', hover: 'rgba(255, 60, 53, 0.14)' };
 		await expect(destructive).toHaveCSS('color', colors.text);
 		await expect(destructive).toHaveCSS('background-color', colors.fill);
 		await destructive.hover();
