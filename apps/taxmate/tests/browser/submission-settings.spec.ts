@@ -92,6 +92,7 @@ test('Form 2000 sends compatible constructive-affixture amounts and blocks a rat
  await rowAction('2023-10').click();
  await send.click();
  await expect(page.getByRole('alert').filter({ hasText: 'DS101' })).toBeVisible();
+ await expect(send).toBeHidden();
  expect(await page.evaluate(() => Reflect.get(window, 'testSubmissionRequests'))).toHaveLength(0);
 
  await rowAction('2023-09').click();
